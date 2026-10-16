@@ -143,6 +143,7 @@ describe('loadConfig', () => {
 
     await expect(loadConfig(fetchFn)).resolves.toEqual({
       environment: 'production',
+      emailEnabled: true,
       brand: { ...defaultBrand, name: 'Acme' },
     })
     expect(fetchFn).toHaveBeenCalledWith(

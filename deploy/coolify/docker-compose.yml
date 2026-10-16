@@ -16,6 +16,9 @@
 #                    Host=<database-uuid>;Port=5432;Database=scal;Username=scal;Password=…;Maximum Pool Size=50
 #   APP_URL          public URL of web, e.g. https://staging.example.com
 #   APP_ENVIRONMENT  staging | production (shown in the SPA via /config.json)
+#   WEB_IMAGE        scalenderplus-web (default; standard edition) or scalenderplus-poly-web (poly)
+#   BRAND_PRODUCT_NAME, BRAND_SUPPORT_EMAIL  optional: product name (default sCalenderPlus, also the
+#                    email sender name) and support address in emails
 #   EMAIL_ENABLED    false (default: no mail, no SMTP settings needed, accounts count as verified,
 #                    invites by link only) | true (real delivery via SMTP_*)
 #   SMTP_HOST, SMTP_FROM, SMTP_PORT (587), SMTP_SECURITY (Auto), SMTP_USER, SMTP_PASSWORD
@@ -29,6 +32,9 @@ x-backend-env: &backend-env
   App__PublicBaseUrl: ${APP_URL:?}
   Logging__Console__FormatterName: json
   Email__Enabled: ${EMAIL_ENABLED:-false}
+  # Product name and support address in emails and other server-rendered text (Brand__*).
+  Brand__ProductName: ${BRAND_PRODUCT_NAME:-sCalenderPlus}
+  Brand__SupportEmail: ${BRAND_SUPPORT_EMAIL:-}
 
 x-hardening: &hardening
   read_only: true
