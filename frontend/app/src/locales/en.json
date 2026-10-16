@@ -774,5 +774,10 @@
       "result": "Result: {level}.",
       "unknown": "Step “{kind}”."
     }
+  },
+  "trial": {
+    "daysLeft": "Pro trial: {n} day left | Pro trial: {n} days left",
+    "until": "Your account has the Pro plan's limits until {date}, then the Free plan's.",
+    "dismiss": "Hide the trial notice"
   }
 }

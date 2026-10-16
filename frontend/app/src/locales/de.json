@@ -774,5 +774,10 @@
       "result": "Ergebnis: {level}.",
       "unknown": "Schritt „{kind}“."
     }
+  },
+  "trial": {
+    "daysLeft": "Pro-Testphase: noch {n} Tag | Pro-Testphase: noch {n} Tage",
+    "until": "Dein Konto hat bis {date} die Limits des Pro-Plans, danach die des Free-Plans.",
+    "dismiss": "Hinweis zur Testphase ausblenden"
   }
 }
