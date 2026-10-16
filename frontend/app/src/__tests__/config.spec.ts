@@ -10,51 +10,28 @@ import {
 } from '@/config'
 
 describe('parseConfig', () => {
-<<<<<<< HEAD
   it('keeps known fields', () => {
     expect(parseConfig({ environment: 'staging', emailEnabled: false, extra: 1 })).toEqual({
       environment: 'staging',
       emailEnabled: false,
-||||||| parent of f33bc49 (feat(web): white-label branding from /config.json)
-  it('keeps known string fields', () => {
-    expect(parseConfig({ environment: 'staging', extra: 1 })).toEqual({ environment: 'staging' })
-=======
-  it('keeps known string fields', () => {
-    expect(parseConfig({ environment: 'staging', extra: 1 })).toEqual({
-      environment: 'staging',
       brand: defaultBrand,
->>>>>>> f33bc49 (feat(web): white-label branding from /config.json)
     })
   })
 
-<<<<<<< HEAD
   it.each([
     null,
     'x',
     42,
+    [],
     {},
     { environment: '' },
     { environment: 7 },
     { emailEnabled: 'false' },
     { emailEnabled: 0 },
+    { brand: 'x' },
   ])('falls back to defaults for %j', (raw) => {
     expect(parseConfig(raw)).toEqual(defaultConfig)
   })
-||||||| parent of f33bc49 (feat(web): white-label branding from /config.json)
-  it.each([null, 'x', 42, {}, { environment: '' }, { environment: 7 }])(
-    'falls back to defaults for %j',
-    (raw) => {
-      expect(parseConfig(raw)).toEqual(defaultConfig)
-    },
-  )
-=======
-  it.each([null, 'x', 42, [], {}, { environment: '' }, { environment: 7 }, { brand: 'x' }])(
-    'falls back to defaults for %j',
-    (raw) => {
-      expect(parseConfig(raw)).toEqual(defaultConfig)
-    },
-  )
->>>>>>> f33bc49 (feat(web): white-label branding from /config.json)
 })
 
 describe('parseBrand', () => {
@@ -166,13 +143,7 @@ describe('loadConfig', () => {
 
     await expect(loadConfig(fetchFn)).resolves.toEqual({
       environment: 'production',
-<<<<<<< HEAD
-      emailEnabled: true,
-||||||| parent of f33bc49 (feat(web): white-label branding from /config.json)
-    await expect(loadConfig(fetchFn)).resolves.toEqual({ environment: 'production' })
-=======
       brand: { ...defaultBrand, name: 'Acme' },
->>>>>>> f33bc49 (feat(web): white-label branding from /config.json)
     })
     expect(fetchFn).toHaveBeenCalledWith(
       '/config.json',

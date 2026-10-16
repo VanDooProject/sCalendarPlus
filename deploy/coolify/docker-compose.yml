@@ -95,12 +95,21 @@ services:
     <<: *hardening
 
   # Public entry point (SPA + same-origin reverse proxy to api). Domain in Coolify: https://<domain>:8080
+  # Poly edition: WEB_IMAGE=scalenderplus-poly-web.
   web:
-    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-web:${IMAGE_TAG:-main}
+    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/${WEB_IMAGE:-scalenderplus-web}:${IMAGE_TAG:-main}
     environment:
       API_UPSTREAM: ${API_UPSTREAM:-api-${COOLIFY_RESOURCE_UUID}:8080}
       PUBLIC_ENVIRONMENT: ${APP_ENVIRONMENT:-staging}
       PUBLIC_EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
+      # White-label branding in /config.json (optional; unset = the edition's defaults).
+      PUBLIC_BRAND_NAME: ${PUBLIC_BRAND_NAME:-}
+      PUBLIC_BRAND_LOGO_URL: ${PUBLIC_BRAND_LOGO_URL:-}
+      PUBLIC_BRAND_HUE: ${PUBLIC_BRAND_HUE:-}
+      PUBLIC_BRAND_SUPPORT_EMAIL: ${PUBLIC_BRAND_SUPPORT_EMAIL:-}
+      PUBLIC_BRAND_IMPRINT_URL: ${PUBLIC_BRAND_IMPRINT_URL:-}
+      PUBLIC_BRAND_PRIVACY_URL: ${PUBLIC_BRAND_PRIVACY_URL:-}
+      PUBLIC_BRAND_TERMS_URL: ${PUBLIC_BRAND_TERMS_URL:-}
     expose:
       - '8080' # container port only (no host port); lets Coolify recognise the domain's :8080
     depends_on:
