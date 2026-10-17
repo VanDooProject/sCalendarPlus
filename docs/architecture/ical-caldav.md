@@ -4,36 +4,41 @@ Native calendar apps are first-class clients. **Phase 1 (MVP, M4):** read-only p
 
 ## 1. iCal subscription feeds (MVP)
 
+Status: **built** (M4) — `Application/Feeds` (`FeedService`, `FeedRenderer`, `VTimeZoneBuilder`, `FeedTokenService`), share links in `Application/Calendars/ShareLinkService`, endpoints in `Api/Feeds` and `Api/Calendars/ShareLinkEndpoints`; management API in [api.md "Feeds"](api.md#feeds-implemented-m4). The web UI for feed links (list, webcal link, QR code) follows separately.
+
 ### 1.1 Feed types
 
 | Feed | URL | Content |
 |---|---|---|
-| Single calendar | `/ical/v1/{token}.ics` (token scope = calendar) | Events of one calendar visible to the token owner. |
-| Aggregated | `/ical/v1/{token}.ics` (scope = aggregate) | All calendars the user has not hidden, plus "Shared with me". One subscription for everything — the default we recommend in the UI. |
-| Shared with me | scope = shared_with_me | Only events shared via event overrides from calendars the user cannot otherwise see. |
-| Share link (anonymous) | `/ical/v1/s/{linkToken}.ics` | Calendar as seen by `anonymous` principal, capped at `read`. |
+| Single calendar | `/ical/v1/{token}.ics` (token scope = `calendar`) | Events of one calendar as the token owner sees them (the engine decides per event, so events shared with the owner through overrides of that calendar appear even if their calendar level dropped to `none`). |
+| Aggregated | `/ical/v1/{token}.ics` (scope = `aggregate`) | Every calendar the user sees and has not hidden (`user_calendar_prefs.hidden`), plus "Shared with me". One subscription for everything — the default we recommend in the UI. |
+| Shared with me | scope = `shared_with_me` | Only events shared via `user`/`group` overrides from calendars the user cannot otherwise see (rule 7). |
+| Share link (anonymous) | `/ical/v1/s/{linkToken}.ics` | The calendar as the `anonymous` principal with the link's level (`free_busy` or `read`) as ceiling (permissions.md §3): `anonymous`/`everyone` overrides only restrict, so `everyone → read` on a `free_busy` link stays busy and `anonymous → none` hides the event. |
 
-- Token = 32 random bytes, base64url (43 chars). Stored as SHA-256 hash. The token *is* the credential, so: HTTPS only, never logged — redaction applies to app logs **and** to Caddy/Traefik access logs (`/ical/` paths masked or access logging off for them), `Referrer-Policy` set, rotate/revoke in UI, `last_used_at` shown. Password reset and "sign out everywhere" offer to rotate all feed tokens. Rotation invalidates the old token immediately.
-- Also offered as `webcal://` link and QR code (for phone setup) in the UI.
-- Revoked or unknown token → `404` (no oracle). Token of a deleted/disabled user → `410 Gone` (clients stop polling sooner).
-- Feeds are evaluated **as the token owner**: the permission engine runs per event exactly as for the API. A user removed from a group stops seeing those events at the next poll.
+- Token = 32 random bytes, base64url (43 chars), generated with `RandomNumberGenerator`. Stored as SHA-256 hash (`feed_tokens.token_hash`, `share_links.token_hash`, unique); the URL is returned **once**, by create and rotate, never by lists or reads. The token *is* the credential, so: HTTPS only, never logged — redaction applies to app logs **and** to the proxy's access logs: the api masks everything after `/ical/` in log messages, structured properties, request scopes and trace spans (`Infrastructure/Hosting/SecretRedaction`, a decorator of the logger factory, so every provider is covered), and Caddy masks the request URI and Referer the same way (`deploy/caddy/web.Caddyfile`, checked by `deploy/caddy/test-log-redaction.sh` in CI). `Referrer-Policy: same-origin` is set; rotate/revoke in UI, `last_used_at` shown (written at most every 15 minutes, not on every poll).
+- **Rotation** replaces the secret, keeps the settings, and the old URL answers 404 immediately. `POST /feed-tokens/rotate-all` rotates all of a user's links and returns every new URL once. A **password reset** may rotate them all too (`rotateFeedTokens: true` in `POST /auth/reset-password`, opt-in, offered by the reset page): the request has no session, so the new secrets are not shown — the links keep their settings, are marked `needsNewLink` and get a new URL when the user rotates them. ("Sign out everywhere" will offer the same with sessions, v1.)
+- Also offered as `webcal://` link (`webcalUrl` in the create/rotate response) and QR code (for phone setup) in the UI.
+- Revoked, unknown, malformed or expired token (and a link whose calendar is gone) → `404` (no oracle). Token of a user in deletion grace (`users.deleted_at`) → `410 Gone` (clients stop polling sooner). Both are short `text/plain` bodies, not problem details: calendar apps cannot use them, and a problem's `instance` would echo the secret path.
+- Feeds are evaluated **as the token owner**: the permission engine runs per event exactly as for the API (`EventQueryService.FeedAsync`, the same choke point). A user removed from a group stops seeing those events at the next poll.
+- Limits: 50 active feed links per user and 20 active share links per calendar (`Feeds__MaxTokensPerUser`, `Feeds__MaxShareLinksPerCalendar`; beyond → `409 conflict`).
 
 ### 1.2 Content rules
 
-- `VCALENDAR` with `PRODID:-//sCalenderPlus//EN`, `VERSION:2.0`, `X-WR-CALNAME`, `X-WR-TIMEZONE` (user zone), `REFRESH-INTERVAL;VALUE=DURATION:PT1H` and `X-PUBLISHED-TTL:PT1H` (hint only; Google ignores it and polls ~every 8–24 h — documented in the UI help).
-- Window: events overlapping `[now − include_past_days (default 90), +∞)`; recurring series are emitted **as RRULE + exceptions** (not expanded) so the file stays small. Hard cap 5,000 VEVENTs per feed (oldest past events dropped first).
-- `UID`: single-calendar feeds emit the stored UID; aggregated / shared-with-me feeds and all `free_busy` VEVENTs emit `{eventId}@scalenderplus` (stored UIDs are only unique per calendar and imported ones may carry text).
-- `SEQUENCE`, `DTSTAMP` (= `updated_at`), `LAST-MODIFIED`, `STATUS`, `TRANSP`, `CATEGORIES` (v1).
-- `VTIMEZONE` components generated for every TZID used.
-- `VALARM`s: **not** included by default (subscribed feeds with alarms are annoying and alarms are per-user anyway); the user can enable "include my reminders" per feed token.
+- `VCALENDAR` with `PRODID:-//sCalenderPlus//EN`, `VERSION:2.0`, `CALSCALE:GREGORIAN`, `METHOD:PUBLISH`, `X-WR-CALNAME` (single-calendar and share-link feeds: the calendar name — the product name once the token owner no longer sees the calendar, whose events shared with them still come; aggregate: `Brand__ProductName`; shared with me: "Shared with me" / "Mit mir geteilt"), `X-WR-TIMEZONE` (the user's zone; share links: the calendar's default zone), `REFRESH-INTERVAL;VALUE=DURATION:PT1H` and `X-PUBLISHED-TTL:PT1H` (hint only; Google ignores it and polls ~every 8–24 h — documented in the UI help). `PRODID` is a technical identifier and stays unbranded in every edition, like the UID domain ([editions.md §3.3](../product/editions.md#33-identifiers-that-stay-unbranded)); user-visible texts (calendar name of the aggregate feed, footer) use `Brand__ProductName`.
+- Window: events overlapping `[start of today − include_past_days (default 90, 0–365) in the user's zone, +∞)`; recurring series are emitted **as RRULE + RDATE + EXDATE + one `RECURRENCE-ID` VEVENT per modified occurrence** (not expanded) so the file stays small; cancelled occurrences are EXDATEs. Hard cap 5,000 VEVENTs per feed (`Feeds__MaxEvents`; exceptions count), the events ending latest kept — oldest past events dropped first.
+- `UID`: single-calendar and share-link feeds emit the stored UID; aggregated / shared-with-me feeds and all `free_busy` VEVENTs emit `{eventId}@scalenderplus` (stored UIDs are only unique per calendar and imported ones may carry text).
+- `SEQUENCE`, `DTSTAMP` and `LAST-MODIFIED` (= `updated_at`; exceptions: their own), `CREATED`, `STATUS`, `TRANSP`, `URL`, `CATEGORIES`, `RELATED-TO` (split series), times as `TZID` wall clock (all-day: `VALUE=DATE`, end exclusive).
+- `VTIMEZONE` components generated for every TZID used (`VTimeZoneBuilder`, from the bundled NodaTime tzdb): one observance per transition from the zone interval of the earliest emitted time up to last year, then — if the zone has the same two yearly transitions for four years — yearly `RRULE` observances (`FREQ=YEARLY;BYMONTH=…;BYDAY=…`, valid for infinite series), otherwise the explicit transitions of the next twelve years; zones without transitions get one `STANDARD`. No `RDATE` lists: ical.js reads only their first value and ignores `DTSTART` next to them. Most clients use their own database for IANA ids anyway; the component must still agree with ours (tested, §1.5).
+- `VALARM`s: **not** included (subscribed feeds with alarms are annoying and alarms are per-user anyway). "Include my reminders" per feed token follows with reminders (v1).
 - `ATTENDEE`/`ORGANIZER` omitted in subscription feeds (prevents native apps from sending iTIP replies to our feed); RSVP happens via link in the description.
+- Serialization is our own small writer (`IcsWriter`: escaping, 75-octet folding without splitting UTF-8 sequences, CRLF) rather than Ical.Net's object model: deterministic output for golden files and no second date/zone model in the request path. Ical.Net is used in the tests to re-parse the output (§1.5).
 
 ### 1.3 Permission projection and access labels
 
 | Effective level | VEVENT output |
 |---|---|
 | `none` | Omitted. |
-| `free_busy` | `SUMMARY:<busy label>` ("Busy" / "Beschäftigt"), `CLASS:CONFIDENTIAL`, only DTSTART/DTEND/RRULE/EXDATE/RECURRENCE-ID/TRANSP and an opaque UID kept; exception VEVENTs stripped identically. Transparent events omitted. No access label, no `X-SCALENDERPLUS-*`. |
+| `free_busy` | `SUMMARY:<busy label>` ("Busy" / "Beschäftigt"), `CLASS:CONFIDENTIAL`, `TRANSP:OPAQUE`, only DTSTART/DTEND/RRULE/RDATE/EXDATE/RECURRENCE-ID, an opaque UID and `DTSTAMP` = creation (edits of hidden fields leave no trace) kept. Exceptions stripped identically: only those that change what busy viewers see get a VEVENT (moved); transparent occurrences become EXDATEs, exceptions that only change hidden fields disappear. Transparent events omitted — a transparent series entirely, even if single occurrences are opaque (the API window shows those; the feed errs on hiding). No access label, no `X-SCALENDERPLUS-*`, no `SEQUENCE`/`STATUS`/`LAST-MODIFIED`. |
 | `read` | Full content + **read-only label**. |
 | `edit` / `manage` | Full content + **editable label**. |
 
@@ -43,13 +48,13 @@ Label settings per feed token (`label_mode`):
 |---|---|---|
 | `prefix_emoji` **(default)** | `🔒 Board meeting` | `Board meeting` (unmarked) |
 | `prefix_emoji_both` | `🔒 Board meeting` | `✏️ Training` |
-| `suffix_text` | `Board meeting [read-only]` | `Training [editable]` |
+| `suffix_text` | `Board meeting [read-only]` / `[schreibgeschützt]` | `Training [editable]` / `[bearbeitbar]` |
 | `description_only` | title unchanged | title unchanged |
 | `none` | no title marker, no footer | |
 
-Defaults rationale: in most shared calendars the majority of events a member sees are read-only *or* editable depending on role; marking only read-only events keeps titles clean for owners (who can edit everything) while warning members before they try. Pro users can customise the texts.
+Defaults rationale: in most shared calendars the majority of events a member sees are read-only *or* editable depending on role; marking only read-only events keeps titles clean for owners (who can edit everything) while warning members before they try. Custom texts for Pro users follow with billing (a `label_texts` column then).
 
-**Description footer** (all modes except `none`), appended after a separator, localized to the token owner's locale:
+**Description footer** (all modes except `none`), appended after a separator, localized to the token owner's locale (en, de):
 
 ```text
 —
@@ -63,24 +68,34 @@ or
 ✏️ You can edit this event: https://app.example.com/e/0192f…/edit
 ```
 
-Machine-readable: `X-SCALENDERPLUS-ACCESS:read|edit|manage` and `X-SCALENDERPLUS-EVENT-ID:<uuid>` on every non-busy VEVENT.
+(`sCalenderPlus` is `Brand__ProductName`, the links start with `App__PublicBaseUrl`; the web app's `/e/{id}` routes come with the feed UI.)
+
+Machine-readable: `X-SCALENDERPLUS-ACCESS:read|edit|manage` and `X-SCALENDERPLUS-EVENT-ID:<uuid>` on every non-busy VEVENT of personal feeds.
+
+**Share-link feeds** carry no access labels, footer or `X-SCALENDERPLUS-*` properties (their holders have no account to edit with); texts in the link creator's locale.
 
 Note: native apps let users edit subscribed events locally only in a few cases (they're generally read-only in subscriptions); local changes are never synced back via iCal. The labels mainly tell users *where* they can edit (our app, later CalDAV).
 
 ### 1.4 Caching, ETags and performance
 
-- **Token check first**: every request resolves and validates the token (revoked/expired/owner deleted) before ETag or cache lookup.
-- **ETag** = `W/"<hash>"` of: max(`calendar_changes.seq`) over included calendars (for shared-with-me: the calendars of events shared with the user), user `acl_version`, `acl_version` of the user's groups, each calendar `acl_version`, the owner's plan state, label settings, feed format version, and the current date bucket. Computed with one cheap query **before** rendering.
-- `If-None-Match` match → `304` without loading events. `Last-Modified`/`If-Modified-Since` also supported.
-- Rendered feeds are cached in-process (`IMemoryCache`, keyed by token hash + ETag, 10 min, size-limited) to absorb burst polling. Optional distributed output cache later.
-- `Cache-Control: private, max-age=300`. Content-Type `text/calendar; charset=utf-8`. gzip/brotli compression enabled.
+- **Token check first**: every request resolves and validates the token (well-formed, known, not revoked/expired, owner not deleted) before ETag or cache lookup — a revoked token never reaches a cached render.
+- **ETag** = `W/"<hash>"` (SHA-256, 16 bytes, base64url) of: max(`calendar_changes.seq`) per included calendar, each included calendar's `acl_version` and row version (name), for "Shared with me" the latest `calendar_changes.seq` of the events whose overrides name the user or their groups (index `(event_id, seq)`) and the ids of the calendars the user sees, user `acl_version`, `acl_version` of the user's groups, the token settings (scope, label mode, past days), the owner's locale, zone and plan, the window's first day (date bucket), `Brand__ProductName`, `App__PublicBaseUrl` and the feed format version (`FeedRenderer.FormatVersion`). Share-link feeds: link id and level, the calendar's state, locale, zone and date bucket. Computed by a handful of small queries that load no event rows (token, owner, memberships, visible calendars and their grants, hidden prefs, group versions, sync-log maxima).
+- `If-None-Match` match (weak comparison, `*` too) → `304` without loading events (tested with an EF command interceptor). `Last-Modified` is the time the current representation was rendered on this replica; `If-Modified-Since` answers `304` only while that render is cached (it cannot see ACL changes otherwise, so it never claims more).
+- Rendered feeds are cached in-process (`FeedCache`, a dedicated `MemoryCache` keyed by token hash + ETag, absolute 10 min, size-limited by body bytes, `Feeds__CacheSizeMegabytes` default 64) to absorb burst polling. Optional distributed output cache later.
+- `Cache-Control: private, max-age=300`. Content-Type `text/calendar; charset=utf-8`. gzip/brotli compression by the api for `text/calendar` only (JSON responses stay uncompressed: BREACH) and by Caddy (`encode zstd gzip`).
 - **Revocation latency** (documented in UI): server side immediate; a client may keep showing stale data until its next poll (Apple ~15 min–1 h, Google up to 24 h). Removing access cannot recall data already synced — the UI says so when restricting an event that feeds have already delivered.
-- Rate limit: 60 requests/hour per token, burst 10; excess → `429` with `Retry-After`.
-- Metrics: feed requests, 304 ratio, render time, events per feed.
+- Rate limit: 60 requests/hour per feed URL (token bucket: burst 10, one token per minute; `RateLimiting__Feed__*`), partitioned by the SHA-256 of the path (unknown tokens get buckets too); excess → `429 rate_limited` with `Retry-After`.
+- Metrics: feed requests, 304 ratio, render time, events per feed (from the ASP.NET Core and Npgsql instrumentation; dedicated feed metrics later).
 
 ### 1.5 Golden-file tests
 
-Every projection rule (busy, read, edit, labels per mode, locale, TZ, recurrence with exceptions) has a Verify snapshot test of the generated `.ics`. Additionally, CI validates output by re-parsing with Ical.Net and with a second parser (`icalendar` Python lib in a test container, or `ical.js` in the frontend test suite) to catch serializer-specific issues.
+The repo has no Verify, so golden files are committed `.ics` fixtures (`backend/tests/SCalenderPlus.Application.Tests/Feeds/Golden`, CRLF kept by `.gitattributes`), compared byte for byte by `FeedGoldenTests` (`SCAL_UPDATE_GOLDEN=1` rewrites them for review): busy in en/de (cover titles, stripped exceptions, opaque UIDs), read in en/de, edit/manage, every label mode (suffix text in en and de), multi-calendar UIDs, share links and time zones (northern and southern DST, half-hour offsets, UTC, an irregular zone, a long-running series). A sidecar `*.instants.json` lists the UTC instants of every timed VEVENT and the first occurrences of every series by the bundled tzdb.
+
+Cross-parser validation (CI fails on unparsable or inconsistent output):
+
+- **Ical.Net** (`CrossParserTests`): every golden file parses with the same events, times and texts; every generated `VTIMEZONE`, evaluated by Ical.Net's recurrence engine, reproduces exactly the tzdb transitions 2023–2035 for Berlin, New York, Sydney, Kolkata, Casablanca, São Paulo, Chatham and UTC. (Ical.Net 5.2 decodes an escaped backslash before `n` as a newline; the fixtures avoid that sequence, ical.js decodes it correctly.)
+- **ical.js** in Vitest (`frontend/packages/api-client/src/__tests__/icalGolden.spec.ts`): parses every golden file, checks line length and the absence of `ATTENDEE`/`ORGANIZER`/`VALARM`, resolves every TZID through the file's own VTIMEZONEs (ical.js has no zone database) to the sidecar's instants, and expands every series to the same occurrences across DST. The frontend CI job also runs when the golden files change.
+- End to end (`IntegrationTests/Feeds`): projection per level through HTTP, scopes, hidden calendars, Shared with me, ETag/304 without event query, ETag changes on override and event changes, revocation over a cached render, share-link ceilings, rate limit and log capture.
 
 ## 2. ICS import
 

@@ -69,12 +69,12 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 
 ## M4 — iCal feeds, ICS upload and beta readiness
 
-- [ ] **feat(ical): feed tokens API and UI** — Create/rotate/revoke tokens (calendar, aggregate, shared-with-me), webcal link + QR, rotate-all on password reset. *AC:* token shown once, stored hashed; revoked → 404 even when a cached render exists.
-- [ ] **feat(ical): personalised feed rendering** — Projection per permissions.md §7 / ical-caldav.md §1.3 with VTIMEZONE, RRULE + exceptions, UID rules. *AC:* Verify golden files for busy (incl. stripped exceptions, opaque UID), read, edit, all label modes, en/de.
-- [ ] **feat(ical): ETag/304 and in-memory feed cache** — Token check first, ETag per ical-caldav.md §1.4, `If-None-Match`, cache, compression. *AC:* unchanged feed returns 304 without event query (EF interceptor count); override change on a shared-with-me event changes the ETag.
-- [ ] **feat(ical): feed rate limiting and token redaction in logs** — 60/h per token; `/ical/` paths redacted in app and proxy logs. *AC:* log capture test (app + Caddy) shows no token.
-- [ ] **feat(ical): anonymous share-link feeds** — `/ical/v1/s/{token}.ics`, link level as ceiling. *AC:* event with `anonymous → none` absent; `everyone → read` on a free_busy link still busy.
-- [ ] **test(ical): cross-parser validation** — Parse output with ical.js in Vitest and Ical.Net. *AC:* CI fails on unparsable output.
+- [ ] **feat(ical): feed tokens API and UI** — Create/rotate/revoke tokens (calendar, aggregate, shared-with-me), webcal link + QR, rotate-all on password reset. *AC:* token shown once, stored hashed; revoked → 404 even when a cached render exists. *Status:* API built (`/api/v1/feed-tokens`, `rotateFeedTokens` on password reset, MSW mocks); web UI (list, webcal link, QR, `/e/{id}` links of the footer) open.
+- [x] **feat(ical): personalised feed rendering** — Projection per permissions.md §7 / ical-caldav.md §1.3 with VTIMEZONE, RRULE + exceptions, UID rules. *AC:* golden files (committed `.ics` fixtures, no Verify in the repo) for busy (incl. stripped exceptions, opaque UID), read, edit, all label modes, en/de.
+- [x] **feat(ical): ETag/304 and in-memory feed cache** — Token check first, ETag per ical-caldav.md §1.4, `If-None-Match`, cache, compression. *AC:* unchanged feed returns 304 without event query (EF interceptor count); override change on a shared-with-me event changes the ETag.
+- [x] **feat(ical): feed rate limiting and token redaction in logs** — 60/h per token; `/ical/` paths redacted in app and proxy logs. *AC:* log capture test (app + Caddy) shows no token.
+- [x] **feat(ical): anonymous share-link feeds** — `/ical/v1/s/{token}.ics`, link level as ceiling; with the share-links API (`/calendars/{id}/share-links`). *AC:* event with `anonymous → none` absent; `everyone → read` on a free_busy link still busy.
+- [x] **test(ical): cross-parser validation** — Parse output with ical.js in Vitest and Ical.Net. *AC:* CI fails on unparsable output.
 - [ ] **feat(import): one-time ICS upload** — Preview + commit, limits per ical-caldav.md §2. *AC:* Google Calendar export imports with recurrence and exceptions intact; re-upload of the same file creates 0 duplicates (UID match).
 - [ ] **docs: native app subscription guide** — Apple, Google, Outlook, Thunderbird with refresh caveats. *AC:* linked from feed UI.
 - [ ] **feat(api): account deletion** — `DELETE /me` with 14-day grace, lifecycle rules of permissions §4.6, blocks while sole owner of groups/calendars with members. *AC:* deleted user's feeds → 410; their user overrides gone; shared calendars survive.
