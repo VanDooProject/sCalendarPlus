@@ -637,6 +637,7 @@
       "group_frozen": "Diese Gruppe ist schreibgeschützt, weil das Tariflimit überschritten ist.",
       "group_has_calendars": "Lösche oder verschiebe zuerst die Kalender der Gruppe.",
       "ics_invalid": "Die Datei ist keine gültige Kalenderdatei (.ics).",
+      "ics_too_complex": "Die Datei ist zu aufwendig zu verarbeiten. Teile sie in kleinere Dateien auf (zum Beispiel nach Jahren).",
       "ics_too_many_events": "Die Datei enthält mehr als 5.000 Termine. Teile sie in kleinere Dateien auf.",
       "insufficient_permission": "Dazu fehlt dir die Berechtigung.",
       "internal_error": "Bei uns ist etwas schiefgelaufen. Bitte versuche es erneut.",
