@@ -787,6 +787,11 @@
     "until": "Dein Konto hat bis {date} die Limits des Pro-Plans, danach die des Free-Plans.",
     "dismiss": "Hinweis zur Testphase ausblenden"
   },
+  "pwa": {
+    "updateAvailable": "Eine neue Version ist verfügbar.",
+    "reload": "Neu laden",
+    "later": "Später"
+  },
   "paywall": {
     "title": {
       "owned_calendars": "Kalender-Limit erreicht",
