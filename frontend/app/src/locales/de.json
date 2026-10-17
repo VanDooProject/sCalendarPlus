@@ -509,7 +509,8 @@
       "revokeText": "Der Link oder die E-Mail-Einladung funktioniert dann sofort nicht mehr.",
       "revoked": "Einladung widerrufen.",
       "noPermission": "Nur Admins und Inhaber können Leute einladen und offene Einladungen sehen.",
-      "verifyFirst": "Bestätige deine E-Mail-Adresse, um Leute einzuladen."
+      "verifyFirst": "Bestätige deine E-Mail-Adresse, um Leute einzuladen.",
+      "linkQr": "QR-Code des Einladungslinks"
     },
     "settings": {
       "title": "Gruppendetails",
@@ -1475,6 +1476,46 @@
       "calendar_frozen": "Dieser Kalender ist eingefroren.",
       "creator_lost_access": "Wer ihn hinzugefügt hat, kann diesen Kalender nicht mehr verwalten. Setze ihn fort, um ihn zu übernehmen.",
       "unknown": "Unbekannter Grund."
+    }
+  },
+  "onboarding": {
+    "title": "Los geht’s",
+    "description": "Drei Schritte, bis dein Kalender geteilt ist – etwa zwei Minuten.",
+    "progress": "{done} von {total} erledigt",
+    "progressLabel": "Fortschritt der Einrichtung",
+    "stepDone": "Erledigt",
+    "stepOpen": "Offen",
+    "optional": "Optional",
+    "hide": "Checkliste ausblenden",
+    "hidden": "Checkliste ausgeblendet. Du kannst sie im Kontomenü wieder öffnen.",
+    "reopen": "Erste Schritte",
+    "finishedTitle": "Alles eingerichtet",
+    "finishedText": "Dein Kalender ist bereit, Leute sind eingeladen und deine Kalender-App zeigt alles an.",
+    "close": "Checkliste schließen",
+    "steps": {
+      "calendar": {
+        "title": "Lege deinen ersten Kalender an",
+        "text": "Ein persönlicher Kalender für deine Termine. Weitere kannst du jederzeit anlegen.",
+        "action": "Kalender anlegen"
+      },
+      "group": {
+        "title": "Lade deine Gruppe ein",
+        "text": "Lege eine Gruppe an und teile einen Einladungslink oder seinen QR-Code mit den Leuten, mit denen du planst.",
+        "create": "Gruppe anlegen",
+        "invite": "Einladungslink erstellen",
+        "verifyFirst": "Bestätige zuerst deine E-Mail-Adresse: Einladungen brauchen eine bestätigte Adresse."
+      },
+      "feed": {
+        "title": "In deiner Kalender-App abonnieren",
+        "text": "Ein persönlicher Link zeigt alle deine Kalender in Apple Kalender, Google Kalender, Outlook oder Thunderbird.",
+        "action": "Feed-Link holen"
+      },
+      "event": {
+        "title": "Probiere Rechte pro Termin aus",
+        "text": "Lege einen Termin mit Ersatztitel an: Wer nur sieht, wann du belegt bist, sieht ihn statt „Belegt“. Wer was sieht, stellst du pro Termin unter Berechtigungen ein.",
+        "action": "Termin anlegen",
+        "needsCalendar": "Lege zuerst einen Kalender an."
+      }
     }
   }
 }

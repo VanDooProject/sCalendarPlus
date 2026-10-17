@@ -149,6 +149,15 @@
       "members_per_group": "Deine Konstellation wächst. Pro bietet Platz für viel mehr Mitglieder pro Konstellation."
     }
   },
+  "onboarding": {
+    "steps": {
+      "group": {
+        "title": "Lade deine Konstellation ein",
+        "text": "Lege eine Konstellation an und teile einen Einladungslink oder seinen QR-Code mit den Leuten, mit denen du planst.",
+        "create": "Konstellation anlegen"
+      }
+    }
+  },
   "accountDeletion": {
     "effects": {
       "shared": "Konstellationskalender bleiben bei ihren Konstellationen; Termine, die du dort eingetragen hast, bleiben ohne deinen Namen. Deine Mitgliedschaften und Freigaben für dich enden."
