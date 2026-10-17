@@ -48,6 +48,8 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddSingleton<AccountEmails>();
+        services.AddScoped<AccountDeletionService>();
+        services.AddScoped<AccountPurgeService>();
         services.AddSingleton<EmailDomainPolicy>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
 
@@ -85,6 +87,7 @@ public static class DependencyInjection
     public static IServiceCollection AddJobHandlers(this IServiceCollection services)
     {
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
+        services.AddScoped<IJobHandler, AccountPurgeJobHandler>();
 
         return services;
     }
