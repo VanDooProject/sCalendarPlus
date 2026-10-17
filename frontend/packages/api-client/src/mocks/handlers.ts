@@ -5,6 +5,7 @@ import { calendarHandlers } from './calendars'
 import { eventHandlers } from './events'
 import { feedHandlers } from './feeds'
 import { groupHandlers } from './groups'
+import { importHandlers } from './imports'
 import { overrideHandlers } from './overrides'
 
 export {
@@ -42,6 +43,7 @@ export {
   resetMockFeeds,
   type MockFeedsState,
 } from './feeds'
+export { mockIcsReport, mockImports, resetMockImports } from './imports'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
   mockGroup,
@@ -79,4 +81,6 @@ export const handlers = [
   ...overrideHandlers(http),
 
   ...feedHandlers(http),
+
+  ...importHandlers(http),
 ]

@@ -10,6 +10,7 @@ using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
+using SCalenderPlus.Application.Import;
 using SCalenderPlus.Application.Jobs;
 
 namespace SCalenderPlus.Application;
@@ -68,6 +69,7 @@ public static class DependencyInjection
         services.AddScoped<EventMoveService>();
         services.AddScoped<EventOccurrenceService>();
         services.AddScoped<EventShareRevocation>();
+        services.AddScoped<IcsImportService>();
         services.AddScoped<IGroupMembershipObserver>(sp => sp.GetRequiredService<EventShareRevocation>());
 
         services.AddOptions<FeedOptions>()
