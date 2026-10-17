@@ -145,6 +145,15 @@
       "members_per_group": "Your constellation is growing. Pro has room for many more members per constellation."
     }
   },
+  "onboarding": {
+    "steps": {
+      "group": {
+        "title": "Invite your constellation",
+        "text": "Create a constellation and share an invite link or its QR code with the people you plan with.",
+        "create": "Create constellation"
+      }
+    }
+  },
   "accountDeletion": {
     "effects": {
       "shared": "Constellation calendars stay with their constellations; events you added there stay without your name. Your memberships and the access you were given end."
