@@ -16,10 +16,14 @@
 #                    Host=<database-uuid>;Port=5432;Database=scal;Username=scal;Password=…;Maximum Pool Size=50
 #   APP_URL          public URL of web, e.g. https://staging.example.com
 #   APP_ENVIRONMENT  staging | production (shown in the SPA via /config.json)
-#   SMTP_HOST, SMTP_FROM          required by the worker (emails); SMTP_PORT (587), SMTP_SECURITY (Auto),
-#   SMTP_USER, SMTP_PASSWORD      optional
-#   API_UPSTREAM     api-<resource-uuid>:8080 – the api container name, unique on the shared `coolify`
-#                    network (the bare service name `api` may resolve to another stack's api there)
+#   SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USER, SMTP_PASSWORD, SMTP_FROM
+#                    optional; default: the bundled `mailpit` (catches all mail, nothing is delivered).
+#                    Set SMTP_HOST and SMTP_FROM for real delivery. To read caught mail, give `mailpit` a
+#                    domain (https://<domain>:8025) and set MAILPIT_UI_AUTH ("user:password"); the
+#                    mails contain password-reset and invite tokens.
+#   API_UPSTREAM     optional, default api-${COOLIFY_RESOURCE_UUID}:8080 – the api container name, unique
+#                    on the shared `coolify` network (the bare service name `api` may resolve to another
+#                    stack's api there). Coolify sets COOLIFY_RESOURCE_UUID itself.
 
 x-backend-env: &backend-env
   ConnectionStrings__Default: ${DATABASE_URL:?}
@@ -71,12 +75,13 @@ services:
     image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-worker:${IMAGE_TAG:-main}
     environment:
       <<: *backend-env
-      Smtp__Host: ${SMTP_HOST:?}
+      # Default: the bundled Mailpit, addressed by its container name (unique on the `coolify` network).
+      Smtp__Host: ${SMTP_HOST:-mailpit-${COOLIFY_RESOURCE_UUID}}
       Smtp__Port: ${SMTP_PORT:-587}
       Smtp__Security: ${SMTP_SECURITY:-Auto}
       Smtp__User: ${SMTP_USER:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
-      Smtp__From: ${SMTP_FROM:?}
+      Smtp__From: ${SMTP_FROM:-noreply@scalenderplus.localhost}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -93,7 +98,7 @@ services:
   web:
     image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-web:${IMAGE_TAG:-main}
     environment:
-      API_UPSTREAM: ${API_UPSTREAM:-api:8080}
+      API_UPSTREAM: ${API_UPSTREAM:-api-${COOLIFY_RESOURCE_UUID}:8080}
       PUBLIC_ENVIRONMENT: ${APP_ENVIRONMENT:-staging}
     depends_on:
       api:
@@ -114,3 +119,13 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+
+  # SMTP sink, used unless SMTP_HOST is set: catches every mail, delivers nothing. UI/API on 8025 only via
+  # a Coolify domain (then set MAILPIT_UI_AUTH, the mails carry reset/invite tokens).
+  mailpit:
+    image: axllent/mailpit:v1.31.4
+    environment:
+      MP_UI_AUTH: ${MAILPIT_UI_AUTH:-}
+      MP_MAX_MESSAGES: 500
+      MP_SMTP_BIND_ADDR: 0.0.0.0:587 # same default port as a real relay, so SMTP_PORT stays optional
+    restart: unless-stopped
