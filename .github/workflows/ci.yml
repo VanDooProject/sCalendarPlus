@@ -313,6 +313,7 @@ jobs:
       COMPOSE_FILE: deploy/docker-compose.yml
       # Mailpit: the worker's default SMTP target; the suite reads confirmation emails from its API.
       COMPOSE_PROFILES: with-db,with-mailpit
+      EMAIL_ENABLED: true # compose defaults to no email; the suite tests the email flows
       IMAGE_TAG: ci # tag of the images built by the docker job
       APP_ENVIRONMENT: ci
       E2E_FULLSTACK_BASE_URL: http://localhost:8080

@@ -15,7 +15,8 @@ name: scalenderplus
 x-backend-env: &backend-env
   ConnectionStrings__Default: ${DATABASE_URL:-Host=postgres;Port=5432;Database=scal;Username=scal;Password=${POSTGRES_PASSWORD:-scal}}
   App__PublicBaseUrl: ${APP_URL:-http://localhost:8080}
-  Email__Enabled: ${EMAIL_ENABLED:-true}
+  # Mail is off unless EMAIL_ENABLED=true (then the worker requires working SMTP_* or Mailpit).
+  Email__Enabled: ${EMAIL_ENABLED:-false}
   Logging__Console__FormatterName: json
 
 x-hardening: &hardening
@@ -108,7 +109,7 @@ services:
     environment:
       API_UPSTREAM: api:8080
       PUBLIC_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
-      PUBLIC_EMAIL_ENABLED: ${EMAIL_ENABLED:-true}
+      PUBLIC_EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
     depends_on:
       api:
         condition: service_healthy
