@@ -2,16 +2,25 @@ import { describe, expect, it, vi } from 'vitest'
 import { defaultConfig, loadConfig, parseConfig } from '@/config'
 
 describe('parseConfig', () => {
-  it('keeps known string fields', () => {
-    expect(parseConfig({ environment: 'staging', extra: 1 })).toEqual({ environment: 'staging' })
+  it('keeps known fields', () => {
+    expect(parseConfig({ environment: 'staging', emailEnabled: false, extra: 1 })).toEqual({
+      environment: 'staging',
+      emailEnabled: false,
+    })
   })
 
-  it.each([null, 'x', 42, {}, { environment: '' }, { environment: 7 }])(
-    'falls back to defaults for %j',
-    (raw) => {
-      expect(parseConfig(raw)).toEqual(defaultConfig)
-    },
-  )
+  it.each([
+    null,
+    'x',
+    42,
+    {},
+    { environment: '' },
+    { environment: 7 },
+    { emailEnabled: 'false' },
+    { emailEnabled: 0 },
+  ])('falls back to defaults for %j', (raw) => {
+    expect(parseConfig(raw)).toEqual(defaultConfig)
+  })
 })
 
 describe('loadConfig', () => {
@@ -20,7 +29,10 @@ describe('loadConfig', () => {
       .fn<typeof fetch>()
       .mockResolvedValue(new Response(JSON.stringify({ environment: 'production' })))
 
-    await expect(loadConfig(fetchFn)).resolves.toEqual({ environment: 'production' })
+    await expect(loadConfig(fetchFn)).resolves.toEqual({
+      environment: 'production',
+      emailEnabled: true,
+    })
     expect(fetchFn).toHaveBeenCalledWith(
       '/config.json',
       expect.objectContaining({ cache: 'no-store' }),

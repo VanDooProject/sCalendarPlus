@@ -20,7 +20,8 @@ import SettingsCard from '@/components/SettingsCard.vue'
 import { useCurrentGroup } from '@/composables/currentGroup'
 import { groupKeys, useInvites } from '@/composables/groups'
 import { useForm, useValidators } from '@/composables/form'
-import { useSession } from '@/composables/session'
+import { useEmailVerified } from '@/composables/session'
+import { useConfig } from '@/config'
 import { call } from '@/lib/apiError'
 import { groupErrorMessage } from '@/lib/groupErrors'
 import { asRole, canManageInvites, canRevokeInvite, inviteRoles } from '@/lib/groupRoles'
@@ -29,12 +30,13 @@ const { t, locale } = useI18n()
 const toast = useToast()
 const queryClient = useQueryClient()
 const rules = useValidators()
-const { user } = useSession()
 const { id, group, myRole } = useCurrentGroup()
 
 const allowed = computed(() => canManageInvites(myRole.value))
 const invites = useInvites(id, allowed)
-const verified = computed(() => user.value?.emailVerified ?? false)
+const verified = useEmailVerified()
+/** Without email on the instance, invites are links only. */
+const { emailEnabled } = useConfig()
 
 const roleOptions = (kind: 'email' | 'link') =>
   inviteRoles(myRole.value, kind).map((value) => ({ value, label: t(`groups.roles.${value}`) }))
@@ -167,8 +169,9 @@ const expires = (invite: InviteResponse) =>
         {{ t('groups.invites.verifyFirst') }}
       </UiAlert>
 
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-6" :class="{ 'lg:grid-cols-2': emailEnabled }">
         <form
+          v-if="emailEnabled"
           ref="emailFormRef"
           novalidate
           data-testid="invite-email-form"

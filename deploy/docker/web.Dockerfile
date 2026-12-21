@@ -44,7 +44,8 @@ COPY --from=build /src/frontend/app/dist/ /srv/
 
 ENV WEB_PORT=8080 \
     API_UPSTREAM=api:8080 \
-    PUBLIC_ENVIRONMENT=production
+    PUBLIC_ENVIRONMENT=production \
+    PUBLIC_EMAIL_ENABLED=true
 USER 10001:10001
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \

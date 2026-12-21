@@ -23,7 +23,7 @@ internal static class InviteEndpoints
         groups.MapPost("/{id:guid}/invites", CreateAsync).WithName("CreateGroupInvite")
             .RequireVerifiedEmail().RequireRateLimiting(RateLimitingSetup.InviteCreate)
             .WithSummary("Invite by email or create an invite link (admins and owners)")
-            .WithDescription("With email: a single-use invite sent to that address (en/de), usable only by an account whose verified email matches; a new invite replaces pending ones for the address. Without email: an invite link (role at most member, maxUses 1–1000, default 50) returned once in url. role: owners invite any role, admins up to member. expiresInDays: 1–30 (default 14 for email, 7 for links). Frozen groups: 409 group_frozen.");
+            .WithDescription("With email: a single-use invite sent to that address (en/de), usable only by an account whose verified email matches; a new invite replaces pending ones for the address. With email turned off on the instance email invites are 409 email_disabled. Without email: an invite link (role at most member, maxUses 1–1000, default 50) returned once in url. role: owners invite any role, admins up to member. expiresInDays: 1–30 (default 14 for email, 7 for links). Frozen groups: 409 group_frozen.");
         groups.MapGet("/{id:guid}/invites", ListAsync).WithName("ListGroupInvites")
             .WithSummary("Pending invites of a group (admins and owners, cursor-paginated)");
         return groups;

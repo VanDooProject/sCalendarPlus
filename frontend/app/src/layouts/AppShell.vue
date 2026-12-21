@@ -12,10 +12,11 @@ import LocaleMenu from '@/components/LocaleMenu.vue'
 import SkipLink from '@/components/SkipLink.vue'
 import ThemeMenu from '@/components/ThemeMenu.vue'
 import UserMenu from '@/components/UserMenu.vue'
-import { useSession } from '@/composables/session'
+import { useEmailVerified, useSession } from '@/composables/session'
 
 const { t } = useI18n()
 const { query, user } = useSession()
+const verified = useEmailVerified()
 const drawerOpen = ref(false)
 </script>
 
@@ -68,7 +69,7 @@ const drawerOpen = ref(false)
         </div>
       </header>
 
-      <EmailVerificationBanner v-if="user && !user.emailVerified" :email="user.email" />
+      <EmailVerificationBanner v-if="user && !verified" :email="user.email" />
 
       <main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div v-if="query.isPending.value" class="flex justify-center py-24">

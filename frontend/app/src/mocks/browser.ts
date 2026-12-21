@@ -9,7 +9,7 @@ import {
 import type { AppConfig } from '@/config'
 
 /** `/config.json` is served by `web` (not part of the API); in mock mode the badge shows "mock". */
-const mockConfig: AppConfig = { environment: 'mock' }
+const mockConfig: AppConfig = { environment: 'mock', emailEnabled: true }
 
 /**
  * Starting session of mock mode: signed in, unless `localStorage['scal.mock.session']` says

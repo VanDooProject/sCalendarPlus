@@ -2,6 +2,7 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Common;
@@ -31,6 +32,8 @@ public sealed record CreatedInvite(GroupInvite Invite, Uri? Link);
 /// SHA-256 hashes. Email invites bind to the <b>verified</b> address: accepting needs a confirmed account with
 /// that email, and confirming an email address joins every pending invite for it
 /// (<see cref="JoinPendingEmailInvitesAsync"/>). Responses never reveal whether an address has an account.
+/// With <see cref="EmailOptions.Enabled"/> off only links can be created (<c>email_disabled</c> otherwise) and
+/// accepting needs no confirmed address.
 /// </summary>
 public sealed class GroupInviteService(
     IAppDbContext db,
@@ -41,6 +44,7 @@ public sealed class GroupInviteService(
     IEntitlementService entitlements,
     IEnumerable<IGroupMembershipObserver> observers,
     GroupService groups,
+    IOptions<EmailOptions> emailOptions,
     IClock clock)
 {
     public async Task<CreatedInvite> CreateAsync(Guid actorId, Guid groupId, NewInvite request, CancellationToken cancellationToken = default)
@@ -49,6 +53,11 @@ public sealed class GroupInviteService(
         var (group, actor) = await LoadAsync(actorId, groupId, cancellationToken).ConfigureAwait(false);
         var email = request.Email?.Trim();
         var isLink = string.IsNullOrEmpty(email);
+
+        if (!isLink && !emailOptions.Value.Enabled)
+        {
+            throw new AppException(ErrorCodes.EmailDisabled, "Email is turned off on this instance; create an invite link instead.");
+        }
 
         var decision = MembershipPolicy.CheckInvite(actor.Role, request.Role, isLink, group.FrozenAt is not null);
         if (!decision.IsAllowed)
@@ -202,7 +211,7 @@ public sealed class GroupInviteService(
         }
 
         var actor = (await users.GetAsync([actorId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(actorId);
-        if (actor is not { EmailVerified: true })
+        if (actor is null || (!actor.EmailVerified && emailOptions.Value.Enabled))
         {
             throw new AppException(ErrorCodes.EmailNotVerified, "Confirm your email address to accept invitations.");
         }

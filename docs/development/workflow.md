@@ -162,7 +162,7 @@ End-to-end tests live in `e2e/`, a standalone pnpm package with its own lockfile
 pnpm -C e2e install
 pnpm -C e2e exec playwright install chromium             # once per Playwright version
 pnpm -C e2e test:mocked                                  # starts `dev:mock` itself (port 5173, or E2E_MOCKED_PORT)
-docker compose -f deploy/docker-compose.yml --profile with-db --profile with-mailpit up -d --build --wait
+EMAIL_ENABLED=true docker compose -f deploy/docker-compose.yml --profile with-db --profile with-mailpit up -d --build --wait
 pnpm -C e2e test:fullstack                               # against E2E_FULLSTACK_BASE_URL (default http://localhost:8080)
 docker compose -f deploy/docker-compose.yml --profile with-db --profile with-mailpit down -v
 ```

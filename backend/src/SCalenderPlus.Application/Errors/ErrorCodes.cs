@@ -58,6 +58,9 @@ public static class ErrorCodes
 
     // 409
     public const string Conflict = "conflict";
+
+    /// <summary>The request needs outgoing email (email invite, password reset), and this instance runs with <c>Email:Enabled=false</c>.</summary>
+    public const string EmailDisabled = "email_disabled";
     public const string PermissionSelfLockout = "permission_self_lockout";
     public const string CalendarFrozen = "calendar_frozen";
     public const string OverrideInvalidInTarget = "override_invalid_in_target";

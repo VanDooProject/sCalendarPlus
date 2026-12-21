@@ -21,7 +21,7 @@ import ReauthDialog, { type ReauthBody } from '@/components/ReauthDialog.vue'
 import RecoveryCodes from '@/components/RecoveryCodes.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import { useForm, useValidators } from '@/composables/form'
-import { sessionQueryKey, useSession } from '@/composables/session'
+import { sessionQueryKey, useEmailVerified, useSession } from '@/composables/session'
 import { call } from '@/lib/apiError'
 import { errorMessage } from '@/lib/errorMessages'
 
@@ -32,6 +32,7 @@ const toast = useToast()
 const queryClient = useQueryClient()
 const rules = useValidators()
 const { user } = useSession()
+const verified = useEmailVerified()
 
 const status = useQuery({
   queryKey: twoFactorKey,
@@ -252,13 +253,13 @@ async function regenerate(body: ReauthBody) {
             <p class="text-sm text-on-surface-muted">{{ t('settings.security.offText') }}</p>
           </div>
         </div>
-        <UiAlert v-if="user && !user.emailVerified" variant="warning">
+        <UiAlert v-if="user && !verified" variant="warning">
           {{ t('settings.security.verifyFirst') }}
         </UiAlert>
         <FormAlert :message="setup.isError.value ? errorMessage(t, setup.error.value) : null" />
         <UiButton
           class="self-start"
-          :disabled="!!user && !user.emailVerified"
+          :disabled="!!user && !verified"
           :loading="setup.isPending.value"
           data-testid="setup-2fa"
           @click="setup.mutate()"
