@@ -16,6 +16,7 @@
 #                    Host=<database-uuid>;Port=5432;Database=scal;Username=scal;Password=…;Maximum Pool Size=50
 #   APP_URL          public URL of web, e.g. https://staging.example.com
 #   APP_ENVIRONMENT  staging | production (shown in the SPA via /config.json)
+#   EMAIL_ENABLED    true (default) | false – email features on/off in api, worker and SPA
 #   SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USER, SMTP_PASSWORD, SMTP_FROM
 #                    optional; default: the bundled `mailpit` (catches all mail, nothing is delivered).
 #                    Set SMTP_HOST and SMTP_FROM for real delivery. To read caught mail, give `mailpit` a
@@ -29,6 +30,7 @@ x-backend-env: &backend-env
   ConnectionStrings__Default: ${DATABASE_URL:?}
   App__PublicBaseUrl: ${APP_URL:?}
   Logging__Console__FormatterName: json
+  Email__Enabled: ${EMAIL_ENABLED:-true}
 
 x-hardening: &hardening
   read_only: true
@@ -100,6 +102,7 @@ services:
     environment:
       API_UPSTREAM: ${API_UPSTREAM:-api-${COOLIFY_RESOURCE_UUID}:8080}
       PUBLIC_ENVIRONMENT: ${APP_ENVIRONMENT:-staging}
+      PUBLIC_EMAIL_ENABLED: ${EMAIL_ENABLED:-true}
     expose:
       - '8080' # container port only (no host port); lets Coolify recognise the domain's :8080
     depends_on:
