@@ -45,7 +45,7 @@ function copy() {
 </script>
 
 <template>
-  <fieldset class="flex flex-col gap-4" :aria-describedby="hint ? `${id}-hint` : undefined">
+  <fieldset class="flex min-w-0 flex-col gap-4" :aria-describedby="hint ? `${id}-hint` : undefined">
     <legend class="mb-1 text-sm font-semibold">
       {{ legend }}
       <span v-if="!required" class="font-normal text-on-surface-muted">

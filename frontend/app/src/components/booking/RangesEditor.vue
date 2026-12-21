@@ -34,29 +34,34 @@ const end = (time: string) => (time === '00:00' ? '24:00' : time)
     <p v-if="model.length === 0" class="flex h-10 items-center text-sm text-on-surface-muted">
       {{ t('bookingPages.hours.closed') }}
     </p>
-    <div v-for="(range, i) in model" :key="i" class="flex items-center gap-2">
-      <UiInput
-        class="min-w-24"
-        type="time"
-        :model-value="range.start"
-        :invalid="!!error"
-        :aria-label="t('bookingPages.hours.from', { day: label })"
-        :data-testid="`${testid}-start-${i}`"
-        @update:model-value="change(i, { start: $event ?? '' })"
-      />
+    <div v-for="(range, i) in model" :key="i" class="flex items-center gap-1 sm:gap-2">
+      <div class="min-w-0 flex-1">
+        <UiInput
+          class="max-sm:px-2"
+          type="time"
+          :model-value="range.start"
+          :invalid="!!error"
+          :aria-label="t('bookingPages.hours.from', { day: label })"
+          :data-testid="`${testid}-start-${i}`"
+          @update:model-value="change(i, { start: $event ?? '' })"
+        />
+      </div>
       <span aria-hidden="true">–</span>
-      <UiInput
-        class="min-w-24"
-        type="time"
-        :model-value="shown(range.end)"
-        :invalid="!!error"
-        :aria-label="t('bookingPages.hours.to', { day: label })"
-        :data-testid="`${testid}-end-${i}`"
-        @update:model-value="change(i, { end: end($event ?? '') })"
-      />
+      <div class="min-w-0 flex-1">
+        <UiInput
+          class="max-sm:px-2"
+          type="time"
+          :model-value="shown(range.end)"
+          :invalid="!!error"
+          :aria-label="t('bookingPages.hours.to', { day: label })"
+          :data-testid="`${testid}-end-${i}`"
+          @update:model-value="change(i, { end: end($event ?? '') })"
+        />
+      </div>
       <UiButton
         variant="ghost"
         size="icon"
+        class="shrink-0"
         :aria-label="t('bookingPages.hours.remove', { day: label })"
         @click="remove(i)"
       >

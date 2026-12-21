@@ -276,7 +276,7 @@ const groups = ['time', 'buffer', 'limit'] as const
           <TimeZonePicker v-model="draft.timeZone" />
         </UiField>
 
-        <fieldset class="flex flex-col gap-3">
+        <fieldset class="flex min-w-0 flex-col gap-3">
           <legend class="mb-2 text-sm font-medium">{{ t('bookingPages.hours.weekly') }}</legend>
           <div
             v-for="(day, i) in weekdays"
@@ -295,7 +295,7 @@ const groups = ['time', 'buffer', 'limit'] as const
           </div>
         </fieldset>
 
-        <fieldset class="flex flex-col gap-3">
+        <fieldset class="flex min-w-0 flex-col gap-3">
           <legend class="text-sm font-medium">{{ t('bookingPages.hours.dates') }}</legend>
           <p class="text-sm text-on-surface-muted">{{ t('bookingPages.hours.datesHint') }}</p>
           <div
@@ -344,7 +344,7 @@ const groups = ['time', 'buffer', 'limit'] as const
           :description="t('bookingPages.availability.allDayHint')"
           data-testid="booking-page-all-day"
         />
-        <fieldset v-if="otherCalendars.length > 0" class="flex flex-col gap-3">
+        <fieldset v-if="otherCalendars.length > 0" class="flex min-w-0 flex-col gap-3">
           <legend class="text-sm font-medium">{{ t('bookingPages.availability.busy') }}</legend>
           <p class="text-sm text-on-surface-muted">{{ t('bookingPages.availability.busyHint') }}</p>
           <UiCheckbox
