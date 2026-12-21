@@ -100,6 +100,8 @@ services:
     environment:
       API_UPSTREAM: ${API_UPSTREAM:-api-${COOLIFY_RESOURCE_UUID}:8080}
       PUBLIC_ENVIRONMENT: ${APP_ENVIRONMENT:-staging}
+    expose:
+      - '8080' # container port only (no host port); lets Coolify recognise the domain's :8080
     depends_on:
       api:
         condition: service_healthy
