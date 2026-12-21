@@ -1,0 +1,197 @@
+import type { BookingFieldEntry } from '@scalenderplus/api-client'
+
+/**
+ * The guest's side of a booking form: values of the controls, checks before sending and the errors of
+ * the api. The api validates everything again and more strictly (phone numbers, postal codes, VAT ids).
+ */
+export interface AddressValue {
+  name: string
+  company: string
+  vatId: string
+  street: string
+  line2: string
+  postalCode: string
+  city: string
+  region: string
+  country: string
+}
+
+export type AnswerValue = string | boolean | AddressValue
+export type AnswerValues = Record<string, AnswerValue>
+
+/** Message key below `booking.errors` with its parameters. */
+export interface AnswerError {
+  key:
+    | 'required'
+    | 'email'
+    | 'phone'
+    | 'phoneCountry'
+    | 'url'
+    | 'date'
+    | 'number'
+    | 'min'
+    | 'max'
+    | 'minLength'
+    | 'maxLength'
+    | 'postalCode'
+    | 'vatId'
+    | 'nameOrCompany'
+    | 'consent'
+    | 'invalid'
+  params?: Record<string, string | number>
+}
+
+/** By path as in the api's problem: `name`, `answers.{key}`, `answers.{key}.{part}`. */
+export type AnswerErrors = Record<string, AnswerError>
+
+export const isAddress = (type: string) => type === 'address' || type === 'billing_address'
+
+export function emptyAddress(country: string | null): AddressValue {
+  return {
+    name: '',
+    company: '',
+    vatId: '',
+    street: '',
+    line2: '',
+    postalCode: '',
+    city: '',
+    region: '',
+    country: country ?? '',
+  }
+}
+
+export function emptyAnswers(
+  fields: readonly BookingFieldEntry[],
+  country: string | null,
+): AnswerValues {
+  return Object.fromEntries(
+    fields.map((f) => [
+      f.key,
+      isAddress(f.type) ? emptyAddress(country) : f.type === 'checkbox' ? false : '',
+    ]),
+  )
+}
+
+/** Whether anything but the (preselected) country was filled in. */
+export const addressTouched = (a: AddressValue) =>
+  Object.entries(a).some(([key, value]) => key !== 'country' && value.trim() !== '')
+
+function textError(
+  field: BookingFieldEntry,
+  value: string,
+  country: string | null,
+): AnswerError | null {
+  switch (field.type) {
+    case 'email':
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) ? null : { key: 'email' }
+    case 'phone':
+      if (!/^\+?[\d\s()/.-]{4,30}$/.test(value)) return { key: 'phone' }
+      return country || /^(\+|00)/.test(value) ? null : { key: 'phoneCountry' }
+    case 'url':
+      return /^https?:\/\/[^\s/.]+\.\S+$/i.test(value) ? null : { key: 'url' }
+    case 'date':
+      return /^\d{4}-\d{2}-\d{2}$/.test(value) ? null : { key: 'date' }
+    case 'number': {
+      if (!/^-?\d+(\.\d+)?$/.test(value)) return { key: 'number' }
+      const number = Number(value)
+      if (field.min != null && number < field.min) return { key: 'min', params: { min: field.min } }
+      if (field.max != null && number > field.max) return { key: 'max', params: { max: field.max } }
+      return null
+    }
+    case 'text':
+    case 'textarea':
+      if (field.minLength != null && value.length < field.minLength)
+        return { key: 'minLength', params: { min: field.minLength } }
+      if (field.maxLength != null && value.length > field.maxLength)
+        return { key: 'maxLength', params: { max: field.maxLength } }
+      return null
+    default:
+      return null
+  }
+}
+
+/** Decimal comma and surrounding space are the guest's convenience, not part of the answer. */
+const normalize = (field: BookingFieldEntry, value: string) =>
+  field.type === 'number' ? value.trim().replace(',', '.') : value.trim()
+
+export function validateAnswers(
+  name: string,
+  fields: readonly BookingFieldEntry[],
+  values: AnswerValues,
+  country: string | null,
+): AnswerErrors {
+  const errors: AnswerErrors = {}
+  if (name.trim() === '') errors.name = { key: 'required' }
+  for (const field of fields) {
+    const path = `answers.${field.key}`
+    const value = values[field.key]
+    if (typeof value === 'object') {
+      if (!field.required && !addressTouched(value)) continue
+      for (const part of ['street', 'city', 'country'] as const) {
+        if (value[part].trim() === '') errors[`${path}.${part}`] = { key: 'required' }
+      }
+      if (field.type === 'billing_address' && !value.name.trim() && !value.company.trim())
+        errors[`${path}.name`] = { key: 'nameOrCompany' }
+    } else if (typeof value === 'boolean') {
+      if (field.required && !value) errors[path] = { key: 'consent' }
+    } else {
+      const text = normalize(field, value ?? '')
+      if (text === '') {
+        if (field.required) errors[path] = { key: 'required' }
+        continue
+      }
+      const error = textError(field, text, country)
+      if (error) errors[path] = error
+    }
+  }
+  return errors
+}
+
+/** Body `answers`: empty ones are left out. */
+export function answersBody(
+  fields: readonly BookingFieldEntry[],
+  values: AnswerValues,
+): Record<string, unknown> {
+  const body: Record<string, unknown> = {}
+  for (const field of fields) {
+    const value = values[field.key]
+    if (typeof value === 'object') {
+      if (!addressTouched(value)) continue
+      const parts = Object.entries(value).filter(
+        ([part, text]) =>
+          text.trim() !== '' &&
+          (field.type === 'billing_address' || !['name', 'company', 'vatId'].includes(part)),
+      )
+      body[field.key] = Object.fromEntries(parts.map(([part, text]) => [part, text.trim()]))
+    } else if (typeof value === 'boolean') {
+      body[field.key] = value
+    } else if (value !== undefined && normalize(field, value) !== '') {
+      body[field.key] = normalize(field, value)
+    }
+  }
+  return body
+}
+
+/** The api's field errors as our messages (its texts are English): what the field asks for. */
+export function apiAnswerErrors(
+  errors: Record<string, string[]>,
+  fields: readonly BookingFieldEntry[],
+): AnswerErrors {
+  const result: AnswerErrors = {}
+  for (const path of Object.keys(errors)) {
+    if (path === 'name') {
+      result.name = { key: 'invalid' }
+      continue
+    }
+    const [root, key, part] = path.split('.')
+    const field = fields.find((f) => f.key === key)
+    if (root !== 'answers' || !field) continue
+    if (part === 'postalCode' || part === 'vatId') result[path] = { key: part }
+    else if (part === 'name') result[path] = { key: 'nameOrCompany' }
+    else if (['email', 'phone', 'url', 'date', 'number'].includes(field.type))
+      result[path] = { key: field.type as 'email' }
+    else if (field.type === 'checkbox') result[path] = { key: 'consent' }
+    else result[path] = { key: 'invalid' }
+  }
+  return result
+}

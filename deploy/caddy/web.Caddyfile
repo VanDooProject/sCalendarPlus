@@ -47,20 +47,20 @@
 	}
 }
 
+# Headers of the responses that match {args[0]}; {args[1]}: who may frame them, {args[2]}: who may load them.
 (security_headers) {
-	header {
+	header {args[0]} {
 		# Strict CSP: no inline scripts or styles (Vite emits files; Vue sets styles via CSSOM).
 		# The only inline styles allowed are reka-ui's fixed scrollbar rules of the select and
 		# combobox viewports, by hash (checked against the installed reka-ui in the frontend tests:
 		# frontend/app/src/__tests__/csp.spec.ts).
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'sha256-60LHlRjW/B3CtzIoE/Lf1/NEDvko9efWMFaGVhHu/cs=' 'sha256-0sLsI2a+NIcumVvBF9zD/ArGqlZR2xfnxsALPmK7nj8='; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'sha256-60LHlRjW/B3CtzIoE/Lf1/NEDvko9efWMFaGVhHu/cs=' 'sha256-0sLsI2a+NIcumVvBF9zD/ArGqlZR2xfnxsALPmK7nj8='; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors {args[1]}"
 		Strict-Transport-Security "max-age=63072000; includeSubDomains"
 		# Feed tokens are in URLs: never leak them via Referer to other origins.
 		Referrer-Policy "same-origin"
 		X-Content-Type-Options "nosniff"
-		X-Frame-Options "DENY"
 		Cross-Origin-Opener-Policy "same-origin"
-		Cross-Origin-Resource-Policy "same-origin"
+		Cross-Origin-Resource-Policy "{args[2]}"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
 		-Server
 		-Via
@@ -68,7 +68,14 @@
 }
 
 :{$WEB_PORT:8080} {
-	import security_headers
+	# Booking pages for other websites (docs/architecture/booking.md): only `/embed/*` may be framed, and only
+	# it and the embed script may be loaded from other origins. The session cookie is SameSite=Lax, so a framed
+	# page is never signed in, and the SPA does not leave `/embed/*` once it started there (router.ts).
+	@embed path /embed/* /embed.js
+	@app not path /embed/* /embed.js
+	import security_headers @embed * cross-origin
+	import security_headers @app 'none' same-origin
+	header @app X-Frame-Options "DENY"
 	encode zstd gzip
 
 	# Access log, redacted like the default (error) log above.

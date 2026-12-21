@@ -3,6 +3,7 @@ import { setupServer } from 'msw/node'
 import {
   handlers,
   resetMockAuth,
+  resetMockBookings,
   resetMockCalendars,
   resetMockGroups,
 } from '@scalenderplus/api-client/mocks'
@@ -19,6 +20,7 @@ export function useMockApi() {
     resetMockAuth()
     resetMockGroups()
     resetMockCalendars()
+    resetMockBookings()
   })
   afterAll(() => server.close())
   return server

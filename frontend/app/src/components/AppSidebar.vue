@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { ref } from 'vue'
-import { CalendarDays, Plus, Settings, Users } from '@lucide/vue'
+import { CalendarClock, CalendarDays, Plus, Settings, Users } from '@lucide/vue'
 import { useGroups } from '@/composables/groups'
 import BrandMark from './BrandMark.vue'
 import CalendarLayerList from './calendar/CalendarLayerList.vue'
@@ -16,6 +16,7 @@ const route = useRoute()
 
 const nav = [
   { to: { name: 'calendar' }, prefix: '/calendar', label: 'nav.calendar', icon: CalendarDays },
+  { to: { name: 'booking' }, prefix: '/booking', label: 'nav.booking', icon: CalendarClock },
   { to: { name: 'groups' }, prefix: '/groups', label: 'nav.groups', icon: Users },
   { to: { name: 'settings-profile' }, prefix: '/settings', label: 'nav.settings', icon: Settings },
 ] as const

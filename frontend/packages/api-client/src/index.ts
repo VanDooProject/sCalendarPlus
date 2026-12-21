@@ -82,3 +82,30 @@ export type AccessExplanationResponse = components['schemas']['AccessExplanation
 
 /** One step of the explainer (`kind` in snake case). */
 export type ExplainStepResponse = components['schemas']['ExplainStepResponse']
+
+/** A booking page as its managers see it (`GET /booking-pages/{id}`, with `ETag`). */
+export type BookingPageResponse = components['schemas']['BookingPageResponse']
+
+/** Settings of a booking page (`PUT /booking-pages/{id}`; creating adds `calendarId`). */
+export type SaveBookingPageRequest = components['schemas']['SaveBookingPageRequest']
+
+/** A field of a booking form. */
+export type BookingFieldEntry = components['schemas']['BookingFieldEntry']
+
+/** An appointment with the guest's answers, as managers see it. */
+export type BookingResponse = components['schemas']['BookingResponse']
+
+/** A booking page as guests see it (anonymous). */
+export type PublicBookingPageResponse = components['schemas']['PublicBookingPageResponse']
+
+/** A free time. */
+export type BookingSlotResponse = components['schemas']['BookingSlotResponse']
+
+/** An appointment as its guest sees it. */
+export type GuestBookingResponse = components['schemas']['GuestBookingResponse']
+
+/** A new appointment with the guest's link. */
+export type CreatedBookingResponse = components['schemas']['CreatedBookingResponse']
+
+/** An answer with label and type of the field at booking time. */
+export type BookingAnswerResponse = components['schemas']['BookingAnswerResponse']

@@ -1,0 +1,70 @@
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
+import { infiniteQueryOptions, useInfiniteQuery, useQuery } from '@tanstack/vue-query'
+import type { BookingPageResponse } from '@scalenderplus/api-client'
+import { api } from '@/api'
+import { ApiError, call } from '@/lib/apiError'
+
+export const bookingKeys = {
+  pages: ['booking-pages'] as const,
+  page: (id: string) => ['booking-pages', id] as const,
+  bookings: (id: string) => ['booking-pages', id, 'bookings'] as const,
+  publicPage: (slug: string) => ['public-booking-page', slug] as const,
+  slots: (slug: string) => ['public-booking-page', slug, 'slots'] as const,
+  appointment: (token: string) => ['appointment', token] as const,
+}
+
+const retry = (count: number, error: unknown) => !(error instanceof ApiError) && count < 2
+
+/** Booking pages of the calendars I manage. */
+export function useBookingPages() {
+  return useQuery({
+    queryKey: bookingKeys.pages,
+    queryFn: async () => (await call(api.GET('/api/v1/booking-pages'))).data.items,
+  })
+}
+
+export interface BookingPageWithEtag {
+  page: BookingPageResponse
+  etag: string
+}
+
+export function useBookingPage(id: MaybeRefOrGetter<string>) {
+  return useQuery(
+    computed(() => ({
+      queryKey: bookingKeys.page(toValue(id)),
+      queryFn: async (): Promise<BookingPageWithEtag> => {
+        const { data, response } = await call(
+          api.GET('/api/v1/booking-pages/{id}', { params: { path: { id: toValue(id) } } }),
+        )
+        return { page: data, etag: response.headers.get('ETag') ?? '*' }
+      },
+      enabled: toValue(id) !== '',
+      retry,
+    })),
+  )
+}
+
+/** Appointments of a page, newest first, in pages of 50. */
+export function useBookings(pageId: MaybeRefOrGetter<string>) {
+  return useInfiniteQuery(
+    computed(() =>
+      infiniteQueryOptions({
+        queryKey: bookingKeys.bookings(toValue(pageId)),
+        queryFn: async ({ pageParam }: { pageParam: string | undefined }) =>
+          (
+            await call(
+              api.GET('/api/v1/booking-pages/{id}/bookings', {
+                params: {
+                  path: { id: toValue(pageId) },
+                  query: { limit: 50, cursor: pageParam },
+                },
+              }),
+            )
+          ).data,
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (last) => last.nextCursor ?? undefined,
+        retry,
+      }),
+    ),
+  )
+}
