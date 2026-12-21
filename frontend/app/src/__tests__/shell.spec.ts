@@ -50,7 +50,7 @@ describe('routing and session', () => {
   })
 
   it('hides the environment badge in production', async () => {
-    await mountApp('/calendar', { config: { environment: 'production' } })
+    await mountApp('/calendar', { config: { environment: 'production', emailEnabled: true } })
     expect(queryTestId('environment-badge')).toBeNull()
   })
 

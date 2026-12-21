@@ -401,6 +401,7 @@
     "joined": "You joined {name}.",
     "signInFirst": "Sign in or create an account to accept the invitation.",
     "afterSignUp": "After creating your account, confirm your email address. Email invitations are accepted automatically then; for links, come back here and sign in.",
+    "afterSignUpNoEmail": "After creating your account, come back here and sign in to join.",
     "invalidTitle": "This invitation can't be used",
     "invalidText": "This invitation link is incomplete. Ask for a new link.",
     "expiredText": "The invitation is invalid, has expired, was revoked or was already used. If you already joined, you find the group under Groups. Otherwise ask for a new invitation.",
@@ -509,7 +510,9 @@
       "doneTitle": "Check your email",
       "doneText": "We sent a confirmation link to {email}. Open it to confirm your address.",
       "doneHint": "You can already sign in. Didn't get an email? Check your spam folder or request a new link after signing in.",
-      "toLogin": "Continue to sign in"
+      "toLogin": "Continue to sign in",
+      "doneNoEmailTitle": "Account created",
+      "doneNoEmailText": "You can sign in with {email} now. This instance sends no emails, so there is nothing to confirm."
     },
     "forgot": {
       "title": "Reset your password",
@@ -566,6 +569,7 @@
       "csrf_header_missing": "The request was blocked for security reasons. Reload the page and try again.",
       "email_domain_not_allowed": "Please use a permanent email address.",
       "email_not_verified": "Confirm your email address first.",
+      "email_disabled": "This instance sends no emails. Ask for an invite link instead, or contact the administrator to reset your password.",
       "external_sharing_not_allowed": "Sharing outside the group is not allowed for this calendar.",
       "feature_not_in_plan": "This feature is not included in your plan.",
       "group_frozen": "This group is read-only because the plan limit was exceeded.",

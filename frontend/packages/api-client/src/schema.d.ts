@@ -49,7 +49,7 @@ export interface paths {
     put?: never
     /**
      * Create an account
-     * @description Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login.
+     * @description Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login. With email turned off on the instance no emails are sent and the account needs no confirmation.
      */
     post: operations['Register']
     delete?: never
@@ -160,7 +160,7 @@ export interface paths {
     put?: never
     /**
      * Request a password reset email
-     * @description Always answers 202 (no user enumeration); only registered addresses receive an email.
+     * @description Answers 202 for every address (no user enumeration); only registered addresses receive an email. With email turned off on the instance: 409 email_disabled for every address.
      */
     post: operations['ForgotPassword']
     delete?: never
@@ -417,7 +417,7 @@ export interface paths {
     put?: never
     /**
      * Invite by email or create an invite link (admins and owners)
-     * @description With email: a single-use invite sent to that address (en/de), usable only by an account whose verified email matches; a new invite replaces pending ones for the address. Without email: an invite link (role at most member, maxUses 1–1000, default 50) returned once in url. role: owners invite any role, admins up to member. expiresInDays: 1–30 (default 14 for email, 7 for links). Frozen groups: 409 group_frozen.
+     * @description With email: a single-use invite sent to that address (en/de), usable only by an account whose verified email matches; a new invite replaces pending ones for the address. With email turned off on the instance email invites are 409 email_disabled. Without email: an invite link (role at most member, maxUses 1–1000, default 50) returned once in url. role: owners invite any role, admins up to member. expiresInDays: 1–30 (default 14 for email, 7 for links). Frozen groups: 409 group_frozen.
      */
     post: operations['CreateGroupInvite']
     delete?: never
@@ -912,6 +912,7 @@ export interface components {
       | 'calendar_frozen'
       | 'conflict'
       | 'csrf_header_missing'
+      | 'email_disabled'
       | 'email_domain_not_allowed'
       | 'email_not_verified'
       | 'external_sharing_not_allowed'

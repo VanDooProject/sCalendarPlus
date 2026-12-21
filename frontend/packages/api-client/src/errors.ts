@@ -14,6 +14,7 @@ const errorCodeSet = {
   calendar_frozen: true,
   conflict: true,
   csrf_header_missing: true,
+  email_disabled: true,
   email_domain_not_allowed: true,
   email_not_verified: true,
   external_sharing_not_allowed: true,

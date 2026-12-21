@@ -37,6 +37,10 @@ public static class DependencyInjection
         services.AddSingleton<IValidateOptions<PlansOptions>, PlansOptionsValidator>();
         services.TryAddScoped<IEntitlementService, EntitlementService>();
 
+        services.AddOptions<EmailOptions>()
+            .Bind(configuration.GetSection(EmailOptions.SectionName))
+            .ValidateOnStart();
+
         services.AddSingleton<AccountEmails>();
         services.AddSingleton<EmailDomainPolicy>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();

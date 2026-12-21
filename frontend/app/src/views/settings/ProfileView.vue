@@ -12,6 +12,7 @@ import TimeZonePicker from '@/components/TimeZonePicker.vue'
 import { useForm, useValidators } from '@/composables/form'
 import { useLocaleSwitch } from '@/composables/locale'
 import { fetchSession, sessionQueryKey, useSession, type Session } from '@/composables/session'
+import { useConfig } from '@/config'
 import { supportedLocales } from '@/i18n'
 import { call } from '@/lib/apiError'
 import { isApiError } from '@/lib/errorMessages'
@@ -23,6 +24,8 @@ const toast = useToast()
 const queryClient = useQueryClient()
 const { setLocale } = useLocaleSwitch()
 const { session, user } = useSession()
+/** Without email on the instance there is nothing to confirm: no verification badge. */
+const { emailEnabled } = useConfig()
 const rules = useValidators()
 const formRef = ref<HTMLFormElement>()
 
@@ -123,13 +126,13 @@ function discard() {
           <p class="flex flex-wrap items-center gap-2 text-sm">
             <span class="break-all" data-testid="profile-email">{{ user.email }}</span>
             <span
-              v-if="user.emailVerified"
+              v-if="emailEnabled && user.emailVerified"
               class="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-xs font-medium text-on-success-soft"
             >
               <BadgeCheck class="size-3.5" aria-hidden="true" />{{ t('settings.profile.verified') }}
             </span>
             <span
-              v-else
+              v-else-if="emailEnabled"
               class="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-on-warning-soft"
             >
               <MailWarning class="size-3.5" aria-hidden="true" />

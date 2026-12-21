@@ -5,6 +5,7 @@
 #   WEB_PORT            listen port (default 8080; non-root)
 #   API_UPSTREAM        api host:port (default api:8080)
 #   PUBLIC_ENVIRONMENT  rendered into /config.json (whitelisted keys only, see config.json.tmpl)
+#   PUBLIC_EMAIL_ENABLED  `false` when api/worker run with Email__Enabled=false (rendered into /config.json)
 
 # Secrets in URLs are masked in the request URI and the Referer (the SPA's own API calls send the page URL
 # as Referer, same-origin):

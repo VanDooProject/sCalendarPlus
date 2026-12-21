@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using SCalenderPlus.Api.Problems;
 using SCalenderPlus.Api.RateLimiting;
 using SCalenderPlus.Application.Accounts;
@@ -21,7 +22,8 @@ namespace SCalenderPlus.Api.Auth;
 /// the reason (unknown email, wrong password, locked out). Emails are queued in the same transaction as the
 /// change (<see cref="IEmailOutbox"/>) together with the audit event. Rate limits per client IP: sign-up
 /// (<see cref="RateLimitingSetup.SignUp"/>, plus the disposable-email blocklist) and the other credential
-/// endpoints (<see cref="RateLimitingSetup.Auth"/>).
+/// endpoints (<see cref="RateLimitingSetup.Auth"/>). With <see cref="EmailOptions.Enabled"/> off no emails are queued,
+/// accounts need no confirmation (see <c>VerifiedEmailHandler</c>) and forgot-password answers <c>409 email_disabled</c>.
 /// </summary>
 internal static partial class AuthEndpoints
 {
@@ -36,7 +38,7 @@ internal static partial class AuthEndpoints
 
         auth.MapPost("/register", RegisterAsync).WithName("Register").AllowAnonymous().RequireRateLimiting(RateLimitingSetup.SignUp)
             .WithSummary("Create an account")
-            .WithDescription("Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login.");
+            .WithDescription("Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login. With email turned off on the instance no emails are sent and the account needs no confirmation.");
         auth.MapPost("/login", LoginAsync).WithName("Login").AllowAnonymous().RequireRateLimiting(RateLimitingSetup.Auth)
             .WithSummary("Sign in with email and password")
             .WithDescription("Sets the session cookie, or answers twoFactorRequired (second step: POST /auth/login/2fa). Failures are 401 invalid_credentials; after 5 failures in a row the account is locked for 15 minutes (still answered as invalid_credentials).");
@@ -51,7 +53,7 @@ internal static partial class AuthEndpoints
             .WithSummary("Send the confirmation email again to the signed-in user (no-op when already confirmed)");
         auth.MapPost("/forgot-password", ForgotPasswordAsync).WithName("ForgotPassword").AllowAnonymous().RequireRateLimiting(RateLimitingSetup.Auth)
             .WithSummary("Request a password reset email")
-            .WithDescription("Always answers 202 (no user enumeration); only registered addresses receive an email.");
+            .WithDescription("Answers 202 for every address (no user enumeration); only registered addresses receive an email. With email turned off on the instance: 409 email_disabled for every address.");
         auth.MapPost("/reset-password", ResetPasswordAsync).WithName("ResetPassword").AllowAnonymous().RequireRateLimiting(RateLimitingSetup.Auth)
             .WithSummary("Set a new password with the token from the reset link")
             .WithDescription("Also confirms the email address (the link proved ownership), lifts a lockout and ends all other sessions.");
@@ -325,15 +327,22 @@ internal static partial class AuthEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<Accepted> ForgotPasswordAsync(
+    private static async Task<Results<Accepted, ProblemHttpResult>> ForgotPasswordAsync(
         ForgotPasswordRequest request,
         UserManager<AppUser> users,
         IAppDbContext db,
         IAuditLog audit,
         IEmailOutbox outbox,
         AccountEmails emails,
+        IOptions<EmailOptions> emailOptions,
         CancellationToken cancellationToken)
     {
+        if (!emailOptions.Value.Enabled)
+        {
+            // Same answer for every address, so it reveals nothing about accounts.
+            return ApiProblems.Create(ErrorCodes.EmailDisabled, "Password reset by email is not available on this instance.");
+        }
+
         var user = await users.FindByEmailAsync(request.Email.Trim()).ConfigureAwait(false);
         if (user is not null)
         {

@@ -32,6 +32,7 @@ public static class ProblemCatalogue
         [ErrorCodes.NotFound] = new(StatusCodes.Status404NotFound, "Not found"),
         [ErrorCodes.MethodNotAllowed] = new(StatusCodes.Status405MethodNotAllowed, "Method not allowed"),
         [ErrorCodes.Conflict] = new(StatusCodes.Status409Conflict, "Conflict"),
+        [ErrorCodes.EmailDisabled] = new(StatusCodes.Status409Conflict, "Email is disabled"),
         [ErrorCodes.PermissionSelfLockout] = new(StatusCodes.Status409Conflict, "Change would lock you out"),
         [ErrorCodes.CalendarFrozen] = new(StatusCodes.Status409Conflict, "Calendar is frozen"),
         [ErrorCodes.OverrideInvalidInTarget] = new(StatusCodes.Status409Conflict, "Override invalid in target calendar"),

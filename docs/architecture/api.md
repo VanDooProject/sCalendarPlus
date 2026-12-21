@@ -44,7 +44,7 @@ All errors are `application/problem+json`:
 | 403 | `insufficient_permission` (+ `required`, `actual` levels), `two_factor_required`, `external_sharing_not_allowed` (+ `violations`), `email_not_verified`, `csrf_header_missing`, `reauthentication_failed` (wrong password/code when confirming a sensitive change), `invite_email_mismatch` (email invite used by an account with another verified address) |
 | 404 | `not_found` (also for `none`-level resources — no existence leaks; also unknown routes) |
 | 405 | `method_not_allowed` |
-| 409 | `conflict`, `permission_self_lockout` (defensive), `calendar_frozen`, `override_invalid_in_target` (+ `violations`), `uid_conflict`, `last_owner`, `billing_owner_transfer_required`, `billing_owner_must_be_owner`, `group_frozen`, `group_has_calendars` (+ `calendarCount`) |
+| 409 | `conflict`, `email_disabled` (email invite or password reset on an instance without email), `permission_self_lockout` (defensive), `calendar_frozen`, `override_invalid_in_target` (+ `violations`), `uid_conflict`, `last_owner`, `billing_owner_transfer_required`, `billing_owner_must_be_owner`, `group_frozen`, `group_has_calendars` (+ `calendarCount`) |
 | 402 | `plan_limit_reached`, `feature_not_in_plan` (+ `limit`/`feature`) |
 | 412 / 428 | `precondition_failed`, `precondition_required` |
 | 413 / 415 | `payload_too_large`, `unsupported_media_type` |
@@ -75,6 +75,8 @@ Implementation:
 Token scopes: `calendars:read`, `calendars:write`, `events:read`, `events:write`, `groups:read`, `groups:write`, `imports:write`, `webhooks:write`, `account:read`. Token actions are additionally limited by the user's permissions (scopes never elevate).
 
 Unverified accounts can sign in and use their own calendars, but cannot accept email invites/pending shares, invite others, create share links or import sources (`403 email_not_verified`). Endpoints opt in with `.RequireVerifiedEmail()` (authorization policy `verified-email`, `Api/Auth/AuthPolicies.cs`), which reads the confirmation state from the database, so it applies right after confirming.
+
+**Instances without email** (`Email__Enabled=false` in api and worker, `PUBLIC_EMAIL_ENABLED=false` in web; compose: `EMAIL_ENABLED=false`) are for demos and tests without SMTP: nothing is queued, the worker needs no `Smtp__*`, every signed-in account passes `verified-email` (and may accept invites), email invites and `POST /auth/forgot-password` answer `409 email_disabled`. `email_confirmed` is not written, so switching email on later asks unconfirmed accounts to confirm. The SPA hides the confirmation banner, the email invite form and the password-reset link.
 
 Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answer `{ "twoFactorRequired": true }`), `login/2fa`, `logout`, `passkeys/options` + `passkeys/login` (v1), `confirm-email`, `forgot-password`, `reset-password`, `external/{provider}` (v1), `sessions` (list/revoke, v1). The signed-in user is `GET /api/v1/me` (§4).
 
