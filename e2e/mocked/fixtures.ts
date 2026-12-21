@@ -48,3 +48,10 @@ export const calendars = {
   eve: '0192f2c4-0000-7000-8000-000000000005',
   planLimitName: 'Over the limit',
 } as const
+
+/** The booking page and appointment of the MSW booking mocks (frontend/packages/api-client/src/mocks/bookings.ts). */
+export const booking = {
+  pageId: '0192f2c4-0000-7000-8000-000000000801',
+  slug: 'first-call',
+  token: 'mock-booking-token',
+} as const

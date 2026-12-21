@@ -15,7 +15,7 @@ The web app, future native apps and third-party integrators use **the same publi
 | Idempotency (v1) | `POST` accepts optional `Idempotency-Key` header (stored 24 h per principal) — needed once native/mobile clients exist; not in MVP. |
 | Pagination | Cursor-based: `?limit=50&cursor=…` → response `{ "items": [...], "nextCursor": "…" \| null }`. Max limit 200. Opaque cursor = base64url of (sort key, id). Exception: event window queries return the whole window (bounded by window size limits). |
 | Filtering/sorting | Explicit query params per endpoint (`?calendarIds=…&q=…`); no generic query language. |
-| Rate limits | Plan limits (plans.md) apply to **bearer tokens** only; cookie sessions (the web app) get a generous per-user abuse limit (600/min, sliding) so normal UI use never hits Free's 60/min; auth endpoints per client IP (login, 2FA, confirmation, password reset: 10/min; sign-up: 5/h; IPv6 grouped by /64); group invites per user (creating: 50/h, accepting: 10/min) and invite previews per client IP (30/min). `429 rate_limited` + `Retry-After` (seconds). Limits are in memory per api replica and configurable (`RateLimiting__*`, `Api/RateLimiting`). `RateLimit-Limit`/`-Remaining`/`-Reset` headers come with the token limits (v1). Sign-up also rejects disposable-email domains (`422 email_domain_not_allowed`; bundled list + `SignUp__BlockedEmailDomains`). |
+| Rate limits | Plan limits (plans.md) apply to **bearer tokens** only; cookie sessions (the web app) get a generous per-user abuse limit (600/min, sliding) so normal UI use never hits Free's 60/min; auth endpoints per client IP (login, 2FA, confirmation, password reset: 10/min; sign-up: 5/h; IPv6 grouped by /64); group invites per user (creating: 50/h, accepting: 10/min) and invite previews per client IP (30/min); booking pages per client IP (reading 120/min, booking 20 per 10 min). `429 rate_limited` + `Retry-After` (seconds). Limits are in memory per api replica and configurable (`RateLimiting__*`, `Api/RateLimiting`). `RateLimit-Limit`/`-Remaining`/`-Reset` headers come with the token limits (v1). Sign-up also rejects disposable-email domains (`422 email_domain_not_allowed`; bundled list + `SignUp__BlockedEmailDomains`). |
 | Deprecation | `Deprecation` and `Sunset` headers; listed in changelog. |
 | Localization | `Accept-Language` affects problem `title`/`detail` texts only; data is never localized. |
 
@@ -111,6 +111,8 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 | **Events** | `GET /events?from&to&calendarIds&expand=occurrences` (window), `POST /events`, `GET/PATCH/DELETE /events/{id}`, `POST /events/{id}/move` (`{targetCalendarId}`, permissions §4.6, implemented), `GET /events/search?q=` (v1, only `Le ≥ read`) |
 | **Occurrences** | `PATCH /events/{id}/occurrences/{recurrenceId}` (this), `POST /events/{id}/split` (this and following), `DELETE /events/{id}/occurrences/{recurrenceId}` (implemented, see "Recurring events") |
 | **Event overrides** | `GET /events/{id}/overrides`, `PUT /events/{id}/overrides` (replace full set, atomic), `GET /events/{id}/access/explain?userId=` (implemented); `GET /events/{id}/access` (my level + capabilities, later) |
+| **Booking pages** | `GET/POST /booking-pages`, `GET/PUT/DELETE /booking-pages/{id}`, `GET /booking-pages/{id}/bookings`, `POST /booking-pages/{id}/bookings/{bookingId}/cancel` (`manage` on the calendar; implemented, see "Booking") |
+| **Public booking** | `GET /public/booking-pages/{slug}`, `GET /public/booking-pages/{slug}/slots?from&to`, `POST /public/booking-pages/{slug}/bookings`, `POST /public/bookings/lookup`, `POST /public/bookings/cancel` (anonymous; implemented) |
 | **Attendees/RSVP** (v1) | `POST/DELETE /events/{id}/attendees`, `POST /events/{id}/rsvp` |
 | **Reminders** | `GET/PUT /events/{id}/reminders` (mine) |
 | **Revisions** (v1) | `GET /events/{id}/revisions`, `POST /events/{id}/revisions/{rev}/restore` |
@@ -250,6 +252,15 @@ For `free_busy` events the API returns only `id`, `calendarId`, `start`, `end`, 
 - Order: by `start.utc` (all-day: the padded start), then id. At most **5,000** events: beyond, the first 5,000 are returned with `truncated: true` (query a smaller window).
 - Queries (permissions.md §8): the caller's memberships, candidate calendars, their grants, then **one SQL query** over the GiST index `(calendar_id, occurs_range)` — a `LATERAL` join per visible calendar so both index columns are used (`EventQueryService.WindowSql`) — plus overrides only for events with `has_overrides` and one lookup of creator names. With 100,000 events in 20 calendars (10 visible, ≈ 1,000 events a month), a month takes ≈ 2.5 ms in PostgreSQL and p95 ≈ 80 ms end to end on a developer machine (`EventWindowPerformanceTests`: EXPLAIN must show the GiST index; the 150 ms budget is asserted locally, CI only logs it and asserts a 1 s ceiling because shared runners are too noisy for a tight timing assertion).
 - `expand=occurrences` returns series as their occurrences (`occurrenceId = {eventId}:{recurrenceId}`) for calendar views; without `expand` series masters (for sync clients) — see "Recurring events". The candidate query orders by the start of `occurs_range` (a series' earliest occurrence).
+
+### Booking (implemented)
+
+Rules in [booking.md](booking.md). Management follows the calendar endpoints (`manage`, `ETag`/`If-Match`). `PUT` replaces all settings of a page.
+
+- `GET …/slots?from&to`: dates in the page's zone, at most 42 days → `{ timeZone, items: [{ start, end }] }` with instants.
+- `POST …/bookings { start, name, answers, locale?, timeZone? }` → `{ booking, token, url, emailSent }`; `url` is the guest's link. `answers` is an object by field key: text, `true`/`false` for a checkbox, an object of parts for addresses. Invalid answers: `400 validation_failed` with `errors["answers.{key}"]` or `errors["answers.{key}.{part}"]`; a time that is no longer free: `409 conflict`.
+- `POST /public/bookings/lookup` and `/cancel` take `{ token }` in the body, which keeps it out of access logs.
+- The CSRF header is required on the public `POST`s too, as on every unsafe request.
 
 ## 5. OpenAPI generation
 

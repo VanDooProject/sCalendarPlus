@@ -21,6 +21,7 @@ sCalenderPlus is a shared calendar SaaS whose core idea is **different permissio
 | [architecture/permissions.md](architecture/permissions.md) | **The core**: principals, levels, resolution algorithm, worked examples, iCal mapping |
 | [architecture/data-model.md](architecture/data-model.md) | Tables, keys, indexes, recurrence storage, time zone handling |
 | [architecture/ical-caldav.md](architecture/ical-caldav.md) | Personalised iCal feeds, access labels, caching; CalDAV plan with per-event ACL enforcement |
+| [architecture/booking.md](architecture/booking.md) | Public booking pages: free slots and buffers, custom forms, guest link, website embed |
 | [architecture/llm-import.md](architecture/llm-import.md) | Scheduled import pipeline, LLM extraction, dedupe, review queue, cost and safety controls |
 | [architecture/api.md](architecture/api.md) | REST v1 conventions, auth, RFC 9457 errors, resources, OpenAPI and typed client generation |
 

@@ -123,7 +123,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Webhooks (event created/updated/deleted, signed HMAC, retries) | v1 | Integrators; plan gate. |
 | ★ Audit log (who changed what, permissions changes) | MVP (record) / v1 (UI) | Must record from day one; can't backfill history. Retention is a plan gate. |
 | ★ Slack/Teams/Matrix notifications | later | Via webhooks first. |
-| ★ Booking pages / availability slots | later | Not core; possible Pro add-on. |
+| Booking pages: free times with buffers, custom forms, website embed (implemented) | v1 | Requested; see [booking.md](../architecture/booking.md). Possible Pro add-on, not gated yet. |
 
 ## 9. Billing and plans
 

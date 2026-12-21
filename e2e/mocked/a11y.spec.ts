@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { expectAccessible } from '../support/a11y'
-import { calendars, groups, mock, startSignedOut } from './fixtures'
+import { booking, calendars, groups, mock, startSignedOut } from './fixtures'
 
 const signedOutPages = [
   ['login', '/login', 'Sign in'],
@@ -17,6 +17,9 @@ const signedOutPages = [
     'Email address confirmed',
   ],
   ['invite (signed out)', `/invite?token=${groups.inviteToken}`, 'Join Choir'],
+  ['booking page', `/book/${booking.slug}`, 'First call'],
+  ['embedded booking page', `/embed/book/${booking.slug}`, 'First call'],
+  ['appointment', `/appointment?token=${booking.token}`, 'First call'],
 ] as const
 
 const signedInPages = [
@@ -32,6 +35,11 @@ const signedInPages = [
   ['invite (signed in)', `/invite?token=${groups.inviteToken}`, 'Join Choir'],
   ['calendar settings', `/calendars/${calendars.lions}/settings`, 'FC Lions – Club: settings'],
   ['frozen calendar settings', `/calendars/${calendars.frozen}/settings`, 'Old team: settings'],
+  ['booking pages', '/booking', 'Booking'],
+  ['new booking page', '/booking/new', 'New booking page'],
+  ['booking appointments', `/booking/${booking.pageId}/appointments`, 'First call'],
+  ['booking settings', `/booking/${booking.pageId}/settings`, 'First call'],
+  ['booking link and website', `/booking/${booking.pageId}/share`, 'First call'],
 ] as const
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -67,6 +75,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Sign in' }).click()
       await expect(page.getByLabel('Authentication code')).toBeVisible()
       await expectAccessible(page, '2FA step')
+    })
+
+    test('the booking form with errors has no serious a11y violations', async ({ page }) => {
+      await page.goto(`/book/${booking.slug}`)
+      await page.getByTestId('booking-times').getByRole('button').first().click()
+      await page.getByRole('button', { name: 'Book appointment' }).click()
+      await expect(page.getByTestId('field-error').first()).toBeVisible()
+      await expectAccessible(page, 'booking form with errors')
     })
 
     test('group dialogs and menus have no serious a11y violations', async ({ page }) => {

@@ -149,7 +149,8 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 - Native iOS/Android apps on OAuth2 PKCE (OpenIddict); `Idempotency-Key`.
 - Custom roles, nested groups, SSO (Team).
 - Per-occurrence permission overrides; event share links (anonymous single-event sharing).
-- Attachments (S3), event comments, booking pages, calendar archive, iTIP for external attendees.
+- Attachments (S3), event comments, calendar archive, iTIP for external attendees.
+- Booking pages (the basics are implemented, architecture/booking.md): approval, reminders, rescheduling by the guest, plan limits.
 - Headless rendering for JS-heavy import sources; multi-page imports.
 
 ---
