@@ -13,10 +13,13 @@ import { useForm, useValidators } from '@/composables/form'
 import { call } from '@/lib/apiError'
 import { safeNext } from '@/lib/redirect'
 import { browserTimeZone } from '@/lib/timeZones'
+import { useConfig } from '@/config'
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const rules = useValidators()
+/** Without email on the instance the account is usable right away: no confirmation step. */
+const { emailEnabled } = useConfig()
 const formRef = ref<HTMLFormElement>()
 /** The address the confirmation went to; set once the api accepted the registration. */
 const sentTo = ref<string | null>(null)
@@ -59,17 +62,25 @@ async function submit() {
 
 <template>
   <div v-if="sentTo" data-testid="register-done" aria-live="polite">
-    <AuthHeading :title="t('auth.register.doneTitle')">
+    <AuthHeading
+      :title="emailEnabled ? t('auth.register.doneTitle') : t('auth.register.doneNoEmailTitle')"
+    >
       <template #icon><MailCheck aria-hidden="true" /></template>
     </AuthHeading>
     <div class="flex flex-col gap-4 text-sm leading-relaxed text-on-surface-muted">
-      <i18n-t keypath="auth.register.doneText" tag="p" scope="global">
+      <i18n-t
+        :keypath="emailEnabled ? 'auth.register.doneText' : 'auth.register.doneNoEmailText'"
+        tag="p"
+        scope="global"
+      >
         <template #email>
           <strong class="font-semibold break-all text-on-surface">{{ sentTo }}</strong>
         </template>
       </i18n-t>
-      <p v-if="fromInvite" data-testid="register-invite-hint">{{ t('invite.afterSignUp') }}</p>
-      <p>{{ t('auth.register.doneHint') }}</p>
+      <p v-if="fromInvite" data-testid="register-invite-hint">
+        {{ emailEnabled ? t('invite.afterSignUp') : t('invite.afterSignUpNoEmail') }}
+      </p>
+      <p v-if="emailEnabled">{{ t('auth.register.doneHint') }}</p>
     </div>
     <UiButton as-child size="lg" block class="mt-6">
       <RouterLink :to="loginLink" data-testid="register-to-login">

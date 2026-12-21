@@ -33,4 +33,21 @@ public sealed class RequiredConfigurationTests
         Assert.Contains("Smtp:Host is required", result.Output, StringComparison.Ordinal);
         Assert.Contains("Smtp:From is required", result.Output, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Worker_needs_no_smtp_settings_with_email_disabled()
+    {
+        // PublicBaseUrl is left out so the worker stops at validation, after reporting every invalid setting.
+        var environment = new Dictionary<string, string?>
+        {
+            ["ConnectionStrings__Default"] = TestSettings.UnreachableDatabase,
+            ["Email__Enabled"] = "false",
+        };
+
+        var result = await BackendProcess.RunAsync(BackendProcess.Worker, [], environment, TimeSpan.FromSeconds(60));
+
+        Assert.NotEqual(0, result.ExitCode);
+        Assert.Contains("PublicBaseUrl", result.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Smtp:", result.Output, StringComparison.Ordinal);
+    }
 }

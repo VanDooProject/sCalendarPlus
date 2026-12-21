@@ -8,6 +8,7 @@ import {
 } from '@tanstack/vue-query'
 import type { MeResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
+import { useConfig } from '@/config'
 import { ApiError, call } from '@/lib/apiError'
 
 /** The signed-in user with the `ETag` of `GET /me` (the `If-Match` of profile changes). */
@@ -53,6 +54,16 @@ export function useSession() {
     session: computed(() => query.data.value ?? null),
     user: computed(() => query.data.value?.user ?? null),
   }
+}
+
+/**
+ * The user counts as verified: a confirmed address, or an instance without email (nothing to confirm;
+ * the api lets everyone through then).
+ */
+export function useEmailVerified() {
+  const { user } = useSession()
+  const { emailEnabled } = useConfig()
+  return computed(() => !emailEnabled || (user.value?.emailVerified ?? false))
 }
 
 /** `POST /auth/logout`, then forget every cached server state of the user. */

@@ -35,7 +35,8 @@ public static class DependencyInjection
 
     /// <summary>
     /// Worker only: job processing (<see cref="JobRunner"/>, <c>Jobs__*</c>) and the senders job handlers
-    /// need (SMTP, <c>Smtp__*</c> — validated on start, so the api does not need SMTP settings).
+    /// need (SMTP, <c>Smtp__*</c> — validated on start, so the api does not need SMTP settings; not needed at all
+    /// with <c>Email__Enabled=false</c>).
     /// </summary>
     public static IServiceCollection AddJobProcessing(this IServiceCollection services, IConfiguration configuration)
     {
@@ -54,11 +55,19 @@ public static class DependencyInjection
             sp.GetRequiredService<IOptions<JobQueueOptions>>(),
             sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<JobRunner>>()));
 
-        services.AddOptions<SmtpOptions>()
-            .Bind(configuration.GetSection(SmtpOptions.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
-        services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        if (EmailOptions.IsEnabled(configuration))
+        {
+            services.AddOptions<SmtpOptions>()
+                .Bind(configuration.GetSection(SmtpOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+            services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        }
+        else
+        {
+            // Email:Enabled=false: no SMTP settings needed; jobs queued while email was on are dropped.
+            services.AddSingleton<IEmailSender, DiscardingEmailSender>();
+        }
 
         return services;
     }

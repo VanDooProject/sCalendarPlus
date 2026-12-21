@@ -1,3 +1,4 @@
 {
-  "environment": {{ env "PUBLIC_ENVIRONMENT" | default "production" | toJson }}
+  "environment": {{ env "PUBLIC_ENVIRONMENT" | default "production" | toJson }},
+  "emailEnabled": {{ if eq (env "PUBLIC_EMAIL_ENABLED" | lower) "false" }}false{{ else }}true{{ end }}
 }

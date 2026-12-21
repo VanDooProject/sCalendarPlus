@@ -29,7 +29,9 @@ export async function mountApp(path: string, options: MountOptions = {}) {
     attachTo: document.body,
     global: {
       plugins: [i18n, router, [VueQueryPlugin, { queryClient }]],
-      provide: { [configKey as symbol]: options.config ?? { environment: 'test' } },
+      provide: {
+        [configKey as symbol]: options.config ?? { environment: 'test', emailEnabled: true },
+      },
     },
   })
   mounted.push(wrapper)

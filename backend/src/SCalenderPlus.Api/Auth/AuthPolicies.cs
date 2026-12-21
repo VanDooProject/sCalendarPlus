@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using SCalenderPlus.Api.Problems;
+using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Infrastructure.Identity;
 
@@ -28,13 +30,22 @@ public static class AuthPolicies
 
 internal sealed class VerifiedEmailRequirement : IAuthorizationRequirement;
 
-/// <summary>Reads the confirmation state from the database (not from the cookie), so it applies right after confirming.</summary>
-internal sealed class VerifiedEmailHandler(UserManager<AppUser> users) : AuthorizationHandler<VerifiedEmailRequirement>
+/// <summary>
+/// Reads the confirmation state from the database (not from the cookie), so it applies right after confirming.
+/// With <see cref="EmailOptions.Enabled"/> off nobody can confirm, so every signed-in user passes.
+/// </summary>
+internal sealed class VerifiedEmailHandler(UserManager<AppUser> users, IOptions<EmailOptions> email) : AuthorizationHandler<VerifiedEmailRequirement>
 {
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, VerifiedEmailRequirement requirement)
     {
         if (context.User.Identity?.IsAuthenticated != true)
         {
+            return;
+        }
+
+        if (!email.Value.Enabled)
+        {
+            context.Succeed(requirement);
             return;
         }
 

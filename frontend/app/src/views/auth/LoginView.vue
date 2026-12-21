@@ -18,6 +18,7 @@ import { call } from '@/lib/apiError'
 import { isApiError } from '@/lib/errorMessages'
 import { safeNext } from '@/lib/redirect'
 import { homeRoute } from '@/router'
+import { useConfig } from '@/config'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -25,6 +26,8 @@ const router = useRouter()
 const queryClient = useQueryClient()
 const { setLocale } = useLocaleSwitch()
 const rules = useValidators()
+/** No password reset without email on the instance. */
+const { emailEnabled } = useConfig()
 
 const step = ref<'password' | 'second-factor'>('password')
 const useRecoveryCode = ref(false)
@@ -137,7 +140,7 @@ function backToPassword() {
         />
       </UiField>
       <UiField :label="t('auth.password')" :errors="login.errors('password')" required>
-        <template #label-end>
+        <template v-if="emailEnabled" #label-end>
           <TextLink :to="{ name: 'forgot-password' }" class="text-sm">
             {{ t('auth.login.forgot') }}
           </TextLink>

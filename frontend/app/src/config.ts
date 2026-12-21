@@ -8,10 +8,16 @@ import { inject, type InjectionKey } from 'vue'
 export interface AppConfig {
   /** Deployment environment name, e.g. `production`, `staging`, `development`. */
   environment: string
+  /**
+   * The instance sends email (default). `false` on demo/test instances without SMTP (`Email__Enabled=false`
+   * in api and worker): accounts need no confirmation, invites are links only, no password reset by email.
+   */
+  emailEnabled: boolean
 }
 
 export const defaultConfig: Readonly<AppConfig> = Object.freeze({
   environment: import.meta.env.DEV ? 'development' : 'production',
+  emailEnabled: true,
 })
 
 export const configKey: InjectionKey<AppConfig> = Symbol('AppConfig')
@@ -19,12 +25,13 @@ export const configKey: InjectionKey<AppConfig> = Symbol('AppConfig')
 /** Keeps only known, well-typed fields; unknown or malformed values fall back to defaults. */
 export function parseConfig(raw: unknown): AppConfig {
   const source = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
-  const environment = source.environment
+  const { environment, emailEnabled } = source
   return {
     environment:
       typeof environment === 'string' && environment.trim() !== ''
         ? environment
         : defaultConfig.environment,
+    emailEnabled: typeof emailEnabled === 'boolean' ? emailEnabled : defaultConfig.emailEnabled,
   }
 }
 

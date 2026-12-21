@@ -9,7 +9,7 @@ import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import { groupKeys, previewInvite } from '@/composables/groups'
-import { useLogout, useSession } from '@/composables/session'
+import { useEmailVerified, useLogout, useSession } from '@/composables/session'
 import { ApiError, call } from '@/lib/apiError'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { asRole } from '@/lib/groupRoles'
@@ -24,6 +24,7 @@ const router = useRouter()
 const toast = useToast()
 const queryClient = useQueryClient()
 const { user, query: session } = useSession()
+const verified = useEmailVerified()
 const logout = useLogout()
 
 const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''))
@@ -50,7 +51,7 @@ const state = computed(() => {
   if (isApiError(preview.error.value, 'token_invalid')) return 'invalid'
   if (preview.isError.value) return 'error'
   if (!user.value) return 'signed-out'
-  if (!user.value.emailVerified) return 'unverified'
+  if (!verified.value) return 'unverified'
   return 'ready'
 })
 

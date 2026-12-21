@@ -401,6 +401,7 @@
     "joined": "Du bist {name} beigetreten.",
     "signInFirst": "Melde dich an oder erstelle ein Konto, um die Einladung anzunehmen.",
     "afterSignUp": "Bestätige nach dem Registrieren deine E-Mail-Adresse. E-Mail-Einladungen werden dann automatisch angenommen; bei Links komm hierher zurück und melde dich an.",
+    "afterSignUpNoEmail": "Komm nach dem Registrieren hierher zurück und melde dich an, um beizutreten.",
     "invalidTitle": "Diese Einladung ist nicht nutzbar",
     "invalidText": "Dieser Einladungslink ist unvollständig. Bitte um einen neuen Link.",
     "expiredText": "Die Einladung ist ungültig, abgelaufen, widerrufen oder schon benutzt. Wenn du schon beigetreten bist, findest du die Gruppe unter Gruppen. Sonst bitte um eine neue Einladung.",
@@ -509,7 +510,9 @@
       "doneTitle": "Schau in dein Postfach",
       "doneText": "Wir haben einen Bestätigungslink an {email} geschickt. Öffne ihn, um deine Adresse zu bestätigen.",
       "doneHint": "Du kannst dich schon jetzt anmelden. Keine E-Mail bekommen? Sieh im Spam-Ordner nach oder fordere nach der Anmeldung einen neuen Link an.",
-      "toLogin": "Weiter zur Anmeldung"
+      "toLogin": "Weiter zur Anmeldung",
+      "doneNoEmailTitle": "Konto erstellt",
+      "doneNoEmailText": "Du kannst dich jetzt mit {email} anmelden. Diese Instanz verschickt keine E-Mails, es gibt also nichts zu bestätigen."
     },
     "forgot": {
       "title": "Passwort zurücksetzen",
@@ -566,6 +569,7 @@
       "csrf_header_missing": "Die Anfrage wurde aus Sicherheitsgründen blockiert. Lade die Seite neu und versuche es erneut.",
       "email_domain_not_allowed": "Bitte verwende eine dauerhafte E-Mail-Adresse.",
       "email_not_verified": "Bestätige zuerst deine E-Mail-Adresse.",
+      "email_disabled": "Diese Instanz verschickt keine E-Mails. Lass dir stattdessen einen Einladungslink geben oder wende dich zum Zurücksetzen des Passworts an die Administration.",
       "external_sharing_not_allowed": "Teilen außerhalb der Gruppe ist für diesen Kalender nicht erlaubt.",
       "feature_not_in_plan": "Diese Funktion ist in deinem Tarif nicht enthalten.",
       "group_frozen": "Diese Gruppe ist schreibgeschützt, weil das Tariflimit überschritten ist.",
