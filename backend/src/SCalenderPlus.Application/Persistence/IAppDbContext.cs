@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
@@ -42,6 +43,15 @@ public interface IAppDbContext
 
     /// <summary>Event permission overrides (<c>event_overrides</c>), changed only by the override use cases and the membership lifecycle.</summary>
     DbSet<EventOverrideEntry> EventOverrides { get; }
+
+    /// <summary>Public appointment pages (<c>booking_pages</c>).</summary>
+    DbSet<BookingPage> BookingPages { get; }
+
+    /// <summary>Additional calendars that block a page's slots.</summary>
+    DbSet<BookingBusyCalendar> BookingBusyCalendars { get; }
+
+    /// <summary>Appointments with the guests' answers (<c>bookings</c>).</summary>
+    DbSet<Booking> Bookings { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

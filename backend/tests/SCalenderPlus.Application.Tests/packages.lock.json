@@ -239,7 +239,8 @@
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
           "Microsoft.Extensions.Options.ConfigurationExtensions": "[10.0.16, )",
           "Microsoft.Extensions.Options.DataAnnotations": "[10.0.16, )",
-          "SCalenderPlus.Core": "[0.0.0, )"
+          "SCalenderPlus.Core": "[0.0.0, )",
+          "libphonenumber-csharp": "[9.0.45, )"
         }
       },
       "scalenderplus.core": {
@@ -247,6 +248,12 @@
         "dependencies": {
           "NodaTime": "[3.3.7, )"
         }
+      },
+      "libphonenumber-csharp": {
+        "type": "CentralTransitive",
+        "requested": "[9.0.45, )",
+        "resolved": "9.0.45",
+        "contentHash": "yN1v+qXJ414oJYnMgJZ3xrzPzj6FQ0Vbi8FxMZOrHhO8NJzH6nCc23miBkHN4QrX+ND6yADGkpLDWrLSmGZySg=="
       },
       "Microsoft.EntityFrameworkCore": {
         "type": "CentralTransitive",

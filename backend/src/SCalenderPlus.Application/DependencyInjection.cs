@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
@@ -67,6 +68,10 @@ public static class DependencyInjection
         services.AddScoped<EventOccurrenceService>();
         services.AddScoped<EventShareRevocation>();
         services.AddScoped<IGroupMembershipObserver>(sp => sp.GetRequiredService<EventShareRevocation>());
+
+        services.AddScoped<BookingPageService>();
+        services.AddScoped<BookingService>();
+        services.AddSingleton<BookingEmails>();
 
         return services;
     }

@@ -106,6 +106,33 @@ public sealed class RateLimitingTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Bookings_and_booking_pages_are_limited_separately_per_client_ip()
+    {
+        await using var host = await StartAsync(s =>
+        {
+            s["RateLimiting:BookingRead:PermitLimit"] = "2";
+            s["RateLimiting:BookingCreate:PermitLimit"] = "1";
+        });
+        using var client = host.CreateClient();
+        var page = new Uri("/api/v1/public/booking-pages/unknown", UriKind.Relative);
+
+        for (var i = 0; i < 2; i++)
+        {
+            using var read = await client.GetAsync(page, Ct);
+            await ProblemResponse.AssertProblemAsync(read, HttpStatusCode.NotFound, ErrorCodes.NotFound);
+        }
+
+        using var limitedRead = await client.GetAsync(page, Ct);
+        await ProblemResponse.AssertProblemAsync(limitedRead, HttpStatusCode.TooManyRequests, ErrorCodes.RateLimited);
+
+        var booking = new { start = "2026-11-02T09:00:00Z", name = "Mia" };
+        using var first = await client.PostAsJsonAsync(page + "/bookings", booking, Ct);
+        await ProblemResponse.AssertProblemAsync(first, HttpStatusCode.NotFound, ErrorCodes.NotFound);
+        using var second = await client.PostAsJsonAsync(page + "/bookings", booking, Ct);
+        await ProblemResponse.AssertProblemAsync(second, HttpStatusCode.TooManyRequests, ErrorCodes.RateLimited);
+    }
+
+    [Fact]
     public async Task Session_abuse_limit_applies_per_signed_in_user()
     {
         await using var host = await StartAsync(s => s["RateLimiting:Session:PermitLimit"] = "5");

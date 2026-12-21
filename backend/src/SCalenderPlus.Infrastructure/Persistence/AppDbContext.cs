@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
@@ -39,6 +40,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
 
     public DbSet<EventExceptionEntry> EventExceptions => Set<EventExceptionEntry>();
+
+    public DbSet<BookingPage> BookingPages => Set<BookingPage>();
+
+    public DbSet<BookingBusyCalendar> BookingBusyCalendars => Set<BookingBusyCalendar>();
+
+    public DbSet<Booking> Bookings => Set<Booking>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {

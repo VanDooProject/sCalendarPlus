@@ -258,6 +258,61 @@ public sealed class EventQueryService(
     }
 
     /// <summary>
+    /// The times <paramref name="calendarId"/> is taken in <c>[from, to)</c> — busy events and occurrences, cancelled
+    /// ones left out — or null when there are more than <see cref="MaxWindowEvents"/>. No actor and no level check:
+    /// for booking pages, which must not offer a time that is taken by an event their manager cannot see. Callers
+    /// never return the ids or times to anyone.
+    /// </summary>
+    public async Task<IReadOnlyList<(Guid EventId, EventTimes Times)>?> BusyAsync(Guid calendarId, Instant from, Instant to, DateTimeZone zone, CancellationToken cancellationToken = default)
+    {
+        var rows = await db.Events.FromSql(WindowSql([calendarId], from, to, MaxWindowEvents + 1)).AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (rows.Count > MaxWindowEvents)
+        {
+            return null;
+        }
+
+        await LoadExceptionsAsync(rows, cancellationToken).ConfigureAwait(false);
+        var busy = new List<(Guid, EventTimes)>(rows.Count);
+        var budget = new ExpansionBudget(ExpansionBudget.PerWindowQuery);
+        foreach (var ev in rows)
+        {
+            if (!ev.IsSeries)
+            {
+                if (IsBusy(ev.Status, ev.Transparency) && ev.Times.Overlaps(from, to, zone))
+                {
+                    busy.Add((ev.Id, ev.Times));
+                }
+
+                continue;
+            }
+
+            var occurrences = ev.Occurrences(from, to, budget: budget);
+            if (occurrences.Truncated)
+            {
+                return null;
+            }
+
+            busy.AddRange(occurrences.Items.Where(o => IsBusy(o.Status, o.Transparency) && o.Times.Overlaps(from, to, zone)).Select(o => (ev.Id, o.Times)));
+        }
+
+        return busy;
+    }
+
+    /// <summary>The same for several calendars as <paramref name="actorId"/> sees them: calendars and events hidden from them don't count.</summary>
+    public async Task<IReadOnlyList<(Guid EventId, EventTimes Times)>?> BusyAsync(Guid actorId, IReadOnlyCollection<Guid> calendarIds, Instant from, Instant to, DateTimeZone zone, CancellationToken cancellationToken = default)
+    {
+        var window = await WindowAsync(actorId, new EventWindowQuery(from, to, calendarIds, zone, ExpandOccurrences: true), cancellationToken).ConfigureAwait(false);
+        return window.Truncated
+            ? null
+            : [.. window.Items
+                .Where(v => v.Occurrence is { } o ? IsBusy(o.Status, o.Transparency) : IsBusy(v.Event.Status, v.Event.Transparency))
+                .Select(v => (v.Event.Id, v.Occurrence?.Times ?? v.Event.Times))];
+    }
+
+    private static bool IsBusy(EventStatus status, EventTransparency transparency) =>
+        status != EventStatus.Cancelled && transparency == EventTransparency.Opaque;
+
+    /// <summary>
     /// The candidate query of a window: live events of <paramref name="calendarIds"/> whose <c>occurs_range</c>
     /// overlaps <c>[from, to)</c>, by the start of that range (an earlier moved exception counts for a series), at
     /// most <paramref name="limit"/>. A lateral join per calendar keeps both
