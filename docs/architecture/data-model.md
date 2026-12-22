@@ -11,7 +11,7 @@ users ─┬─< group_members >─ groups ─?─ organizations
        │                       ▼
        ├────────────────── calendars ──< calendar_grants
        │                       │──< share_links
-       │                       │──< import_sources ──< import_runs ──< import_candidates
+       │                       │──< web_import_sources ──< web_import_runs, web_import_items, web_import_candidates, web_import_approvers
        │                       ▼
        └── creator ──────── events ──< event_overrides
                                │──< event_exceptions (recurrence instances)
@@ -41,7 +41,7 @@ subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webh
 | deleted_at | timestamptz null | deletion requested (14-day grace period; feeds answer 410); the `account.purge` job deletes the row after it (api.md "Account deletion") |
 | consent_version, consented_at | text ≤ 50 null, timestamptz null | explicit consent given at sign-up ([editions.md §7.1](../product/editions.md#71-gdpr-art-9)); null when none was asked |
 | is_admin | boolean | admin of the instance; only the command `admin grant` sets it |
-| suspended_at, suspension_reason | timestamptz null, text null | suspended by an admin: no sign-in, feeds and share links answer 404 |
+| suspended_at, suspension_reason | timestamptz null, text null | suspended by an admin: no sign-in, feeds, share links and booking pages answer 404 |
 | email_confirmed, password_hash, security_stamp, concurrency_stamp, lockout_end, lockout_enabled, access_failed_count, two_factor_enabled, phone_number, phone_number_confirmed | | ASP.NET Core Identity columns; `concurrency_stamp` changes on every update |
 
 Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator key; recovery codes as SHA-256 hashes, never in clear text) — `IdentityUserContext<AppUser, Guid>`, no Identity roles (roles are per group). `user_logins` holds the Google/Microsoft logins (provider, its id of the account, and in `provider_display_name` the address it stated; api.md §3.6). `user_passkeys(credential_id bytea PK, user_id, data jsonb)` holds the passkeys (public key, name, signature counter …; api.md §3.4).
@@ -131,7 +131,7 @@ Unique `(calendar_id, principal_type, principal_id, min_role)` `NULLS NOT DISTIN
 
 ### `share_links`
 
-`id, calendar_id FK → calendars (cascade), token_hash bytea unique (SHA-256 of the 32-byte secret), level smallint (CalendarLevel 1 free_busy | 2 read, CHECK ck_share_links_level), label ≤ 100 null, expires_at null, revoked_at null, created_by (no FK, tombstone), created_at, last_used_at null` — index `(calendar_id)`. The level is a ceiling for link holders (permissions §3); the feed is `/ical/v1/s/{token}.ics` ([ical-caldav.md §1](ical-caldav.md#1-ical-subscription-feeds-mvp)). Revoked rows stay (audit), revoked and expired links answer 404. Creating and revoking bumps `calendars.acl_version`. No passwords: iCal clients cannot send them.
+`id, calendar_id FK → calendars (cascade), token_hash bytea unique (SHA-256 of the 32-byte secret), level smallint (CalendarLevel 1 free_busy | 2 read, CHECK ck_share_links_level), label ≤ 100 null, embed bool (made for a website: also opens in the widget, [embed.md](embed.md)), expires_at null, revoked_at null, created_by (no FK, tombstone), created_at, last_used_at null` — index `(calendar_id)`. The level is a ceiling for link holders (permissions §3); the feed is `/ical/v1/s/{token}.ics` ([ical-caldav.md §1](ical-caldav.md#1-ical-subscription-feeds-mvp)). Revoked rows stay (audit), revoked and expired links answer 404. Creating and revoking bumps `calendars.acl_version`. No passwords: iCal clients cannot send them.
 
 ### `user_calendar_prefs`
 
@@ -217,13 +217,21 @@ Unique `(event_id, recurrence_id)` as a **deferrable** constraint `uq_event_exce
 
 FK `event_id → events` (cascade; events are soft-deleted, their overrides stay for a restore). CHECK `ck_event_overrides_principal`: users and groups have an id (groups also `min_role`), `anonymous`/`everyone` neither. Unique `(event_id, principal_type, principal_id, min_role)` (NULLS NOT DISTINCT); index `(principal_type, principal_id) WHERE principal_type IN (0,1)` to find "events shared with me" and the entries of a removed member or deleted group. Written only by `EventOverrideService` (replace) and the permission lifecycle (revocations, group deletion); `events.has_overrides` is kept in step in the same transaction.
 
+### `booking_pages`, `booking_page_busy_calendars`, `bookings`
+
+See [booking.md](booking.md).
+
+- `booking_pages`: `id, calendar_id FK → calendars (cascade), slug unique (≤ 60), title, description, location, language, translations jsonb, active, time_zone, duration_minutes, slot_interval_minutes, buffer_before_minutes, buffer_after_minutes, min_notice_minutes, max_days_ahead, max_per_day null, all_day_events_block, details_in_event, name_in_event, guest_data_days, controller null, privacy_url null, default_country null, remote_only, remote_link_id null FK → caldav_links (set null), hours jsonb (weekly ranges by ISO weekday, ranges by date), form jsonb (fields), created_by (no FK, tombstone), created_at, updated_at, xmin` — index `(calendar_id)`.
+- `booking_page_busy_calendars`: `page_id FK (cascade), calendar_id FK (cascade), added_by` — PK `(page_id, calendar_id)`; read with the permissions of `added_by`.
+- `bookings`: `id, page_id FK (cascade), event_id null unique FK → events (set null), start_utc, end_utc, buffer_before_minutes, buffer_after_minutes, name, email null, answers jsonb (with label and type), locale, time_zone, token_hash bytea unique, customer, customer_ended_at null, client_ip null, remote_link_id null FK → caldav_links (set null), remote_href null, remote_confirmed_at null, created_at, cancelled_at null, cancelled_by smallint null (guest, host), xmin` — indexes `(page_id, id)`, `(end_utc)` without customers, `(client_ip, created_at)`. The event is authoritative for time and existence. With `remote_href` the event is only in a remote calendar and a check constraint keeps `event_id`, `name` and `email` empty (booking.md §6). Deleting a page deletes its bookings with the answers, the events stay without the guests' data. Deletion by age: booking.md §5.
+
 ### `event_attendees`
 
 `event_id, user_id, optional bool, status smallint (0 needs-action, 1 accepted, 2 declined, 3 tentative), shared_by_invite bool, invited_by (no FK, tombstone), invited_at, responded_at null` — PK `(event_id, user_id)`, index `(user_id)`, both FKs cascade. Internal users only; `shared_by_invite` marks invitations that created the user's `read` override (permissions rule 7). External attendees (email, RSVP token) come with iTIP later.
 
-### `event_revisions` (v1)
+### `event_revisions`
 
-`id, event_id, revision int, snapshot jsonb, actor_user_id, actor_kind (user|import|api|caldav), created_at` — unique `(event_id, revision)`. Trimmed per plan retention.
+`id bigint identity, event_id FK → events (cascade), revision int, snapshot jsonb, actor_user_id (no FK), actor_kind smallint (0 user, 1 system), restored_from int null, created_at` — unique `(event_id, revision)`. The content (details with the cover title, times, recurrence, exceptions; not permissions or calendar) after each change, written by `EventWriter`. Revision 1 is the state before the first change and is written together with revision 2, so events that never change have no rows. Changes by the sync of an ICS subscription and changes of reminders alone add none. Removing a booking guest's data deletes all rows of the event. It also clears the values of the event's audit entries. At most 100 per event; the daily job `history.trim` deletes versions that were replaced longer ago than the plan's `HistoryDays`, the newest one always stays.
 
 ### `event_reminders`
 
@@ -231,7 +239,7 @@ FK `event_id → events` (cascade; events are soft-deleted, their overrides stay
 
 ### `calendar_changes` (sync log)
 
-`seq bigint identity PK, calendar_id FK → calendars (cascade), event_id (no FK), change smallint (0 upsert, 1 delete, 2 acl), at` — indexes `(calendar_id, seq)` and `(event_id, seq)` (the ETag of "Shared with me" feeds: the latest change of the events shared with a user). Appended by `EventWriter` in the transaction of every event change; `acl` = the event's overrides changed: clients re-resolve it, and where it now resolves to `none` for them it counts as a delete (per-user feeds key on `users.acl_version`, bumped for the named users). Powers CalDAV `sync-collection`, webhooks and incremental client sync (`/changes?since=`). Trimmed after 90 days (clients older than that do full resync).
+`seq bigint identity PK, calendar_id FK → calendars (cascade), event_id (no FK), change smallint (0 upsert, 1 delete, 2 acl), at, xid xid8 DEFAULT pg_current_xact_id(), overrides_before jsonb` — indexes `(calendar_id, seq)`, `(event_id, seq)` (the ETag of "Shared with me" feeds: the latest change of the events shared with a user), `(calendar_id, xid, seq)`, `(event_id, xid, seq)`. `xid` orders rows for readers: they stop at the oldest running transaction, so a row that commits late is never skipped (`seq` alone would). `overrides_before` (the set before an `acl` change) tells whether a reader could see the event before, so that hidden events are never mentioned. Appended by `EventWriter` in the transaction of every event change; `acl` = the event's overrides changed: clients re-resolve it, and where it now resolves to `none` for them it counts as a delete (per-user feeds key on `users.acl_version`, bumped for the named users). Powers CalDAV `sync-collection`, webhooks and incremental client sync (`/changes?since=`). Trimmed after 90 days (clients older than that do full resync).
 
 ### `caldav_resources`, `event_alarms` (CalDAV server)
 
@@ -247,8 +255,8 @@ FK `event_id → events` (cascade; events are soft-deleted, their overrides stay
 - `feed_tokens` (built, M4): `id, user_id FK → users (cascade), scope smallint (0 calendar, 1 aggregate, 2 shared_with_me), calendar_id null FK → calendars (cascade; set exactly for scope calendar, CHECK ck_feed_tokens_scope), name ≤ 100 null, token_hash bytea unique, label_mode smallint (0 prefix_emoji, 1 prefix_emoji_both, 2 suffix_text, 3 description_only, 4 none), include_past_days int (0–365, default 90, CHECK), needs_new_link bool (secret replaced unseen by a password reset), last_used_at null (written at most every 15 minutes), rotated_at null, revoked_at null, created_at, updated_at` — indexes `(user_id)`, `(calendar_id)`. No row version: polls write `last_used_at`, settings changes are last-write-wins behind the representation's `If-Match`. Later: `label_texts jsonb` (Pro custom texts), `include_reminders bool` (with reminders).
 - `data_exports` (built, M7): `id, user_id unique FK → users (cascade), status smallint (0 pending, 1 ready, 2 failed), requested_at, completed_at, expires_at, content bytea, size`; the zip of a personal data export, one per user, deleted by a job after 7 days. In PostgreSQL because there is no object storage; exports are therefore also in database backups until those expire.
 - `api_tokens`: `id, user_id, name, token_prefix (the first 13 characters, for display), token_hash bytea unique, scopes text[], created_at, expires_at, last_used_at, revoked_at`.
-- `webhooks`: `id, owner_subject, calendar_ids uuid[], url, secret (encrypted), events text[], disabled_at, failure_count`.
-- `webhook_deliveries`: `id, webhook_id, payload jsonb, status, attempts, next_attempt_at, response_code` (trimmed 30 days).
+- `webhooks` (implemented): `id, owner_id (cascade), name, url, calendar_ids uuid[] (GIN; no FK), events text[], protected_secret (encrypted), disabled_at, disabled_by_failures, failure_count, next_attempt_at, created_at, updated_at`.
+- `webhook_deliveries` (implemented): `id, webhook_id (cascade), type, calendar_id, event_id, occurred_at, status, attempts, last_attempt_at, response_code, error, created_at` (trimmed after 30 days). No payload: the body is built for each attempt.
 
 Tokens are 32 random bytes (base64url) and stored only as SHA-256 hashes; lookup by hash. Shown once at creation.
 
@@ -259,9 +267,11 @@ Tokens are 32 random bytes (base64url) and stored only as SHA-256 hashes; lookup
   - `caldav_connections`: `id, user_id (cascade), name, server_url, username, protected_password (Data Protection), needs_reconnect, created_at, updated_at`.
   - `caldav_links`: `id, connection_id (cascade), url, name, mode (0 two_way | 1 pull_only | 2 live_only), calendar_id (cascade) null, send_restricted, c_tag, last_listed_at, sent_seq, next_run_at, last_run_at, last_success_at, last_error, consecutive_failures, pending_deletions, created_at, updated_at, xmin`. Unique `(connection_id, url)` and `calendar_id`; `ck_caldav_links_live_only`: `calendar_id` is null exactly for `live_only`.
   - `caldav_linked_events`: `id, link_id (cascade), href, event_id (set null), e_tag, base, sent_from_here, skipped`. Unique `(link_id, href)` and `(link_id, event_id)`.
-- `import_sources`: `id, calendar_id, created_by, kind (html_llm|ics|jsonld_auto), url, schedule_cron, time_zone, hints text, mode (review|auto), auto_threshold, enabled, last_content_hash, http_etag, http_last_modified, next_run_at, consecutive_failures, tos_attested_at`.
-- `import_runs`: `id, source_id, started_at, finished_at, status, path (ics|jsonld|llm|skipped_unchanged), tokens_in, tokens_out, cost_micros, stats jsonb, error`.
-- `import_candidates`: `id, run_id, source_id, import_key, payload jsonb, confidence, match_event_id null, action (create|update|cancel|duplicate?), review_state (pending|accepted|rejected|auto), reviewed_by, reviewed_at`.
+- `web_import_sources`: `id, calendar_id, created_by (no FK), name, url, interval_hours, time_zone, hints, approval (always|when_unsure), paused_reason, next_run_at, schedule_id, last_content_hash, http_etag, http_last_modified, consecutive_failures, terms_accepted_at`.
+- `web_import_approvers`: `id, source_id, principal_type (user|group), principal_id (no FK), min_role, notify`. No rows = the calendar's managers.
+- `web_import_runs`: `id, source_id null (kept after deletion: quota), billing_owner_id, started_at, finished_at, status (succeeded|unchanged|failed), path (structured|llm|none), error, found, pending, published, skipped, incomplete, model, prompt_version, tokens_in, tokens_out`.
+- `web_import_items`: `id, source_id, key, event_id, applied jsonb, missed_runs` — which event an entry of the page became, and the page's version last applied to it (local edits are the difference).
+- `web_import_candidates`: `id, source_id, run_id, key, action (create|update|cancel), proposed jsonb, original jsonb, fields, confidence, event_id, duplicate_of_event_id, state (pending|accepted|rejected|published|obsolete), reviewed_by, reviewed_at, ends_at`.
 
 ## 7. Billing and entitlements
 
@@ -326,14 +336,28 @@ The worker's daily job `retention.trim` (02:30 UTC, `Infrastructure/Retention/Re
 |---|---|---|
 | `audit_events.user_agent` | cleared; the entry stays | `AuditUserAgentDays` (90) |
 | `audit_events.ip` | not written any more; old values are cleared on the next run, whatever their age. The column is dropped in a later release | – |
-| `audit_events.before`, `after` of events and accounts | cleared; who, what and when stay. Permission changes (`event.overrides.*`) and entries of groups and calendars keep their snapshot, without the key `email` | `AuditContentDays` (90) |
+| `audit_events.before`, `after` of events, accounts and decisions about imported entries (`web_import.entry.*`) | cleared; who, what and when stay. Permission changes (`event.overrides.*`) and entries of groups and calendars keep their snapshot, without the key `email` | `AuditContentDays` (90) |
 | `events` with `deleted_at` | deleted with exceptions and overrides (cascade); their `calendar_changes` rows stay. Events imported by a subscription stay until it is removed, or its next sync would import them again | `DeletedEventDays` (90) |
 | `group_invites` | deleted after `revoked_at` or `expires_at` | `InviteDays` (30) |
+| `web_import_candidates`, `web_import_items` | no period: texts from public web pages, deleted with the import. Rejected entries are kept so that later runs do not propose them again | – |
 | `jobs` with `dead_at` (e.g. undeliverable email) | deleted with payload | `FailedJobDays` (14) |
 | `user_sessions` | deleted 14 days after the last request, when the cookie has expired too | – |
 | `notifications` | deleted after 90 days, by the worker every 6 hours (`NotificationTrimService`) | – (fixed) |
 | `push_subscriptions` | deleted when the push service reports the browser as gone (`404`/`410`, also after sign-out), or when notifications are turned off there | – |
+| `billing_customers`, `subscriptions` | no period and no foreign key to the account: which plan was paid from when to when has to outlive it (accounting). Ids only; names, addresses and invoices are at the payment provider | – |
+| `plan_grants` | with the account or organization it is for; the admin's note may name a person | – |
+| `erasures` | deleted; must be longer than the oldest backup | `ErasureDays` (210, for 6 months of backups) |
 
 **IP addresses** of users' actions are not stored, neither in the database nor in the logs; rate limiting keeps them in memory only. A feature that needs them for a purpose of its own (e.g. against spam from anonymous visitors) stores them with its own data and its own period.
 
 Events are never deleted because of their age. Each statement handles 1,000 rows and commits on its own, so an interrupted run continues with the next one. A new table with personal data needs a rule here or a reason why it has none; a new kind of `event.*` or `user.*` audit entry is cleared by default.
+
+### `erasures` (repeating deletions after a restore)
+
+`kind (account|organization|group|calendar|event|booking), subject_id uuid, erased_at` — PK `(kind, subject_id)`, index `(erased_at)`. Ids only, no names or addresses. Written in the transaction of every final deletion: accounts by the purge, organizations, groups and calendars when they are deleted, events by `retention.trim` (an event deleted by its user is only marked until then), bookings when the host deletes a guest's data or the booking page (deletion by age repeats itself). Events that go with their calendar get no row of their own.
+
+A restored backup can bring deleted subjects back. The restore copies the newer `erasures` rows into the restored database; `migrate`, which runs before api and worker start, then repeats those deletions with the code of the original deletion (`ErasureReplay`; no second goodbye email). The same step alone: api command `reapply-erasures` (repeatable, logs counts and ids only, exit code 1 on failure). A failure fails the deployment.
+
+What was deleted together with an account or group has a record of its own. If such a subject still owns a calendar or is the only member of a group or an organization after those were repeated, that calendar, group or organization was handed over after the backup, and deleting it would destroy someone else's data. The subject is then kept and logged as a warning on every `migrate`, until the operator has decided ([runbook.md §3](../deployment/runbook.md#3-restore)).
+
+Everything else with personal data needs no kind of its own: sessions, passkeys, linked logins, tokens, app passwords, connected accounts, notifications, push subscriptions, reminders and exports go with the account; the sync log, share links, abuse reports, attendees, older versions, subscriptions, booking pages and web page imports with the calendar or event; webhooks with their owner. A new table without such a foreign key needs a kind here. Single rows a user removed after the backup (e.g. a session or a feed link) do come back with it.

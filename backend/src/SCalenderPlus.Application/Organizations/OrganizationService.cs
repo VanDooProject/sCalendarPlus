@@ -6,6 +6,7 @@ using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Entitlements;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
@@ -42,6 +43,7 @@ public sealed class OrganizationService(
     BillingService billing,
     IBillingProvider provider,
     IOptions<BillingOptions> billingOptions,
+    IErasureLog erasures,
     IClock clock)
 {
     /// <summary>Whether organizations can be created here: self-hosted, or Team is for sale.</summary>
@@ -129,6 +131,7 @@ public sealed class OrganizationService(
             await db.RemoveGrantsOfAsync(organizationId, ct).ConfigureAwait(false);
             Record(OrganizationAuditActions.Deleted, organizationId, new { organization.Name }, null);
             db.Organizations.Remove(organization);
+            await erasures.RecordAsync(ErasureKinds.Organization, organizationId, ct).ConfigureAwait(false);
             await SaveAsync(ct).ConfigureAwait(false);
             return true;
         }, cancellationToken);

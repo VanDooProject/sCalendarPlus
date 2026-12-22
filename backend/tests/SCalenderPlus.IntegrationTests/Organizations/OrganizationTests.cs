@@ -7,6 +7,7 @@ using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Infrastructure.Erasures;
 using SCalenderPlus.IntegrationTests.Auth;
 using SCalenderPlus.IntegrationTests.Billing;
 using SCalenderPlus.IntegrationTests.Calendars;
@@ -247,11 +248,74 @@ public sealed class OrganizationTests(PostgresFixture postgres) : IAsyncDisposab
         Assert.False(await Host.QueryAsync(db => db.Organizations.AnyAsync(Ct)));
         Assert.False(await Host.QueryAsync(db => db.Groups.AnyAsync(Ct)));
         Assert.Equal(1, await CancelJobsAsync());
+        Assert.Equal(1, await Host.QueryAsync(db => db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM erasures WHERE kind = 'organization' AND subject_id = {org}").SingleAsync(Ct)));
 
         await using var scope = Host.Api.Services.CreateAsyncScope();
         var reconcile = ActivatorUtilities.CreateInstance<BillingReconcileJobHandler>(scope.ServiceProvider); // even if the job got lost
         await reconcile.HandleAsync(new JobContext(Guid.Empty, reconcile.Type, 1, 1, "{}"), Ct);
         Assert.Equal("canceled", _stripe.Subscriptions["sub_1"].Status);
+    }
+
+    [Fact]
+    public async Task One_that_comes_back_with_a_backup_is_deleted_again_and_its_group_stays()
+    {
+        await StartAsync();
+        var (_, olga) = await PersonAsync("Olga");
+        var lions = await olga.CreateGroupAsync("Lions");
+        var org = await CreateOrganizationAsync(olga, "Sports club");
+        using (var deleted = await olga.SendJsonAsync(HttpMethod.Delete, $"/api/v1/orgs/{org}", ifMatch: "*"))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        }
+
+        // As in the backup: the group still belonged to it.
+        var returned = await CreateOrganizationAsync(olga, "Sports club");
+        await Host.ExecuteSqlAsync($"UPDATE groups SET organization_id = {returned} WHERE id = {lions}");
+        await Host.ExecuteSqlAsync($"UPDATE erasures SET subject_id = {returned} WHERE kind = 'organization' AND subject_id = {org}");
+        Assert.True(await Host.QueryAsync(db => ErasureReplay.IsNeededAsync(db, Ct)));
+
+        var result = await Host.Api.Services.GetRequiredService<ErasureReplay>().RunAsync(Ct);
+
+        Assert.Equal((1, 1), (result.Organizations, result.Total));
+        Assert.False(await Host.QueryAsync(db => db.Organizations.AnyAsync(Ct)));
+        Assert.Null((string?)(await GetAsync(olga, $"/api/v1/groups/{lions}"))["organizationId"]);
+    }
+
+    [Fact]
+    public async Task An_account_alone_in_an_organization_nobody_deleted_is_kept_back_after_a_restore()
+    {
+        await StartAsync();
+        var (email, olga) = await PersonAsync("Olga");
+        var olgaId = (await Host.FindUserAsync(email)).Id;
+        await CreateOrganizationAsync(olga, "Others joined since");
+        await Host.ExecuteSqlAsync($"INSERT INTO erasures (kind, subject_id, erased_at) VALUES ('account', {olgaId}, now())");
+
+        var result = await Host.Api.Services.GetRequiredService<ErasureReplay>().RunAsync(Ct);
+
+        Assert.Equal([$"account {olgaId}"], result.KeptBack);
+        Assert.True(await Host.QueryAsync(db => db.Organizations.AnyAsync(Ct)));
+    }
+
+    [Fact]
+    public async Task Website_calendars_of_its_groups_do_not_count_against_the_billing_owner()
+    {
+        await StartAsync();
+        var (_, olga) = await PersonAsync("Olga");
+        var lions = await olga.CreateGroupAsync("Lions");
+        var org = await CreateOrganizationAsync(olga, "Sports club");
+        await SubscribeAsync(olga, org, "active");
+        await SendAsync(olga, HttpMethod.Put, $"/api/v1/orgs/{org}/groups/{lions}", HttpStatusCode.NoContent);
+
+        await EmbedAsync(await olga.CreateCalendarAsync("Matches", lions), HttpStatusCode.Created);
+        await EmbedAsync(await olga.CreateCalendarAsync("Training", lions), HttpStatusCode.Created);
+        await EmbedAsync(await olga.CreateCalendarAsync("Mine"), HttpStatusCode.Created); // Free: one
+        await EmbedAsync(await olga.CreateCalendarAsync("Mine too"), HttpStatusCode.PaymentRequired);
+
+        async Task EmbedAsync(Guid calendar, HttpStatusCode expected)
+        {
+            using var response = await olga.SendJsonAsync(HttpMethod.Post, $"/api/v1/calendars/{calendar}/share-links", new { level = "read", embed = true });
+            Assert.Equal(expected, response.StatusCode);
+        }
     }
 
     [Fact]

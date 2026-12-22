@@ -67,12 +67,13 @@ How it is counted (`Core/Entitlements/Audience`, with the permission engine):
 | Personal API tokens | 1 (read-only scope) | 10 | 100 | Free can try the API. |
 | Webhooks | ✗ | 5 endpoints | 50 endpoints | Integrations = power. |
 | API rate limit (bearer tokens; web app sessions exempt, see api.md) | 60 req/min | 600 req/min | 1,200 req/min per org | |
+| Booking pages | ✓ | ✓ | ✓ | Not gated yet; a limit (e.g. 1 page on Free) is to be decided with billing. |
 | Attachments (later) | ✗ | 1 GB | 5 GB + 1 GB/seat | |
 | Admin console, org-wide audit export | ✗ | ✗ | ✓ | |
 | SSO (OIDC/SAML, later) | ✗ | ✗ | ✓ | |
 | Support | community | email, 2 business days | email, 1 business day | |
 
-All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), editors, days of history, and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits, usage }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)). A DB table `plan_limits` may replace the configuration with billing.
+All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), webhooks, embedded calendars, editors, days of history, and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits, usage }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)). A DB table `plan_limits` may replace the configuration with billing.
 
 **Marketing copy of the numbers:** [`frontend/packages/plans/plans.json`](../../frontend/packages/plans/plans.json) holds the prices and limits of this page as data; the landing's pricing table is generated from it. Its unit test reads the defaults of `PlansOptions` from `EntitlementOptions.cs` and fails when an enforced limit, the set of enforced limits or `TrialDays` differs, so a changed backend default can't silently diverge from the published prices page (the CI `frontend` job runs when that file changes). The not yet enforced limits (imports, webhooks, …) are checked by review against this page. A deployment that overrides `Plans__*` builds its landing with the same numbers (edition overrides in `frontend/landing/src/editions/<edition>/index.ts`).
 
@@ -116,7 +117,7 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 | Overrides over limit (count or entries/event) | Existing overrides remain **enforced and editable only to remove**; no new overrides. |
 | Members / editors over limit | Existing stay; no new members, and nothing that would make one more person an editor: joining, a higher role, a grant, a higher default access, a new group calendar, a transferred calendar or an `edit` override. Only the calendars of the plan's owner count, not ones that others shared with the group. |
 | Import sources | Over-limit sources paused; schedule clamped to plan minimum; auto-publish → review. |
-| Share links, API tokens, webhooks over limit | Existing share links keep working (revoking is the owner's choice); newest over-limit API tokens and all webhooks (Free) disabled, not deleted. |
+| Share links, API tokens, webhooks over limit | Existing share links keep working (revoking is the owner's choice); newest over-limit API tokens and webhooks (Free: all) are not used, but not deleted. |
 | Custom feed labels / CalDAV write | Revert to default labels / read-only. |
 | Audit/history | Older entries are hidden at once and deleted 30 days later; upgrading within that time brings them back. |
 | Payment failed | Stripe dunning (3 retries over 14 days) → then downgrade as above. |
@@ -161,5 +162,5 @@ An instance admin can give a user Pro or an organization Team without a subscrip
 
 - **Pro at €12/month** is deliberately "pricey" vs. consumer calendars but cheap vs. Teamup's higher tiers and per-seat tools; the buyer is one organizer serving a whole group. Annual = 2 months free.
 - **Team per seat (creators only)** scales with value for companies while staying affordable for associations with many passive members.
-- Free costs us ≈ storage + feed bandwidth + ≤ 8 LLM runs/month; feed responses are cached (ETag), so the marginal Free user is < €0.10/month. **Trial users** cost about the same as Free users: the trial keeps the Free LLM quotas (≤ 8 runs/month, principle 1), and unpaid LLM usage counts against the global daily Free LLM budget ([llm-import.md §8](../architecture/llm-import.md#8-cost-controls)), so account farming gains no LLM runs.
+- Free costs us ≈ storage + feed bandwidth + ≤ 8 LLM runs/month; feed responses are cached (ETag), so the marginal Free user is < €0.10/month. **Trial users** cost about the same as Free users: the trial keeps the Free LLM quotas (≤ 8 runs/month, principle 1), and a global daily Free LLM budget is planned ([llm-import.md §8](../architecture/llm-import.md#8-limits-per-plan)), so account farming gains no LLM runs.
 - Non-profit discount (50 % on Team) is recommended for registered associations — strong word-of-mouth in the club segment.

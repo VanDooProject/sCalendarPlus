@@ -13,6 +13,7 @@ import {
   resetMockGroups,
   resetMockImports,
   resetMockSubscriptions,
+  resetMockWebhooks,
 } from '@scalenderplus/api-client/mocks'
 /**
  * `/config.json` is served by `web` (not part of the API); in mock mode the badge shows "mock".
@@ -85,6 +86,7 @@ export async function startMockWorker() {
   resetMockImports()
   resetMockAdmin()
   resetMockSubscriptions()
+  resetMockWebhooks()
   if (newUserScenario()) mockNewUser()
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true })
 }

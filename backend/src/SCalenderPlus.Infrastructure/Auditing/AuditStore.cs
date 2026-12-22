@@ -35,6 +35,14 @@ internal sealed class AuditStore(AppDbContext db) : IAuditStore
         return page.ToPage(rows, r => r.Id);
     }
 
+    public Task ForgetEventContentAsync(Guid eventId, CancellationToken cancellationToken = default)
+    {
+        var id = eventId.ToString();
+        return db.Set<AuditEvent>()
+            .Where(e => e.ResourceType == EventAuditActions.ResourceType && e.ResourceId == id && !e.Action.StartsWith("event.overrides."))
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Before, (string?)null).SetProperty(e => e.After, (string?)null), cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Guid>> SubjectsWithHistoryBeforeAsync(Instant before, CancellationToken cancellationToken = default) =>
         await Rows.Where(e => e.SubjectId != null && e.At < before && _historyTypes.Contains(e.ResourceType))
             .Select(e => e.SubjectId!.Value).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);

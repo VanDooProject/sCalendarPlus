@@ -1,3 +1,4 @@
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
@@ -39,7 +40,7 @@ internal sealed class SmtpEmailSender(IOptions<SmtpOptions> options, IOptions<Br
 
         try
         {
-            await client.SendAsync(mime, cancellationToken).ConfigureAwait(false);
+            await client.SendAsync(new SendRequest(mime), cancellationToken).ConfigureAwait(false);
         }
         catch (SmtpCommandException ex) when (ex.ErrorCode == SmtpErrorCode.RecipientNotAccepted && (int)ex.StatusCode >= 500)
         {

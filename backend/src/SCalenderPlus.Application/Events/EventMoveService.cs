@@ -52,7 +52,7 @@ public sealed class EventMoveService(
             var (namedGroups, namedUsers) = AccessFence.IdsOf(named.Select(o => o.Principal));
             await fence.ForChangeAsync([], namedGroups, [actorId, .. namedUsers], ct).ConfigureAwait(false);
 
-            var view = await queries.GetAsync(actorId, eventId, forUpdate: true, ct).ConfigureAwait(false);
+            var view = await queries.GetAsync(actorId, eventId, forUpdate: true, cancellationToken: ct).ConfigureAwait(false);
             if (AccessPolicy.Check(view.Level, EventAction.Move) != AccessCheck.Allowed)
             {
                 throw EventErrors.InsufficientLevel(AccessPolicy.RequiredLevel(EventAction.Move), view.Level);

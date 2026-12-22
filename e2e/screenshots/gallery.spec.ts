@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { calendars, groups, organizations, mock } from '../mocked/fixtures'
+import { booking, calendars, groups, organizations, mock } from '../mocked/fixtures'
 
 /**
  * Generates the screenshot gallery in docs/screenshots/ (see docs/screenshots.md).
@@ -294,4 +294,85 @@ test.describe('on a phone', () => {
     await expect(page.getByTestId('calendar')).toContainText('Lunch with Max')
     await shot(page, 'mobile-agenda')
   })
+})
+
+test('booking page', async ({ page }) => {
+  await prepare(page, { signedOut: true })
+  await page.goto(`/book/${booking.slug}`)
+  await expect(page.getByTestId('booking-times')).toBeVisible()
+  await shot(page, 'booking-page')
+})
+
+test.describe('booking form', () => {
+  test.use({ viewport: { width: 900, height: 1900 } })
+  test('booking form', async ({ page }) => {
+    await prepare(page, { signedOut: true })
+    await page.goto(`/book/${booking.slug}`)
+    await page.getByTestId('booking-times').getByRole('button').nth(1).click()
+    await page.getByTestId('booking-name').fill('Gina Guest')
+    await page.getByTestId('booking-email').fill('gina@example')
+    await page.getByTestId('booking-phone').fill('01 5136100')
+    await page.getByTestId('booking-submit').click()
+    await expect(page.getByTestId('field-error').first()).toBeVisible()
+    await shot(page, 'booking-form')
+  })
+})
+
+test('booking calendar on another server', async ({ page }) => {
+  await prepare(page)
+  await page.goto('/settings/feeds')
+  await page.getByRole('button', { name: 'Add calendar from Zoho Calendar' }).click()
+  await pick(page, page.getByTestId('caldav-link-mode'), 'For booking pages only, not copied')
+  await shot(page, 'booking-remote-calendar', page.getByTestId('caldav-link-dialog'))
+})
+
+test.describe('booking settings', () => {
+  // High enough that the sticky header doesn't cover the cards.
+  test.use({ viewport: { width: 1440, height: 5200 } })
+  test('availability', async ({ page }) => {
+    await prepare(page)
+    await page.goto(`/booking/${booking.pageId}/settings`)
+    const cards = page.getByTestId('booking-page-form').locator('section')
+    await expect(cards).toHaveCount(3)
+    await shot(page, 'booking-availability', cards.nth(1))
+    await shot(page, 'booking-privacy', cards.nth(2))
+  })
+})
+
+/** The flow of "Sponsoring" chosen in the preview. */
+const chooseFlow = (page: Page) =>
+  page
+    .getByTestId('booking-preview')
+    .locator('select')
+    .filter({ hasText: 'Sponsoring' })
+    .selectOption({ label: 'Sponsoring' })
+
+test.describe('booking form builder', () => {
+  test.use({ viewport: { width: 1440, height: 1500 } })
+  test('form builder with preview', async ({ page }) => {
+    await prepare(page)
+    await page.goto(`/booking/${booking.pageId}/form`)
+    await page.getByTestId('booking-field-2-toggle').click()
+    await chooseFlow(page)
+    await shot(page, 'booking-form-builder')
+  })
+})
+
+test.describe('booking form builder on a phone', () => {
+  test.use(mobile)
+  test('form builder on a phone', async ({ page }) => {
+    await prepare(page)
+    await page.goto(`/booking/${booking.pageId}/form`)
+    await expect(page.getByTestId('booking-fields')).toBeVisible()
+    await shot(page, 'booking-form-builder-mobile')
+  })
+})
+
+test('booking appointments and embed code', async ({ page }) => {
+  await prepare(page)
+  await page.goto(`/booking/${booking.pageId}/appointments`)
+  await expect(page.getByTestId('booking-list')).toBeVisible()
+  await shot(page, 'booking-appointments')
+  await page.getByTestId('tab-share').click()
+  await shot(page, 'booking-share')
 })

@@ -21,6 +21,8 @@ using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.Core.Users;
+using SCalenderPlus.Core.Webhooks;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.IntegrationTests.Calendars;
 using SCalenderPlus.IntegrationTests.Events;
 using SCalenderPlus.IntegrationTests.Groups;
@@ -232,6 +234,31 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
                 CreatedAt = now,
                 UpdatedAt = now,
             });
+            db.WebImportSources.Add(new WebImportSource
+            {
+                Id = Guid.CreateVersion7(),
+                CalendarId = calendar,
+                CreatedBy = _miaId,
+                Name = "League",
+                Url = "https://league.example.org/fixtures",
+                TimeZone = "Europe/Berlin",
+                IntervalHours = 168,
+                TermsAcceptedAt = now,
+                CreatedAt = now,
+                UpdatedAt = now,
+            });
+            db.Webhooks.Add(new Webhook
+            {
+                Id = Guid.CreateVersion7(),
+                OwnerId = _miaId,
+                Name = "Club site",
+                Url = "https://hooks.example.org/private-address",
+                CalendarIds = [calendar],
+                Events = ["event.created"],
+                ProtectedSecret = "protected-value",
+                CreatedAt = now,
+                UpdatedAt = now,
+            });
             var connection = new CalDavConnection
             {
                 Id = Guid.CreateVersion7(),
@@ -265,6 +292,8 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("Backup script", (string)Assert.Single(data["apiTokens"]!.AsArray())!["name"]!);
         Assert.Equal("iPhone", (string)Assert.Single(data["appPasswords"]!.AsArray())!["name"]!);
         Assert.Equal("ics.example.org", (string)Assert.Single(data["icsSubscriptions"]!.AsArray())!["host"]!);
+        Assert.Equal("League", (string)Assert.Single(data["webImports"]!.AsArray())!["name"]!);
+        Assert.Equal("hooks.example.org", (string)Assert.Single(data["webhooks"]!.AsArray())!["host"]!);
         Assert.Equal("Sport", (string)Assert.Single(data["categoryFilter"]!.AsArray())!);
         var account = Assert.Single(data["calDavAccounts"]!.AsArray())!;
         Assert.Equal("mia.work", (string)account["username"]!);
@@ -275,7 +304,7 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         }
 
         var other = JsonNode.Parse((await ExportAsync(_olga))["data.json"])!;
-        foreach (var section in new[] { "apiTokens", "appPasswords", "icsSubscriptions", "categoryFilter", "calDavAccounts" })
+        foreach (var section in new[] { "apiTokens", "appPasswords", "icsSubscriptions", "webhooks", "webImports", "categoryFilter", "calDavAccounts" })
         {
             Assert.Empty(other[section]!.AsArray());
         }
@@ -316,6 +345,41 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         var ev = Assert.Single(data["events"]!.AsArray())!;
         Assert.Equal("DESCRIPTION:Training reminder", (string?)ev["myCalendarAppReminders"]);
         Assert.DoesNotContain("Board meeting", string.Concat(files.Values), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Booking_pages_are_exported_with_their_appointments_but_without_the_guests_links()
+    {
+        var calendar = await _mia.CreateCalendarAsync();
+        var weekly = Enum.GetValues<DayOfWeek>().Select(day => new { day = day.ToString().ToLowerInvariant(), start = "08:00", end = "18:00" });
+        using var created = await _mia.SendJsonAsync(HttpMethod.Post, "/api/v1/booking-pages", new
+        {
+            calendarId = calendar,
+            title = "First call",
+            timeZone = "UTC",
+            durationMinutes = 60,
+            weeklyHours = weekly,
+            fields = new[] { new { key = "topic", type = "text", label = "Topic" } },
+        });
+        var slug = (string)(await created.JsonAsync())["slug"]!;
+        using var guest = _host.CreateClient();
+        var start = $"{SystemClock.Instance.GetCurrentInstant().InUtc().Date.PlusDays(7):uuuu-MM-dd}T10:00:00Z";
+        using var booked = await guest.SendJsonAsync(HttpMethod.Post, $"/api/v1/public/booking-pages/{slug}/bookings", new { start, name = "Gina Guest", answers = new { topic = "Roof" } });
+        Assert.Equal(HttpStatusCode.Created, booked.StatusCode);
+        var token = (string)(await booked.JsonAsync())["token"]!;
+
+        var json = (await ExportAsync(_mia))["data.json"];
+
+        var page = Assert.Single(JsonNode.Parse(json)!["bookingPages"]!.AsArray())!;
+        Assert.Equal("First call", (string?)page["title"]);
+        Assert.Equal(90, (int)page["guestDataDays"]!);
+        var booking = Assert.Single(page["bookings"]!.AsArray())!;
+        Assert.Equal("Gina Guest", (string?)booking["name"]);
+        Assert.Equal("Roof", (string?)Assert.Single(booking["answers"]!.AsArray())!["text"]);
+        Assert.Equal("confirmed", (string?)booking["status"]);
+        Assert.False((bool)booking["customer"]!);
+        Assert.DoesNotContain(token, json, StringComparison.Ordinal);
+        Assert.Empty(JsonNode.Parse((await ExportAsync(_olga))["data.json"])!["bookingPages"]!.AsArray());
     }
 
     [Fact]
