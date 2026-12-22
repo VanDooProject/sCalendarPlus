@@ -830,7 +830,7 @@
       "timeZoneHint": "The event keeps this zone's wall-clock time.",
       "endBeforeStart": "The end must be after the start.",
       "coverTitle": "Cover title",
-      "coverTitleHint": "Optional. Shown instead of “Busy” to people who may only see that you're busy."
+      "coverTitleHint": "Optional. Shown instead of “Busy” to people who may only see that you're busy, and in busy-only calendar feeds."
     },
     "scope": {
       "label": "Apply the change to",
@@ -1284,7 +1284,7 @@
     "levels": {
       "free_busy": {
         "label": "Busy times only",
-        "hint": "Shows when the calendar is busy, no titles or details."
+        "hint": "Shows when the calendar is busy (with cover titles where set), no titles or details."
       },
       "read": {
         "label": "Events with details",

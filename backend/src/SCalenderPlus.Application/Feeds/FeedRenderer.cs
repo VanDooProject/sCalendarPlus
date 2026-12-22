@@ -15,7 +15,7 @@ public sealed record FeedItem(Event Event, EventLevel Level);
 /// <param name="TimeZone"><c>X-WR-TIMEZONE</c>: the viewer's zone (a display hint; every time carries its own TZID).</param>
 /// <param name="NativeUids">Single-calendar feeds: the stored UID for <c>read</c> and above; false (multi-calendar feeds) = <c>{id}@scalenderplus</c> everywhere.</param>
 /// <param name="AccessProperties">The description footer with app links and the <c>X-SCALENDERPLUS-*</c> properties (personal feeds; not share links, whose holders have no account).</param>
-/// <param name="ProductName">The brand in user-visible texts (<see cref="FeedTexts.ProductName"/>).</param>
+/// <param name="ProductName">The brand in user-visible texts (<c>Brand__ProductName</c>).</param>
 /// <param name="AppBaseUrl">Base of the app links in the footer (<c>App__PublicBaseUrl</c>).</param>
 /// <param name="Now">Picks the rule period of the generated <c>VTIMEZONE</c>s (the year before it on).</param>
 public sealed record FeedDocument(
@@ -36,9 +36,9 @@ public sealed record FeedDocument(
 /// <c>RECURRENCE-ID</c> VEVENT per modified occurrence (never expanded); cancelled occurrences are <c>EXDATE</c>s.
 /// <list type="bullet">
 /// <item><c>free_busy</c>: only times, recurrence, <c>TRANSP</c>, <c>CLASS:CONFIDENTIAL</c>, <c>SUMMARY</c> = the
-/// localized "Busy", <c>DTSTAMP</c> = creation (edits of hidden fields leave no trace) and the
+/// cover title or the localized "Busy", <c>DTSTAMP</c> = creation (edits of hidden fields leave no trace) and the
 /// UID <c>{id}@scalenderplus</c> (never the stored UID; the event id is not secret from busy viewers). Exceptions
-/// are stripped the same way: only those that change what busy viewers see (moved) get a
+/// are stripped the same way: only those that change what busy viewers see (moved, another cover title) get a
 /// VEVENT; transparent occurrences become <c>EXDATE</c>s.</item>
 /// <item><c>read</c> / <c>edit</c> / <c>manage</c>: every field plus the access label of the token's
 /// <see cref="FeedLabelMode"/>, a description footer and <c>X-SCALENDERPLUS-ACCESS</c>/<c>-EVENT-ID</c>.</item>
@@ -48,7 +48,8 @@ public sealed record FeedDocument(
 public static class FeedRenderer
 {
     /// <summary>
-    /// Technical identifier of the generator: stays the same in every deployment like the UID domain — clients may log or compare it; users never see it.
+    /// Technical identifier of the generator: stays unbranded in every edition and deployment like the UID domain
+    /// (editions.md §3.3) — clients may log or compare it; users never see it.
     /// </summary>
     public const string ProductId = "-//sCalenderPlus//EN";
 
@@ -235,7 +236,7 @@ public static class FeedRenderer
             WriteDates(writer, "EXDATE", ev, ev.ExDates.Concat(exceptions.Where(x => x.Kind == BusyExceptionKind.Excluded).Select(x => x.RecurrenceId)));
         }
 
-        WriteBusyDetails(writer, document);
+        WriteBusyDetails(writer, document, ev.CoverTitle);
         writer.End("VEVENT");
 
         foreach (var exception in exceptions.Where(x => x.Kind == BusyExceptionKind.Event))
@@ -245,13 +246,13 @@ public static class FeedRenderer
                 .Utc("DTSTAMP", ev.CreatedAt);
             WriteRecurrenceId(writer, ev, exception.RecurrenceId);
             WriteTimes(writer, exception.Occurrence!.Times);
-            WriteBusyDetails(writer, document);
+            WriteBusyDetails(writer, document, exception.Occurrence.CoverTitle);
             writer.End("VEVENT");
         }
     }
 
-    private static void WriteBusyDetails(IcsWriter writer, FeedDocument document) =>
-        writer.Text("SUMMARY", document.Texts.Busy)
+    private static void WriteBusyDetails(IcsWriter writer, FeedDocument document, string? coverTitle) =>
+        writer.Text("SUMMARY", string.IsNullOrEmpty(coverTitle) ? document.Texts.Busy : coverTitle)
             .Raw("CLASS", "CONFIDENTIAL")
             .Raw("TRANSP", "OPAQUE");
 
@@ -260,7 +261,7 @@ public static class FeedRenderer
         /// <summary>Hidden from busy viewers: cancelled, or transparent ("free" time is never shown at free_busy).</summary>
         Excluded,
 
-        /// <summary>Changes what busy viewers see (moved): its own VEVENT.</summary>
+        /// <summary>Changes what busy viewers see (moved, or another cover title): its own VEVENT.</summary>
         Event,
     }
 
@@ -287,7 +288,7 @@ public static class FeedRenderer
             {
                 result.Add(new(exception.RecurrenceId, BusyExceptionKind.Excluded, null));
             }
-            else if (exception.IsMoved)
+            else if (exception.IsMoved || occurrence.CoverTitle != ev.CoverTitle)
             {
                 result.Add(new(exception.RecurrenceId, BusyExceptionKind.Event, occurrence));
             }

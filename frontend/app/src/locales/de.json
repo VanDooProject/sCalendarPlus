@@ -830,7 +830,7 @@
       "timeZoneHint": "Der Termin behält die Uhrzeit dieser Zone.",
       "endBeforeStart": "Das Ende muss nach dem Beginn liegen.",
       "coverTitle": "Ersatztitel",
-      "coverTitleHint": "Optional. Wird allen statt „Belegt“ angezeigt, die nur sehen dürfen, dass du belegt bist."
+      "coverTitleHint": "Optional. Wird statt „Belegt“ angezeigt: für alle, die nur sehen dürfen, dass du belegt bist, und in Kalender-Feeds, die nur belegte Zeiten zeigen."
     },
     "scope": {
       "label": "Änderung anwenden auf",
@@ -1284,7 +1284,7 @@
     "levels": {
       "free_busy": {
         "label": "Nur belegte Zeiten",
-        "hint": "Zeigt, wann der Kalender belegt ist, ohne Titel oder Details."
+        "hint": "Zeigt, wann der Kalender belegt ist (mit Ersatztiteln, wo gesetzt), ohne Titel oder Details."
       },
       "read": {
         "label": "Termine mit Details",
