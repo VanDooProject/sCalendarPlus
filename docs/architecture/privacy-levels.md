@@ -45,7 +45,7 @@ The server stores opaque blobs and knows only the members, their roles, blob siz
 | Reminders | email, Telegram, push with title | neutral text by default, title optional | neutral text ("Event at 18:00") |
 | Recurrence expansion | server | server | server |
 | Search, category filter | server | titles on the server, the rest on the device | on the device |
-| Booking pages | ✓ | calendar blocks times, receives no bookings | as 1 |
+| Booking pages | ✓ | calendar blocks times; bookings go into a separate level 0 calendar | as 1 |
 | `.ics` upload | server | parsed and encrypted on the device | as 1 |
 | `.ics` subscription, LLM import | ✓ | ✗ (use a separate level 0 calendar) | ✗ |
 | API tokens, `/changes` | full | encrypted fields as ciphertext | as 1 |
@@ -85,9 +85,10 @@ At level 3 every member gets the calendar key; the rest of this section applies 
 
 ## 4. Key management
 
-- **Per-user key pair** (X25519), generated on the first device. The private key never leaves devices unencrypted. It is unlocked with a **passkey** (PRF extension) where supported. The account password is not used: the server receives it at login, weak ones could be guessed from a stolen database, and a reset would lose the texts.
-- **Ways back in:** another signed-in device (QR code), a synced passkey, the **recovery code** shown at setup, and for shared calendars another reader, who has to confirm it.
-- **No escrow:** the operator holds no spare key. Without any of these ways the encrypted texts are lost.
+- **Per-user key pair** (X25519), generated on the first device. The private key never leaves devices unencrypted. It is unlocked with a **passkey** (PRF extension) where supported. The account password is not used: the server receives it at login, and weak ones could be guessed from a stolen database.
+- **A password reset never loses texts.** The private key is random and independent of the password. The server stores one encrypted copy per way in (each passkey, the recovery code, the trusted person); each of them opens the same key.
+- **Ways back in:** another signed-in device (QR code), a synced passkey, the **recovery code** shown at setup, for shared calendars another reader, who has to confirm it, and optionally a **trusted person** chosen in advance. The trusted person has to confirm too; the user is notified and can object for a few days.
+- **No escrow:** the operator holds no spare key. The encrypted texts are lost only if none of these ways is left.
 - **Substituted keys:** invite links carry a secret in the URL fragment, clients warn when a member's key changes, and two people can compare fingerprints.
 - **Algorithms:** AES-256-GCM for content, HPKE (RFC 9180) for wrapping; WebCrypto and audited libraries only, no custom crypto.
 - **Format:** versioned and padded. Ciphertext is bound to the calendar and a content id, not to the event id, because the server copies it when a series is split.
@@ -120,8 +121,8 @@ Status: **built** in the API and web app (event dialog, busy rendering). **From 
 ## 6. Opt-in
 
 - **Create dialog:** a "Privacy" section directly below the name with one card per level, `standard` preselected, never behind "Advanced". It lists what an encrypted level can't do before the calendar is created.
-- **First encrypted calendar:** the recovery code is shown and part of it asked back. Without that step no encrypted calendar is created.
-- **Account settings, "Encryption":** state, devices, recovery code, passkeys and the user's own default for new calendars.
+- **First encrypted calendar:** two ways back in are required: the recovery code, which is shown and partly asked back, and a passkey, second device or trusted person. Without them no encrypted calendar is created.
+- **Account settings, "Encryption":** state, devices, recovery code, passkeys, trusted person and the user's own default for new calendars.
 - **Calendar settings, "Encryption":** level, members waiting for a key, writing from calendar apps, raising the level.
 - A lock marks encrypted calendars wherever their name appears.
 - The poly edition offers the same choice and mentions it during onboarding ([editions.md](../product/editions.md)).
