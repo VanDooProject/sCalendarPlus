@@ -1,4 +1,6 @@
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Errors;
+using SCalenderPlus.Core.Entitlements;
 using SCalenderPlus.Core.Permissions;
 
 namespace SCalenderPlus.Application.Calendars;
@@ -31,6 +33,13 @@ public static class CalendarErrors
     public static AppException Changed() =>
         new(ErrorCodes.PreconditionFailed, "The calendar was changed meanwhile. Reload it and try again.");
 
+    /// <summary>The new owner's plan has no room: <c>409</c> with <c>limit</c>, <c>plan</c> and <c>trialEndsAt</c> like <c>402 plan_limit_reached</c>.</summary>
+    public static AppException TransferWouldFreeze(PlanEntitlements entitlements, PlanLimitExceeded exceeded) =>
+        new(
+            ErrorCodes.TransferWouldFreeze,
+            $"The new owner's plan allows {exceeded.Max} calendars, so this one would be frozen. Send acceptFreeze to transfer it anyway.",
+            EntitlementErrors.LimitReached(entitlements, exceeded).Extensions);
+
     public static AppException GroupHasCalendars(int count) =>
         new(ErrorCodes.GroupHasCalendars, $"The group still owns {count} calendar(s). Transfer or delete them first.", new Dictionary<string, object?>(StringComparer.Ordinal)
         {
@@ -49,10 +58,14 @@ public static class CalendarAuditActions
     public const string Created = "calendar.created";
     public const string Updated = "calendar.updated";
     public const string Deleted = "calendar.deleted";
+    public const string Transferred = "calendar.transferred";
     public const string GrantCreated = "calendar.grant.created";
     public const string GrantUpdated = "calendar.grant.updated";
     public const string GrantRemoved = "calendar.grant.removed";
 
     /// <summary>A group was deleted: its grants on this calendar were removed with it (issue #43).</summary>
     public const string GrantRemovedWithGroup = "calendar.grant.removed_with_group";
+
+    /// <summary>An ICS file was uploaded into the calendar (one record with the totals, not one per event).</summary>
+    public const string IcsImported = "calendar.ics_imported";
 }

@@ -36,7 +36,7 @@ public sealed class TwoWorkersTests(PostgresFixture postgres)
         }
 
         var deadline = DateTime.UtcNow.AddSeconds(60);
-        while (await producer.CountAsync() > 0 && DateTime.UtcNow < deadline)
+        while (await producer.CountAsync("test.record") > 0 && DateTime.UtcNow < deadline)
         {
             await Task.Delay(100, TestContext.Current.CancellationToken);
         }
@@ -45,7 +45,7 @@ public sealed class TwoWorkersTests(PostgresFixture postgres)
         Assert.Empty(duplicates);
         Assert.Equal(JobCount, processed.Count);
         Assert.All(processed, p => Assert.Equal(1, p.Attempt));
-        Assert.Equal(0, await producer.CountAsync());
+        Assert.Equal(0, await producer.CountAsync("test.record"));
         Assert.Equal(["a", "b"], processed.Select(p => p.Worker).Distinct().Order(StringComparer.Ordinal));
     }
 

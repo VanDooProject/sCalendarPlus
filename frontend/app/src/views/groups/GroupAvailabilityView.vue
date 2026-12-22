@@ -9,6 +9,7 @@ import { useAvailability } from '@/composables/availability'
 import { useCurrentGroup } from '@/composables/currentGroup'
 import { useMembers } from '@/composables/groups'
 import { useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { daySegments, mergeBusy, type BusyBlock } from '@/lib/availability'
 import {
   firstDayOf,
@@ -22,6 +23,7 @@ import { isApiError } from '@/lib/errorMessages'
 
 /** One week of busy times: the group's own events, every member, and all of them together. */
 const { t, locale } = useI18n()
+const clock = useClock()
 const route = useRoute()
 const router = useRouter()
 const { user } = useSession()
@@ -112,6 +114,7 @@ const timeFormat = computed(
       hour: 'numeric',
       minute: '2-digit',
       timeZone: timeZone.value,
+      ...clock.value,
     }),
 )
 const title = computed(() =>

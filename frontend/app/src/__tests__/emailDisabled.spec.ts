@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mockGroup, resetMockAuth } from '@scalenderplus/api-client/mocks'
-import type { AppConfig } from '@/config'
+import { defaultConfig, type AppConfig } from '@/config'
 import { byTestId, mountApp, queryTestId, resetDom, submit, type, until } from './app'
 import { useMockApi } from './msw'
 
 /** Demo/test instances without SMTP (`/config.json` `emailEnabled: false`). */
-const config: AppConfig = { environment: 'test', emailEnabled: false }
+const config: AppConfig = { ...defaultConfig, environment: 'test', emailEnabled: false }
 
 useMockApi()
 
@@ -43,6 +43,7 @@ describe('instance without email', () => {
     await type('register-name', 'Mia')
     await type('register-email', 'new@example.test')
     await type('register-password', 'a long passphrase')
+    await type('register-confirm', 'a long passphrase')
     await submit('register-form')
 
     const done = byTestId('register-done').textContent ?? ''

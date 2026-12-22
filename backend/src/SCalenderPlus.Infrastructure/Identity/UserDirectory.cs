@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using NodaTime;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Infrastructure.Persistence;
 
@@ -17,7 +18,7 @@ internal sealed class UserDirectory(AppDbContext db) : IUserDirectory
         var idList = ids.Distinct().ToList();
         return await db.Users.AsNoTracking()
             .Where(u => idList.Contains(u.Id))
-            .Select(u => new UserSummary(u.Id, u.Email!, u.DisplayName, u.Locale, u.EmailConfirmed))
+            .Select(u => new UserSummary(u.Id, u.Email!, u.DisplayName, u.Locale, u.EmailConfirmed, u.TimeZone, u.SuspendedAt != null || u.DeletedAt != null, u.TimeFormat))
             .ToDictionaryAsync(u => u.Id, cancellationToken).ConfigureAwait(false);
     }
 
@@ -26,9 +27,24 @@ internal sealed class UserDirectory(AppDbContext db) : IUserDirectory
         var normalized = NormalizeEmail(email);
         return await db.Users.AsNoTracking()
             .Where(u => u.NormalizedEmail == normalized)
-            .Select(u => new UserSummary(u.Id, u.Email!, u.DisplayName, u.Locale, u.EmailConfirmed))
+            .Select(u => new UserSummary(u.Id, u.Email!, u.DisplayName, u.Locale, u.EmailConfirmed, u.TimeZone, u.SuspendedAt != null || u.DeletedAt != null, u.TimeFormat))
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    public async Task<Instant?> CreatedAtAsync(Guid id, CancellationToken cancellationToken = default) =>
+        await db.Users.AsNoTracking()
+            .Where(u => u.Id == id)
+            .Select(u => (Instant?)u.CreatedAt)
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<FeedOwner?> FeedOwnerAsync(Guid id, CancellationToken cancellationToken = default) =>
+        await db.Users.AsNoTracking()
+            .Where(u => u.Id == id)
+            .Select(u => new FeedOwner(u.Id, u.Locale, u.TimeZone, u.AclVersion, u.DeletedAt != null, u.SuspendedAt != null))
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<bool> AnySuspendedAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
+        db.Users.AnyAsync(u => ids.Contains(u.Id) && u.SuspendedAt != null, cancellationToken);
 
     /// <summary>Same as Identity's <c>UpperInvariantLookupNormalizer</c> (the user manager's default).</summary>
     public string NormalizeEmail(string email)

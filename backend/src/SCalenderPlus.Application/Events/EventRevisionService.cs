@@ -32,6 +32,7 @@ public sealed class EventRevisionService(
     IEventOverrideSource overrides,
     IEntitlementService entitlements,
     IUserDirectory users,
+    AttendeeNotifier notifier,
     IAuditLog audit,
     IClock clock)
 {
@@ -65,21 +66,22 @@ public sealed class EventRevisionService(
         {
             var view = await events.RequireAsync(actorId, eventId, EventAction.Edit, precondition, includeDeleted: true, ct).ConfigureAwait(false);
             var ev = view.Event;
-            var subject = await CalendarAudit.BillingSubjectAsync(db, view.Calendar, ct).ConfigureAwait(false);
-            var plan = await entitlements.GetAsync(subject, ct).ConfigureAwait(false);
-            if (plan.Plan == Plan.Free)
+            var plan = await CalendarAudit.PlanSubjectAsync(db, view.Calendar, ct).ConfigureAwait(false);
+            if ((await entitlements.GetAsync(plan, ct).ConfigureAwait(false)).Plan == Plan.Free)
             {
                 throw new AppException(ErrorCodes.FeatureNotInPlan, "Restoring earlier versions of events needs the Pro plan.", new Dictionary<string, object?>(StringComparer.Ordinal) { ["feature"] = Feature });
             }
 
             var row = await db.EventRevisions.AsNoTracking().SingleOrDefaultAsync(r => r.EventId == eventId && r.Revision == revision, ct).ConfigureAwait(false)
                 ?? throw EventErrors.NotFound();
-            if (!ev.IsDeleted && EventSnapshot.Serialize(ev) == EventSnapshot.Serialize(Content(row)))
+            if (!ev.IsDeleted && EventSnapshot.Serialize(ev) == EventSnapshot.Normalize(row.Snapshot))
             {
                 return view;
             }
 
             var before = ev.IsDeleted ? null : EventAudit.State(ev);
+            var old = EventNotice.Of(ev);
+            old = old with { Cancelled = old.Cancelled || ev.IsDeleted }; // attendees were told so
             var now = clock.Now();
             var snapshot = EventSnapshot.Parse(row.Snapshot);
             snapshot.ApplyTo(ev);
@@ -96,16 +98,20 @@ public sealed class EventRevisionService(
             ev.RefreshSeriesBounds();
             if (ev.IsDeleted)
             {
-                await EnsureCanReturnAsync(ev, subject, now, ct).ConfigureAwait(false);
+                await EnsureCanReturnAsync(ev, plan, now, ct).ConfigureAwait(false);
                 ev.DeletedAt = null;
             }
 
             ev.Sequence++;
             ev.UpdatedAt = now;
             await writer.ChangedAsync(ev, revision, ct).ConfigureAwait(false);
-            audit.Record(EventAuditActions.Restored, EventAuditActions.ResourceType, ev.Id.ToString(), before, new RestoredState(EventAudit.State(ev), revision), subject);
+            audit.Record(EventAuditActions.Restored, EventAuditActions.ResourceType, ev.Id.ToString(), before, new RestoredState(EventAudit.State(ev), revision), plan.BillingOwnerId);
             try
             {
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
+
+                // After the save: a deleted event has no audience.
+                await notifier.ChangedAsync(actorId, ev.Id, old, EventNotice.Of(ev), cancellationToken: ct).ConfigureAwait(false);
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
             }
             catch (DbUpdateConcurrencyException)
@@ -117,15 +123,15 @@ public sealed class EventRevisionService(
         }, cancellationToken).ConfigureAwait(false);
 
     /// <summary>A deleted event takes its UID and its place in the plan's events with overrides again: both may be gone.</summary>
-    private async Task EnsureCanReturnAsync(Event ev, Guid subject, Instant now, CancellationToken cancellationToken)
+    private async Task EnsureCanReturnAsync(Event ev, PlanSubject plan, Instant now, CancellationToken cancellationToken)
     {
         if (ev.HasOverrides)
         {
-            await db.LockAsync(subject, cancellationToken).ConfigureAwait(false);
+            await db.LockAsync(plan.BillingOwnerId, cancellationToken).ConfigureAwait(false);
             var count = (await overrides.ForEventsAsync([ev.Id], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(ev.Id)?.Count ?? 0;
-            var active = await queries.ActiveEventsWithOverridesAsync(subject, now, cancellationToken).ConfigureAwait(false);
+            var active = await queries.ActiveEventsWithOverridesAsync(plan.BillingOwnerId, now, cancellationToken).ConfigureAwait(false);
             await entitlements.EnsureCanChangeEventOverridesAsync(
-                subject,
+                plan,
                 new OverrideUsage(active, PlanLimits.IsActive(ev.OccursUntil, now), 0, count, OnlyRemovals: false),
                 cancellationToken).ConfigureAwait(false);
         }

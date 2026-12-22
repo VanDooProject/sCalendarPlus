@@ -81,6 +81,12 @@ public static class Actors
     /// <summary>A verified user in no group: group routes must answer 404 (not 403) — no existence leaks.</summary>
     public static readonly MatrixActor NonMember = new("non-member", scenario => Task.FromResult(scenario.SessionClient("non-member")));
 
+    /// <summary>Admin of the instance with two-factor authentication: the only one the admin console opens for.</summary>
+    public static readonly MatrixActor InstanceAdmin = new("instance-admin", scenario => Task.FromResult(scenario.SessionClient("instance-admin")));
+
+    /// <summary>Admin of the instance without two-factor authentication: 403 until it is on.</summary>
+    public static readonly MatrixActor InstanceAdminWithoutTwoFactor = new("instance-admin-no-2fa", scenario => Task.FromResult(scenario.SessionClient("instance-admin-no-2fa")));
+
     /// <summary>Owner of another tenant's group ("other"): owning a group elsewhere grants nothing on "lions" (404).</summary>
     public static readonly MatrixActor OtherTenant = new("other-tenant", scenario => Task.FromResult(scenario.SessionClient("other-tenant")), isCrossTenant: true);
 }

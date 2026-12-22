@@ -12,6 +12,7 @@ namespace SCalenderPlus.Application.Events;
 /// </summary>
 internal sealed record EventSnapshot(
     string Title,
+    string? CoverTitle,
     string? Description,
     string? Location,
     string? Url,
@@ -34,9 +35,13 @@ internal sealed record EventSnapshot(
 
     public static EventSnapshot Parse(string json) => JsonSerializer.Deserialize<EventSnapshot>(json, _json)!;
 
+    /// <summary>The JSON as <see cref="Serialize"/> writes it: the database may order and space it differently.</summary>
+    public static string Normalize(string json) => JsonSerializer.Serialize(Parse(json), _json);
+
     private static EventSnapshot Of(Event ev) =>
         new(
             ev.Title,
+            ev.CoverTitle,
             ev.Description,
             ev.Location,
             ev.Url,
@@ -55,6 +60,7 @@ internal sealed record EventSnapshot(
                 Format(x.RecurrenceId),
                 x.Cancelled,
                 x.Title,
+                x.CoverTitle,
                 x.Description,
                 x.Location,
                 x.Status,
@@ -69,6 +75,7 @@ internal sealed record EventSnapshot(
     public void ApplyTo(Event ev)
     {
         ev.Title = Title;
+        ev.CoverTitle = CoverTitle;
         ev.Description = Description;
         ev.Location = Location;
         ev.Url = Url;
@@ -91,6 +98,7 @@ internal sealed record EventSnapshot(
                 RecurrenceId = ParseLocal(x.RecurrenceId),
                 Cancelled = x.Cancelled,
                 Title = x.Title,
+                CoverTitle = x.CoverTitle,
                 Description = x.Description,
                 Location = x.Location,
                 Status = x.Status,
@@ -120,6 +128,7 @@ internal sealed record EventSnapshot(
         string RecurrenceId,
         bool Cancelled,
         string? Title,
+        string? CoverTitle,
         string? Description,
         string? Location,
         EventStatus? Status,
