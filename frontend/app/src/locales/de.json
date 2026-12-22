@@ -416,7 +416,7 @@
     "loadError": "Die Einladung konnte nicht geladen werden."
   },
   "settings": {
-    "description": "Verwalte dein Profil und wie du dich anmeldest.",
+    "description": "Verwalte dein Profil, deine Anmeldung und deine Benachrichtigungen.",
     "profile": {
       "title": "Profil",
       "description": "Wie andere dich sehen und wie dir Datum und Uhrzeit angezeigt werden.",
@@ -464,6 +464,41 @@
       "codesSaved": "Ich habe die Codes gespeichert",
       "useCodeInstead": "Stattdessen einen Authenticator-Code verwenden",
       "usePasswordInstead": "Stattdessen das Passwort verwenden"
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "saved": "Benachrichtigungen gespeichert.",
+      "typesTitle": "Was Telegram sendet",
+      "typesDescription": "E-Mails sind davon nicht betroffen.",
+      "modeLabel": "Telegram: {type}",
+      "modes": {
+        "on": "An",
+        "silent": "Ohne Ton",
+        "off": "Aus"
+      },
+      "types": {
+        "group_invite": "Einladungen in Gruppen"
+      },
+      "telegram": {
+        "title": "Telegram",
+        "description": "Erhalte Benachrichtigungen zusätzlich zur E-Mail in einem Telegram-Chat.",
+        "link": "Telegram verknüpfen",
+        "qrLabel": "QR-Code, der den Bot in Telegram öffnet",
+        "steps": "Öffne den Bot in Telegram (oder scanne den Code mit dem Handy) und tippe auf Start.",
+        "open": "Chat mit dem Bot öffnen",
+        "openGroup": "Stattdessen eine Gruppe verwenden (alle Mitglieder sehen deine Benachrichtigungen)",
+        "manual": "Der Link öffnet Telegram nicht? Sende das an {bot}:",
+        "waiting": "Warte auf Telegram. Der Link gilt 15 Minuten.",
+        "expired": "Der Link ist abgelaufen. Erstelle einen neuen.",
+        "linkedTo": "Verknüpft mit {chat}",
+        "since": "Seit {date}",
+        "linkedToast": "Telegram ist verknüpft.",
+        "test": "Testnachricht senden",
+        "testToast": "Die Testnachricht ist unterwegs.",
+        "unlink": "Verknüpfung aufheben",
+        "unlinkedToast": "Die Verknüpfung mit Telegram ist aufgehoben.",
+        "unavailable": "Telegram ist auf dieser Instanz nicht eingerichtet. Der Betreiber kann einen Bot hinterlegen."
+      }
     }
   },
   "auth": {

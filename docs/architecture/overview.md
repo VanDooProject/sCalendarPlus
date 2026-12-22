@@ -96,6 +96,7 @@
 | HTML processing | **AngleSharp** | Sanitize/strip HTML, extract JSON-LD, readable text. |
 | LLM | Provider abstraction `ILlmExtractor`; default **Anthropic** via official Anthropic .NET SDK; `OpenAiCompatibleExtractor` for self-host/local models | See [llm-import.md](llm-import.md). |
 | Email | **MailKit** via SMTP (`IEmailSender`, worker only); use cases queue mails with `IEmailOutbox` as `email.send` jobs (sent after commit, retried). Templates: a minimal code-based layout (`EmailTemplate`: subject, paragraphs, call-to-action → text + HTML, all values encoded); **Fluid** (Liquid) once copy needs to be editable outside code | Provider-agnostic; Mailpit in dev and tests. |
+| Telegram | Own minimal Bot API client (`ITelegramBot`, 3 calls) on `HttpClient`; `telegram.send` jobs, webhook for linking chats | Optional notification channel. The bot token is part of every URL, so logs and traces are off for this client. |
 | Billing | **Stripe.net** behind `IBillingProvider` | See [plans.md](../product/plans.md). |
 | Resilience | `Microsoft.Extensions.Http.Resilience` (Polly v8) | Retries/timeouts for LLM, fetch, webhooks. |
 | Rate limiting | Built-in `Microsoft.AspNetCore.RateLimiting` | Per IP / per token / per feed token. |
@@ -156,6 +157,7 @@ Queue mechanics (`Application/Jobs`, `Infrastructure/Jobs`, data-model.md §8): 
 | `ics.sync` | cron per ICS subscription | Conditional GET. |
 | `reminder.dispatch` | every minute: due reminders | Email + web push. |
 | `email.send` | enqueued (`IEmailOutbox`) | Retries with backoff (8 attempts); invalid/rejected recipient → dead letter. |
+| `telegram.send` | enqueued (`IUserNotifier`) | Retries with backoff (8 attempts); chat gone → unlinked; rejected message → dead letter. |
 | `webhook.deliver` | enqueued on change | HMAC-signed, exponential backoff up to 24 h, auto-disable after 50 consecutive failures. |
 | `digest.build` | daily 06:00 per user TZ bucket | |
 | `retention.trim` | daily | Audit/history per plan retention; expired tokens/invites. |
