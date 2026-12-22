@@ -162,7 +162,8 @@
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
-          "SCalenderPlus.Core": "[0.1.0, )"
+          "SCalenderPlus.Core": "[0.1.0, )",
+          "libphonenumber-csharp": "[9.0.45, )"
         }
       },
       "scalenderplus.core": {
@@ -197,6 +198,12 @@
           "Microsoft.EntityFrameworkCore": "[10.0.1, 11.0.0)",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.1, 11.0.0)"
         }
+      },
+      "libphonenumber-csharp": {
+        "type": "CentralTransitive",
+        "requested": "[9.0.45, )",
+        "resolved": "9.0.45",
+        "contentHash": "yN1v+qXJ414oJYnMgJZ3xrzPzj6FQ0Vbi8FxMZOrHhO8NJzH6nCc23miBkHN4QrX+ND6yADGkpLDWrLSmGZySg=="
       },
       "MailKit": {
         "type": "CentralTransitive",

@@ -1,0 +1,46 @@
+using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Errors;
+
+namespace SCalenderPlus.Application.Bookings;
+
+/// <summary>Problems of the booking use cases.</summary>
+public static class BookingErrors
+{
+    /// <summary>Unknown page, or (public) an inactive one: indistinguishable.</summary>
+    public static AppException PageNotFound() => new(ErrorCodes.NotFound, "Booking page not found.");
+
+    public static AppException BookingNotFound() => new(ErrorCodes.NotFound, "Booking not found.");
+
+    /// <summary><c>409 conflict</c>: someone else was faster, or the calendar changed.</summary>
+    public static AppException SlotTaken() => new(ErrorCodes.Conflict, "This time is no longer available. Pick another one.");
+
+    public static AppException AlreadyStarted() => new(ErrorCodes.Conflict, "The appointment has already started and can no longer be cancelled.");
+
+    public static AppException TooManyPages() =>
+        new(ErrorCodes.Conflict, $"A calendar can have at most {Core.Bookings.BookingPage.MaxPagesPerCalendar} booking pages.");
+
+    public static AppException Changed() =>
+        new(ErrorCodes.PreconditionFailed, "The booking page was changed meanwhile. Reload it and try again.");
+
+    public static AppException TokenInvalid() => new(ErrorCodes.TokenInvalid, "This appointment link is not valid.");
+
+    /// <summary><c>400 validation_failed</c> with several fields at once.</summary>
+    public static AppException Invalid(IReadOnlyDictionary<string, string> errors) =>
+        new(ErrorCodes.ValidationFailed, "Some answers are missing or invalid.", new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            [Validation.ErrorsMember] = errors.ToDictionary(e => e.Key, e => new[] { e.Value }, StringComparer.Ordinal),
+        });
+}
+
+/// <summary>Audit actions of booking pages and bookings (the subject is the calendar's billing subject). Guests' answers are not recorded.</summary>
+public static class BookingAuditActions
+{
+    public const string PageResourceType = "booking_page";
+    public const string BookingResourceType = "booking";
+
+    public const string PageCreated = "booking_page.created";
+    public const string PageUpdated = "booking_page.updated";
+    public const string PageDeleted = "booking_page.deleted";
+    public const string Booked = "booking.created";
+    public const string Cancelled = "booking.cancelled";
+}

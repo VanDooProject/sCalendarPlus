@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
@@ -136,6 +137,9 @@ public static class DependencyInjection
         services.AddScoped<IcsSyncService>();
         services.AddScoped<IGroupMembershipObserver>(sp => sp.GetRequiredService<EventShareRevocation>());
 
+        services.AddScoped<BookingPageService>();
+        services.AddScoped<BookingService>();
+        services.AddSingleton<BookingEmails>();
         services.AddOptions<FeedOptions>()
             .Bind(configuration.GetSection(FeedOptions.SectionName))
             .ValidateDataAnnotations()
@@ -199,6 +203,7 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, CalDavAccountsExportSection>();
         services.AddScoped<IDataExportSection, IcsSubscriptionsExportSection>();
         services.AddScoped<IDataExportSection, EventFilterExportSection>();
+        services.AddScoped<IDataExportSection, BookingPagesExportSection>();
 
         return services;
     }

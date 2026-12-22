@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Administration;
+using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
@@ -56,6 +57,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<EventAttendee> EventAttendees => Set<EventAttendee>();
 
     public DbSet<EventExceptionEntry> EventExceptions => Set<EventExceptionEntry>();
+
+    public DbSet<BookingPage> BookingPages => Set<BookingPage>();
+
+    public DbSet<BookingBusyCalendar> BookingBusyCalendars => Set<BookingBusyCalendar>();
+
+    public DbSet<Booking> Bookings => Set<Booking>();
 
     public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
 

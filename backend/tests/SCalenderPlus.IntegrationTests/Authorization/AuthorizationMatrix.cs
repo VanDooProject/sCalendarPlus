@@ -71,6 +71,18 @@ public static class AuthorizationMatrix
             "Invite page before sign-in; the token is the credential and reveals only group name, inviter, role, expiry.",
             s => JsonContent.Create(new { token = s.Get("token:acceptable") })),
 
+        // Booking (docs/architecture/booking.md): guests have no account; per-IP rate limits. A page is public by
+        // design and shows free times only; an appointment needs the token of its link.
+        Anonymous("GET", "/api/v1/public/booking-pages/{slug}", "Public booking page.") with { RouteValues = LionsBookingSlug },
+        Anonymous("GET", "/api/v1/public/booking-pages/{slug}/slots", "Free times of a public booking page.") with { RouteValues = LionsBookingSlug, Query = _ => "from=2026-11-02&to=2026-11-08" },
+        Anonymous(
+            "POST",
+            "/api/v1/public/booking-pages/{slug}/bookings",
+            "Guests book without an account.",
+            s => JsonContent.Create(new { start = s.Get("booking-slot:lions"), name = "Mia" })) with { RouteValues = LionsBookingSlug },
+        Anonymous("POST", "/api/v1/public/bookings/lookup", "Appointment link; the token is the credential.", s => JsonContent.Create(new { token = s.Get("booking-token:kept") })),
+        Anonymous("POST", "/api/v1/public/bookings/cancel", "Appointment link; the token is the credential.", s => JsonContent.Create(new { token = s.Get("booking-token:cancelled-by-guest") })),
+
         // iCal feeds (M4): calendar apps cannot sign in; the secret in the path is the credential (stored hashed,
         // rate limited per token, redacted from logs). The feed shows what the token's owner (or a share link's
         // anonymous holder) may see, per event through the permission engine.
@@ -855,6 +867,84 @@ public static class AuthorizationMatrix
             .WithRoute(s => Route(s, "event:lions-split-by-owner"))
             .Expect(Actors.GroupOwner, HttpStatusCode.Created),
 
+        // Booking pages: managers of the calendar; the guests' side is in AnonymousOperations.
+        .. For("GET", "/api/v1/booking-pages")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/booking-pages")
+            .WithBody(s => BookingPageBody(s.Get("calendar:lions")))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.Created)
+            .Expect(Actors.GroupOwner, HttpStatusCode.Created),
+        .. For("GET", "/api/v1/booking-pages/{id}")
+            .WithRoute(LionsBookingPage)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("PUT", "/api/v1/booking-pages/{id}")
+            .WithRoute(LionsBookingPage)
+            .WithBody(_ => BookingPageBody(null))
+            .WithHeaders(IfMatchAny)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("DELETE", "/api/v1/booking-pages/{id}")
+            .WithRoute(LionsBookingPage)
+            .WithHeaders(IfMatchAny)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .WithRoute(s => Route(s, "booking-page:lions-deleted-by-admin"))
+            .Expect(Actors.GroupAdmin, HttpStatusCode.NoContent)
+            .WithRoute(s => Route(s, "booking-page:lions-deleted-by-owner"))
+            .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
+        .. For("GET", "/api/v1/booking-pages/{id}/bookings")
+            .WithRoute(LionsBookingPage)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/booking-pages/{id}/bookings/{bookingId}/cancel")
+            .WithRoute(s => LionsBooking(s, "kept"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .WithRoute(s => LionsBooking(s, "cancelled-by-admin"))
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .WithRoute(s => LionsBooking(s, "cancelled-by-owner"))
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+
         // App passwords for CalDAV: every user manages only their own; others' are 404.
         .. For("GET", "/api/v1/app-passwords")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
@@ -1218,6 +1308,23 @@ public static class AuthorizationMatrix
 
     private static Dictionary<string, string> Route(MatrixScenario s, string resource, string name = "id") =>
         new(StringComparer.Ordinal) { [name] = s.Get(resource) };
+
+    private static IReadOnlyDictionary<string, string> LionsBookingPage(MatrixScenario s) => Route(s, "booking-page:lions");
+
+    private static Dictionary<string, string> LionsBookingSlug(MatrixScenario s) => Route(s, "booking-slug:lions", "slug");
+
+    private static Dictionary<string, string> LionsBooking(MatrixScenario s, string booking) =>
+        new(StringComparer.Ordinal) { ["id"] = s.Get("booking-page:lions"), ["bookingId"] = s.Get("booking:" + booking) };
+
+    /// <summary>Settings like the seeded page's; <paramref name="calendarId"/> only when creating.</summary>
+    private static JsonContent BookingPageBody(string? calendarId) => JsonContent.Create(new
+    {
+        calendarId,
+        title = "lions",
+        timeZone = "Europe/Berlin",
+        durationMinutes = 60,
+        weeklyHours = Enum.GetValues<NodaTime.IsoDayOfWeek>().Where(d => d != NodaTime.IsoDayOfWeek.None).Select(d => new { day = d.ToString().ToLowerInvariant(), start = "00:00", end = "24:00" }),
+    });
 
     private static AnonymousOperation Anonymous(
         string method,

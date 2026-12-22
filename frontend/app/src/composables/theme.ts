@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { embedOption } from '@/lib/embed'
 
 export const themePreferences = ['light', 'dark', 'system'] as const
 export type ThemePreference = (typeof themePreferences)[number]
@@ -11,6 +12,9 @@ function isPreference(value: unknown): value is ThemePreference {
 }
 
 function readPreference(): ThemePreference {
+  // The embedding website decides about its embed (`data-theme`).
+  const embedded = embedOption('theme')
+  if (isPreference(embedded)) return embedded
   try {
     const stored = localStorage.getItem(storageKey)
     return isPreference(stored) ? stored : 'system'
