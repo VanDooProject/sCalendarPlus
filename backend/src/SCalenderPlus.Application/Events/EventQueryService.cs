@@ -350,6 +350,15 @@ public sealed class EventQueryService(
         return views;
     }
 
+    /// <summary>Id and creation time of every live event the user created, whether or not they can still see it (personal data export).</summary>
+    public async Task<IReadOnlyList<(Guid Id, Instant CreatedAt)>> CreatedByAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var rows = await db.Events.AsNoTracking().Where(e => e.CreatorUserId == userId && e.DeletedAt == null)
+            .OrderBy(e => e.Id).Select(e => new { e.Id, e.CreatedAt })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(e => (e.Id, e.CreatedAt))];
+    }
+
     /// <summary>
     /// The candidate query of a feed: live events of <paramref name="calendarIds"/> whose <c>occurs_range</c> reaches
     /// <paramref name="from"/> or later (GiST index per calendar, like <see cref="WindowSql"/>), the latest ending

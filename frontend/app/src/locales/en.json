@@ -474,6 +474,16 @@
     "frozenText": "The group is over its plan limit. Ask the group's owner to free up space, then try again.",
     "loadError": "The invitation could not be loaded."
   },
+  "dataExport": {
+    "title": "Your data",
+    "description": "Download a copy of your account, memberships, calendars and events (JSON and iCalendar files).",
+    "request": "Create export",
+    "again": "Create a new export",
+    "pending": "Your export is being created. You can leave this page.",
+    "ready": "Created on {created}. You can download it until {expires}.",
+    "download": "Download ({size})",
+    "failed": "The export could not be created. Please try again."
+  },
   "settings": {
     "description": "Manage your profile and how you sign in.",
     "profile": {

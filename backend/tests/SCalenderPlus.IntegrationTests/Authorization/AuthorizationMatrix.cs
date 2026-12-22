@@ -82,6 +82,20 @@ public static class AuthorizationMatrix
             .Expect(Actors.OtherUser, HttpStatusCode.OK)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized), // password alone is no session
 
+        // Personal data export (M7): one's own only, there is no id to guess.
+        .. For("GET", "/api/v1/me/export")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/me/export")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.Accepted)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Accepted)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("GET", "/api/v1/me/export/download")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound), // no finished export
+
         // Profile settings (#33)
         .. For("PATCH", "/api/v1/me")
             .WithBody(_ => JsonContent.Create(new { weekStart = "sunday" }))

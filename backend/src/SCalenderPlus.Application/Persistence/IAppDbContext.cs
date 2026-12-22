@@ -3,6 +3,7 @@ using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Application.Persistence;
 
@@ -49,6 +50,9 @@ public interface IAppDbContext
 
     /// <summary>Personal iCal feed tokens (<c>feed_tokens</c>): only the hash of the secret is stored.</summary>
     DbSet<FeedToken> FeedTokens { get; }
+
+    /// <summary>Personal data exports (<c>data_exports</c>), one per user.</summary>
+    DbSet<DataExport> DataExports { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

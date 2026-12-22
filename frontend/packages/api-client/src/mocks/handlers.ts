@@ -2,6 +2,7 @@ import { createOpenApiHttp } from 'openapi-msw'
 import type { paths } from '../schema'
 import { authHandlers, sessionGuard } from './auth'
 import { calendarHandlers } from './calendars'
+import { dataExportHandlers } from './dataExport'
 import { eventHandlers } from './events'
 import { feedHandlers } from './feeds'
 import { groupHandlers } from './groups'
@@ -34,6 +35,7 @@ export {
   resetMockCalendars,
   type MockCalendarsState,
 } from './calendars'
+export { mockDataExport, resetMockDataExport } from './dataExport'
 export { mockConflictTitle } from './events'
 export {
   mockFeedToken,
@@ -71,6 +73,8 @@ export const handlers = [
     response(200).json({ status: 'Healthy', checks: { database: 'Healthy' } }),
   ),
   ...authHandlers(http),
+
+  ...dataExportHandlers(http),
 
   ...groupHandlers(http),
 

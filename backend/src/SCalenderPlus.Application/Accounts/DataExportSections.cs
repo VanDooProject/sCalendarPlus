@@ -1,0 +1,133 @@
+using Microsoft.EntityFrameworkCore;
+using SCalenderPlus.Application.Calendars;
+using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Permissions;
+
+namespace SCalenderPlus.Application.Accounts;
+
+/// <summary><c>groups</c>: the user's memberships (other members are not the user's data).</summary>
+internal sealed class GroupsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "groups";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.GroupMembers.AsNoTracking().Where(m => m.UserId == user.UserId)
+            .Join(db.Groups, m => m.GroupId, g => g.Id, (m, g) => new { g.Id, g.Name, g.Description, m.Role, m.JoinedAt, g.OwnerUserId })
+            .OrderBy(m => m.JoinedAt).ThenBy(m => m.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(m => new
+        {
+            m.Id,
+            m.Name,
+            m.Description,
+            Role = GroupRoles.Format(m.Role),
+            BillingOwner = m.OwnerUserId == user.UserId,
+            JoinedAt = m.JoinedAt.ToDateTimeOffset(),
+        });
+    }
+}
+
+/// <summary><c>groupInvites</c>: invites the user created, with the addresses they entered; never the tokens.</summary>
+internal sealed class InvitesExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "groupInvites";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.GroupInvites.AsNoTracking().Where(i => i.CreatedBy == user.UserId)
+            .OrderBy(i => i.CreatedAt).ThenBy(i => i.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(i => new
+        {
+            i.Id,
+            i.GroupId,
+            i.Email,
+            Role = GroupRoles.Format(i.Role),
+            i.Uses,
+            i.MaxUses,
+            CreatedAt = i.CreatedAt.ToDateTimeOffset(),
+            ExpiresAt = i.ExpiresAt.ToDateTimeOffset(),
+            RevokedAt = i.RevokedAt?.ToDateTimeOffset(),
+        });
+    }
+}
+
+/// <summary><c>calendars</c>: every calendar the user sees with their level and overlay; its sharing only for managers.</summary>
+internal sealed class CalendarsExportSection(IAppDbContext db, CalendarAccessLoader access) : IDataExportSection
+{
+    public string Name => "calendars";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var visible = await access.VisibleAsync(user, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var prefs = await db.CalendarPrefs.AsNoTracking().Where(p => p.UserId == user.UserId)
+            .ToDictionaryAsync(p => p.CalendarId, cancellationToken).ConfigureAwait(false);
+        return visible.Select(v =>
+        {
+            var (calendar, acl, level) = v;
+            var manages = level >= CalendarLevel.Manage;
+            var overlay = prefs.GetValueOrDefault(calendar.Id);
+            return new
+            {
+                calendar.Id,
+                calendar.Name,
+                calendar.Description,
+                calendar.Color,
+                calendar.DefaultTimeZone,
+                Owner = calendar.Owner.Type == PrincipalType.Group ? "group" : calendar.OwnerUserId == user.UserId ? "me" : "user",
+                calendar.OwnerGroupId,
+                MyLevel = PermissionLevels.Format(level),
+                SharedWith = manages ? acl.Grants.Select(g => new { Principal = g.Principal.ToString(), Level = PermissionLevels.Format(g.Level) }) : null,
+                MyColor = overlay?.Color,
+                Hidden = overlay?.Hidden,
+                CreatedAt = calendar.CreatedAt.ToDateTimeOffset(),
+            };
+        });
+    }
+}
+
+/// <summary><c>feedLinks</c> and <c>shareLinks</c>: the links the user created, never their secrets.</summary>
+internal sealed class FeedLinksExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "feedLinks";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.FeedTokens.AsNoTracking().Where(t => t.UserId == user.UserId)
+            .OrderBy(t => t.CreatedAt).ThenBy(t => t.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(t => new
+        {
+            t.Id,
+            t.Name,
+            Scope = t.Scope.ToString(),
+            t.CalendarId,
+            t.IncludePastDays,
+            CreatedAt = t.CreatedAt.ToDateTimeOffset(),
+            LastUsedAt = t.LastUsedAt?.ToDateTimeOffset(),
+            RevokedAt = t.RevokedAt?.ToDateTimeOffset(),
+        });
+    }
+}
+
+/// <inheritdoc cref="FeedLinksExportSection"/>
+internal sealed class ShareLinksExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "shareLinks";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.ShareLinks.AsNoTracking().Where(l => l.CreatedBy == user.UserId)
+            .OrderBy(l => l.CreatedAt).ThenBy(l => l.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(l => new
+        {
+            l.Id,
+            l.CalendarId,
+            l.Label,
+            Level = PermissionLevels.Format(l.Level),
+            CreatedAt = l.CreatedAt.ToDateTimeOffset(),
+            ExpiresAt = l.ExpiresAt?.ToDateTimeOffset(),
+            RevokedAt = l.RevokedAt?.ToDateTimeOffset(),
+        });
+    }
+}

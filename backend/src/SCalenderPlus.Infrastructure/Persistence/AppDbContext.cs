@@ -6,6 +6,7 @@ using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Users;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -44,6 +45,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
 
     public DbSet<FeedToken> FeedTokens => Set<FeedToken>();
+
+    public DbSet<DataExport> DataExports => Set<DataExport>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {

@@ -1,0 +1,246 @@
+using System.IO.Compression;
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NodaTime;
+using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.Errors;
+using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Permissions;
+using SCalenderPlus.IntegrationTests.Calendars;
+using SCalenderPlus.IntegrationTests.Events;
+using SCalenderPlus.IntegrationTests.Groups;
+using SCalenderPlus.IntegrationTests.Infrastructure;
+using SCalenderPlus.IntegrationTests.Jobs;
+using SCalenderPlus.IntegrationTests.Problems;
+
+namespace SCalenderPlus.IntegrationTests.Auth;
+
+/// <summary>M7 "GDPR export": every own event and membership, no events of others below <c>read</c>, no secrets.</summary>
+[Trait(PostgresFixture.Category, PostgresFixture.Docker)]
+public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private readonly List<HttpClient> _clients = [];
+    private ApiTestHost _host = null!;
+    private JobTestHost _worker = null!;
+    private HttpClient _olga = null!;
+    private HttpClient _mia = null!;
+    private Guid _miaId;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        _host = await ApiTestHost.StartAsync(postgres);
+        var database = _host.Api.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default")!;
+        _worker = await JobTestHost.StartAsync(database, SystemClock.Instance);
+        (_, _olga) = await PersonAsync("olga");
+        (_miaId, _mia) = await PersonAsync("mia");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _clients.ForEach(c => c.Dispose());
+        await _worker.DisposeAsync();
+        await _host.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task The_export_holds_own_events_and_memberships_but_nothing_below_read()
+    {
+        var groupId = await _olga.CreateGroupAsync("FC Lions");
+        await _host.AddMemberAsync(groupId, _miaId, GroupRole.Member);
+        var personal = await _mia.CreateCalendarAsync("Mia / privat");
+        var club = await _olga.CreateCalendarAsync("Club", groupId);
+        var board = await _olga.CreateCalendarAsync("Board");
+        var hidden = await _olga.CreateCalendarAsync("Secret calendar");
+        await _host.GrantAsync(board, _miaId, CalendarLevel.FreeBusy);
+
+        await _mia.CreateEventAsync(EventApi.Timed(personal, "Zahnärztin", "2019-03-01T08:00:00", "2019-03-01T09:00:00"));
+        var training = await _mia.CreateEventIdAsync(EventApi.Timed(club, "Training"));
+        await _mia.SetOverridesAsync(training, EventApi.Everyone("free_busy"));
+        await _olga.CreateEventAsync(EventApi.AllDay(club, "Tournament"));
+        var masked = await _olga.CreateEventIdAsync(EventApi.Timed(club, "Masked meeting"));
+        await _olga.SetOverridesAsync(masked, EventApi.Everyone("free_busy"));
+        await _olga.CreateEventAsync(EventApi.Timed(board, "Busy only"));
+        await _olga.CreateEventAsync(EventApi.Timed(hidden, "Invisible"));
+        var shared = await _olga.CreateEventIdAsync(EventApi.Timed(hidden, "Parents evening"));
+        await _olga.SetOverridesAsync(shared, EventApi.User(_miaId, "read"));
+
+        var files = await ExportAsync(_mia);
+
+        var data = JsonNode.Parse(files["data.json"])!;
+        Assert.Equal("mia", (string?)data["account"]!["displayName"]);
+        var membership = Assert.Single(data["groups"]!.AsArray())!;
+        Assert.Equal(groupId, (Guid)membership["id"]!);
+        Assert.Equal("member", (string?)membership["role"]);
+        Assert.Equal(["Parents evening", "Tournament", "Training", "Zahnärztin"], data["events"]!.AsArray().Select(e => (string)e!["title"]!).Order(StringComparer.Ordinal));
+        var own = data["events"]!.AsArray().Single(e => (Guid)e!["id"]! == training)!;
+        Assert.True((bool)own["createdByMe"]!);
+        Assert.Equal("everyone", (string?)Assert.Single(own["permissions"]!.AsArray())!["principal"]);
+        Assert.Empty(data["createdEventsWithoutAccess"]!.AsArray());
+        Assert.Contains(data["activity"]!.AsArray(), a => (string?)a!["action"] == "event.created");
+        Assert.Equal(["Mia / privat", "Club", "Board"], data["calendars"]!.AsArray().Select(c => (string)c!["name"]!));
+
+        // One file per calendar with read access, one for "Shared with me", none for the busy-only calendar.
+        Assert.Equal(
+            [DataExportBuilder.FileName("Club", club), DataExportBuilder.FileName("Mia / privat", personal), "calendars/shared-with-me.ics", "data.json"],
+            files.Keys.Order(StringComparer.Ordinal));
+        Assert.StartsWith("calendars/Mia-privat-", DataExportBuilder.FileName("Mia / privat", personal), StringComparison.Ordinal);
+        Assert.Contains("SUMMARY:Zahnärztin", files[DataExportBuilder.FileName("Mia / privat", personal)], StringComparison.Ordinal);
+        Assert.Contains("SUMMARY:Parents evening", files["calendars/shared-with-me.ics"], StringComparison.Ordinal);
+
+        // Nothing of the events below read, not even by id; no secrets.
+        var everything = string.Concat(files.Values);
+        foreach (var absent in new[] { "Masked meeting", masked.ToString(), "Busy only", "Invisible", "Secret calendar", "assword", "Hash", "SecurityStamp" })
+        {
+            Assert.DoesNotContain(absent, everything, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task Events_created_in_a_calendar_that_was_lost_appear_without_content()
+    {
+        var groupId = await _olga.CreateGroupAsync();
+        await _host.AddMemberAsync(groupId, _miaId, GroupRole.Member);
+        var club = await _olga.CreateCalendarAsync("Club", groupId);
+        var training = await _mia.CreateEventIdAsync(EventApi.Timed(club, "Training"));
+        using var leave = await _mia.SendJsonAsync(HttpMethod.Delete, $"/api/v1/groups/{groupId}/members/{_miaId}", ifMatch: "*");
+        Assert.Equal(HttpStatusCode.NoContent, leave.StatusCode);
+
+        var files = await ExportAsync(_mia);
+
+        var data = JsonNode.Parse(files["data.json"])!;
+        Assert.Equal(training, (Guid)Assert.Single(data["createdEventsWithoutAccess"]!.AsArray())!["id"]!);
+        Assert.Empty(data["events"]!.AsArray());
+        Assert.DoesNotContain("Training", string.Concat(files.Values), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task One_export_at_a_time_and_only_the_owner_downloads_it()
+    {
+        Assert.Equal("none", (string?)(await StateAsync(_mia))["status"]);
+        await AssertNoDownloadAsync(_mia);
+
+        var first = await RequestAsync(_mia);
+        Assert.Equal("pending", (string?)first["status"]);
+        Assert.Equal((string?)first["requestedAt"], (string?)(await RequestAsync(_mia))["requestedAt"]); // the pending one
+        await AssertNoDownloadAsync(_mia);
+        await RunJobsAsync();
+        Assert.Equal(1, await _host.QueryAsync(db => db.DataExports.CountAsync(Ct)));
+
+        var ready = await StateAsync(_mia);
+        Assert.Equal("ready", (string?)ready["status"]);
+        Assert.True((long)ready["size"]! > 0);
+        await AssertNoDownloadAsync(_olga);
+        using var download = await _mia.GetAsync(new Uri("/api/v1/me/export/download", UriKind.Relative), Ct);
+        Assert.Equal("application/zip", download.Content.Headers.ContentType!.MediaType);
+        Assert.True(download.Headers.CacheControl!.NoStore);
+        Assert.EndsWith(".zip", download.Content.Headers.ContentDisposition!.FileName, StringComparison.Ordinal);
+        Assert.Contains("user.data_export_downloaded", (await _host.AuditEventsAsync(_miaId)).Select(a => a.Action));
+
+        // A new request replaces the finished export.
+        Assert.Equal("pending", (string?)(await RequestAsync(_mia))["status"]);
+        await AssertNoDownloadAsync(_mia);
+    }
+
+    [Fact]
+    public async Task The_last_failed_attempt_marks_the_export_as_failed()
+    {
+        await RequestAsync(_mia);
+        await using var scope = _worker.Services.CreateAsyncScope();
+        var builder = ActivatorUtilities.CreateInstance<DataExportBuilder>(scope.ServiceProvider, (IEnumerable<IDataExportSection>)[new BrokenSection()]);
+        var handler = ActivatorUtilities.CreateInstance<BuildDataExportJobHandler>(scope.ServiceProvider, builder);
+        var id = await _host.QueryAsync(db => db.DataExports.Select(e => e.Id).SingleAsync(Ct));
+        JobContext Attempt(int attempt) => new(Guid.NewGuid(), handler.Type, attempt, 3, JsonSerializer.Serialize(new DataExportJob(id), JobContext.PayloadJson));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(Attempt(2), Ct));
+        Assert.Equal("pending", (string?)(await StateAsync(_mia))["status"]);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(Attempt(3), Ct));
+        Assert.Equal("failed", (string?)(await StateAsync(_mia))["status"]);
+
+        await ExportAsync(_mia); // another try works
+    }
+
+    [Fact]
+    public async Task Expired_exports_are_hidden_and_deleted()
+    {
+        await ExportAsync(_mia);
+        await _host.ExecuteSqlAsync($"UPDATE data_exports SET expires_at = now() - interval '1 minute'");
+
+        Assert.Equal("none", (string?)(await StateAsync(_mia))["status"]);
+        await AssertNoDownloadAsync(_mia);
+
+        // The expiry job is due after the lifetime; it deletes the row.
+        Assert.False(await _worker.Runner.RunNextAsync("test", null, Ct));
+        await _host.ExecuteSqlAsync($"UPDATE jobs SET run_at = now() - interval '1 minute' WHERE type = 'data_export.expire'");
+        await RunJobsAsync();
+        Assert.Equal(0, await _host.QueryAsync(db => db.DataExports.CountAsync(Ct)));
+    }
+
+    private async Task<IReadOnlyDictionary<string, string>> ExportAsync(HttpClient client)
+    {
+        await RequestAsync(client);
+        await RunJobsAsync();
+        using var response = await client.GetAsync(new Uri("/api/v1/me/export/download", UriKind.Relative), Ct);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        await using var body = await response.Content.ReadAsStreamAsync(Ct);
+        using var zip = new ZipArchive(body, ZipArchiveMode.Read);
+        var files = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var entry in zip.Entries)
+        {
+            using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
+            files.Add(entry.FullName, await reader.ReadToEndAsync(Ct));
+        }
+
+        return files;
+    }
+
+    private async Task RunJobsAsync()
+    {
+        while (await _worker.Runner.RunNextAsync("test", null, Ct))
+        {
+        }
+    }
+
+    private static async Task<JsonNode> RequestAsync(HttpClient client)
+    {
+        using var response = await client.PostAsync(new Uri("/api/v1/me/export", UriKind.Relative), null, Ct);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        return await response.JsonAsync();
+    }
+
+    private static async Task<JsonNode> StateAsync(HttpClient client)
+    {
+        using var response = await client.GetAsync(new Uri("/api/v1/me/export", UriKind.Relative), Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.JsonAsync();
+    }
+
+    private static async Task AssertNoDownloadAsync(HttpClient client)
+    {
+        using var response = await client.GetAsync(new Uri("/api/v1/me/export/download", UriKind.Relative), Ct);
+        await ProblemResponse.AssertProblemAsync(response, HttpStatusCode.NotFound, ErrorCodes.NotFound);
+    }
+
+    private async Task<(Guid Id, HttpClient Client)> PersonAsync(string name)
+    {
+        var email = ApiTestHost.UniqueEmail(name);
+        var id = await _host.CreateUserAsync(email, displayName: name);
+        var client = await _host.SignedInClientAsync(email);
+        _clients.Add(client);
+        return (id, client);
+    }
+
+    private sealed class BrokenSection : IDataExportSection
+    {
+        public string Name => "broken";
+
+        public Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken) => throw new InvalidOperationException("Broken on purpose.");
+    }
+}

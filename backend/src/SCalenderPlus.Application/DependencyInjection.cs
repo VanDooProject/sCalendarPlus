@@ -80,6 +80,8 @@ public static class DependencyInjection
         services.AddScoped<FeedTokenService>();
         services.AddScoped<FeedService>();
 
+        services.AddScoped<DataExportService>();
+
         return services;
     }
 
@@ -91,6 +93,15 @@ public static class DependencyInjection
     public static IServiceCollection AddJobHandlers(this IServiceCollection services)
     {
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
+
+        services.AddScoped<IJobHandler, BuildDataExportJobHandler>();
+        services.AddScoped<IJobHandler, ExpireDataExportJobHandler>();
+        services.AddScoped<DataExportBuilder>();
+        services.AddScoped<IDataExportSection, GroupsExportSection>();
+        services.AddScoped<IDataExportSection, InvitesExportSection>();
+        services.AddScoped<IDataExportSection, CalendarsExportSection>();
+        services.AddScoped<IDataExportSection, FeedLinksExportSection>();
+        services.AddScoped<IDataExportSection, ShareLinksExportSection>();
 
         return services;
     }
