@@ -85,10 +85,11 @@ internal sealed class JobTestHost : IAsyncDisposable
             .SingleOrDefaultAsync(j => j.Id == id, TestContext.Current.CancellationToken);
     }
 
-    public async Task<int> CountAsync()
+    /// <summary>Queued jobs of <paramref name="type"/> (all types by default, including recurring ones waiting for their time).</summary>
+    public async Task<int> CountAsync(string? type = null)
     {
         await using var scope = _services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<Job>().CountAsync(TestContext.Current.CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<Job>().CountAsync(j => type == null || j.Type == type, TestContext.Current.CancellationToken);
     }
 
     public async Task ExecuteSqlAsync(FormattableString sql)

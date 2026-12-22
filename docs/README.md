@@ -1,6 +1,6 @@
-# sCalenderPlus Documentation
+# sCalendarPlus Documentation
 
-sCalenderPlus is a shared calendar SaaS whose core idea is **different permissions for different events in the same calendar**, usable from any native calendar app via personalised iCal feeds (CalDAV later), with groups and roles, scheduled LLM-assisted imports from event websites, and Free / Pro / Team plans.
+sCalendarPlus is a shared calendar SaaS whose core idea is **different permissions for different events in the same calendar**, usable from any native calendar app via personalised iCal feeds (CalDAV later), with groups and roles, scheduled LLM-assisted imports from event websites, and Free / Pro / Team plans.
 
 > Status: specification phase. These documents are the source of truth for the implementation; change them in the same PR as the behaviour they describe.
 
@@ -27,6 +27,12 @@ sCalenderPlus is a shared calendar SaaS whose core idea is **different permissio
 | [architecture/privacy-levels.md](architecture/privacy-levels.md) | Privacy levels 0–3 (opt-in end-to-end encryption), key management, cover titles |
 | [architecture/llm-import.md](architecture/llm-import.md) | Scheduled import pipeline, LLM extraction, dedupe, review queue, cost and safety controls |
 | [architecture/api.md](architecture/api.md) | REST v1 conventions, auth, RFC 9457 errors, resources, OpenAPI and typed client generation |
+
+## Guides
+
+| Document | Contents |
+|---|---|
+| [guides/calendar-apps.md](guides/calendar-apps.md) | Subscribing to feeds in Apple Calendar, Google Calendar, Outlook and Thunderbird, with each app's refresh behaviour (also in the app at `/help/calendar-apps`) |
 
 ## Development and operations
 

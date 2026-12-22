@@ -6,6 +6,7 @@ using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Core.Calendars;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Api.Calendars;
 
@@ -21,13 +22,13 @@ internal static class PrefsEndpoints
 
     public static RouteGroupBuilder MapPrefsEndpoints(this RouteGroupBuilder calendars, RouteGroupBuilder v1)
     {
-        v1.MapGet("/me/calendar-prefs", ListAsync).WithTags(CalendarEndpoints.Tag).WithName("ListMyCalendarPrefs")
+        v1.MapGet("/me/calendar-prefs", ListAsync).WithTags(CalendarEndpoints.Tag).WithName("ListMyCalendarPrefs").RequireScope(ApiScopes.CalendarsRead)
             .WithSummary("My calendar overlays (hidden, color)")
             .WithDescription("Only calendars with an overlay are listed; every other calendar is shown in its own color. Overlays of calendars the caller no longer sees may be listed: show only those of GET /calendars.");
-        calendars.MapGet("/{id:guid}/prefs", GetAsync).WithName("GetCalendarPrefs")
+        calendars.MapGet("/{id:guid}/prefs", GetAsync).WithName("GetCalendarPrefs").RequireScope(ApiScopes.CalendarsRead)
             .WithSummary("My overlay of a calendar I see (with ETag)")
             .WithDescription("The defaults (shown, calendar color) when none is stored. No level: 404.");
-        calendars.MapPut("/{id:guid}/prefs", PutAsync).WithName("PutCalendarPrefs")
+        calendars.MapPut("/{id:guid}/prefs", PutAsync).WithName("PutCalendarPrefs").RequireScope(ApiScopes.CalendarsWrite)
             .WithSummary("Replace my overlay of a calendar I see (requires If-Match)")
             .WithDescription("Personal only (nobody else sees it); any level ≥ free_busy, frozen calendars included. color null = the calendar's color. If-Match: the ETag of GET /calendars/{id}/prefs, the etag of GET /me/calendar-prefs, or *.");
         return calendars;

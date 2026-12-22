@@ -6,6 +6,7 @@ using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Api.Groups;
 
@@ -23,19 +24,19 @@ internal static class GroupEndpoints
     {
         var groups = v1.MapGroup("/groups").WithTags(Tag);
 
-        groups.MapGet(string.Empty, ListAsync).WithName("ListGroups")
+        groups.MapGet(string.Empty, ListAsync).WithName("ListGroups").RequireScope(ApiScopes.GroupsRead)
             .WithSummary("My groups with my role (cursor-paginated)")
             .WithDescription("Ordered by creation. limit: 1–200 (default 50); cursor: nextCursor of the previous page.");
-        groups.MapPost(string.Empty, CreateAsync).WithName("CreateGroup")
+        groups.MapPost(string.Empty, CreateAsync).WithName("CreateGroup").RequireScope(ApiScopes.GroupsWrite)
             .WithSummary("Create a group (the caller becomes owner and billing owner)");
-        groups.MapGet("/{id:guid}", GetAsync).WithName("GetGroup")
+        groups.MapGet("/{id:guid}", GetAsync).WithName("GetGroup").RequireScope(ApiScopes.GroupsRead)
             .WithSummary("A group I am a member of (with ETag)")
             .WithDescription("404 for groups the caller is not a member of (no existence leaks).");
-        groups.MapPatch("/{id:guid}", UpdateAsync).WithName("UpdateGroup")
+        groups.MapPatch("/{id:guid}", UpdateAsync).WithName("UpdateGroup").RequireScope(ApiScopes.GroupsWrite)
             .Accepts<UpdateGroupRequest>(MeEndpoints.MergePatchJson, "application/json")
             .WithSummary("Rename or change settings (admins and owners; JSON Merge Patch, requires If-Match)")
             .WithDescription("Absent or null members stay unchanged; an empty description removes it. Members and viewers: 403 insufficient_permission. If-Match: the ETag of GET /groups/{id} (or *).");
-        groups.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteGroup")
+        groups.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteGroup").RequireScope(ApiScopes.GroupsWrite)
             .WithSummary("Delete the group with its memberships and invites (owners only, requires If-Match)");
         groups.MapMemberEndpoints();
         groups.MapGroupInviteEndpoints();

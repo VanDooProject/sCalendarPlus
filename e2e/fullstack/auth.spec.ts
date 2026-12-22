@@ -10,6 +10,7 @@ test('sign up, confirm the email from Mailpit, sign in and sign out', async ({ p
   await page.getByLabel('Name').fill('E2E Tester')
   await page.getByLabel('Email address').fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByLabel('Repeat the password').fill(password)
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
 

@@ -15,7 +15,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | Email + password sign-up, email verification, password reset | MVP | Baseline. ASP.NET Core Identity. Verified email required for invites, pending shares, share links, imports (prevents hijacking pending invites by registering someone else's address). |
 | ★ Passkeys (WebAuthn) | v1 | Built into .NET 10 Identity; phishing-resistant. Deferred from MVP to keep M1/M3 small; TOTP covers the 2FA need for beta. |
 | ★ TOTP 2FA + recovery codes | MVP | Managers control other people's data; 2FA is expected for that responsibility. |
-| ★ OAuth login (Google, Microsoft, Apple) | v1 | Reduces sign-up friction; Apple required later for iOS app store if other social logins exist. |
+| ★ OAuth login (Google, Microsoft, Apple) | v1 | Reduces sign-up friction; hosted service only (off unless configured); Apple required later for iOS app store if other social logins exist. |
 | ★ Session management (list/revoke devices) | v1 | Needed with feeds and tokens floating around. |
 | ★ Personal API tokens (scoped, expiring) | v1 | Integrators and power users; also the basis for webhook management. |
 | ★ OAuth2 authorization server (auth code + PKCE) for native apps | later | Native apps need proper token flows; until then the PWA uses cookies. |
@@ -88,7 +88,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ i18n (English, German at launch) | MVP | Primary market DACH; adding later is costly. |
 | ★ Accessibility (WCAG 2.2 AA) | MVP | Legal relevance in EU (European Accessibility Act); calendar grids are notoriously inaccessible. |
 | ★ Dark mode / system theme | MVP | Cheap with design tokens from the start. |
-| ★ Offline read cache (PWA) | later (M8) | Check today's schedule without network. |
+| ★ Offline read cache (PWA) | v1 | The next 14 days without network, after a login with "Keep me signed in". |
 | ★ Real-time updates in our own clients (SSE/websocket on the change log) | later (M8) | Shared editing feels live; builds on the incremental changes endpoint (M8). Feeds stay polling ([sync.md](../architecture/sync.md)). |
 
 ## 6. Native app integration
@@ -99,9 +99,10 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | Access labels in feeds (title prefix/suffix, description footer, X-property) | MVP | Requirement. |
 | Feed token rotation/revocation, per-feed label settings | MVP | Tokens leak (shared screenshots, forwarded URLs). |
 | ★ ICS import (one-time upload) | MVP | Migration from Google/Outlook is the first thing beta users try; reuses recurrence storage. |
-| ★ ICS subscription import (external URL) | v1 | Many sites already provide ICS. |
-| CalDAV read-only | later (M8) | Better sync than iCal polling. |
-| CalDAV read/write with per-event ACL enforcement | later (M8) | Two-way sync from native apps; Pro gate. |
+| ★ ICS subscription import (external URL) | v1 (implemented) | Many sites already provide ICS. |
+| CalDAV read-only | done (M8) | Better sync than iCal polling. |
+| CalDAV read/write with per-event ACL enforcement | done (M8) | Two-way sync from native apps; Pro gate. |
+| CalDAV client: sync with Zoho, iCloud, Fastmail, Nextcloud, … | done (M8) | Teams keep their existing calendar; two-way is a Pro gate, receiving is free. |
 | ★ Native iOS/Android apps on the public API | later | After API stabilises; PWA covers until then. |
 | ★ Google Calendar API / Microsoft Graph write-through sync | later | The only way to get near-real-time updates into Google and Outlook ([sync.md §3](../architecture/sync.md#3-google-calendar-api-and-microsoft-graph-connectors)). After v1: feeds cover the MVP promise, and each provider needs OAuth app verification and ongoing token/quota handling. |
 | ★ Google / Microsoft API import (two-way) | later | Same connectors; replaces manual ICS export. ICS upload (MVP) and subscription (v1) cover migration until then. |
@@ -127,6 +128,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 |---|---|---|
 | ★ In-app notifications (invited, event changed in calendars I follow, import review pending) | v1 | Shared calendars need change awareness. |
 | ★ Email digests (daily/weekly changes) | v1 | Club members don't open the app daily. |
+| ★ Telegram notifications (private chat or group, per type on/silent/off) | v1 | Reaches people who don't read email; works on instances without email. |
 | ★ Webhooks (event created/updated/deleted, signed HMAC, retries) | v1 | Integrators; plan gate. |
 | ★ Audit log (who changed what, permissions changes) | MVP (record) / v1 (UI) | Must record from day one; can't backfill history. Retention is a plan gate. |
 | ★ Slack/Teams/Matrix notifications | later | Via webhooks first. |
@@ -155,7 +157,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Abuse reporting on share-link/widget views, admin takedown | v1 | Public calendars can host spam/phishing. |
 | ★ Observability: structured logs, OpenTelemetry traces/metrics, health checks | MVP | Required for Coolify ops. |
 | ★ Backups + restore drill | MVP | Calendar data loss is unacceptable. |
-| ★ Admin console (users, plans, abuse, feature flags) | later (M8) | Operations without SQL; SQL runbook until then. |
+| ★ Admin console (users, plans, abuse, feature flags) | later (M8) | Operations without SQL. |
 | ★ Privacy policy, imprint, terms | MVP | Legally required in DACH before any public user. |
 | ★ Status page, DPA template | v1 | EU B2B requirement. |
 
