@@ -7,6 +7,7 @@ using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Notifications;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Notifications;
 
@@ -54,7 +55,7 @@ public sealed class TelegramNotificationChannel(IAppDbContext db, IJobScheduler 
         {
             jobs.Enqueue(
                 SendTelegramJobHandler.JobType,
-                new TelegramMessage(userId, TelegramHtml.Render(render(byId[userId])), mode == TelegramMode.Silent),
+                new TelegramMessage(userId, TelegramHtml.Render(render(byId[userId]).OutsideApp(ReminderNotice.IsGerman(byId[userId]))), mode == TelegramMode.Silent),
                 new EnqueueOptions(MaxAttempts: MaxAttempts));
         }
     }

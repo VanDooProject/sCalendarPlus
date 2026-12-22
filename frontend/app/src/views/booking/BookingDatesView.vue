@@ -21,6 +21,7 @@ import AddDateDialog from '@/components/booking/AddDateDialog.vue'
 import { bookingKeys, useBookingDates } from '@/composables/booking'
 import { useCurrentBookingPage } from '@/composables/currentBookingPage'
 import { call } from '@/lib/apiError'
+import { useClock } from '@/composables/timeFormat'
 import { dateRange } from '@/lib/bookingDates'
 import { number, rangeError } from '@/lib/bookingPage'
 import { calendarErrorMessage } from '@/lib/calendarLevels'
@@ -36,7 +37,9 @@ const { page } = useCurrentBookingPage()
 const query = useBookingDates(computed(() => page.value.id))
 const events = computed(() => query.data.value?.events ?? [])
 const dates = computed(() => query.data.value?.items ?? [])
-const when = (date: BookingDateResponse) => dateRange(date, locale.value, page.value.timeZone)
+const clock = useClock()
+const when = (date: BookingDateResponse) =>
+  dateRange(date, locale.value, page.value.timeZone, clock.value)
 const upcoming = (date: BookingDateResponse) =>
   !date.cancelled && new Date(date.start).getTime() > Date.now()
 

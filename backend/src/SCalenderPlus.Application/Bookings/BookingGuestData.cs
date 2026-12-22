@@ -14,8 +14,9 @@ namespace SCalenderPlus.Application.Bookings;
 /// <summary>
 /// The life of guests' data (docs/architecture/booking.md §5): removed some days after the appointment unless the
 /// host marked the guest as a current customer, or at once when the host asks for it. Removing deletes the booking
-/// and takes name and answers out of its event; the event itself stays. An event in a remote calendar (§6) belongs to
-/// the host there: age does not touch it, only a request of the host deletes it, as a whole.
+/// and takes name and answers out of its event and deletes the event's older versions; the event itself stays. An
+/// event in a remote calendar (§6) belongs to the host there: age does not touch it, only a request of the host
+/// deletes it, as a whole.
 /// </summary>
 public sealed class BookingGuestData(
     IAppDbContext db,
@@ -145,7 +146,7 @@ public sealed class BookingGuestData(
 
             if (ev is not null && !booking.Registration)
             {
-                bookingEvents.RemoveGuest(ev, booking);
+                await bookingEvents.RemoveGuestAsync(ev, booking, cancellationToken).ConfigureAwait(false);
             }
 
             db.Bookings.Remove(booking);
@@ -195,8 +196,9 @@ public sealed class BookingEvents(EventWriter writer, IClock clock)
     /// <summary>
     /// Takes the guest out of the (tracked) event and its exceptions: the name out of the title, and the whole
     /// description when it holds the name or an answer, since notes among them are about the guest too.
+    /// Its older versions go as well: they may hold the guest even if the event no longer does.
     /// </summary>
-    public void RemoveGuest(Core.Events.Event ev, Booking booking)
+    public async Task RemoveGuestAsync(Core.Events.Event ev, Booking booking, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ev);
         ArgumentNullException.ThrowIfNull(booking);
@@ -215,8 +217,10 @@ public sealed class BookingEvents(EventWriter writer, IClock clock)
         if (changed)
         {
             ev.UpdatedAt = clock.Now();
-            writer.Changed(ev);
+            writer.Synced(ev);
         }
+
+        await writer.ForgetHistoryAsync(ev, cancellationToken).ConfigureAwait(false);
     }
 
     private static string WithoutName(string title, string name)

@@ -6,7 +6,9 @@ import type { BookingPageResponse } from '@scalenderplus/api-client'
 import { UiButton, UiDialog, UiField, UiInput, UiNativeSelect, useToast } from '@scalenderplus/ui'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
+import TimeInput from '@/components/TimeInput.vue'
 import { bookingKeys } from '@/composables/booking'
+import { useClock } from '@/composables/timeFormat'
 import { call } from '@/lib/apiError'
 import { dateRange, repeatRule, repeats, type Repeat } from '@/lib/bookingDates'
 import { number, rangeError, type PageError } from '@/lib/bookingPage'
@@ -17,6 +19,7 @@ import { isApiError } from '@/lib/errorMessages'
 const props = defineProps<{ page: BookingPageResponse; linked: readonly string[] }>()
 const open = defineModel<boolean>('open', { required: true })
 const { t, locale } = useI18n()
+const clock = useClock()
 const toast = useToast()
 const queryClient = useQueryClient()
 
@@ -78,7 +81,12 @@ const options = computed(() => [
       label: `${e.title ?? ''} · ${
         e.recurrence
           ? t('calendar.details.recurring')
-          : dateRange({ start: e.start.utc!, end: e.end.utc! }, locale.value, props.page.timeZone)
+          : dateRange(
+              { start: e.start.utc!, end: e.end.utc! },
+              locale.value,
+              props.page.timeZone,
+              clock.value,
+            )
       }`,
     })),
 ])
@@ -203,10 +211,10 @@ async function submit() {
             <UiInput v-model="draft.date" type="date" data-testid="booking-date-date" />
           </UiField>
           <UiField :label="t('bookingPages.dates.start')" required>
-            <UiInput v-model="draft.start" type="time" data-testid="booking-date-start" />
+            <TimeInput v-model="draft.start" data-testid="booking-date-start" />
           </UiField>
           <UiField :label="t('bookingPages.dates.end')" :errors="message('end')" required>
-            <UiInput v-model="draft.end" type="time" data-testid="booking-date-end" />
+            <TimeInput v-model="draft.end" data-testid="booking-date-end" />
           </UiField>
         </div>
         <p class="-mt-3 text-sm text-on-surface-muted">

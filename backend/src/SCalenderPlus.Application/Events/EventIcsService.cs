@@ -33,6 +33,7 @@ public sealed class EventIcsService(
     EventService events,
     EventQueryService queries,
     EventWriter writer,
+    AttendeeNotifier notifier,
     IAuditLog audit,
     IClock clock)
 {
@@ -128,6 +129,7 @@ public sealed class EventIcsService(
             var now = clock.Now();
             var before = EventAudit.State(ev);
             var beforeExceptions = Exceptions(ev);
+            var old = EventNotice.Of(ev);
             var first = RegistrationDates.FirstOf(ev);
             Overwrite(ev, source.Event, now);
             var after = EventAudit.State(ev);
@@ -146,9 +148,10 @@ public sealed class EventIcsService(
                 await RegistrationDates.FollowAsync(db, ev, first, ct).ConfigureAwait(false);
                 var subject = await CalendarAudit.BillingSubjectAsync(db, view.Calendar, ct).ConfigureAwait(false);
                 audit.Record(EventAuditActions.Updated, EventAuditActions.ResourceType, ev.Id.ToString(), before, after, subject);
+                await notifier.ChangedAsync(actorId, ev.Id, old, EventNotice.Of(ev), cancellationToken: ct).ConfigureAwait(false);
             }
 
-            writer.Changed(ev); // also for reminders alone: the user's other devices fetch them
+            await writer.ChangedAsync(ev, ct).ConfigureAwait(false); // also for reminders alone: the user's other devices fetch them
             try
             {
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);

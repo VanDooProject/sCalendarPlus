@@ -1,5 +1,5 @@
 # check=skip=ConsistentInstructionCasing
-# sCalenderPlus worker image (docs/deployment/coolify.md §2). Build context: repository root.
+# sCalendarPlus worker image (docs/deployment/coolify.md §2). Build context: repository root.
 #   docker build -f deploy/docker/worker.Dockerfile -t scalenderplus-worker .
 # Framework-dependent, RID-neutral publish (no apphost): the build stage runs natively on the build
 # platform and the output runs on any target architecture of the runtime image (linux/amd64, linux/arm64).
@@ -39,8 +39,8 @@ from mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled as runtime
 ARG VERSION=0.0.0-dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="scalenderplus-worker" \
-      org.opencontainers.image.description="sCalenderPlus background job worker" \
-      org.opencontainers.image.source="https://github.com/VanDooProject/sCalenderPlus" \
+      org.opencontainers.image.description="sCalendarPlus background job worker" \
+      org.opencontainers.image.source="https://github.com/VanDooProject/sCalendarPlus" \
       org.opencontainers.image.version="${VERSION:-0.0.0-dev}" \
       org.opencontainers.image.revision="${REVISION:-unknown}"
 WORKDIR /app

@@ -3,25 +3,32 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NodaTime;
+using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Push;
 using SCalenderPlus.Application.Storage;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Application.Users;
+using SCalenderPlus.Application.Webhooks;
+using SCalenderPlus.Infrastructure.Administration;
 using SCalenderPlus.Infrastructure.Auditing;
 using SCalenderPlus.Infrastructure.Email;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.Infrastructure.Net;
 using SCalenderPlus.Infrastructure.Persistence;
+using SCalenderPlus.Infrastructure.Push;
 using SCalenderPlus.Infrastructure.Retention;
 using SCalenderPlus.Infrastructure.Security;
 using SCalenderPlus.Infrastructure.Storage;
 using SCalenderPlus.Infrastructure.Telegram;
+using SCalenderPlus.Infrastructure.Webhooks;
 
 namespace SCalenderPlus.Infrastructure;
 
@@ -32,14 +39,23 @@ public static class DependencyInjection
     {
         services.AddSingleton<IClock>(SystemClock.Instance);
         services.AddPersistence(configuration);
-        services.AddPersistentDataProtection();
+        services.AddPersistentDataProtection(configuration);
         services.AddScoped<IJobScheduler, PostgresJobScheduler>();
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddScoped<IAccountStore, AccountStore>();
+        services.AddScoped<UserSessions>();
+        services.AddScoped<IDataExportSection, AccountExportSection>();
+        services.AddScoped<IDataExportSection, ActivityExportSection>();
+        services.AddScoped<IDataExportSection, SessionsExportSection>();
+        services.AddScoped<IDataExportSection, PasskeysExportSection>();
+        services.AddScoped<IUserAdministration, UserAdministration>();
         services.AddSingleton<ICalendarFetcher, CalendarFetcher>();
         services.AddTelegram();
         services.AddSingleton<IDavTransport, DavTransport>();
         services.AddSingleton<ICredentialProtector, CredentialProtector>();
+        services.AddSingleton<IWebhookSender, WebhookSender>();
+        services.AddSingleton<IWebhookSecretProtector, WebhookSecretProtector>();
         services.AddOptions<S3Options>().Bind(configuration.GetSection(S3Options.SectionName)).ValidateDataAnnotations().ValidateOnStart();
         services.AddSingleton<IFileStorage, S3Storage>();
         services.AddSingleton<IFileCipher, FileCipher>();
@@ -93,6 +109,16 @@ public static class DependencyInjection
             services.AddSingleton<IEmailSender, DiscardingEmailSender>();
         }
 
+        // Endpoints are secret and come from users: no request logs or HTTP activity, public addresses only.
+        services.AddHttpClient<IWebPushClient, WebPushClient>(http => http.Timeout = WebPushClient.Timeout)
+            .ConfigurePrimaryHttpMessageHandler(() =>
+            {
+                var handler = PublicHttpHandler.Create(WebPushClient.Timeout);
+                handler.ActivityHeadersPropagator = null;
+                return handler;
+            })
+            .RemoveAllLoggers();
+
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<TelegramWebhookRegistration>();
 
@@ -123,7 +149,8 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddDbContext<AppDbContext>((sp, options) =>
-            options.UseAppDatabase(sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
+            options.UseAppDatabase(sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString)
+                .AddInterceptors(new WebhookOutbox(sp.GetService<IClock>() ?? SystemClock.Instance)));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<DatabaseMigrator>();
 

@@ -68,10 +68,10 @@ Database migrations: one EF migration per PR, named descriptively (`AddEventOver
 ## 4. Releases with release-please
 
 - [`release-please.yml`](../../.github/workflows/release-please.yml) runs `googleapis/release-please-action` on every push to `main` and maintains a **release PR** (`chore: release X.Y.Z`, branch `release-please--branches--main`) with the changelog (`CHANGELOG.md`, created by the first release) and the version bump.
-- **Single product version** for the whole monorepo: api, worker, web (and landing from M7) ship together as one tested set. [`release-please-config.json`](../../release-please-config.json) has one package (`.`, `release-type: simple`, tags `vX.Y.Z` without component); [`.release-please-manifest.json`](../../.release-please-manifest.json) holds the last released version. The version is written to `version.txt`, `backend/Directory.Build.props` (`<Version>` line with the `x-release-please-version` marker, generic updater) and `frontend/app/package.json` (`json` updater, `$.version`) via `extra-files`.
+- **Single product version** for the whole monorepo: api, worker, web and landing ship together as one tested set. [`release-please-config.json`](../../release-please-config.json) has one package (`.`, `release-type: simple`, tags `vX.Y.Z` without component); [`.release-please-manifest.json`](../../.release-please-manifest.json) holds the last released version. The version is written to `version.txt`, `backend/Directory.Build.props` (`<Version>` line with the `x-release-please-version` marker, generic updater) and `frontend/app/package.json` (`json` updater, `$.version`) via `extra-files`.
 - Pre-1.0: `bump-minor-pre-major: true` and `bump-patch-for-minor-pre-major: true` (matches the table in §1). The manifest starts at `0.0.0`, which release-please treats as "never released", so the first release PR uses `initial-version` **0.1.0**; afterwards versions are bumped from the last tag. To force a version, put `Release-As: X.Y.Z` in a commit body.
 - Changelog sections: Features, Bug Fixes, Performance Improvements, Reverts, Code Refactoring, Documentation; `build`, `ci`, `test`, `style`, `chore` are hidden. The release PR title passes the `pr-title` check (`pull-request-title-pattern: chore: release ${version}`) and its branch is exempt from `branch-name`.
-- Merging the release PR creates tag `vX.Y.Z` + GitHub Release. Because tags/releases created with the default `GITHUB_TOKEN` **do not trigger other workflows**, the `images` job runs inside `release-please.yml`, gated on the action's `release_created` output. It calls the reusable [`build-images.yml`](../../.github/workflows/build-images.yml), which builds `linux/amd64` + `linux/arm64` and pushes `ghcr.io/vandooproject/scalenderplus-{api,worker,web,poly-web}` tagged `X.Y.Z`, `X.Y` and `latest` (plus `landing` from M7), with OCI labels and index annotations (title, description, source, version, revision, created), SBOM and provenance attestations. Deploying a release to production (Coolify webhook) is added with the production environment (M4).
+- Merging the release PR creates tag `vX.Y.Z` + GitHub Release. Because tags/releases created with the default `GITHUB_TOKEN` **do not trigger other workflows**, the `images` job runs inside `release-please.yml`, gated on the action's `release_created` output. It calls the reusable [`build-images.yml`](../../.github/workflows/build-images.yml), which builds `linux/amd64` + `linux/arm64` and pushes `ghcr.io/vandooproject/scalenderplus-{api,worker,web,poly-web,landing,poly-landing,backup}` tagged `X.Y.Z`, `X.Y` and `latest`, with OCI labels and index annotations (title, description, source, version, revision, created), SBOM and provenance attestations. Then the job `deploy-production` deploys `X.Y.Z` to Coolify (secrets `PRODUCTION_COOLIFY_WEBHOOK_URL`, `PRODUCTION_COOLIFY_TOKEN`, variable `PRODUCTION_URL`; skipped with a notice while not configured), see [coolify.md §15](../deployment/coolify.md#15-production-on-coolify).
 - Every push to `main` whose `ci` run succeeded publishes `:main-<sha>` (full commit SHA, immutable) and `:main` (moving) via [`images.yml`](../../.github/workflows/images.yml) (`workflow_run` after `ci`, also runnable manually on `main`); these tags feed **staging**: the job `deploy-staging` in the same workflow deploys `main-<sha>` to Coolify (secrets `COOLIFY_WEBHOOK_URL`, `COOLIFY_TOKEN`, variable `STAGING_URL`; each part is skipped with a notice while not configured), see [coolify.md §11](../deployment/coolify.md#11-staging-on-coolify-step-by-step).
 - **Release PR checks**: pull requests opened with the default `GITHUB_TOKEN` do not trigger `ci`/`pr-checks`, so the release PR would never get its required checks. Set the repository secret `RELEASE_PLEASE_TOKEN` (fine-grained PAT or GitHub App installation token with *Contents* and *Pull requests* read/write) and the workflow uses it instead. Without it, close and reopen the release PR (as a human) to trigger the checks.
 
@@ -80,7 +80,7 @@ Database migrations: one EF migration per PR, named descriptively (`AddEventOver
 1. Create `main` from the current default branch and make it the **default branch** (Settings → General). Until then `release-please.yml`, `images.yml` and the staging deploy never run (they trigger on `main` only; `workflow_run` workflows must exist on the default branch).
 2. Settings → Actions → General → *Workflow permissions*: allow GitHub Actions to **create and approve pull requests** (needed for the release PR when `RELEASE_PLEASE_TOKEN` is not set).
 3. Optional but recommended: secret `RELEASE_PLEASE_TOKEN` (see above).
-4. After the first image push: keep the GHCR packages `scalenderplus-api`, `scalenderplus-worker`, `scalenderplus-web`, `scalenderplus-poly-web` **private** (proprietary software) and give the deploy servers a read token, and link them to the repository (done automatically by the `org.opencontainers.image.source` label).
+4. After the first image push: keep the GHCR packages `scalenderplus-api`, `scalenderplus-worker`, `scalenderplus-web`, `scalenderplus-poly-web`, `scalenderplus-backup` **private** (proprietary software) and give the deploy servers a read token, and link them to the repository (done automatically by the `org.opencontainers.image.source` label).
 5. Branch protection / ruleset for `main` as in §3 (required checks in §5).
 6. Staging: Coolify resources and the secrets `COOLIFY_WEBHOOK_URL`, `COOLIFY_TOKEN` and variable `STAGING_URL` per [coolify.md §11](../deployment/coolify.md#11-staging-on-coolify-step-by-step).
 7. Settings → Code security: keep CodeQL **default setup disabled** (`codeql.yml` is the advanced setup; uploads fail while default setup is on). Enable *Dependabot alerts* and *Dependabot security updates*; version updates come from `.github/dependabot.yml`.
@@ -97,13 +97,13 @@ Database migrations: one EF migration per PR, named descriptively (`AddEventOver
             │                                               ├─ integration tests (Postgres service / Testcontainers)
             │                                               └─ openapi export + diff check + oasdiff breaking
             │
-            ├── frontend ─ install (pnpm cache) ─ lint (eslint, prettier) ─ typecheck (vue-tsc) ─ unit (vitest) ─ build app + landing
+            ├── frontend ─ install (pnpm cache) ─ lint (eslint, prettier) ─ typecheck (vue-tsc) ─ unit (vitest) ─ build app + landing (+ landing dist check)
             │              │                      └─ api-client regenerate + diff check
-            │              └─ edition builds: standard build + leak check, VITE_EDITION=poly build + leak check
+            │              └─ edition builds: standard builds + leak checks (app, landing), VITE_EDITION=poly builds + leak checks
             │
-            ├── e2e-mocked ── (parallel to frontend) Playwright vs Vite dev server in mock mode with MSW (chromium on PR; webkit + mobile viewport nightly)
+            ├── e2e-mocked ── (parallel to frontend) Playwright vs Vite dev server in mock mode with MSW (chromium on PR; webkit + mobile viewport nightly); landing project: built landing on `vite preview`, axe light + dark
             │
-            ├── docker ── build api/worker/web/poly-web images (landing from M7; linux/amd64, loaded, no push), trivy scan (fixable CRITICAL fail, HIGH/CRITICAL in job summary)
+            ├── docker ── build api/worker/web/poly-web/landing/poly-landing images (linux/amd64, loaded, no push; landing images smoke-tested: pages, 404, CSP), trivy scan (fixable CRITICAL fail, HIGH/CRITICAL in job summary)
             │
             └── e2e-fullstack ── (needs docker; images handed over as artifact and `docker load`ed) docker compose up --wait
                                   (postgres, migrate, api, worker, web; mailpit, fake LLM from M6) ─ Playwright fullstack suite (chromium)
@@ -117,7 +117,8 @@ Other workflows:
 | Workflow | Trigger | Purpose |
 |---|---|---|
 | `release-please.yml` | push main | release PR / tags |
-| `release-please.yml` → `images` job | `release_created` | build+push multi-arch images `X.Y.Z`, `X.Y`, `latest` (see §4); prod deploy from M4 |
+| `release-please.yml` → `images` job | `release_created` | build+push multi-arch images `X.Y.Z`, `X.Y`, `latest` (see §4), then job `deploy-production` |
+| `uptime.yml` | every 15 min, manual | `GET https://$PRODUCTION_URL/health/ready`; skipped while the variable is not set |
 | `images.yml` | `ci` succeeded on a push to main, manual | push `:main-<sha>` and `:main`, then job `deploy-staging`: pin `IMAGE_TAG`, Coolify deploy webhook, wait for `https://$STAGING_URL/health/ready` ([coolify.md §11](../deployment/coolify.md#11-staging-on-coolify-step-by-step)) |
 | `build-images.yml` | `workflow_call` only | reusable multi-arch build + push used by the two above |
 | `codeql.yml` | PR, push main, weekly, manual | CodeQL `security-extended` for C#, JS/TS and the workflows (`actions`), all with build-mode `none` (no compilation, independent of the .NET 10 SDK); results under Security → Code scanning |
@@ -138,7 +139,7 @@ Caching: NuGet (`~/.nuget/packages` keyed by the `packages.lock.json` files), pn
 | **E2E mocked** ("without backend") | Playwright project `mocked` against the Vite dev server in mock mode (`pnpm --filter app dev:mock` = `vite --mode mock`, MSW in the browser with the shared handlers from `@scalenderplus/api-client/mocks`) | UI flows, error/edge states that are hard to produce for real (402 paywall, 412 conflict, 500), a11y (`@axe-core/playwright`); visual regression snapshots only once the UI stabilises (post-beta) | every PR chromium, nightly 3 browsers |
 | **E2E full-stack** ("with backend") | Playwright project `fullstack` against the docker compose stack (`deploy/docker-compose.yml --profile with-db --profile with-mailpit`: Postgres, api, worker, web, Mailpit; fake LLM server from M6) at `E2E_FULLSTACK_BASE_URL`, emails read from the Mailpit API at `E2E_MAILPIT_URL` (default `http://localhost:8025`) | Critical journeys: sign-up + email verify (Mailpit API), create group + invite, calendar + per-event override seen differently by two users, iCal feed download & assertions, import dry-run with fake LLM, paywall on limit | every PR (chromium), nightly (all browsers) |
 | **Contract** | OpenAPI diff + oasdiff, typed MSW handlers | API compatibility | every PR |
-| **Load** (later) | k6 | feed polling and event window queries | pre-release |
+| **Load** | k6 ([load-tests.md](load-tests.md)) | feed polling and event window queries | by hand, pre-release |
 
 Rules:
 
@@ -165,6 +166,7 @@ End-to-end tests live in `e2e/`, a standalone pnpm package with its own lockfile
 pnpm -C e2e install
 pnpm -C e2e exec playwright install chromium             # once per Playwright version
 pnpm -C e2e test:mocked                                  # starts `dev:mock` itself (port 5173, or E2E_MOCKED_PORT)
+# push.spec.ts needs WEB_PUSH_PUBLIC_KEY and WEB_PUSH_PRIVATE_KEY (npx web-push generate-vapid-keys) in the environment
 EMAIL_ENABLED=true docker compose -f deploy/docker-compose.yml --profile with-db --profile with-mailpit up -d --build --wait
 pnpm -C e2e test:fullstack                               # against E2E_FULLSTACK_BASE_URL (default http://localhost:8080)
 docker compose -f deploy/docker-compose.yml --profile with-db --profile with-mailpit down -v

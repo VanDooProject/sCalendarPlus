@@ -19,7 +19,7 @@ describe('routing and session', () => {
     expect(router.currentRoute.value.name).toBe('login')
     expect(router.currentRoute.value.query.next).toBe('/settings/security')
     expect(byTestId('login-form')).toBeTruthy()
-    expect(document.title).toBe('Sign in · sCalenderPlus')
+    expect(document.title).toBe('Sign in · sCalendarPlus')
   })
 
   it('sends signed-out visitors of the home page to a plain login', async () => {
@@ -46,7 +46,7 @@ describe('routing and session', () => {
   it('shows the user, the calendars and the environment', async () => {
     await mountApp('/calendar')
 
-    expect(byTestId('user-menu-trigger').getAttribute('aria-label')).toContain(mockUser.displayName)
+    expect(byTestId('user-menu-trigger').textContent).toContain(mockUser.displayName)
     expect(byTestId('sidebar-calendars').textContent).toContain('FC Lions – Club')
     expect(byTestId('environment-badge').textContent?.trim()).toBe('Environment: test')
     expect(queryTestId('verify-banner')).toBeNull()

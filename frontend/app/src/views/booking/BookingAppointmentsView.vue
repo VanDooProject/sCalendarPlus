@@ -21,6 +21,7 @@ import FormAlert from '@/components/FormAlert.vue'
 import { bookingKeys, useBookingDates, useBookings } from '@/composables/booking'
 import { useCurrentBookingPage } from '@/composables/currentBookingPage'
 import { useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { dateRange } from '@/lib/bookingDates'
 import { fileSize } from '@/lib/bookingFiles'
 import { call } from '@/lib/apiError'
@@ -33,6 +34,7 @@ const { t, locale } = useI18n()
 const toast = useToast()
 const queryClient = useQueryClient()
 const { user } = useSession()
+const clock = useClock()
 const { page } = useCurrentBookingPage()
 const isEvent = computed(() => page.value.kind === 'event')
 
@@ -56,7 +58,7 @@ const dateOptions = computed(() => [
   { value: '', label: t('bookingPages.registrations.allDates') },
   ...(dates.data.value?.items ?? []).map((d) => ({
     value: d.key,
-    label: `${dateRange(d, locale.value, timeZone.value)} · ${d.title}`,
+    label: `${dateRange(d, locale.value, timeZone.value, clock.value)} · ${d.title}`,
   })),
 ])
 const query = useBookings(
@@ -72,6 +74,7 @@ const range = computed(
       dateStyle: 'full',
       timeStyle: 'short',
       timeZone: timeZone.value,
+      ...clock.value,
     }),
 )
 const day = computed(
@@ -334,7 +337,7 @@ async function removeGuest() {
             <template v-if="canDecide(booking)">
               <UiButton
                 size="sm"
-                :aria-label="t('bookingPages.registrations.approveOf', { name: booking.name })"
+                :aria-label="`${t('bookingPages.registrations.approve')}: ${booking.name}`"
                 data-testid="booking-approve"
                 @click="askDecision(booking, 'approve')"
               >
@@ -344,7 +347,7 @@ async function removeGuest() {
                 v-if="booking.status !== 'declined'"
                 variant="secondary"
                 size="sm"
-                :aria-label="t('bookingPages.registrations.declineOf', { name: booking.name })"
+                :aria-label="`${t('bookingPages.registrations.decline')}: ${booking.name}`"
                 data-testid="booking-decline"
                 @click="askDecision(booking, 'decline')"
               >
@@ -355,14 +358,7 @@ async function removeGuest() {
               v-if="canCancel(booking) && !canDecide(booking)"
               variant="secondary"
               size="sm"
-              :aria-label="
-                t(
-                  isEvent
-                    ? 'bookingPages.registrations.cancelOf'
-                    : 'bookingPages.appointments.cancelOf',
-                  { name: title(booking) },
-                )
-              "
+              :aria-label="`${t(isEvent ? 'booking.event.appointment.cancel' : 'booking.appointment.cancel')}: ${title(booking)}`"
               data-testid="booking-cancel"
               @click="ask(booking)"
             >
@@ -441,7 +437,7 @@ async function removeGuest() {
           <UiButton
             variant="ghost"
             size="sm"
-            :aria-label="t('bookingPages.guest.deleteOf', { name: title(booking) })"
+            :aria-label="`${t('bookingPages.guest.delete')}: ${title(booking)}`"
             data-testid="booking-delete"
             @click="askDelete(booking)"
           >

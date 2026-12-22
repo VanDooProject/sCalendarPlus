@@ -162,6 +162,29 @@ public sealed class EventRegistrationTests(PostgresFixture postgres) : IAsyncLif
     }
 
     [Fact]
+    public async Task Registrations_follow_an_event_restored_to_an_older_version()
+    {
+        var page = await CreatePageAsync();
+        var series = await WorkshopAsync("FREQ=WEEKLY");
+        await LinkAsync(page, series);
+        using (var moved = await _olga.SendJsonAsync(HttpMethod.Patch, $"/api/v1/events/{series}", new { start = Time(Day, "11:00"), end = Time(Day, "13:00") }, "*"))
+        {
+            Assert.True(moved.StatusCode == HttpStatusCode.OK, await moved.Content.ReadAsStringAsync(Ct));
+        }
+
+        var second = await RegisteredAsync(page, (string)(await PublicDatesAsync(page))[1]!["key"]!, "Ada");
+        Assert.Equal(At(Day.PlusDays(7), "11:00"), Start(await LookupAsync(second)));
+
+        using (var restored = await _olga.SendJsonAsync(HttpMethod.Post, $"/api/v1/events/{series}/revisions/1/restore", ifMatch: "*"))
+        {
+            Assert.True(restored.StatusCode == HttpStatusCode.OK, await restored.Content.ReadAsStringAsync(Ct));
+        }
+
+        Assert.Equal(("confirmed", At(Day.PlusDays(7), "10:00")), (await StatusAsync(second), Start(await LookupAsync(second))));
+        Assert.Single(await PublicDatesAsync(page), d => Start(d!) == At(Day.PlusDays(7), "10:00"));
+    }
+
+    [Fact]
     public async Task Cancelling_a_date_tells_all_guests_and_deletes_the_event()
     {
         var page = await CreatePageAsync();

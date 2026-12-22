@@ -14,11 +14,12 @@ const rules: Record<Exclude<Repeat, 'none'>, string> = {
 export const repeatRule = (repeat: Repeat, count: number | null) =>
   repeat === 'none' ? null : rules[repeat] + (count ? `;COUNT=${count}` : '')
 
-/** "Monday, 2 March 2099, 18:00 – 20:00"; the end with its day when it is another one. */
+/** "Monday, 2 March 2099, 18:00 – 20:00"; the end with its day when it is another one. The app passes the user's `useClock()`; guests have none. */
 export const dateRange = (
   date: { start: string; end: string },
   locale: Locale | string,
   timeZone: string,
+  clock: Intl.DateTimeFormatOptions = {},
 ) =>
   new Intl.DateTimeFormat(locale, {
     weekday: 'long',
@@ -28,4 +29,5 @@ export const dateRange = (
     hour: 'numeric',
     minute: '2-digit',
     timeZone,
+    ...clock,
   }).formatRange(new Date(date.start), new Date(date.end))

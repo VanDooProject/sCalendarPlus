@@ -30,6 +30,7 @@ public sealed class BookingFileTests(PostgresFixture postgres, S3Fixture s3) : I
     private string _bucket = string.Empty;
     private ApiTestHost _host = null!;
     private HttpClient _olga = null!;
+    private string _email = null!;
     private HttpClient _guest = null!;
     private Guid _calendar;
 
@@ -161,6 +162,8 @@ public sealed class BookingFileTests(PostgresFixture postgres, S3Fixture s3) : I
         _clock.Advance(Duration.FromDays(2));
         await CleanUpAsync();
         Assert.Empty(await s3.ObjectsAsync(_bucket));
+        _olga.Dispose(); // the session has expired
+        _olga = await _host.SignedInClientAsync(_email);
         var file = (await BookingAsync(page))["answers"]![0]!["files"]![0]!;
         Assert.False((bool)file["available"]!); // the booking and the name of the file are still there
     }
@@ -239,9 +242,9 @@ public sealed class BookingFileTests(PostgresFixture postgres, S3Fixture s3) : I
             s.AddSingleton<IClock>(_clock);
             services?.Invoke(s);
         });
-        var email = ApiTestHost.UniqueEmail("olga");
-        await _host.CreateUserAsync(email);
-        _olga = await _host.SignedInClientAsync(email);
+        _email = ApiTestHost.UniqueEmail("olga");
+        await _host.CreateUserAsync(_email);
+        _olga = await _host.SignedInClientAsync(_email);
         _calendar = await _olga.CreateCalendarAsync();
         _guest = _host.CreateClient();
     }

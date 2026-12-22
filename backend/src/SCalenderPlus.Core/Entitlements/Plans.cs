@@ -35,6 +35,12 @@ public enum PlanLimit
     /// <summary>Subscriptions to external calendars, per calendar plan subject.</summary>
     IcsSubscriptions,
 
+    /// <summary>Webhooks of one user.</summary>
+    Webhooks,
+
+    /// <summary>Calendars with at least one active website link (<see cref="Calendars.ShareLink.Embed"/>), per calendar plan subject.</summary>
+    EmbeddedCalendars,
+
     /// <summary>Fields a booking page asks for besides the name; hidden ones do not count.</summary>
     BookingFormFields,
 
@@ -61,6 +67,10 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
 
     public int? IcsSubscriptions { get; init; }
 
+    public int? Webhooks { get; init; }
+
+    public int? EmbeddedCalendars { get; init; }
+
     public int? BookingFormFields { get; init; }
 
     public int? BookingFormFlows { get; init; }
@@ -83,6 +93,8 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
         PlanLimit.OverridesPerEvent => OverridesPerEvent,
         PlanLimit.ApiTokens => ApiTokens,
         PlanLimit.IcsSubscriptions => IcsSubscriptions,
+        PlanLimit.Webhooks => Webhooks,
+        PlanLimit.EmbeddedCalendars => EmbeddedCalendars,
         PlanLimit.BookingFormFields => BookingFormFields,
         PlanLimit.BookingFormFlows => BookingFormFlows,
         PlanLimit.BookingFormFiles => BookingFormFiles,
@@ -116,7 +128,7 @@ public sealed record BookingPageUsage(int FieldsBefore, int Fields, int FlowsBef
 public static class PlanLimits
 {
     public static IReadOnlyList<PlanLimit> All { get; } =
-        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.IcsSubscriptions, PlanLimit.ApiTokens,
+        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.IcsSubscriptions, PlanLimit.ApiTokens, PlanLimit.Webhooks, PlanLimit.EmbeddedCalendars,
             PlanLimit.BookingFormFields, PlanLimit.BookingFormFlows, PlanLimit.BookingFormFiles, PlanLimit.RemoteBookingPages];
 
     /// <summary>The stable API key of a limit (snake case, e.g. <c>events_with_overrides</c>).</summary>
@@ -129,6 +141,8 @@ public static class PlanLimits
         PlanLimit.OverridesPerEvent => "overrides_per_event",
         PlanLimit.ApiTokens => "api_tokens",
         PlanLimit.IcsSubscriptions => "ics_subscriptions",
+        PlanLimit.Webhooks => "webhooks",
+        PlanLimit.EmbeddedCalendars => "embedded_calendars",
         PlanLimit.BookingFormFields => "booking_form_fields",
         PlanLimit.BookingFormFlows => "booking_form_flows",
         PlanLimit.BookingFormFiles => "booking_form_files",

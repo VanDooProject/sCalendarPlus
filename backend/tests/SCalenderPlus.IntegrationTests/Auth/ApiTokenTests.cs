@@ -18,7 +18,7 @@ namespace SCalenderPlus.IntegrationTests.Auth;
 public sealed class ApiTokenTests(PostgresFixture postgres)
 {
     private static readonly string[] _allScopes =
-        ["account:read", "calendars:read", "calendars:write", "events:read", "events:write", "groups:read", "groups:write"];
+        ["account:read", "calendars:read", "calendars:write", "events:read", "events:write", "groups:read", "groups:write", "webhooks:write"];
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

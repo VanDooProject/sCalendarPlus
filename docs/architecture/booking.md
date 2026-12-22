@@ -4,7 +4,7 @@ Public pages where anyone books a free time in a calendar without an account: `/
 
 ## 1. Booking pages
 
-A page belongs to one calendar, which receives the appointments. Whoever has `manage` on that calendar creates, changes and deletes its pages and sees the bookings; everyone else gets `404`/`403` as for other calendar settings (permissions.md). Inactive pages and pages of frozen calendars answer `404` to guests; existing appointments stay and can still be cancelled. At most 50 pages per calendar (abuse limit; plan limits are undecided, see plans.md).
+A page belongs to one calendar, which receives the appointments. Whoever has `manage` on that calendar creates, changes and deletes its pages and sees the bookings; everyone else gets `404`/`403` as for other calendar settings (permissions.md). Inactive pages, pages of frozen calendars and pages whose creator or calendar owner is suspended answer `404` to guests; existing appointments stay and can still be cancelled. At most 50 pages per calendar (abuse limit; plan limits are undecided, see plans.md).
 
 **Languages**: a page has a main language (`language`, `en` or `de`) and optional translations of its title, description, location, field labels, help texts and options. Guests see their language and, text by text, the main one where a translation is missing. The event's title, the stored answers and the list of appointments use the main language; emails and the appointment's page use the guest's.
 
@@ -75,7 +75,7 @@ An appointment is an ordinary event of the calendar plus a `bookings` row. The e
 | Uploaded files never booked with | 2 hours |
 | Network address (IPv4, or the /64 network of IPv6) | `Booking__IpDays` after booking (90; `0` = never stored), also for current customers |
 
-- The worker queues `booking.retention` every hour. It deletes the bookings that are due and takes the guest out of their events: the name out of the title, and the whole description if it holds the name or an answer. The event stays. An appointment moved to a later time counts from there.
+- The worker queues `booking.retention` every hour. It deletes the bookings that are due and takes the guest out of their events: the name out of the title, and the whole description if it holds the name or an answer. The event's older versions (`event_revisions`) are deleted, so a restore can't bring the guest back. The event stays. An appointment moved to a later time counts from there.
 - **Current customer** is a mark on the booking. It applies to all bookings with the same email address in the calendar, and new ones take it over. Without an email address it applies to that booking only. Addresses are not verified.
 - A manager can delete a guest's data at any time, customer or not, for one booking or all with the same email address in the calendar. Deleting a page does the same for all its bookings.
 - The guest's link stops working once the booking is deleted.
