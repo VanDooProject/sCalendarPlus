@@ -56,6 +56,9 @@ export const API_BASE_PATH = '/api/v1'
 /** Status of two-factor authentication (`GET /api/v1/me/two-factor`). */
 export type TwoFactorStatus = components['schemas']['TwoFactorStatusResponse']
 
+/** An entry of the notification list (`GET /api/v1/notifications`). */
+export type NotificationResponse = components['schemas']['NotificationResponse']
+
 /** Notification settings and the linked Telegram chat (`GET /api/v1/me/notifications`, with `ETag`). */
 export type NotificationSettingsResponse = components['schemas']['NotificationSettingsResponse']
 

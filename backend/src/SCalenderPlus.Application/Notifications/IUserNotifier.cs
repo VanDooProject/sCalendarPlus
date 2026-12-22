@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Email;
+using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Notifications;
 
@@ -63,21 +65,34 @@ internal sealed class UserNotifier(IUserDirectory users, IEnumerable<INotificati
     }
 }
 
-/// <summary>Email to confirmed addresses; the outbox drops everything on instances without email.</summary>
-internal sealed class EmailNotificationChannel(IEmailOutbox outbox) : INotificationChannel
+/// <summary>
+/// Email to confirmed addresses, unless the user turned the type off; the outbox drops everything on instances
+/// without email.
+/// </summary>
+internal sealed class EmailNotificationChannel(IAppDbContext db, IEmailOutbox outbox) : INotificationChannel
 {
-    public Task QueueAsync(
+    /// <summary>Group invites have their own email, which also goes to addresses without an account (<c>GroupInviteService</c>).</summary>
+    public static bool Covers(NotificationType type) => type != NotificationType.GroupInvite;
+
+    public async Task QueueAsync(
         IReadOnlyCollection<UserSummary> users,
         NotificationType type,
         Func<UserSummary, EmailTemplate> render,
         NotificationSubject? subject,
         CancellationToken cancellationToken)
     {
-        foreach (var user in users.Where(u => u.EmailVerified))
+        if (!Covers(type))
+        {
+            return;
+        }
+
+        var ids = users.Where(u => u.EmailVerified).Select(u => u.Id).ToList();
+        var preferences = await db.NotificationPreferences.AsNoTracking()
+            .Where(p => ids.Contains(p.UserId))
+            .ToDictionaryAsync(p => p.UserId, cancellationToken).ConfigureAwait(false);
+        foreach (var user in users.Where(u => u.EmailVerified && (!preferences.TryGetValue(u.Id, out var p) || p.WantsEmail(type))))
         {
             outbox.Queue(render(user).Render(user.Email, user.DisplayName));
         }
-
-        return Task.CompletedTask;
     }
 }

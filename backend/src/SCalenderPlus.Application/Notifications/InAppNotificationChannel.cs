@@ -1,0 +1,39 @@
+using NodaTime;
+using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Email;
+using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Users;
+using SCalenderPlus.Core.Notifications;
+
+namespace SCalenderPlus.Application.Notifications;
+
+/// <summary>The app's own list (<see cref="NotificationService"/>): always on, so everybody is reached without any setup.</summary>
+internal sealed class InAppNotificationChannel(IAppDbContext db, IClock clock) : INotificationChannel
+{
+    public Task QueueAsync(
+        IReadOnlyCollection<UserSummary> users,
+        NotificationType type,
+        Func<UserSummary, EmailTemplate> render,
+        NotificationSubject? subject,
+        CancellationToken cancellationToken)
+    {
+        foreach (var user in users)
+        {
+            var content = render(user);
+            db.Notifications.Add(new Notification
+            {
+                UserId = user.Id,
+                Type = NotificationTypes.Format(type),
+                EventId = subject?.EventId,
+                Title = Cut(content.Subject, Notification.TitleMaxLength),
+                Text = Cut(string.Join('\n', content.Paragraphs), Notification.TextMaxLength),
+                Link = content.Action?.Url.PathAndQuery,
+                CreatedAt = clock.Now(),
+            });
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static string Cut(string value, int length) => value.Length <= length ? value : string.Concat(value.AsSpan(0, length - 1), "…");
+}

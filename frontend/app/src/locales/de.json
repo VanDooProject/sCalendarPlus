@@ -468,8 +468,8 @@
     "notifications": {
       "title": "Benachrichtigungen",
       "saved": "Benachrichtigungen gespeichert.",
-      "typesTitle": "Was Telegram sendet",
-      "typesDescription": "E-Mails sind davon nicht betroffen.",
+      "typesTitle": "Wo Benachrichtigungen ankommen",
+      "typesDescription": "Die Glocke oben zeigt immer alle.",
       "modeLabel": "Telegram: {type}",
       "modes": {
         "on": "An",
@@ -499,7 +499,9 @@
         "unlink": "Verknüpfung aufheben",
         "unlinkedToast": "Die Verknüpfung mit Telegram ist aufgehoben.",
         "unavailable": "Telegram ist auf dieser Instanz nicht eingerichtet. Der Betreiber kann einen Bot hinterlegen."
-      }
+      },
+      "email": "E-Mail",
+      "emailAlways": "Immer per E-Mail"
     }
   },
   "auth": {
@@ -821,5 +823,15 @@
     "dayBefore": "Am Vortag um {time}",
     "daysBefore": "{n} Tage vorher um {time}",
     "where": "Wie Erinnerungen ankommen"
+  },
+  "notifications": {
+    "title": "Benachrichtigungen",
+    "open": "Benachrichtigungen",
+    "openUnread": "Benachrichtigungen, {n} ungelesen",
+    "unreadMark": "(ungelesen)",
+    "empty": "Nichts Neues.",
+    "failed": "Benachrichtigungen konnten nicht geladen werden.",
+    "readAll": "Alle als gelesen markieren",
+    "settings": "Einstellungen für Benachrichtigungen"
   }
 }

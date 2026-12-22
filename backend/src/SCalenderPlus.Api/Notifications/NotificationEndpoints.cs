@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Notifications;
 using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Core.Notifications;
 
@@ -27,8 +28,8 @@ internal static class NotificationEndpoints
             .WithSummary("My notification settings and linked Telegram chat (with ETag)")
             .WithDescription("telegram.available: the instance has a Telegram bot. The ETag covers the types only, not the chat.");
         me.MapPatch("/notifications", UpdateAsync).WithName("UpdateNotificationSettings")
-            .WithSummary("Change how notification types arrive in Telegram (requires If-Match)")
-            .WithDescription("Only the listed types change. telegram: on, silent (no sound) or off. Emails are not affected.");
+            .WithSummary("Change which notification types arrive by email and in Telegram (requires If-Match)")
+            .WithDescription("Only the listed types change. telegram: on, silent (no sound) or off. email: true or false.");
         me.MapPost("/telegram/link", CreateLinkAsync).WithName("CreateTelegramLink")
             .WithSummary("One-time links that connect a Telegram chat")
             .WithDescription("Valid for 15 minutes; a new one replaces the previous one. Opening a link in Telegram links the chat (GET /me/notifications then says linked) and replaces the chat linked before. No bot on the instance: 409 conflict; Telegram unreachable: 503 service_unavailable.");
@@ -37,13 +38,14 @@ internal static class NotificationEndpoints
         me.MapPost("/telegram/test", TestAsync).WithName("SendTelegramTest")
             .WithSummary("Send a test message to the linked chat")
             .WithDescription("Queued, so it arrives a moment later. No linked chat: 409 conflict.");
+        v1.MapNotificationListEndpoints();
         v1.MapTelegramWebhook();
         return v1;
     }
 
-    private static async Task<Ok<NotificationSettingsResponse>> GetAsync(ClaimsPrincipal principal, TelegramLinkService telegram, HttpResponse response, CancellationToken cancellationToken)
+    private static async Task<Ok<NotificationSettingsResponse>> GetAsync(ClaimsPrincipal principal, NotificationSettingsService settings, HttpResponse response, CancellationToken cancellationToken)
     {
-        var view = NotificationSettingsResponse.From(await telegram.GetSettingsAsync(principal.UserId(), cancellationToken).ConfigureAwait(false));
+        var view = NotificationSettingsResponse.From(await settings.GetAsync(principal.UserId(), cancellationToken).ConfigureAwait(false));
         response.Headers.ETag = view.ETag();
         return TypedResults.Ok(view);
     }
@@ -52,16 +54,17 @@ internal static class NotificationEndpoints
         UpdateNotificationSettingsRequest request,
         [FromHeader(Name = "If-Match")] string? ifMatch,
         ClaimsPrincipal principal,
-        TelegramLinkService telegram,
+        NotificationSettingsService settings,
         HttpResponse response,
         CancellationToken cancellationToken)
     {
-        var changes = request.Types!.Select(t => new NotificationTypeSetting(
+        var changes = request.Types!.Select(t => new NotificationTypeChange(
             NotificationTypes.TryParse(t.Type, out var type)
                 ? type
                 : throw Validation.Failed("types", $"Use one of: {string.Join(", ", NotificationTypes.All.Select(NotificationTypes.Format))}."),
-            TelegramModes.TryParse(t.Telegram, out var mode) ? mode : throw Validation.Failed("types", "Use on, silent or off."))).ToList();
-        var view = NotificationSettingsResponse.From(await telegram.UpdateTypesAsync(
+            t.Telegram is null ? null : TelegramModes.TryParse(t.Telegram, out var mode) ? mode : throw Validation.Failed("types", "Use on, silent or off."),
+            t.Email)).ToList();
+        var view = NotificationSettingsResponse.From(await settings.UpdateAsync(
             principal.UserId(),
             changes,
             current => ETags.Require(ifMatch, NotificationSettingsResponse.From(current).ETag(), ETagSource),
@@ -97,7 +100,7 @@ public sealed record NotificationSettingsResponse(TelegramStatusResponse Telegra
         var telegram = settings.Telegram;
         return new NotificationSettingsResponse(
             new TelegramStatusResponse(telegram.Available, telegram.Linked, telegram.ChatName, telegram.LinkedAt?.ToDateTimeOffset()),
-            [.. settings.Types.Select(t => new NotificationTypeResponse(NotificationTypes.Format(t.Type), TelegramModes.Format(t.Telegram)))]);
+            [.. settings.Types.Select(t => new NotificationTypeResponse(NotificationTypes.Format(t.Type), TelegramModes.Format(t.Telegram), t.Email))]);
     }
 
     /// <summary>Of the types only: linking a chat meanwhile must not make a change of the types stale.</summary>
@@ -110,7 +113,13 @@ public sealed record TelegramStatusResponse(bool Available, bool Linked, string?
 
 /// <param name="Type">e.g. <c>group_invite</c>.</param>
 /// <param name="Telegram"><c>on</c>, <c>silent</c> (no sound) or <c>off</c>.</param>
-public sealed record NotificationTypeResponse(string Type, string Telegram);
+/// <param name="Email">Sent by email; null: its email cannot be turned off (group invitations).</param>
+public sealed record NotificationTypeResponse(string Type, string Telegram, bool? Email);
+
+/// <summary>Members left out (or null) stay as they are.</summary>
+/// <param name="Type">e.g. <c>event_reminder</c>.</param>
+/// <param name="Telegram"><c>on</c>, <c>silent</c> (no sound) or <c>off</c>.</param>
+public sealed record NotificationTypeUpdate(string Type, string? Telegram = null, bool? Email = null);
 
 /// <param name="Url">Opens the private chat with the bot in Telegram.</param>
 /// <param name="GroupUrl">Adds the bot to a group and links the group.</param>
@@ -121,5 +130,5 @@ public sealed class UpdateNotificationSettingsRequest
 {
     [Required]
     [MaxLength(50)]
-    public IReadOnlyList<NotificationTypeResponse>? Types { get; init; }
+    public IReadOnlyList<NotificationTypeUpdate>? Types { get; init; }
 }
