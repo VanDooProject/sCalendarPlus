@@ -6,9 +6,12 @@ import { MailCheck } from '@lucide/vue'
 import { UiButton, UiField, UiInput } from '@scalenderplus/ui'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
+import ExternalLoginButtons from '@/components/auth/ExternalLoginButtons.vue'
+import OrDivider from '@/components/auth/OrDivider.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import PasswordInput from '@/components/PasswordInput.vue'
 import TextLink from '@/components/TextLink.vue'
+import { useExternalProviders } from '@/composables/externalLogin'
 import { useForm, useValidators } from '@/composables/form'
 import { call } from '@/lib/apiError'
 import { safeNext } from '@/lib/redirect'
@@ -20,6 +23,7 @@ const route = useRoute()
 const rules = useValidators()
 /** Without email on the instance the account is usable right away: no confirmation step. */
 const { emailEnabled } = useConfig()
+const providers = useExternalProviders()
 const formRef = ref<HTMLFormElement>()
 /** The address the confirmation went to; set once the api accepted the registration. */
 const sentTo = ref<string | null>(null)
@@ -141,6 +145,10 @@ async function submit() {
         {{ t('auth.register.submit') }}
       </UiButton>
     </form>
+    <div v-if="providers.length" class="mt-6 flex flex-col gap-4">
+      <OrDivider />
+      <ExternalLoginButtons :providers="providers" :next="next" />
+    </div>
     <p class="mt-6 text-center text-sm text-on-surface-muted">
       {{ t('auth.register.haveAccount') }}
       <TextLink :to="loginLink">{{ t('auth.register.login') }}</TextLink>

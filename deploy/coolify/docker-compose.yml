@@ -18,6 +18,7 @@
 #   APP_ENVIRONMENT  staging | production (shown in the SPA via /config.json)
 #   SMTP_HOST, SMTP_FROM          required by the worker (emails); SMTP_PORT (587), SMTP_SECURITY (Auto),
 #   SMTP_USER, SMTP_PASSWORD      optional
+#   GOOGLE_CLIENT_ID/_SECRET, MICROSOFT_CLIENT_ID/_SECRET   optional: login with Google/Microsoft
 #   API_UPSTREAM     api-<resource-uuid>:8080 – the api container name, unique on the shared `coolify`
 #                    network (the bare service name `api` may resolve to another stack's api there)
 
@@ -55,6 +56,11 @@ services:
       Database__AutoMigrate: 'false'
       # Trust X-Forwarded-* only from private networks (web/Caddy and Traefik); the api has no public port.
       ReverseProxy__KnownNetworks: ${TRUSTED_PROXY_NETWORKS:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
+      # Login with Google/Microsoft: off unless both values of a provider are set (docs/deployment/coolify.md §12).
+      Auth__External__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Auth__External__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Auth__External__Microsoft__ClientId: ${MICROSOFT_CLIENT_ID:-}
+      Auth__External__Microsoft__ClientSecret: ${MICROSOFT_CLIENT_SECRET:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

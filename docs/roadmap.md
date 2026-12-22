@@ -126,7 +126,7 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 - [ ] **feat(api): webhooks** — Signed webhooks with retries and delivery log, evaluated as owner. *AC:* signature verification sample passes; plan limits enforced.
 - [ ] **feat(auth): passkeys** — .NET 10 Identity passkeys. *AC:* Playwright virtual authenticator test passes.
 - [ ] **feat(auth): session management** — List/revoke sessions, "sign out everywhere" (feed-token rotation option follows with the iCal feeds). *AC:* revoked session cookie → 401.
-- [ ] **feat(auth): OAuth login (Google, Microsoft, Apple)** — *AC:* account linking to existing email requires verification.
+- [ ] **feat(auth): OAuth login (Google, Microsoft, Apple)** — Hosted service only, off unless configured; Apple follows with the iOS app. *AC:* account linking to existing email requires verification.
 - [ ] **feat(web): embeddable calendar widget** — Share-link based iframe, "Powered by" on Free, abuse report link. *AC:* widget shows only what the link level allows.
 
 **→ Paid launch (v1).**

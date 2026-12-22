@@ -48,7 +48,8 @@ internal static class PasskeyEndpoints
             .WithSummary("Add the passkey created with the options")
             .WithDescription("400 validation_failed when the credential does not match the options, or they are older than five minutes.");
         passkeys.MapDelete("/{id}", RemoveAsync).WithName("RemovePasskey")
-            .WithSummary("Remove a passkey");
+            .WithSummary("Remove a passkey")
+            .WithDescription("409 last_sign_in_method when the account has no password, other passkey or Google/Microsoft login.");
 
         return passkeys;
     }
@@ -81,7 +82,7 @@ internal static class PasskeyEndpoints
         var user = assertion.User;
         await db.InTransactionAsync(async ct =>
         {
-            Ensure(await users.AddOrUpdatePasskeyAsync(user, assertion.Passkey).ConfigureAwait(false)); // signature counter
+            (await users.AddOrUpdatePasskeyAsync(user, assertion.Passkey).ConfigureAwait(false)).EnsureSucceeded(); // signature counter
             await signIn.SignInWithClaimsAsync(user, request.RememberMe, [new Claim("amr", "hwk"), new Claim("amr", "user")]).ConfigureAwait(false);
             audit.Record(AccountAuditActions.LoginSucceeded, AccountAuditActions.ResourceType, user.Id.ToString(), null, new { Method = "passkey" }, user.Id);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -105,6 +106,7 @@ internal static class PasskeyEndpoints
     private static async Task<Results<Ok<PasskeyOptionsResponse>, UnauthorizedHttpResult, ProblemHttpResult>> AddOptionsAsync(
         ReauthenticationRequest request,
         ClaimsPrincipal principal,
+        HttpContext context,
         UserManager<AppUser> users,
         SignInManager<AppUser> signIn,
         IAppDbContext db,
@@ -117,7 +119,7 @@ internal static class PasskeyEndpoints
             return TypedResults.Unauthorized();
         }
 
-        if (await Reauthentication.ConfirmAsync(users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
+        if (await Reauthentication.ConfirmAsync(context, users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
         {
             return failure;
         }
@@ -172,7 +174,7 @@ internal static class PasskeyEndpoints
         passkey.Name = name;
         await db.InTransactionAsync(async ct =>
         {
-            Ensure(await users.AddOrUpdatePasskeyAsync(user, passkey).ConfigureAwait(false));
+            (await users.AddOrUpdatePasskeyAsync(user, passkey).ConfigureAwait(false)).EnsureSucceeded();
             audit.Record(AccountAuditActions.PasskeyAdded, AccountAuditActions.ResourceType, user.Id.ToString(), null, new { passkey.Name }, user.Id);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return true;
@@ -201,9 +203,14 @@ internal static class PasskeyEndpoints
             return ApiProblems.Create(ErrorCodes.NotFound, "There is no such passkey.");
         }
 
+        if (!await SignInMethods.HasAnotherAsync(users, user, passkeysToRemove: 1).ConfigureAwait(false))
+        {
+            return SignInMethods.LastOne();
+        }
+
         await db.InTransactionAsync(async ct =>
         {
-            Ensure(await users.RemovePasskeyAsync(user, passkey.CredentialId).ConfigureAwait(false));
+            (await users.RemovePasskeyAsync(user, passkey.CredentialId).ConfigureAwait(false)).EnsureSucceeded();
             audit.Record(AccountAuditActions.PasskeyRemoved, AccountAuditActions.ResourceType, user.Id.ToString(), new { passkey.Name }, null, user.Id);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return true;
@@ -236,12 +243,4 @@ internal static class PasskeyEndpoints
 
     private static ValidationProblem Invalid(string field, string message) =>
         TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal) { [field] = [message] });
-
-    private static void Ensure(IdentityResult result)
-    {
-        if (!result.Succeeded)
-        {
-            throw new InvalidOperationException("Storing the passkey failed: " + string.Join(", ", result.Errors.Select(e => e.Code)));
-        }
-    }
 }

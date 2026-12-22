@@ -112,7 +112,18 @@ internal static class TwoFactorEndpoints
             return ApiProblems.Create(ErrorCodes.Conflict, "Set up the authenticator first (POST /api/v1/me/two-factor/setup).");
         }
 
-        if (await Reauthentication.ConfirmIdentityAsync(users, audit, db, user, request.Password, code: null, cancellationToken).ConfigureAwait(false) is { } failure)
+        if (user.PasswordHash is not null && string.IsNullOrEmpty(request.Password))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
+            {
+                ["password"] = ["Enter the current password."],
+            });
+        }
+
+        var confirmation = user.PasswordHash is null
+            ? Reauthentication.ConfirmRecentLoginAsync(context, cancellationToken)
+            : Reauthentication.ConfirmIdentityAsync(users, audit, db, user, request.Password, code: null, cancellationToken);
+        if (await confirmation.ConfigureAwait(false) is { } failure)
         {
             return failure;
         }
@@ -156,7 +167,7 @@ internal static class TwoFactorEndpoints
             return TypedResults.Unauthorized();
         }
 
-        if (await Reauthentication.ConfirmAsync(users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
+        if (await Reauthentication.ConfirmAsync(context, users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
         {
             return failure;
         }
@@ -184,6 +195,7 @@ internal static class TwoFactorEndpoints
     private static async Task<Results<Ok<RecoveryCodesResponse>, UnauthorizedHttpResult, ProblemHttpResult>> RegenerateRecoveryCodesAsync(
         ReauthenticationRequest request,
         ClaimsPrincipal principal,
+        HttpContext context,
         UserManager<AppUser> users,
         IAppDbContext db,
         IAuditLog audit,
@@ -195,7 +207,7 @@ internal static class TwoFactorEndpoints
             return TypedResults.Unauthorized();
         }
 
-        if (await Reauthentication.ConfirmAsync(users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
+        if (await Reauthentication.ConfirmAsync(context, users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
         {
             return failure;
         }

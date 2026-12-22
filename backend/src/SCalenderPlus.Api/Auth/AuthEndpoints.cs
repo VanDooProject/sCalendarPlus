@@ -58,6 +58,7 @@ internal static partial class AuthEndpoints
             .WithSummary("Set a new password with the token from the reset link")
             .WithDescription("Also confirms the email address (the link proved ownership), lifts a lockout and ends all sessions.");
         auth.MapPasskeyLoginEndpoints();
+        auth.MapExternalLoginEndpoints();
         auth.MapSessionEndpoints();
 
         return auth;
@@ -394,10 +395,7 @@ internal static partial class AuthEndpoints
             if (!wasConfirmed)
             {
                 // Whoever registered the address may not have been its owner: nothing of theirs opens the account now.
-                foreach (var passkey in await users.GetPasskeysAsync(user).ConfigureAwait(false))
-                {
-                    await users.RemovePasskeyAsync(user, passkey.CredentialId).ConfigureAwait(false);
-                }
+                await SignInMethods.RemovePasskeysAndLoginsAsync(users, user).ConfigureAwait(false);
             }
 
             await users.SetLockoutEndDateAsync(user, null).ConfigureAwait(false);

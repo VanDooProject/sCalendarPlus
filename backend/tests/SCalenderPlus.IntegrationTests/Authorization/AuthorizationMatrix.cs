@@ -48,6 +48,21 @@ public static class AuthorizationMatrix
             _ => JsonContent.Create(new { credential = "invalid" }),
             HttpStatusCode.BadRequest),
 
+        // Google/Microsoft login: the cookie from the provider's answer is the credential.
+        Anonymous("GET", "/api/v1/auth/external/providers", "Which login buttons to show; the same for everyone."),
+        Anonymous(
+            "POST",
+            "/api/v1/auth/external/complete",
+            "Finishes a login at the provider.",
+            _ => JsonContent.Create(new { }),
+            HttpStatusCode.BadRequest),
+        Anonymous(
+            "POST",
+            "/api/v1/auth/external/confirm",
+            "Finishes a login at the provider with the emailed link.",
+            _ => JsonContent.Create(new { token = "invalid" }),
+            HttpStatusCode.BadRequest),
+
         // Group invites (#55): the invite page shows what a token leads to before signing in; the token is the
         // credential (group name, inviter name, role and expiry only; per-IP rate limit).
         Anonymous(
@@ -155,6 +170,23 @@ public static class AuthorizationMatrix
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
         .. For("DELETE", "/api/v1/me/passkeys/{id}")
             .WithRoute(s => Route(s, "passkey:fresh-session"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.FreshSession, HttpStatusCode.NoContent),
+
+        // Google/Microsoft logins of one's own account
+        .. For("GET", "/api/v1/me/external-logins")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/me/external-logins")
+            .WithBody(_ => JsonContent.Create(new { password = MatrixScenario.Password }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherUser, HttpStatusCode.BadRequest, "token_invalid") // no login at a provider before
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("DELETE", "/api/v1/me/external-logins/{provider}")
+            .WithRoute(_ => new Dictionary<string, string>(StringComparer.Ordinal) { ["provider"] = "google" })
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
             .Expect(Actors.FreshSession, HttpStatusCode.NoContent),

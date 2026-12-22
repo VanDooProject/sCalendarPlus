@@ -47,7 +47,7 @@ public sealed class Program
         builder.Services.AddTrustedForwardedHeaders(builder.Configuration);
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<IActorContext, HttpActorContext>();
-        builder.Services.AddApiAuthentication();
+        builder.Services.AddApiAuthentication(builder.Configuration);
         builder.Services.AddApiRateLimiting(builder.Configuration);
         builder.Services.AddApiProblemDetails();
         builder.Services.AddValidation();

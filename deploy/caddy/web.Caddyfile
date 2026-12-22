@@ -14,6 +14,7 @@
 #   also proxies `//ical/…` and `/%69cal/…`.
 # - Email links carry tokens in the query string (docs/architecture/api.md §3–4: `/verify-email`,
 #   `/reset-password`, `/invite`): the value of every parameter whose name contains `token`.
+# - The answer of a Google/Microsoft login carries a one-time code in the query string (api.md §3.5).
 # Used by the access log and by the default logger, which receives the error logs (e.g. a 502 from
 # reverse_proxy) with the full request. Caddy already omits Cookie/Authorization header values.
 (redacted_json) {
@@ -21,6 +22,7 @@
 		wrap json
 		fields {
 			request>uri multi_regexp {
+				regexp "(?i)(/auth/external/[^/?]+/callback)\?.*" "${1}?[REDACTED]"
 				regexp "(?i)/(?:i|%69)(?:c|%63)(?:a|%61)(?:l|%6c)(?:/|%2f).*" "/ical/[REDACTED]"
 				regexp "(?i)((?:[?&]|%3f|%26)[^=&#]*token[^=&#]*=)[^&#]*" "${1}[REDACTED]"
 			}

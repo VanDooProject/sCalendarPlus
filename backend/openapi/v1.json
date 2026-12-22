@@ -462,6 +462,141 @@
         }
       }
     },
+    "/api/v1/auth/external/providers": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Which of Google and Microsoft can be used to sign in on this instance",
+        "operationId": "GetExternalLoginProviders",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalLoginProvidersResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/external/complete": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign in after coming back from Google or Microsoft",
+        "description": "Needs the cookie set on the way back (valid one hour, otherwise 400 token_invalid). Creates the account on the first login; when the address needs confirming, sends a link instead (confirmationSentTo). With email turned off, an address that has an account is 409 email_disabled: sign in with the password and link the login in the settings.",
+        "operationId": "CompleteExternalLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteExternalLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalLoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/external/confirm": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign in with the link from the confirmation email",
+        "description": "Links the login to the account with that address, or creates one. 400 token_invalid when the link expired or was opened in another browser than the login; 409 conflict when the account already has another login of this provider.",
+        "operationId": "ConfirmExternalLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmExternalLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalLoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/sessions": {
       "get": {
         "tags": [
@@ -1028,10 +1163,132 @@
           "Me"
         ],
         "summary": "Remove a passkey",
+        "description": "409 last_sign_in_method when the account has no password, other passkey or Google/Microsoft login.",
         "operationId": "RemovePasskey",
         "parameters": [
           {
             "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/external-logins": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "The Google and Microsoft logins of the signed-in user",
+        "operationId": "ListExternalLogins",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedLoginListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Link the Google or Microsoft login just made in this browser (confirm with password or code)",
+        "description": "400 token_invalid without such a login (valid one hour); 409 conflict when it belongs to another account, or this one already has a login of the provider.",
+        "operationId": "LinkExternalLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReauthenticationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedLoginResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/external-logins/{provider}": {
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Remove a Google or Microsoft login",
+        "description": "409 last_sign_in_method when the account has no password, passkey or other login.",
+        "operationId": "UnlinkExternalLogin",
+        "parameters": [
+          {
+            "name": "provider",
             "in": "path",
             "required": true,
             "schema": {
@@ -3465,6 +3722,26 @@
           }
         }
       },
+      "CompleteExternalLoginRequest": {
+        "type": "object",
+        "properties": {
+          "rememberMe": {
+            "type": "boolean"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ConfirmEmailRequest": {
         "required": [
           "userId",
@@ -3479,6 +3756,33 @@
           "token": {
             "maxLength": 2048,
             "type": "string"
+          }
+        }
+      },
+      "ConfirmExternalLoginRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "rememberMe": {
+            "type": "boolean"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3754,8 +4058,7 @@
       },
       "EnableTwoFactorRequest": {
         "required": [
-          "code",
-          "password"
+          "code"
         ],
         "type": "object",
         "properties": {
@@ -3767,7 +4070,10 @@
           "password": {
             "maxLength": 128,
             "minLength": 0,
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3782,6 +4088,7 @@
           "email_disabled",
           "email_domain_not_allowed",
           "email_not_verified",
+          "external_email_missing",
           "external_sharing_not_allowed",
           "feature_not_in_plan",
           "group_frozen",
@@ -3791,6 +4098,7 @@
           "invalid_credentials",
           "invite_email_mismatch",
           "last_owner",
+          "last_sign_in_method",
           "method_not_allowed",
           "not_found",
           "override_invalid",
@@ -3802,6 +4110,7 @@
           "precondition_required",
           "rate_limited",
           "reauthentication_failed",
+          "recent_login_required",
           "recurrence_invalid",
           "recurrence_not_supported",
           "service_unavailable",
@@ -4383,6 +4692,49 @@
           }
         }
       },
+      "ExternalLoginProvidersResponse": {
+        "required": [
+          "providers"
+        ],
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ExternalLoginResponse": {
+        "required": [
+          "twoFactorRequired",
+          "confirmationSentTo",
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "twoFactorRequired": {
+            "type": "boolean"
+          },
+          "confirmationSentTo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "user": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MeResponse"
+              }
+            ]
+          }
+        }
+      },
       "ForgotPasswordRequest": {
         "required": [
           "email"
@@ -4754,6 +5106,38 @@
         }
       },
       "JsonElement": { },
+      "LinkedLoginListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkedLoginResponse"
+            }
+          }
+        }
+      },
+      "LinkedLoginResponse": {
+        "required": [
+          "provider",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "LoginRequest": {
         "required": [
           "email",
@@ -4891,6 +5275,7 @@
           "timeZone",
           "weekStart",
           "twoFactorEnabled",
+          "hasPassword",
           "createdAt"
         ],
         "type": "object",
@@ -4918,6 +5303,9 @@
             "type": "string"
           },
           "twoFactorEnabled": {
+            "type": "boolean"
+          },
+          "hasPassword": {
             "type": "boolean"
           },
           "createdAt": {

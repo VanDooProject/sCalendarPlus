@@ -446,6 +446,7 @@
       "manualKey": "Can't scan it? Enter this key manually:",
       "copyKey": "Copy key",
       "step2": "2. Enter the 6-digit code from the app and your password",
+      "step2NoPassword": "2. Enter the 6-digit code from the app",
       "enable": "Turn on",
       "enabled": "Two-factor authentication is on.",
       "disable": "Turn off",
@@ -498,6 +499,23 @@
       "unsupported": "This browser doesn't support passkeys.",
       "verifyFirst": "Confirm your email address before adding a passkey.",
       "continue": "Continue"
+    },
+    "externalLogins": {
+      "title": "Google and Microsoft",
+      "description": "Sign in with these accounts instead of your password. sCalenderPlus only learns your name and email address.",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "connect": "Connect",
+      "connectLabel": "Connect {provider}",
+      "linkTitle": "Connect {provider}?",
+      "linkText": "You can then sign in with this {provider} account. Confirm that it's you.",
+      "linked": "{provider} is connected.",
+      "remove": "Disconnect",
+      "removeLabel": "Disconnect {provider}",
+      "removeTitle": "Disconnect {provider}?",
+      "removeText": "You can no longer sign in with it. Other devices are signed out.",
+      "removed": "The account was disconnected.",
+      "verifyFirst": "Confirm your email address before connecting an account."
     }
   },
   "auth": {
@@ -581,6 +599,17 @@
     "logout": {
       "action": "Sign out",
       "done": "You're signed out."
+    },
+    "external": {
+      "continueWith": "Continue with {provider}",
+      "pending": "Signing you in…",
+      "sentTitle": "Confirm your email address",
+      "sentText": "We sent a link to {email}. Open it in this browser within an hour to finish.",
+      "failedTitle": "That didn't work",
+      "cancelled": "The login was cancelled or failed. Please try again.",
+      "expired": "The login has expired or was started in another browser. Please start again.",
+      "linkInSettings": "This email address already has an account. Sign in with your password, then connect the login under Settings, Security.",
+      "otherLinked": "Your account is already connected to a different login of this provider. Use that one, or sign in another way."
     }
   },
   "validation": {
@@ -604,9 +633,10 @@
       "calendar_frozen": "This calendar is read-only because the plan limit was exceeded.",
       "conflict": "This conflicts with the current state. Reload and try again.",
       "csrf_header_missing": "The request was blocked for security reasons. Reload the page and try again.",
+      "email_disabled": "This instance sends no emails. Ask for an invite link instead, or contact the administrator to reset your password.",
       "email_domain_not_allowed": "Please use a permanent email address.",
       "email_not_verified": "Confirm your email address first.",
-      "email_disabled": "This instance sends no emails. Ask for an invite link instead, or contact the administrator to reset your password.",
+      "external_email_missing": "This login shares no email address. Please use another one or create an account with a password.",
       "external_sharing_not_allowed": "Sharing outside the group is not allowed for this calendar.",
       "feature_not_in_plan": "This feature is not included in your plan.",
       "group_frozen": "This group is read-only because the plan limit was exceeded.",
@@ -616,6 +646,7 @@
       "invalid_credentials": "Email address or password is incorrect.",
       "invite_email_mismatch": "This invitation was sent to a different email address.",
       "last_owner": "A group needs at least one owner.",
+      "last_sign_in_method": "This is your only way to sign in. Add another one first, or set a password with \"Forgot password?\" on the login page.",
       "method_not_allowed": "This action is not supported.",
       "not_found": "Not found, or you don't have access.",
       "override_invalid": "These permissions are not valid for this event.",
@@ -627,6 +658,7 @@
       "precondition_required": "Reload the page and try again.",
       "rate_limited": "Too many attempts. Please wait a moment and try again.",
       "reauthentication_failed": "The password or code is incorrect.",
+      "recent_login_required": "Please sign out and in again, then repeat this within ten minutes.",
       "recurrence_invalid": "The repeat rule is not valid.",
       "recurrence_not_supported": "This repeat rule is not supported.",
       "service_unavailable": "The service is temporarily unavailable. Please try again in a moment.",

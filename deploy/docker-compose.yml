@@ -58,6 +58,11 @@ services:
       Database__AutoMigrate: 'false'
       # Trust X-Forwarded-* only from private networks (web/Caddy and Traefik); the api has no public port.
       ReverseProxy__KnownNetworks: ${TRUSTED_PROXY_NETWORKS:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
+      # Login with Google/Microsoft: off unless both values of a provider are set (docs/deployment/coolify.md §12).
+      Auth__External__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Auth__External__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Auth__External__Microsoft__ClientId: ${MICROSOFT_CLIENT_ID:-}
+      Auth__External__Microsoft__ClientSecret: ${MICROSOFT_CLIENT_SECRET:-}
       # Per-IP limits of the auth endpoints (defaults as in production); the fullstack e2e suite signs up and
       # in several users from one address and raises them.
       RateLimiting__Auth__PermitLimit: ${RATE_LIMIT_AUTH_PER_MINUTE:-10}
