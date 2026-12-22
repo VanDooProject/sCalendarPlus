@@ -48,3 +48,14 @@ export const calendars = {
   eve: '0192f2c4-0000-7000-8000-000000000005',
   planLimitName: 'Over the limit',
 } as const
+
+/**
+ * Web page imports of the MSW mocks (frontend/packages/api-client/src/mocks/webImports.ts):
+ * "League fixtures" of "FC Lions – Club" with three entries that wait for approval.
+ */
+export const webImports = {
+  fixtures: '0192f2c4-0000-7000-8000-000000000701',
+} as const
+export const approvals = {
+  created: '0192f2c4-0000-7000-8000-000000000721',
+} as const

@@ -69,8 +69,14 @@ export function newEventValues(input: {
   }
 }
 
+/** What the form needs of an event (imported entries have no more than this). */
+export type EventContent = Pick<
+  EventResponse,
+  'title' | 'calendarId' | 'location' | 'description' | 'allDay' | 'start' | 'end'
+>
+
 /** Values of an existing event (or occurrence) in its own zone. */
-export function eventValues(event: EventResponse, fallbackZone: string): EventFormValues {
+export function eventValues(event: EventContent, fallbackZone: string): EventFormValues {
   const base = {
     title: event.title ?? '',
     calendarId: event.calendarId,

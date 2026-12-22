@@ -28,7 +28,9 @@
     "settings": "Settings",
     "language": "Language",
     "languageLabel": "Language: {current}",
-    "userMenu": "Account menu for {name}"
+    "userMenu": "Account menu for {name}",
+    "approvals": "Approvals",
+    "approvalsWaiting": "{n} entry waiting | {n} entries waiting"
   },
   "theme": {
     "title": "Appearance",
@@ -768,5 +770,137 @@
       "result": "Result: {level}.",
       "unknown": "Step “{kind}”."
     }
+  },
+  "imports": {
+    "title": "Import from web pages",
+    "description": "Reads events from a public web page at regular intervals. New and changed entries wait for approval.",
+    "empty": "No web page is imported yet.",
+    "add": "Import a page",
+    "edit": "Edit",
+    "delete": "Delete",
+    "run": "Run now",
+    "pause": "Pause",
+    "resume": "Resume",
+    "running": "Running soon…",
+    "neverRun": "Not run yet",
+    "lastSucceeded": "Last run {at}: {found} entries found",
+    "lastUnchanged": "Last run {at}: page unchanged",
+    "lastFailed": "Last run {at} failed",
+    "incomplete": "The page has more entries than could be read.",
+    "pending": "{n} entry waits for approval | {n} entries wait for approval",
+    "approvedBy": "Approved by {names}, or a calendar manager",
+    "approvedByManagers": "Approved by the calendar’s managers",
+    "paused": {
+      "user": "Paused",
+      "too_many_failures": "Paused after five failed runs in a row",
+      "creator_lost_access": "Paused: the person who set it up can no longer manage this calendar"
+    },
+    "runStarted": "The import runs in a moment.",
+    "pausedNow": "Import paused.",
+    "resumed": "Import resumed.",
+    "deleted": "Import deleted.",
+    "saved": "Import saved.",
+    "added": "Import added. The first run starts in a moment.",
+    "deleteTitle": "Delete the import “{name}”?",
+    "deleteHint": "Entries that wait for approval are discarded. Events already in the calendar stay.",
+    "interval": {
+      "hourly": "Every hour",
+      "daily": "Every day",
+      "weekly": "Every week",
+      "hours": "Every {n} hours",
+      "days": "Every {n} days"
+    },
+    "form": {
+      "addTitle": "Import a web page",
+      "editTitle": "Edit the import",
+      "description": "The page is read by a language model if it has no machine-readable events.",
+      "url": "Web page",
+      "urlHint": "A public page that lists events. For calendar files (.ics) use a subscription instead.",
+      "name": "Name",
+      "nameHint": "Empty: the website’s name.",
+      "hints": "Which events?",
+      "hintsHint": "In your own words, e.g. “only home games”. Empty: all.",
+      "interval": "How often",
+      "timeZone": "Time zone of the page",
+      "approval": "Approval",
+      "approvalAlways": "Every entry needs approval",
+      "approvalWhenUnsure": "Only unclear entries need approval",
+      "approvalAlwaysHint": "Nothing appears in the calendar before someone approves it.",
+      "approvalWhenUnsureHint": "Clear entries are published at once. Unclear ones, possible duplicates and events that disappear from the page still need approval.",
+      "terms": "I may import this page",
+      "termsHint": "The website’s terms allow it, and I follow its copyright."
+    },
+    "approvers": {
+      "title": "Who approves",
+      "hint": "People and groups who can see this calendar. One approval is enough. The calendar’s managers can always approve; without a choice here they are notified.",
+      "add": "Add a person or group",
+      "remove": "Remove {name}",
+      "roleOf": "Members of {name} who may approve",
+      "notify": "Notify about new entries",
+      "gone": "No longer available"
+    },
+    "runErrors": {
+      "address_not_allowed": "This address cannot be imported.",
+      "blocked_by_robots": "The website does not allow automatic reading (robots.txt).",
+      "unreachable": "The website could not be reached.",
+      "http_error": "The website refused the request or answered with an error.",
+      "too_large": "The page is too large.",
+      "unsupported_content": "The address is not a web page.",
+      "is_calendar_file": "The address is a calendar file. Subscribe to it instead of importing it.",
+      "no_content": "The page has no readable text. It may only work with JavaScript.",
+      "llm_not_configured": "This page has no machine-readable events, and no language model is set up on this instance.",
+      "llm_failed": "The language model gave no usable answer.",
+      "quota_exceeded": "The plan’s runs for this month are used up.",
+      "internal": "Something went wrong while reading the page."
+    }
+  },
+  "approvals": {
+    "title": "Approvals",
+    "description": "Imported entries that wait for your decision.",
+    "emptyTitle": "Nothing to approve",
+    "empty": "New entries of your imports show up here.",
+    "filtered": "Only entries of one import. {name}",
+    "showAll": "Show all",
+    "selectAll": "Select all",
+    "acceptSelected": "Accept selected",
+    "rejectSelected": "Reject selected",
+    "accept": "Accept",
+    "reject": "Reject",
+    "edit": "Edit",
+    "acceptName": "Accept {title}",
+    "rejectName": "Reject {title}",
+    "editName": "Edit {title}",
+    "action": {
+      "create": "New",
+      "update": "Change",
+      "cancel": "Cancellation"
+    },
+    "field": {
+      "title": "Title",
+      "times": "Time",
+      "location": "Location",
+      "description": "Description",
+      "url": "Link",
+      "status": "Status"
+    },
+    "status": {
+      "confirmed": "Confirmed",
+      "tentative": "Tentative",
+      "cancelled": "Cancelled"
+    },
+    "none": "(none)",
+    "cancelHint": "The page no longer lists this event. Accepting marks it as cancelled.",
+    "duplicate": "Possibly already in the calendar: “{title}”.",
+    "unsure": "The import was not sure about this entry. Compare it with the page.",
+    "from": "For {calendar}, from",
+    "editedMark": "edited",
+    "done": {
+      "accept": "{n} entry accepted. | {n} entries accepted.",
+      "reject": "{n} entry rejected. | {n} entries rejected."
+    },
+    "failed": "{n} entry could not be decided. It may have changed or been decided already. | {n} entries could not be decided. They may have changed or been decided already.",
+    "editTitle": "Correct the entry",
+    "editHint": "This is what goes into the calendar when the entry is accepted.",
+    "edited": "Entry changed."
   }
 }

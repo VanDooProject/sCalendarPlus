@@ -5,6 +5,7 @@ import { calendarHandlers } from './calendars'
 import { eventHandlers } from './events'
 import { groupHandlers } from './groups'
 import { overrideHandlers } from './overrides'
+import { webImportHandlers } from './webImports'
 
 export {
   mockAuth,
@@ -34,6 +35,13 @@ export {
 } from './calendars'
 export { mockConflictTitle } from './events'
 export { mockExplain, mockOverrideLimit } from './overrides'
+export {
+  mockApprovals,
+  mockWebImport,
+  mockWebImports,
+  resetMockWebImports,
+  type MockWebImportsState,
+} from './webImports'
 export {
   mockGroup,
   mockGroups,
@@ -68,4 +76,6 @@ export const handlers = [
   ...eventHandlers(http),
 
   ...overrideHandlers(http),
+
+  ...webImportHandlers(http),
 ]

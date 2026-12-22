@@ -23,6 +23,7 @@ const signedInPages = [
   ['calendar', '/calendar', 'Calendar'],
   ['calendar month', '/calendar?view=month', 'Calendar'],
   ['calendar agenda', '/calendar?view=agenda', 'Calendar'],
+  ['approvals', '/approvals', 'Approvals'],
   ['groups', '/groups', 'Groups'],
   ['profile', '/settings/profile', 'Settings'],
   ['security', '/settings/security', 'Settings'],
@@ -94,6 +95,18 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByTestId('sidebar-new-calendar').click()
       await expect(page.getByRole('dialog', { name: 'New calendar' })).toBeVisible()
       await expectAccessible(page, 'create calendar dialog')
+    })
+
+    test('import and approval dialogs have no serious a11y violations', async ({ page }) => {
+      await page.goto(`/calendars/${calendars.lions}/settings`)
+      await page.getByTestId('import-edit').click()
+      await expect(page.getByRole('dialog', { name: 'Edit the import' })).toBeVisible()
+      await expect(page.getByTestId(`approver-role-${groups.lions}`)).toBeVisible()
+      await expectAccessible(page, 'import dialog')
+      await page.goto('/approvals')
+      await page.getByRole('button', { name: 'Edit Lions – Tigers' }).click()
+      await expect(page.getByRole('dialog', { name: 'Correct the entry' })).toBeVisible()
+      await expectAccessible(page, 'approval edit dialog')
     })
 
     test('2FA setup and open menus have no serious a11y violations', async ({ page }) => {
