@@ -25,7 +25,7 @@ Applies to the poly deployment only ([editions.md §7.1](editions.md#71-gdpr-art
 | Invitations | Email address of the invited person, constellation, role | Legitimate interest of the inviting person, Art. 6(1)(f) [review: the invitation itself can reveal special-category data] | 30 days after it expires or is withdrawn |
 | Calendar feeds | Secret link per user, time of access | Contract | Until the link is replaced or the account is deleted |
 | External calendars a user subscribes to | Their address (often a secret link) and the entries behind it, fetched by the server | Contract | Until the user removes the subscription or the calendar |
-| Security and accountability | Audit entries with IP address and browser, sign-in failures | Legitimate interest, Art. 6(1)(f) | Browser and contents 90 days, the entry itself [period]; pseudonymised when the account is deleted. Periods are settings ([data-model.md §11](../architecture/data-model.md#11-retention)) |
+| Security and accountability | Audit entries with the browser, sign-in failures; no IP addresses | Legitimate interest, Art. 6(1)(f) | Browser and contents 90 days, the entry itself [period]; pseudonymised when the account is deleted. Periods are settings ([data-model.md §11](../architecture/data-model.md#11-retention)) |
 | Payment (only with billing) | Plan, status, payment provider's customer id; card data stays with the provider | Contract; tax law for invoices | [statutory period] |
 
 **Affected people:** account holders, invited people without an account, and **third parties named in entries** (partners, metamours, children) who never agreed to anything.
