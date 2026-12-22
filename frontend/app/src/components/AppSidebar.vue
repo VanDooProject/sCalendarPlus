@@ -6,6 +6,7 @@ import { CalendarDays, Plus, Settings, Users } from '@lucide/vue'
 import { useGroups } from '@/composables/groups'
 import BrandMark from './BrandMark.vue'
 import CalendarLayerList from './calendar/CalendarLayerList.vue'
+import CategoryFilter from './calendar/CategoryFilter.vue'
 import CreateCalendarDialog from './calendar/CreateCalendarDialog.vue'
 
 defineEmits<{ navigate: [] }>()
@@ -87,6 +88,8 @@ const isCurrentGroup = (id: string) => route.path.startsWith(`/groups/${id}`)
         <CalendarLayerList @navigate="$emit('navigate')" />
         <CreateCalendarDialog v-model:open="createOpen" />
       </section>
+
+      <CategoryFilter />
 
       <section aria-labelledby="sidebar-groups">
         <h2

@@ -25,6 +25,7 @@ internal static class ApiV1
         group.MapInviteEndpoints();
         group.MapCalendarEndpoints();
         group.MapEventEndpoints();
+        group.MapEventFilterEndpoints();
 
         return group;
     }

@@ -32,6 +32,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<CalendarPrefs> CalendarPrefs => Set<CalendarPrefs>();
 
+    public DbSet<EventFilter> EventFilters => Set<EventFilter>();
+
     public DbSet<Event> Events => Set<Event>();
 
     public DbSet<CalendarChange> CalendarChanges => Set<CalendarChange>();
@@ -74,6 +76,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
         base.OnModelCreating(builder);
         builder.HasPostgresExtension("btree_gist"); // GiST (calendar_id, occurs_range) of events
+        builder.HasPostgresExtension("unaccent"); // full-text search of events (functions and indexes: migration AddEventSearch)
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }

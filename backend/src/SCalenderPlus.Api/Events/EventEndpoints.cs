@@ -27,6 +27,12 @@ internal static class EventEndpoints
         events.MapGet(string.Empty, WindowAsync).WithName("ListEvents")
             .WithSummary("Events in a time window, as I see them (not paged)")
             .WithDescription("Events of every calendar I see (or only calendarIds; unknown or invisible ids are ignored) plus events shared with me, overlapping [from, to) (RFC 3339 instants; at most 13 months), ordered by start; each with myLevel. free_busy events come as the busy projection (title null, times only); transparent events are left out for free_busy, and none-level events never appear. All-day events are dates: with timeZone (IANA) they are placed by their dates in that zone, without it every all-day event whose dates overlap the window in some zone (UTC−12 … UTC+14) is returned. Series: without expand their master (with recurrence and exceptions) when an occurrence overlaps the window (sync clients); with expand=occurrences each occurrence in the window (occurrenceId, recurrenceId, exceptions applied, cancelled ones left out; etag = the series' ETag) for calendar views. At most 5,000 items (truncated: true when more matched; at most 1,000 occurrences per series).");
+        events.MapGet("/search", SearchAsync).WithName("SearchEvents")
+            .WithSummary("Full-text search in the events I may read")
+            .WithDescription("q (2–200 characters, at most 10 words): every word must occur in title, description or location as a word prefix; case and accents are ignored. Upcoming events first (by start), then past ones (latest first). A series appears once, as its next occurrence (its last one when it is over) or as the one modified occurrence that matches. Events seen only as busy never match. limit: 1–100 (default 25); truncated: true when more match.");
+        events.MapGet("/categories", CategoriesAsync).WithName("ListEventCategories")
+            .WithSummary("Categories of the events I may read")
+            .WithDescription("Distinct names ignoring case, sorted, at most 500; categories of events seen only as busy are left out.");
         events.MapPost(string.Empty, CreateAsync).WithName("CreateEvent")
             .WithSummary("Create an event or a series in a calendar (contribute)")
             .WithDescription("Timed ({ dateTime, timeZone }, zone default: the calendar's) or all-day ({ date }, end exclusive). A local time in a DST gap is shifted forward and reported in warnings (time_shifted_dst_gap); an ambiguous one takes the earlier offset (time_ambiguous_earlier_offset). With recurrence ({ rrule, rdates?, exdates? }) a series whose first occurrence is start/end; unsupported RRULE parts: 422 recurrence_not_supported, malformed: 422 recurrence_invalid. Below contribute: 403; no level: 404. Frozen calendars: 409 calendar_frozen. Duplicate uid: 409 uid_conflict.");
@@ -75,6 +81,21 @@ internal static class EventEndpoints
             [.. window.Items.Select(view => ListItem(view, seriesETags))],
             window.Truncated));
     }
+
+    private static async Task<Ok<EventSearchResponse>> SearchAsync(
+        [FromQuery] string? q,
+        [FromQuery] int? limit,
+        ClaimsPrincipal principal,
+        EventService events,
+        CancellationToken cancellationToken)
+    {
+        var result = await events.SearchAsync(principal.UserId(), q, limit, cancellationToken).ConfigureAwait(false);
+        var seriesETags = new Dictionary<Guid, string>();
+        return TypedResults.Ok(new EventSearchResponse([.. result.Items.Select(view => ListItem(view, seriesETags))], result.Truncated));
+    }
+
+    private static async Task<Ok<EventCategoriesResponse>> CategoriesAsync(ClaimsPrincipal principal, EventService events, CancellationToken cancellationToken) =>
+        TypedResults.Ok(new EventCategoriesResponse(await events.CategoriesAsync(principal.UserId(), cancellationToken).ConfigureAwait(false)));
 
     private static async Task<Created<EventResponse>> CreateAsync(
         CreateEventRequest request,

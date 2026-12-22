@@ -78,6 +78,15 @@ const json = (body: unknown, status = 200, etag?: string) =>
 const text = (value: string | null | undefined, current: string | null | undefined) =>
   value === '' ? null : (value ?? current ?? null)
 
+/** Lower case without accents, as the search compares. */
+const fold = (value: string) =>
+  value.normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').toLowerCase()
+
+const filterOf = () => ({
+  categories: mockCalendars.filter.categories,
+  etag: `"filter-${mockCalendars.filter.version}"`,
+})
+
 function findSeries(id: string): SeriesRecord | undefined {
   return mockCalendars.series.find((s) => s.master.id === id)
 }
@@ -88,6 +97,58 @@ function findSeries(id: string): SeriesRecord | undefined {
  */
 export function eventHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) {
   return [
+    // Before `/events/{id}`: MSW takes the first match.
+    http.get('/api/v1/events/search', ({ query, response }) => {
+      const q = (query.get('q') ?? '').trim()
+      if (q.length < 2)
+        return response.untyped(problem('validation_failed', 400, '/api/v1/events/search'))
+      const words = fold(q).split(/\s+/)
+      const now = new Date().toISOString()
+      const startOf = (e: CalendarEvent) => e.start.utc ?? `${e.start.date}T00:00:00Z`
+      const endOf = (e: CalendarEvent) => e.end.utc ?? `${e.end.date}T00:00:00Z`
+      const matches = (e: CalendarEvent) => {
+        const terms = fold([e.title, e.description, e.location].join(' ')).split(/[^\p{L}\p{N}]+/u)
+        return words.every((w) => terms.some((term) => term.startsWith(w)))
+      }
+      // A series once: its next occurrence, or the last one.
+      const candidates = [
+        ...mockCalendars.events,
+        ...mockCalendars.series.flatMap((s) => {
+          const all = mockOccurrences(s).filter(matches)
+          const shown = all.find((o) => endOf(o) >= now) ?? all.at(-1)
+          return shown ? [shown] : []
+        }),
+      ].filter((e) => atLeast(e.myLevel, 'read') && matches(e))
+      const by = (a: CalendarEvent, b: CalendarEvent) => startOf(a).localeCompare(startOf(b))
+      const items = [
+        ...candidates.filter((e) => endOf(e) >= now).sort(by),
+        ...candidates.filter((e) => endOf(e) < now).sort((a, b) => by(b, a)),
+      ]
+      const limit = Number(query.get('limit') ?? 25)
+      return response(200).json({ items: items.slice(0, limit), truncated: items.length > limit })
+    }),
+    http.get('/api/v1/events/categories', ({ response }) => {
+      const names = [...mockCalendars.events, ...mockCalendars.series.map((s) => s.master)]
+        .filter((e) => atLeast(e.myLevel, 'read'))
+        .flatMap((e) => e.categories ?? [])
+      const unique = new Map(names.map((n) => [n.toLowerCase(), n]))
+      return response(200).json({ items: [...unique.values()].sort((a, b) => a.localeCompare(b)) })
+    }),
+    http.get('/api/v1/me/event-filter', ({ response }) => {
+      const body = filterOf()
+      return response(200).json(body, { headers: { ETag: body.etag } })
+    }),
+    http.put('/api/v1/me/event-filter', async ({ request, response }) => {
+      const failed = checkIfMatch(request, filterOf().etag, '/api/v1/me/event-filter')
+      if (failed) return response.untyped(failed)
+      const { categories } = await request.json()
+      mockCalendars.filter = {
+        categories: categories ?? [],
+        version: mockCalendars.filter.version + 1,
+      }
+      const body = filterOf()
+      return response(200).json(body, { headers: { ETag: body.etag } })
+    }),
     http.post('/api/v1/events', async ({ request }) => {
       const body = await request.json()
       const instance = '/api/v1/events'
@@ -166,6 +227,7 @@ export function eventHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
         title: patch.title ?? event.title,
         description: text(patch.description, event.description),
         location: text(patch.location, event.location),
+        categories: patch.categories ?? event.categories,
         start,
         end,
         allDay: Boolean(start.date),
@@ -267,6 +329,7 @@ export function eventHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
         title: body.title ?? series.master.title,
         description: text(body.description, series.master.description),
         location: text(body.location, series.master.location),
+        categories: body.categories ?? series.master.categories,
         start: body.start ? resolveTime(body.start, zone, 'start', warnings) : occurrence.start,
         end: body.end ? resolveTime(body.end, zone, 'end', warnings) : occurrence.end,
         recurrence: { rrule: `FREQ=WEEKLY;COUNT=${series.count - at}` },

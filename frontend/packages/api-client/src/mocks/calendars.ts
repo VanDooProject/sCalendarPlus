@@ -216,6 +216,8 @@ export interface MockCalendarsState {
   calendars: Calendar[]
   /** Personal overlays by calendar id (`version` makes the ETag). */
   prefs: Record<string, { hidden: boolean; color: string | null; version: number }>
+  /** The category filter (`version` makes its ETag). */
+  filter: { categories: string[]; version: number }
   events: CalendarEvent[]
   series: SeriesRecord[]
   /** Window responses are cut after this many items with `truncated: true` (the api: 5,000). */
@@ -325,6 +327,7 @@ function seed(): MockCalendarsState {
     busy(mockBusyCalendar.id, at(d(4), '14:00'), at(d(4), '16:00')),
     event({
       title: 'League match vs. SV Nord',
+      categories: ['sport'],
       description: 'Meet 9:15 at the clubhouse.',
       location: 'Stadium Nord',
       start: at(d(5), '10:00'),
@@ -332,6 +335,7 @@ function seed(): MockCalendarsState {
     }),
     event({
       title: 'Board meeting',
+      categories: ['Club'],
       location: 'Clubhouse',
       start: at(d(8), '19:00'),
       end: at(d(8), '20:30'),
@@ -420,6 +424,7 @@ function seed(): MockCalendarsState {
     versions: {},
     lastRevokeEventShares: null,
     prefs: {},
+    filter: { categories: [], version: 0 },
     events,
     series: [
       { master: mockSeries, everyDays: 7, count: 8, cancelled: [] },

@@ -65,6 +65,9 @@ export type InvitePreviewResponse = components['schemas']['InvitePreviewResponse
 /** An event, occurrence or busy block (`title: null`, times only) as the api returns it. */
 export type EventResponse = components['schemas']['EventResponse']
 
+/** My category filter (`GET /api/v1/me/event-filter`; `etag` is the `If-Match` of changing it). */
+export type EventFilterResponse = components['schemas']['EventFilterResponse']
+
 /** My personal overlay of a calendar (`hidden`, `color`; `etag` is the `If-Match` of changing it). */
 export type CalendarPrefsResponse = components['schemas']['CalendarPrefsResponse']
 

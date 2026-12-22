@@ -44,7 +44,8 @@
     "groups": "My groups",
     "noGroups": "No groups yet.",
     "groupsError": "Groups could not be loaded.",
-    "newCalendar": "New calendar"
+    "newCalendar": "New calendar",
+    "categories": "Categories"
   },
   "verifyBanner": {
     "text": "Please confirm your email address {email} to invite others and accept invitations.",
@@ -101,10 +102,12 @@
       "createdByName": "Created by {name}",
       "access": "Your access",
       "description": "Description",
-      "recurring": "Repeats"
+      "recurring": "Repeats",
+      "categories": "Categories"
     },
     "settings": "Calendar settings",
-    "settingsOf": "Settings of {name}"
+    "settingsOf": "Settings of {name}",
+    "filteredBy": "Only events in: {categories}"
   },
   "calendarSettings": {
     "title": "{name}: settings",
@@ -636,7 +639,9 @@
       "more": "More options",
       "timeZone": "Time zone",
       "timeZoneHint": "The event keeps this zone's wall-clock time.",
-      "endBeforeStart": "The end must be after the start."
+      "endBeforeStart": "The end must be after the start.",
+      "categories": "Categories",
+      "categoriesHint": "Separate several with Enter or a comma."
     },
     "scope": {
       "label": "Apply the change to",
@@ -644,7 +649,8 @@
       "following": "This and following events",
       "all": "All events",
       "deleteThis": "Delete this event only",
-      "deleteAll": "Delete all events of the series"
+      "deleteAll": "Delete all events of the series",
+      "categoriesHint": "Categories apply to the whole series, so they can’t be changed for one event only."
     },
     "warnings": {
       "shifted": "{requested} does not exist on that day (clocks change); the event was saved at {resolved}.",
@@ -768,5 +774,23 @@
       "result": "Result: {level}.",
       "unknown": "Step “{kind}”."
     }
+  },
+  "categories": {
+    "clear": "Clear filter",
+    "add": "Add a category",
+    "remove": "Remove {name}",
+    "changed": "Your filter was changed elsewhere. We loaded the latest one; please try again.",
+    "loadError": "Categories could not be loaded."
+  },
+  "search": {
+    "open": "Search events",
+    "title": "Search events",
+    "label": "Search",
+    "placeholder": "Title, description or location",
+    "hint": "Enter at least two characters.",
+    "results": "{n} event | {n} events",
+    "none": "No events found for “{query}”.",
+    "truncated": "Only the first {n} results are shown. Add a word to narrow the search.",
+    "error": "The search failed."
   }
 }

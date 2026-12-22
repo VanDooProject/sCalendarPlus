@@ -21,6 +21,7 @@ export interface EventFormValues {
   timeZone: string
   location: string
   description: string
+  categories: string[]
 }
 
 const plusDays = (date: string, days: number) =>
@@ -37,7 +38,7 @@ export function newEventValues(input: {
   end?: string
   allDay: boolean
 }): EventFormValues {
-  const base = { title: '', calendarId: input.calendarId, timeZone: input.timeZone }
+  const base = { title: '', calendarId: input.calendarId, timeZone: input.timeZone, categories: [] }
   const startDate = input.start.slice(0, 10)
   if (input.allDay) {
     // A selection's end is exclusive; the form shows the last day.
@@ -76,6 +77,7 @@ export function eventValues(event: EventResponse, fallbackZone: string): EventFo
     calendarId: event.calendarId,
     location: event.location ?? '',
     description: event.description ?? '',
+    categories: [...(event.categories ?? [])],
   }
   if (event.allDay) {
     const startDate = event.start.date ?? ''
@@ -126,14 +128,20 @@ export function toCreateRequest(v: EventFormValues): CreateEventRequest {
     ...eventTimes(v),
     ...(v.location.trim() ? { location: v.location.trim() } : {}),
     ...(v.description.trim() ? { description: v.description.trim() } : {}),
+    ...(v.categories.length ? { categories: v.categories } : {}),
   }
+}
+
+/** Whether two category lists differ (in any order: the order has no meaning). */
+export function categoriesChanged(a: readonly string[], b: readonly string[]): boolean {
+  return a.length !== b.length || a.some((c) => !b.includes(c))
 }
 
 const timeFields = ['allDay', 'startDate', 'startTime', 'endDate', 'endTime', 'timeZone'] as const
 
 /**
  * JSON Merge Patch of the changed members (api.md: absent members stay; an empty `description` or
- * `location` removes it). Times are sent as a pair whenever one of them changed (switching between
+ * `location` or an empty list of `categories` removes them). Times are sent as a pair whenever one of them changed (switching between
  * timed and all-day needs both).
  */
 export function toMergePatch(initial: EventFormValues, v: EventFormValues): UpdateEventRequest {
@@ -141,6 +149,7 @@ export function toMergePatch(initial: EventFormValues, v: EventFormValues): Upda
   if (v.title.trim() !== initial.title.trim()) patch.title = v.title.trim()
   if (v.location.trim() !== initial.location.trim()) patch.location = v.location.trim()
   if (v.description.trim() !== initial.description.trim()) patch.description = v.description.trim()
+  if (categoriesChanged(initial.categories, v.categories)) patch.categories = v.categories
   const timesChanged = v.allDay
     ? (['allDay', 'startDate', 'endDate'] as const).some((k) => v[k] !== initial[k])
     : timeFields.some((k) => v[k] !== initial[k])
@@ -148,7 +157,10 @@ export function toMergePatch(initial: EventFormValues, v: EventFormValues): Upda
   return patch
 }
 
-/** The patch of one occurrence (the members `PATCH …/occurrences/{rid}` takes). */
+/**
+ * The patch of one occurrence (the members `PATCH …/occurrences/{rid}` takes; categories belong to
+ * the series, so the dialog doesn't offer "this event" once they changed).
+ */
 export function toOccurrencePatch(
   initial: EventFormValues,
   v: EventFormValues,

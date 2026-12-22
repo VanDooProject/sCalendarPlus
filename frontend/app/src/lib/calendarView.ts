@@ -159,6 +159,16 @@ export function visibleEvents(items: EventResponse[], window: EventsWindow): Eve
   return items.filter((e) => (e.sharedWithMe ? window.sharedWithMe : shown.has(e.calendarId)))
 }
 
+/**
+ * The personal category filter: with categories chosen, only events with one of them are shown
+ * (ignoring case). Busy items carry no categories, so they are hidden while a filter is active.
+ */
+export function matchesCategories(event: EventResponse, filter: readonly string[]): boolean {
+  if (filter.length === 0) return true
+  const wanted = new Set(filter.map((c) => c.toLowerCase()))
+  return (event.categories ?? []).some((c) => wanted.has(c.toLowerCase()))
+}
+
 /** Event levels that may change an event (permissions.md: `edit`, `manage`). */
 const editableLevels = new Set(['edit', 'manage', 'owner'])
 
