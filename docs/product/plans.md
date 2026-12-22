@@ -72,7 +72,7 @@ Set via `Plans__Free__EventsWithOverrides`, `Plans__Free__OverridesPerEvent`, `P
 
 ## Event history
 
-`GET /audit` ([api.md](../architecture/api.md#history-implemented-m5)) shows who changed what in an event, calendar or group for `HistoryDays` of the owner's plan: Free 7, Pro 365, Team 1095, self-hosted unlimited. During the reverse trial the Pro value applies. The daily job `history.trim` deletes an entry 30 days after it stopped being visible. Old and new values are personal data of members, not only of the paying owner, so they are meant to be kept for 90 days at most, whatever the plan: older entries then say who changed what kind of thing and when, without the values.
+`GET /audit` ([api.md](../architecture/api.md#history-implemented-m5)) shows who changed what in an event, calendar or group for `HistoryDays` of the owner's plan: Free 7, Pro 365, Team 1095, self-hosted unlimited. During the reverse trial the Pro value applies. The daily job `history.trim` deletes an entry 30 days after it stopped being visible. Old and new values of events are personal data of members, not only of the paying owner, so they are meant to be kept for 90 days at most, whatever the plan: older event entries then say who changed what kind of thing and when, without the values. Changes of calendars, groups and permissions keep them.
 
 ## Upgrade triggers (where the paywall appears)
 
