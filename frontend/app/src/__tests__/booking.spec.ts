@@ -330,6 +330,29 @@ describe('managing booking pages', () => {
     expect(byTestId('booking-page-save').hasAttribute('disabled')).toBe(true)
   })
 
+  it('shows and reads times on the clock of the user', async () => {
+    resetMockAuth({ user: { timeFormat: '12h' } })
+    await mountApp(`${pagePath}/settings`)
+    await click('booking-hours-saturday-add')
+    const end = byTestId('booking-hours-saturday-end-0') as HTMLInputElement
+    expect(end.value).toMatch(/^5:00\sPM$/)
+    end.value = '12 am'
+    end.dispatchEvent(new Event('input', { bubbles: true }))
+    end.dispatchEvent(new Event('change', { bubbles: true }))
+    await settle(1)
+    await submit('booking-page-form')
+    expect(mockBookings.pages[0]!.page.weeklyHours).toContainEqual({
+      day: 'saturday',
+      start: '09:00',
+      end: '24:00',
+    })
+
+    resetMockAuth({ user: { timeFormat: '24h' } })
+    await mountApp(pagePath)
+    expect(text(`booking-${mockBooking.id}`)).toMatch(/\d{2}:\d{2}/)
+    expect(text(`booking-${mockBooking.id}`)).not.toMatch(/[AP]M/)
+  })
+
   it('says when the address is taken', async () => {
     mockBookings.pages.push({
       page: { ...mockBookingPage, id: crypto.randomUUID(), slug: 'other' },

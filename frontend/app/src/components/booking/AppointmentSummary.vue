@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CalendarClock, MapPin, User } from '@lucide/vue'
+import { useClock } from '@/composables/timeFormat'
 
 /** When, where and for whom, in the guest's time zone. */
 const props = defineProps<{
@@ -12,6 +13,7 @@ const props = defineProps<{
   name?: string
 }>()
 const { locale } = useI18n()
+const clock = useClock()
 
 const when = computed(() =>
   new Intl.DateTimeFormat(locale.value, {
@@ -22,6 +24,7 @@ const when = computed(() =>
     hour: 'numeric',
     minute: '2-digit',
     timeZone: props.timeZone,
+    ...clock.value,
   }).formatRange(new Date(props.start), new Date(props.end)),
 )
 </script>

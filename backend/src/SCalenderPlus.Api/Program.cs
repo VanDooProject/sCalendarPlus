@@ -31,6 +31,8 @@ public sealed class Program
                 return await HealthcheckCommand.RunAsync(healthcheckArgs, DefaultHttpPort).ConfigureAwait(false);
             case [MigrateCommand.Name, .. var migrateArgs]:
                 return await MigrateCommand.RunAsync(migrateArgs).ConfigureAwait(false);
+            case [AdminCommand.Name, .. var adminArgs]:
+                return await AdminCommand.RunAsync(adminArgs).ConfigureAwait(false);
         }
 
         var builder = WebApplication.CreateBuilder(args);
@@ -50,7 +52,7 @@ public sealed class Program
         builder.Services.AddTrustedForwardedHeaders(builder.Configuration);
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<IActorContext, HttpActorContext>();
-        builder.Services.AddApiAuthentication();
+        builder.Services.AddApiAuthentication(builder.Configuration);
         builder.Services.AddApiRateLimiting(builder.Configuration);
         builder.Services.AddApiProblemDetails();
         builder.Services.AddValidation();

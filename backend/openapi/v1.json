@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "sCalenderPlus API",
-    "description": "Public REST API of sCalenderPlus. See docs/architecture/api.md.",
+    "title": "sCalendarPlus API",
+    "description": "Public REST API of sCalendarPlus. See docs/architecture/api.md.",
     "version": "v1"
   },
   "paths": {
@@ -74,7 +74,7 @@
           "Auth"
         ],
         "summary": "Create an account",
-        "description": "Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login. With email turned off on the instance no emails are sent and the account needs no confirmation.",
+        "description": "Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed) and, where the instance asks for explicit consent, the current consentVersion (else 422 consent_required): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login. With email turned off on the instance no emails are sent and the account needs no confirmation.",
         "operationId": "Register",
         "requestBody": {
           "content": {
@@ -340,7 +340,7 @@
           "Auth"
         ],
         "summary": "Set a new password with the token from the reset link",
-        "description": "Also confirms the email address (the link proved ownership), lifts a lockout and ends all other sessions. rotateFeedTokens: true also replaces the secrets of all the account's iCal feed links (old URLs 404 at once; get new ones by rotating, needsNewLink).",
+        "description": "Also confirms the email address (the link proved ownership), lifts a lockout and ends all sessions. rotateFeedTokens: true also replaces the secrets of all the account's iCal feed links (old URLs 404 at once; get new ones by rotating, needsNewLink).",
         "operationId": "ResetPassword",
         "requestBody": {
           "content": {
@@ -377,6 +377,329 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/auth/passkeys/options": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "First step of a passkey login: a challenge for navigator.credentials.get()",
+        "operationId": "GetPasskeyLoginOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOptionsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/passkeys/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign in with a passkey",
+        "description": "Sets the session cookie. A passkey verifies its user on the device, so there is no second factor to enter. Failures (unknown passkey, wrong or expired challenge) are 401 invalid_credentials; a suspended account is 403 account_suspended.",
+        "operationId": "LoginWithPasskey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/external/providers": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Which of Google and Microsoft can be used to sign in on this instance",
+        "operationId": "GetExternalLoginProviders",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalLoginProvidersResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/external/complete": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign in after coming back from Google or Microsoft",
+        "description": "Needs the cookie set on the way back (valid one hour, otherwise 400 token_invalid). Creates the account on the first login; when the address needs confirming, sends a link instead (confirmationSentTo). With email turned off, an address that has an account is 409 email_disabled: sign in with the password and link the login in the settings. 422 consent_required when a new account needs consentVersion: ask, then send the request again.",
+        "operationId": "CompleteExternalLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteExternalLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalLoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/external/confirm": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign in with the link from the confirmation email",
+        "description": "Links the login to the account with that address, or creates one. 400 token_invalid when the link expired or was opened in another browser than the login; 409 conflict when the account already has another login of this provider; 422 consent_required as for complete.",
+        "operationId": "ConfirmExternalLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmExternalLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalLoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sessions": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "The signed-in user's active sessions, most recently used first",
+        "operationId": "ListSessions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/sessions/{id}": {
+      "delete": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "End one session (the current one: like logout)",
+        "operationId": "RevokeSession",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/sessions/revoke-others": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign out everywhere else: end every session but the current one",
+        "operationId": "RevokeOtherSessions",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
       }
     },
     "/api/v1/me": {
@@ -470,6 +793,225 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Schedule my account for deletion (14-day grace period; confirm with password or code)",
+        "description": "Body: { password } or { code } (403 reauthentication_failed when wrong; counts towards the lockout); an account with neither needs a login in the last ten minutes (403 recent_login_required). Refused with 409 account_deletion_blocked (+ blockers: [{ type: group|calendar, id, name, reason: sole_owner|shared, count }]) while I am the only owner of a group with other members or own calendars shared with others: hand them over, stop sharing or delete them first. Then: my iCal feeds answer 410 at once, API tokens and app passwords are refused, other sessions end, a confirmation email is sent, and after 14 days the account is purged — groups I am alone in and my personal calendars are deleted, my memberships, grants and event overrides removed (shared calendars survive), the audit trail pseudonymised, and a final email sent. Signing in stays possible until then to cancel. Already scheduled: 200 with the current state.",
+        "operationId": "DeleteMe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReauthenticationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/deletion": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Whether my account is scheduled for deletion, and what blocks deleting it",
+        "operationId": "GetAccountDeletion",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/deletion/cancel": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Cancel the scheduled deletion of my account (idempotent)",
+        "description": "Clears the schedule; the pending purge does nothing, and feeds, API tokens and app passwords work again unchanged. Not scheduled: 200 unchanged.",
+        "operationId": "CancelAccountDeletion",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "State of my personal data export",
+        "operationId": "GetDataExport",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Request a personal data export (built in the background)",
+        "description": "Replaces a finished export; while one is pending, answers with that one. The zip holds data.json and one .ics file per calendar and can be downloaded for 7 days.",
+        "operationId": "RequestDataExport",
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/export/download": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Download my finished export (zip)",
+        "description": "404 unless the export is ready and not expired.",
+        "operationId": "DownloadDataExport",
+        "responses": {
+          "200": {
+            "description": "OK"
           },
           "default": {
             "description": "Error (RFC 9457 problem details with a stable `code`).",
@@ -683,6 +1225,304 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/passkeys": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "The signed-in user's passkeys, oldest first",
+        "operationId": "ListPasskeys",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Add the passkey created with the options",
+        "description": "400 validation_failed when the credential does not match the options, or they are older than five minutes.",
+        "operationId": "AddPasskey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPasskeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/passkeys/options": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "First step of adding a passkey (confirm with password or code): a challenge for navigator.credentials.create()",
+        "operationId": "GetPasskeyCreationOptions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReauthenticationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOptionsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/passkeys/{id}": {
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Remove a passkey",
+        "description": "409 last_sign_in_method when the account has no password, other passkey or Google/Microsoft login.",
+        "operationId": "RemovePasskey",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/external-logins": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "The Google and Microsoft logins of the signed-in user",
+        "operationId": "ListExternalLogins",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedLoginListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Link the Google or Microsoft login just made in this browser (confirm with password or code)",
+        "description": "400 token_invalid without such a login (valid one hour); 409 conflict when it belongs to another account, or this one already has a login of the provider.",
+        "operationId": "LinkExternalLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReauthenticationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedLoginResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/external-logins/{provider}": {
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Remove a Google or Microsoft login",
+        "description": "409 last_sign_in_method when the account has no password, passkey or other login.",
+        "operationId": "UnlinkExternalLogin",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "default": {
             "description": "Error (RFC 9457 problem details with a stable `code`).",
@@ -2972,6 +3812,41 @@
         ]
       }
     },
+    "/api/v1/abuse-reports": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Report a publicly shared calendar",
+        "description": "url: the address of the share link. 404 when no active link has it. Stored without the address and without the sender's IP; details and email are deleted when an admin resolves the report.",
+        "operationId": "CreateAbuseReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAbuseReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ics-subscriptions/{id}": {
       "patch": {
         "tags": [
@@ -3995,6 +4870,109 @@
             "apiToken": [
               "events:read"
             ]
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{id}/reminders": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "My reminders of the event (event level read)",
+        "operationId": "GetEventReminders",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventRemindersResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Replace my reminders of the event (event level read)",
+        "description": "Only for me, for every occurrence of a series. My notification settings decide where reminders arrive. Nothing is sent once I can no longer read the event.",
+        "operationId": "ReplaceEventReminders",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceRemindersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventRemindersResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
           }
         ]
       }
@@ -5132,13 +6110,482 @@
         ]
       }
     },
+    "/api/v1/admin/overview": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Numbers of the instance",
+        "description": "All /admin operations need a session of an admin (404 for everybody else) with two-factor authentication (403 two_factor_required).",
+        "operationId": "GetAdminOverview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Accounts, newest first (cursor-paginated)",
+        "description": "search matches parts of email address and name.",
+        "operationId": "AdminListUsers",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "suspended",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "An account with its plan and the numbers of what it owns",
+        "operationId": "AdminGetUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetailsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/suspend": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Suspend an account (idempotent)",
+        "description": "No sign-in, sessions end within a minute, feeds and share links of the account answer 404. Nothing is deleted. Admins: 409.",
+        "operationId": "AdminSuspendUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/unsuspend": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Lift a suspension (idempotent)",
+        "description": "Feeds and share links work again.",
+        "operationId": "AdminUnsuspendUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/abuse-reports": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Open reports, oldest first; with resolved=true the resolved ones, newest first",
+        "operationId": "AdminListAbuseReports",
+        "parameters": [
+          {
+            "name": "resolved",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbuseReportListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/abuse-reports/{id}/resolve": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Dismiss a report or take the share link down",
+        "description": "taken_down revokes the link and closes all open reports about it. Already resolved: 409.",
+        "operationId": "AdminResolveAbuseReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveAbuseReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbuseReportResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/features": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Feature switches",
+        "operationId": "AdminListFeatures",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlagListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/features/{key}": {
+      "put": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Switch a feature on or off",
+        "description": "Applies at once. Switched-off features answer 403 feature_disabled. Features set by the deployment: 409.",
+        "operationId": "AdminSetFeature",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFeatureFlagRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlagResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/notifications": {
       "get": {
         "tags": [
           "Notifications"
         ],
         "summary": "My notification settings and linked Telegram chat (with ETag)",
-        "description": "telegram.available: the instance has a Telegram bot. The ETag covers the types only, not the chat.",
+        "description": "telegram.available: the instance has a Telegram bot. The ETag does not cover the chat.",
         "operationId": "GetNotificationSettings",
         "responses": {
           "200": {
@@ -5172,8 +6619,8 @@
         "tags": [
           "Notifications"
         ],
-        "summary": "Change how notification types arrive in Telegram (requires If-Match)",
-        "description": "Only the listed types change. telegram: on, silent (no sound) or off. Emails are not affected.",
+        "summary": "Change which notification types arrive by email, in Telegram and in my browsers (requires If-Match)",
+        "description": "Only the listed types change. telegram: on, silent (no sound) or off. email, push: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.",
         "operationId": "UpdateNotificationSettings",
         "parameters": [
           {
@@ -5298,6 +6745,187 @@
         "responses": {
           "202": {
             "description": "Accepted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/push-subscriptions": {
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Send my notifications to this browser (idempotent)",
+        "description": "Takes the members of the browser's PushSubscription, created with push.publicKey of GET /me/notifications. A browser that belonged to another account moves to mine. No VAPID keys on the instance: 409 conflict.",
+        "operationId": "SavePushSubscription",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePushSubscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/push-subscriptions/{id}": {
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Stop sending notifications to a browser",
+        "operationId": "DeletePushSubscription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "My notifications, newest first",
+        "description": "Kept for 90 days. Those about an event I can no longer read are left out, so a page can be shorter than its limit although nextCursor is set.",
+        "operationId": "ListNotifications",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/read": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Mark notifications as read (idempotent)",
+        "description": "Either ids, or upTo: that notification and all older ones.",
+        "operationId": "MarkNotificationsRead",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkNotificationsReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "default": {
             "description": "Error (RFC 9457 problem details with a stable `code`).",
@@ -5885,7 +7513,7 @@
           "Feeds"
         ],
         "summary": "Personal iCal feed (the token is the credential)",
-        "description": "What the token's owner sees, per event through the permission engine: busy-only events as Busy without details, read-only and editable events labelled per the token's label mode. Series as RRULE plus exceptions, VTIMEZONE for every TZID. ETag/If-None-Match → 304; 404 for unknown and revoked tokens, 410 while the owner's account is being deleted. 60 requests per hour per token (burst 10) and 600 per hour per client IP over all feeds, then 429 with Retry-After.",
+        "description": "What the token's owner sees, per event through the permission engine: busy-only events as cover title or Busy without details, read-only and editable events labelled per the token's label mode. Series as RRULE plus exceptions, VTIMEZONE for every TZID. ETag/If-None-Match → 304; 404 for unknown and revoked tokens, 410 while the owner's account is being deleted. 60 requests per hour per token (burst 10) and 600 per hour per client IP over all feeds, then 429 with Retry-After.",
         "operationId": "GetFeed",
         "parameters": [
           {
@@ -5982,6 +7610,130 @@
   },
   "components": {
     "schemas": {
+      "AbuseReportCreator": {
+        "required": [
+          "id",
+          "email",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
+      "AbuseReportListResponse": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AbuseReportResponse"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AbuseReportResponse": {
+        "required": [
+          "id",
+          "reason",
+          "details",
+          "reporterEmail",
+          "createdAt",
+          "calendarName",
+          "linkLabel",
+          "linkActive",
+          "creator",
+          "resolvedAt",
+          "resolution",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "details": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reporterEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "calendarName": {
+            "type": "string"
+          },
+          "linkLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "linkActive": {
+            "type": "boolean"
+          },
+          "creator": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AbuseReportCreator"
+              }
+            ]
+          },
+          "resolvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "resolution": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AcceptInviteRequest": {
         "required": [
           "token"
@@ -6033,6 +7785,234 @@
             "items": {
               "$ref": "#/components/schemas/ExplainStepResponse"
             }
+          }
+        }
+      },
+      "AccountDeletionBlocker": {
+        "required": [
+          "type",
+          "id",
+          "name",
+          "reason",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AccountDeletionResponse": {
+        "required": [
+          "scheduled",
+          "graceDays",
+          "blockers"
+        ],
+        "type": "object",
+        "properties": {
+          "scheduled": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AccountDeletionSchedule"
+              }
+            ]
+          },
+          "graceDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountDeletionBlocker"
+            }
+          }
+        }
+      },
+      "AccountDeletionSchedule": {
+        "required": [
+          "requestedAt",
+          "purgeAt"
+        ],
+        "type": "object",
+        "properties": {
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "purgeAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AddPasskeyRequest": {
+        "required": [
+          "credential",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "credential": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
+      "AdminOverviewResponse": {
+        "required": [
+          "users",
+          "newUsers",
+          "suspendedUsers",
+          "openAbuseReports"
+        ],
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newUsers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "suspendedUsers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "openAbuseReports": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminUserDetailsResponse": {
+        "required": [
+          "user",
+          "plan",
+          "calendars",
+          "ownedGroups",
+          "memberships",
+          "activeShareLinks"
+        ],
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AdminUserResponse"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "calendars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ownedGroups": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "memberships": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeShareLinks": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminUserListResponse": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserResponse"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AdminUserResponse": {
+        "required": [
+          "id",
+          "email",
+          "emailVerified",
+          "displayName",
+          "twoFactorEnabled",
+          "isAdmin",
+          "createdAt",
+          "suspendedAt",
+          "suspensionReason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "twoFactorEnabled": {
+            "type": "boolean"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "suspendedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "suspensionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7044,6 +9024,33 @@
           }
         }
       },
+      "CompleteExternalLoginRequest": {
+        "type": "object",
+        "properties": {
+          "rememberMe": {
+            "type": "boolean"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "consentVersion": {
+            "maxLength": 50,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ConfirmEmailRequest": {
         "required": [
           "userId",
@@ -7058,6 +9065,72 @@
           "token": {
             "maxLength": 2048,
             "type": "string"
+          }
+        }
+      },
+      "ConfirmExternalLoginRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "rememberMe": {
+            "type": "boolean"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "consentVersion": {
+            "maxLength": 50,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CreateAbuseReportRequest": {
+        "required": [
+          "url",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "details": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7773,6 +9846,49 @@
           }
         }
       },
+      "DataExportResponse": {
+        "required": [
+          "status",
+          "requestedAt",
+          "completedAt",
+          "expiresAt",
+          "size"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "size": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "DateHoursEntry": {
         "required": [
           "date",
@@ -7793,8 +9909,7 @@
       },
       "EnableTwoFactorRequest": {
         "required": [
-          "code",
-          "password"
+          "code"
         ],
         "type": "object",
         "properties": {
@@ -7806,7 +9921,10 @@
           "password": {
             "maxLength": 128,
             "minLength": 0,
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7835,17 +9953,22 @@
       },
       "ErrorCode": {
         "enum": [
+          "account_deletion_blocked",
+          "account_suspended",
           "bad_request",
           "billing_owner_must_be_owner",
           "billing_owner_transfer_required",
           "caldav_failed",
           "calendar_frozen",
           "conflict",
+          "consent_required",
           "csrf_header_missing",
           "email_disabled",
           "email_domain_not_allowed",
           "email_not_verified",
+          "external_email_missing",
           "external_sharing_not_allowed",
+          "feature_disabled",
           "feature_not_in_plan",
           "group_frozen",
           "group_has_calendars",
@@ -7858,6 +9981,7 @@
           "invalid_credentials",
           "invite_email_mismatch",
           "last_owner",
+          "last_sign_in_method",
           "method_not_allowed",
           "not_found",
           "override_invalid",
@@ -7869,6 +9993,7 @@
           "precondition_required",
           "rate_limited",
           "reauthentication_failed",
+          "recent_login_required",
           "recurrence_invalid",
           "recurrence_not_supported",
           "service_unavailable",
@@ -8108,6 +10233,26 @@
             ],
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "EventRemindersResponse": {
+        "required": [
+          "eventId",
+          "minutesBefore"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minutesBefore": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
             }
           }
         }
@@ -8530,6 +10675,90 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ExternalLoginProvidersResponse": {
+        "required": [
+          "providers"
+        ],
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ExternalLoginResponse": {
+        "required": [
+          "twoFactorRequired",
+          "confirmationSentTo",
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "twoFactorRequired": {
+            "type": "boolean"
+          },
+          "confirmationSentTo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "user": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MeResponse"
+              }
+            ]
+          }
+        }
+      },
+      "FeatureFlagListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureFlagResponse"
+            }
+          }
+        }
+      },
+      "FeatureFlagResponse": {
+        "required": [
+          "key",
+          "enabled",
+          "locked",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -9421,6 +11650,39 @@
           }
         }
       },
+      "JsonElement": { },
+      "LinkedLoginListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkedLoginResponse"
+            }
+          }
+        }
+      },
+      "LinkedLoginResponse": {
+        "required": [
+          "provider",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "LoginRequest": {
         "required": [
           "email",
@@ -9484,6 +11746,29 @@
           },
           "rememberMe": {
             "type": "boolean"
+          }
+        }
+      },
+      "MarkNotificationsReadRequest": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "maxItems": 200,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "upTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -9557,8 +11842,12 @@
           "locale",
           "timeZone",
           "weekStart",
+          "timeFormat",
           "twoFactorEnabled",
-          "createdAt"
+          "hasPassword",
+          "isAdmin",
+          "createdAt",
+          "deletionScheduledFor"
         ],
         "type": "object",
         "properties": {
@@ -9584,11 +11873,27 @@
           "weekStart": {
             "type": "string"
           },
+          "timeFormat": {
+            "type": "string"
+          },
           "twoFactorEnabled": {
+            "type": "boolean"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "isAdmin": {
             "type": "boolean"
           },
           "createdAt": {
             "type": "string",
+            "format": "date-time"
+          },
+          "deletionScheduledFor": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }
@@ -9608,28 +11913,104 @@
           }
         }
       },
+      "NotificationListResponse": {
+        "required": [
+          "items",
+          "nextCursor",
+          "unread"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationResponse"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unread": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "NotificationResponse": {
+        "required": [
+          "id",
+          "type",
+          "title",
+          "text",
+          "link",
+          "createdAt",
+          "read"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "read": {
+            "type": "boolean"
+          }
+        }
+      },
       "NotificationSettingsResponse": {
         "required": [
           "telegram",
-          "types"
+          "push",
+          "types",
+          "digest"
         ],
         "type": "object",
         "properties": {
           "telegram": {
             "$ref": "#/components/schemas/TelegramStatusResponse"
           },
+          "push": {
+            "$ref": "#/components/schemas/PushStatusResponse"
+          },
           "types": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/NotificationTypeResponse"
             }
+          },
+          "digest": {
+            "type": "string"
           }
         }
       },
       "NotificationTypeResponse": {
         "required": [
           "type",
-          "telegram"
+          "telegram",
+          "email",
+          "push"
         ],
         "type": "object",
         "properties": {
@@ -9638,6 +12019,47 @@
           },
           "telegram": {
             "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "push": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "NotificationTypeUpdate": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "telegram": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "push": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -9680,6 +12102,69 @@
           "createdBy": {
             "type": "string",
             "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PasskeyListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PasskeyResponse"
+            }
+          }
+        }
+      },
+      "PasskeyLoginRequest": {
+        "required": [
+          "credential"
+        ],
+        "type": "object",
+        "properties": {
+          "credential": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "rememberMe": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PasskeyOptionsResponse": {
+        "required": [
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "options": {
+            "$ref": "#/components/schemas/JsonElement"
+          }
+        }
+      },
+      "PasskeyResponse": {
+        "required": [
+          "id",
+          "name",
+          "synced",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "synced": {
+            "type": "boolean"
           },
           "createdAt": {
             "type": "string",
@@ -9936,6 +12421,32 @@
           }
         }
       },
+      "PushStatusResponse": {
+        "required": [
+          "publicKey"
+        ],
+        "type": "object",
+        "properties": {
+          "publicKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PushSubscriptionResponse": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "PutCalendarPrefsRequest": {
         "required": [
           "hidden"
@@ -10043,6 +12554,14 @@
               "null",
               "string"
             ]
+          },
+          "consentVersion": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -10097,6 +12616,21 @@
           }
         }
       },
+      "ReplaceRemindersRequest": {
+        "required": [
+          "minutesBefore"
+        ],
+        "type": "object",
+        "properties": {
+          "minutesBefore": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
       "ResetPasswordRequest": {
         "required": [
           "userId",
@@ -10122,6 +12656,25 @@
             "type": [
               "null",
               "boolean"
+            ]
+          }
+        }
+      },
+      "ResolveAbuseReportRequest": {
+        "required": [
+          "resolution"
+        ],
+        "type": "object",
+        "properties": {
+          "resolution": {
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
             ]
           }
         }
@@ -10335,6 +12888,87 @@
           }
         }
       },
+      "SavePushSubscriptionRequest": {
+        "required": [
+          "endpoint",
+          "p256dh",
+          "auth"
+        ],
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "p256dh": {
+            "type": "string"
+          },
+          "auth": {
+            "type": "string"
+          }
+        }
+      },
+      "SessionListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionResponse"
+            }
+          }
+        }
+      },
+      "SessionResponse": {
+        "required": [
+          "id",
+          "current",
+          "createdAt",
+          "lastSeenAt",
+          "userAgent"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "userAgent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SetFeatureFlagRequest": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "ShareLinkListResponse": {
         "required": [
           "items"
@@ -10515,6 +13149,19 @@
                 "$ref": "#/components/schemas/EventRecurrenceRequest"
               }
             ]
+          }
+        }
+      },
+      "SuspendUserRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
           }
         }
       },
@@ -10949,9 +13596,6 @@
         }
       },
       "UpdateNotificationSettingsRequest": {
-        "required": [
-          "types"
-        ],
         "type": "object",
         "properties": {
           "types": {
@@ -10961,8 +13605,14 @@
               "array"
             ],
             "items": {
-              "$ref": "#/components/schemas/NotificationTypeResponse"
+              "$ref": "#/components/schemas/NotificationTypeUpdate"
             }
+          },
+          "digest": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11063,6 +13713,12 @@
               "null",
               "string"
             ]
+          },
+          "timeFormat": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11121,6 +13777,9 @@
     },
     {
       "name": "Events"
+    },
+    {
+      "name": "Administration"
     },
     {
       "name": "Booking"

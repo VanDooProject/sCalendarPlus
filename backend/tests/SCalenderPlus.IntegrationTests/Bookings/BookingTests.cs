@@ -291,6 +291,21 @@ public sealed class BookingTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Pages_of_suspended_accounts_are_not_found_until_the_suspension_is_lifted()
+    {
+        var page = await CreatePageAsync();
+        await _host.QueryAsync(db => db.Database.ExecuteSqlAsync($"UPDATE users SET suspended_at = now() WHERE id = {_olgaId}", Ct));
+
+        using var hidden = await _guest.GetAsync(new Uri($"/api/v1/public/booking-pages/{page.Slug}", UriKind.Relative), Ct);
+        await ProblemResponse.AssertProblemAsync(hidden, HttpStatusCode.NotFound, ErrorCodes.NotFound);
+        using var refused = await BookAsync(page, "10:00");
+        await ProblemResponse.AssertProblemAsync(refused, HttpStatusCode.NotFound, ErrorCodes.NotFound);
+
+        await _host.QueryAsync(db => db.Database.ExecuteSqlAsync($"UPDATE users SET suspended_at = NULL WHERE id = {_olgaId}", Ct));
+        await BookedAsync(page, "10:00");
+    }
+
+    [Fact]
     public async Task Inactive_pages_and_pages_of_frozen_calendars_are_not_found()
     {
         var page = await CreatePageAsync();

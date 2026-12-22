@@ -8,6 +8,7 @@ using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Entitlements;
 using SCalenderPlus.Core.Users;
 
@@ -31,7 +32,7 @@ public sealed record ApiTokenIdentity(Guid TokenId, Guid UserId, Plan Plan, IRea
 /// a downgrade needs no change of stored tokens: over the limit the newest ones are refused, and with
 /// <see cref="PlanLimitValues.ReadOnlyApiTokens"/> write scopes are ignored.
 /// </summary>
-public sealed class ApiTokenService(IAppDbContext db, IAuditLog audit, IEntitlementService entitlements, IClock clock)
+public sealed class ApiTokenService(IAppDbContext db, IUserDirectory users, IAuditLog audit, IEntitlementService entitlements, IClock clock)
 {
     private static readonly Duration _lastUsedPrecision = Duration.FromMinutes(5);
 
@@ -120,8 +121,10 @@ public sealed class ApiTokenService(IAppDbContext db, IAuditLog audit, IEntitlem
     }
 
     /// <summary>
-    /// Resolves a presented token: null when it is unknown or revoked. An expired token throws
-    /// <c>401 token_expired</c>, one over the plan's limit <c>402 plan_limit_reached</c>.
+    /// Resolves a presented token: null when it is unknown, revoked or its account is being deleted (cancelling the
+    /// deletion makes it work again). An expired token throws
+    /// <c>401 token_expired</c>, one over the plan's limit <c>402 plan_limit_reached</c>,
+    /// one of a suspended account <c>403 account_suspended</c>.
     /// </summary>
     public async Task<ApiTokenIdentity?> AuthenticateAsync(string secret, CancellationToken cancellationToken = default)
     {
@@ -133,7 +136,7 @@ public sealed class ApiTokenService(IAppDbContext db, IAuditLog audit, IEntitlem
 
         var hash = Hash(secret);
         var token = await db.ApiTokens.AsNoTracking().SingleOrDefaultAsync(t => t.TokenHash == hash && t.RevokedAt == null, cancellationToken).ConfigureAwait(false);
-        if (token is null)
+        if (token is null || await users.FeedOwnerAsync(token.UserId, cancellationToken).ConfigureAwait(false) is not { Deleted: false })
         {
             return null;
         }
@@ -142,6 +145,11 @@ public sealed class ApiTokenService(IAppDbContext db, IAuditLog audit, IEntitlem
         if (token.ExpiresAt is { } expiry && expiry <= now)
         {
             throw new AppException(ErrorCodes.TokenExpired, "This API token has expired. Create a new one.");
+        }
+
+        if (await users.AnySuspendedAsync([token.UserId], cancellationToken).ConfigureAwait(false))
+        {
+            throw new AppException(ErrorCodes.AccountSuspended, "This account is suspended. Contact support.");
         }
 
         var plan = await entitlements.GetAsync(token.UserId, cancellationToken).ConfigureAwait(false);

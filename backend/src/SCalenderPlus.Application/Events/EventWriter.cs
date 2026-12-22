@@ -1,6 +1,8 @@
 using NodaTime;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Core.Events;
 
 namespace SCalenderPlus.Application.Events;
@@ -14,14 +16,14 @@ namespace SCalenderPlus.Application.Events;
 /// Exception changes are logged as an <c>upsert</c> of their series (sync clients fetch the series resource).
 /// Staged only: the caller's <c>SaveChangesAsync</c> commits rows, log and audit together.
 /// </summary>
-public sealed class EventWriter(IAppDbContext db, IClock clock)
+public sealed class EventWriter(IAppDbContext db, IJobScheduler jobs, IClock clock)
 {
     /// <summary>Stages a new event and its <c>upsert</c> log row.</summary>
     public void Add(Event ev)
     {
         ArgumentNullException.ThrowIfNull(ev);
         db.Events.Add(ev);
-        Log(ev, CalendarChangeKind.Upsert);
+        Log(ev.CalendarId, ev.Id, CalendarChangeKind.Upsert);
     }
 
     /// <summary>
@@ -91,6 +93,16 @@ public sealed class EventWriter(IAppDbContext db, IClock clock)
         exception.EventId = to.Id;
     }
 
+    /// <summary>Logs a change of an existing event; unless only its permissions changed, its reminders are recomputed after the commit.</summary>
+    private void Log(Event ev, CalendarChangeKind change)
+    {
+        Log(ev.CalendarId, ev.Id, change);
+        if (change != CalendarChangeKind.Acl)
+        {
+            jobs.Enqueue(ProcessRemindersJob.Type, new ProcessRemindersJob(ev.Id));
+        }
+    }
+
     private void MarkLocallyModified(Event ev)
     {
         if (ev.IcsSubscriptionId is not null)
@@ -98,8 +110,6 @@ public sealed class EventWriter(IAppDbContext db, IClock clock)
             ev.LocallyModifiedAt = clock.Now();
         }
     }
-
-    private void Log(Event ev, CalendarChangeKind change) => Log(ev.CalendarId, ev.Id, change);
 
     private void Log(Guid calendarId, Guid eventId, CalendarChangeKind change) =>
         db.CalendarChanges.Add(new CalendarChange { CalendarId = calendarId, EventId = eventId, Change = change, At = clock.Now() });

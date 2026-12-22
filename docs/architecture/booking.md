@@ -4,7 +4,7 @@ Public pages where anyone books a free time in a calendar without an account: `/
 
 ## 1. Booking pages
 
-A page belongs to one calendar, which receives the appointments. Whoever has `manage` on that calendar creates, changes and deletes its pages and sees the bookings; everyone else gets `404`/`403` as for other calendar settings (permissions.md). Inactive pages and pages of frozen calendars answer `404` to guests; existing appointments stay and can still be cancelled. At most 50 pages per calendar (abuse limit; plan limits are undecided, see plans.md).
+A page belongs to one calendar, which receives the appointments. Whoever has `manage` on that calendar creates, changes and deletes its pages and sees the bookings; everyone else gets `404`/`403` as for other calendar settings (permissions.md). Inactive pages, pages of frozen calendars and pages whose creator or calendar owner is suspended answer `404` to guests; existing appointments stay and can still be cancelled. At most 50 pages per calendar (abuse limit; plan limits are undecided, see plans.md).
 
 **Languages**: a page has a main language (`language`, `en` or `de`) and optional translations of its title, description, location, field labels, help texts and options. Guests see their language and, text by text, the main one where a translation is missing. The event's title, the stored answers and the list of appointments use the main language; emails and the appointment's page use the guest's.
 

@@ -39,6 +39,11 @@ export async function startSignedOut(page: Page) {
   await page.addInitScript(() => localStorage.setItem('scal.mock.session', 'signed-out'))
 }
 
+/** Makes every page load of `page` start as an admin of the instance with two-factor authentication. */
+export async function startAsAdmin(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('scal.mock.session', 'admin'))
+}
+
 /**
  * Calendars of the stateful MSW calendar mocks (frontend/packages/api-client/src/mocks/calendars.ts):
  * the mock user owns "FC Lions – Club" (group calendar, a grant to Eve: edit), "Mia" (personal),

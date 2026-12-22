@@ -7,6 +7,7 @@ import type { BookingSlotResponse, PublicBookingPageResponse } from '@scalenderp
 import { UiAlert, UiButton, UiNativeSelect, UiSpinner } from '@scalenderplus/ui'
 import { api } from '@/api'
 import { bookingKeys } from '@/composables/booking'
+import { useClock } from '@/composables/timeFormat'
 import { ApiError, call } from '@/lib/apiError'
 import { addMonths, firstDayOfWeek, monthRange, monthWeeks, slotsByDate } from '@/lib/bookingSlots'
 import { errorMessage } from '@/lib/errorMessages'
@@ -17,6 +18,7 @@ const props = defineProps<{ page: PublicBookingPageResponse }>()
 const emit = defineEmits<{ pick: [slot: BookingSlotResponse] }>()
 const timeZone = defineModel<string>('timeZone', { required: true })
 const { t, locale } = useI18n()
+const clock = useClock()
 
 const month = ref(props.page.firstDate.slice(0, 7))
 const day = ref<string | null>(null)
@@ -77,7 +79,12 @@ const dayFormat = format({ weekday: 'long', day: 'numeric', month: 'long', timeZ
 const shortWeekday = format({ weekday: 'short', timeZone: 'UTC' })
 const longWeekday = format({ weekday: 'long', timeZone: 'UTC' })
 const timeFormat = computed(
-  () => new Intl.DateTimeFormat(locale.value, { timeStyle: 'short', timeZone: timeZone.value }),
+  () =>
+    new Intl.DateTimeFormat(locale.value, {
+      timeStyle: 'short',
+      timeZone: timeZone.value,
+      ...clock.value,
+    }),
 )
 const time = (slot: BookingSlotResponse) => timeFormat.value.format(new Date(slot.start))
 /** 1 Nov 2027 is a Monday. */

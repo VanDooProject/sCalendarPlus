@@ -2,8 +2,17 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
-import { ExternalLink, Send } from '@lucide/vue'
-import { UiAlert, UiButton, UiSelect, UiSpinner, useToast } from '@scalenderplus/ui'
+import { BellRing, ExternalLink, Send } from '@lucide/vue'
+import {
+  UiAlert,
+  UiButton,
+  UiCheckbox,
+  UiField,
+  UiSelect,
+  UiSpinner,
+  useToast,
+} from '@scalenderplus/ui'
+import type { UpdateNotificationSettingsRequest } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import QrCode from '@/components/QrCode.vue'
@@ -13,6 +22,8 @@ import {
   useNotificationSettings,
   type NotificationSettings,
 } from '@/composables/notifications'
+import { usePush } from '@/composables/push'
+import { useConfig } from '@/config'
 import { call } from '@/lib/apiError'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 
@@ -20,6 +31,7 @@ import { errorMessage, isApiError } from '@/lib/errorMessages'
 const pollInterval = 3000
 
 const { t, te, locale } = useI18n()
+const { emailEnabled } = useConfig()
 const toast = useToast()
 const queryClient = useQueryClient()
 
@@ -34,6 +46,8 @@ const query = useNotificationSettings(
   computed(() => (link.value && !expired.value ? pollInterval : false)),
 )
 const telegram = computed(() => query.data.value?.settings.telegram)
+const pushKey = computed(() => query.data.value?.settings.push.publicKey ?? null)
+const { state: push, change: changePush } = usePush()
 const types = computed(() => query.data.value?.settings.types ?? [])
 
 watch(link, (current, _, onCleanup) => {
@@ -91,13 +105,13 @@ function typeLabel(type: string) {
   return te(key) || te(key, 'en') ? t(key) : type
 }
 
-const setMode = useMutation({
+const change = useMutation({
   meta: { handlesErrors: true },
-  mutationFn: async (change: { type: string; telegram: string }) => {
+  mutationFn: async (body: UpdateNotificationSettingsRequest) => {
     const { data, response } = await call(
       api.PATCH('/api/v1/me/notifications', {
         params: { header: { 'If-Match': query.data.value?.etag ?? '*' } },
-        body: { types: [change] },
+        body,
       }),
     )
     return { settings: data, etag: response.headers.get('ETag') } satisfies NotificationSettings
@@ -110,13 +124,65 @@ const setMode = useMutation({
     if (isApiError(error, 'precondition_failed')) {
       void queryClient.invalidateQueries({ queryKey: notificationSettingsKey })
     }
-    toast.show({ variant: 'error', title: errorMessage(t, error) })
+    toast.show({
+      variant: 'error',
+      title: isApiError(error, 'feature_not_in_plan')
+        ? t('settings.notifications.digest.notInPlan')
+        : errorMessage(t, error),
+    })
   },
 })
+
+const digests = computed(() =>
+  (['off', 'daily', 'weekly'] as const).map((value) => ({
+    value: value as string,
+    label: t(`settings.notifications.digest.${value}`),
+  })),
+)
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
+    <SettingsCard
+      v-if="pushKey"
+      :title="t('settings.notifications.push.title')"
+      :description="t('settings.notifications.push.description')"
+    >
+      <div v-if="push.isPending.value" class="flex justify-center py-6">
+        <UiSpinner class="size-6 text-primary" :label="t('common.loading')" />
+      </div>
+      <FormAlert v-else-if="push.isError.value" :message="errorMessage(t, push.error.value)" />
+      <div
+        v-else-if="push.data.value?.status === 'on'"
+        class="flex flex-wrap items-center justify-between gap-3"
+      >
+        <p class="flex items-center gap-2 text-sm" data-testid="push-on">
+          <BellRing class="size-4" aria-hidden="true" />
+          {{ t('settings.notifications.push.on') }}
+        </p>
+        <UiButton
+          variant="secondary"
+          :loading="changePush.isPending.value"
+          data-testid="push-disable"
+          @click="changePush.mutate(null)"
+        >
+          {{ t('settings.notifications.push.disable') }}
+        </UiButton>
+      </div>
+      <UiButton
+        v-else-if="push.data.value?.status === 'off'"
+        class="self-start"
+        :loading="changePush.isPending.value"
+        data-testid="push-enable"
+        @click="changePush.mutate(pushKey)"
+      >
+        {{ t('settings.notifications.push.enable') }}
+      </UiButton>
+      <p v-else class="text-sm text-on-surface-muted" data-testid="push-unavailable">
+        {{ t(`settings.notifications.push.${push.data.value?.status ?? 'unsupported'}`) }}
+      </p>
+    </SettingsCard>
+
     <SettingsCard
       :title="t('settings.notifications.telegram.title')"
       :description="t('settings.notifications.telegram.description')"
@@ -233,7 +299,7 @@ const setMode = useMutation({
     </SettingsCard>
 
     <SettingsCard
-      v-if="telegram?.linked"
+      v-if="telegram && (telegram.linked || emailEnabled || pushKey)"
       :title="t('settings.notifications.typesTitle')"
       :description="t('settings.notifications.typesDescription')"
     >
@@ -244,20 +310,67 @@ const setMode = useMutation({
           class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
         >
           <span class="text-sm font-medium">{{ typeLabel(item.type) }}</span>
-          <div class="sm:w-56">
-            <UiSelect
-              :model-value="item.telegram"
-              :options="modes"
-              :disabled="setMode.isPending.value"
-              :aria-label="t('settings.notifications.modeLabel', { type: typeLabel(item.type) })"
-              :testid="`telegram-mode-${item.type}`"
+          <div
+            role="group"
+            :aria-label="typeLabel(item.type)"
+            class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4"
+          >
+            <template v-if="emailEnabled">
+              <span v-if="item.email == null" class="text-sm text-on-surface-muted">{{
+                t('settings.notifications.emailAlways')
+              }}</span>
+              <UiCheckbox
+                v-else
+                :model-value="item.email"
+                :label="t('settings.notifications.email')"
+                :disabled="change.isPending.value"
+                :data-testid="`email-${item.type}`"
+                @update:model-value="
+                  (email) => change.mutate({ types: [{ type: item.type, email: email === true }] })
+                "
+              />
+            </template>
+            <UiCheckbox
+              v-if="pushKey && item.push != null"
+              :model-value="item.push"
+              :label="t('settings.notifications.push.type')"
+              :disabled="change.isPending.value"
+              :data-testid="`push-${item.type}`"
               @update:model-value="
-                (mode) => mode && setMode.mutate({ type: item.type, telegram: mode })
+                (push) => change.mutate({ types: [{ type: item.type, push: push === true }] })
               "
             />
+            <div v-if="telegram.linked" class="sm:w-56">
+              <UiSelect
+                :model-value="item.telegram"
+                :options="modes"
+                :disabled="change.isPending.value"
+                :aria-label="t('settings.notifications.modeLabel', { type: typeLabel(item.type) })"
+                :testid="`telegram-mode-${item.type}`"
+                @update:model-value="
+                  (mode) => mode && change.mutate({ types: [{ type: item.type, telegram: mode }] })
+                "
+              />
+            </div>
           </div>
         </li>
       </ul>
+    </SettingsCard>
+
+    <SettingsCard
+      v-if="telegram && (telegram.linked || emailEnabled)"
+      :title="t('settings.notifications.digest.title')"
+      :description="t('settings.notifications.digest.description')"
+    >
+      <UiField :label="t('settings.notifications.digest.label')" class="sm:w-56">
+        <UiSelect
+          :model-value="query.data.value?.settings.digest"
+          :options="digests"
+          :disabled="change.isPending.value"
+          testid="digest"
+          @update:model-value="(digest) => digest && change.mutate({ digest })"
+        />
+      </UiField>
     </SettingsCard>
   </div>
 </template>

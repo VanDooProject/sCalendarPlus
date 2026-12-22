@@ -2,7 +2,7 @@
 
 ## One-liner
 
-**sCalenderPlus is the shared calendar where every entry can have its own permissions** — one calendar for the whole club, team or family, in which some entries are editable by everyone, some are read-only, some show only "Busy", and some are private — and it all shows up correctly in the calendar apps people already use.
+**sCalendarPlus is the shared calendar where every entry can have its own permissions** — one calendar for the whole club, team or family, in which some entries are editable by everyone, some are read-only, some show only "Busy", and some are private — and it all shows up correctly in the calendar apps people already use.
 
 ## Problem
 
@@ -40,7 +40,7 @@ One codebase, two editions, each an independent deployment ([editions.md](editio
 
 ## Positioning
 
-| | Google Calendar / Outlook | Teamup | Calendly | **sCalenderPlus** |
+| | Google Calendar / Outlook | Teamup | Calendly | **sCalendarPlus** |
 |---|---|---|---|---|
 | Core model | Personal calendars, calendar-level sharing | Shared calendar with sub-calendars and access keys | Booking pages | Shared calendar with **per-event permissions** |
 | Per-entry permissions | No (only "private" flag for own calendar) | Partly via sub-calendars | n/a | **Yes: per user, group, role, link** |
