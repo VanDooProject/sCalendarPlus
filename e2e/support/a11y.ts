@@ -4,9 +4,9 @@ import { expect, type Page } from '@playwright/test'
 /**
  * Runs axe (WCAG 2.2 A/AA rules) on the current page and fails on serious or critical violations,
  * listing them readably. Minor/moderate findings are reported as an annotation only.
+ * Waits for opening animations first: axe would measure the contrast of half-transparent text.
  */
 export async function expectAccessible(page: Page, name: string) {
-  // Dialogs and menus fade in: axe would measure the contrast of half-transparent text.
   await page.waitForFunction(() =>
     document
       .getAnimations()
@@ -19,7 +19,8 @@ export async function expectAccessible(page: Page, name: string) {
     (v) => v.impact === 'serious' || v.impact === 'critical',
   )
   const summary = blocking.map(
-    (v) => `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.map((n) => n.target.join(' ')).join('\n  ')}`,
+    (v) =>
+      `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.map((n) => n.target.join(' ')).join('\n  ')}`,
   )
   expect(summary, `axe violations on ${name}`).toEqual([])
 }
