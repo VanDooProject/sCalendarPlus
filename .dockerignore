@@ -1,4 +1,5 @@
-# Build context is the repository root; images only need backend/src, frontend and deploy/caddy.
+# Build context is the repository root; images only need backend/src, frontend, deploy/caddy, deploy/licenses
+# and deploy/docker/nuget-notices.sh.
 **/.git
 **/.github
 **/.vs

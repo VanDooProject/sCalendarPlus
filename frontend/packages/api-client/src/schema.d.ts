@@ -807,6 +807,71 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/me/notifications': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My notification settings and linked Telegram chat (with ETag)
+     * @description telegram.available: the instance has a Telegram bot. The ETag covers the types only, not the chat.
+     */
+    get: operations['GetNotificationSettings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Change how notification types arrive in Telegram (requires If-Match)
+     * @description Only the listed types change. telegram: on, silent (no sound) or off. Emails are not affected.
+     */
+    patch: operations['UpdateNotificationSettings']
+    trace?: never
+  }
+  '/api/v1/me/telegram/link': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * One-time links that connect a Telegram chat
+     * @description Valid for 15 minutes; a new one replaces the previous one. Opening a link in Telegram links the chat (GET /me/notifications then says linked) and replaces the chat linked before. No bot on the instance: 409 conflict; Telegram unreachable: 503 service_unavailable.
+     */
+    post: operations['CreateTelegramLink']
+    /** Unlink the Telegram chat (idempotent) */
+    delete: operations['DeleteTelegramLink']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/telegram/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a test message to the linked chat
+     * @description Queued, so it arrives a moment later. No linked chat: 409 conflict.
+     */
+    post: operations['SendTelegramTest']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1238,6 +1303,14 @@ export interface components {
       /** Format: uuid */
       targetCalendarId: null | string
     }
+    NotificationSettingsResponse: {
+      telegram: components['schemas']['TelegramStatusResponse']
+      types: components['schemas']['NotificationTypeResponse'][]
+    }
+    NotificationTypeResponse: {
+      type: string
+      telegram: string
+    }
     OverrideRequest: {
       principal: components['schemas']['PrincipalRequest']
       level: string
@@ -1346,6 +1419,21 @@ export interface components {
       categories?: null | string[]
       recurrence?: null | components['schemas']['EventRecurrenceRequest']
     }
+    TelegramLinkResponse: {
+      url: string
+      groupUrl: string
+      command: string
+      botUsername: string
+      /** Format: date-time */
+      expiresAt: string
+    }
+    TelegramStatusResponse: {
+      available: boolean
+      linked: boolean
+      chatName: null | string
+      /** Format: date-time */
+      linkedAt: null | string
+    }
     TransferBillingRequest: {
       /** Format: uuid */
       userId: string
@@ -1389,6 +1477,9 @@ export interface components {
       name?: null | string
       description?: null | string
       memberListVisibility?: null | string
+    }
+    UpdateNotificationSettingsRequest: {
+      types: null | components['schemas']['NotificationTypeResponse'][]
     }
     UpdateOccurrenceRequest: {
       title?: null | string
@@ -3293,6 +3384,153 @@ export interface operations {
         content: {
           'application/json': components['schemas']['AccessExplanationResponse']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetNotificationSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NotificationSettingsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateNotificationSettings: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateNotificationSettingsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NotificationSettingsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateTelegramLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TelegramLinkResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteTelegramLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SendTelegramTest: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {

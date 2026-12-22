@@ -41,7 +41,8 @@ RUN VITE_EDITION="$EDITION" VITE_SITE_URL="$SITE_URL" VITE_APP_URL="$APP_URL" \
     VITE_IMPRINT_URL="$IMPRINT_URL" VITE_PRIVACY_URL="$PRIVACY_URL" VITE_TERMS_URL="$TERMS_URL" \
     VITE_DPA_URL="$DPA_URL" VITE_BOT_USER_AGENT="$BOT_USER_AGENT" \
     pnpm --filter landing build \
-    && pnpm --filter landing check:edition-leak --edition "$EDITION"
+    && pnpm --filter landing check:edition-leak --edition "$EDITION" \
+    && { printf '\n## tailwindcss (MIT)\n\n'; cat landing/node_modules/tailwindcss/LICENSE; } >> landing/dist/third-party-licenses.md
 
 FROM caddy:2-alpine AS runtime-base
 

@@ -68,6 +68,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
+      # Checking out a SHA leaves a detached HEAD that no branch or tag contains, and metadata-action's `git`
+      # context then fails with "Cannot infer ref from detached HEAD". The branch name is not used in any tag.
+      - name: Put the checked-out commit on a local branch
+        run: git switch --create image-build
       # The build stages run on $BUILDPLATFORM (no emulation); QEMU is only needed for the few RUN
       # instructions of the arm64 runtime stage (web: setcap/adduser).
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0

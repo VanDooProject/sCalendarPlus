@@ -95,6 +95,10 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [vue(), tailwindcss(), landingShell(edition, site)],
     define: { __SITE__: JSON.stringify(site) },
+    build: {
+      // License texts of all bundled packages, served next to the pages (as in the app).
+      license: { fileName: 'third-party-licenses.md' },
+    },
     resolve: {
       alias: {
         '@edition': `${editionsDir}/${edition}/index.ts`,

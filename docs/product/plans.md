@@ -14,7 +14,7 @@
 |---|---|---|---|---|
 | Target | Families, tiny clubs, trying it out | Organizers of clubs/communities, power users | Companies, larger associations | Own infrastructure |
 | Billing subject | user | user | organization | – |
-| Price (EUR, excl. VAT) | €0 | **€12 / month** or **€120 / year** | **€8 / seat / month** or €80 / seat / year, min. 3 seats | €0 (support contracts optional) |
+| Price (EUR, excl. VAT) | €0 | **€12 / month** or **€120 / year** | **€8 / seat / month** or €80 / seat / year, min. 3 seats | Paid license, planned (price open) |
 
 ### Seat definition (Team)
 
@@ -116,7 +116,7 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 
 - The full product is self-hostable with `Billing__Provider=none` (the default); plan `selfhost` defaults to **unlimited** for all limits. Operators can override any limit via `Plans__SelfHost__*` env vars (e.g. cap LLM runs because *they* pay the LLM bill).
 - No license-key checks or phone-home in the code. LLM import requires the operator's own API key (or an OpenAI-compatible local endpoint).
-- Proposed license: **AGPL-3.0** for the code (protects the SaaS from closed forks while allowing self-hosting); commercial license available on request. *This is an open owner decision* (see roadmap open questions).
+- License: **proprietary, all rights reserved** ([`LICENSE`](../../LICENSE)). Self-hosting by others is planned as a **paid license** and is not offered yet; until then nobody but the owner may run the software.
 - The marketing site and brand assets are not part of the self-host distribution.
 
 ## Pricing rationale

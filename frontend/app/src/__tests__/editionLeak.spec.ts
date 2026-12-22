@@ -223,6 +223,7 @@ describe('edition leak check', () => {
 
     it('searches text files and data: URIs, not binaries', () => {
       expect(findWords([file('font.woff2', 'kink')], words)).toEqual([])
+      expect(findWords([file('third-party-licenses.md', 'kink')], words)).toEqual([])
       const uri = file('assets/x.css', 'url("data:image/svg+xml,%3ctext%3eKink%3c/text%3e")')
       expect(findWords([uri], words).map((hit) => hit.word)).toEqual(['kink'])
     })

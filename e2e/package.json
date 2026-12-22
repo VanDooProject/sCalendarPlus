@@ -1,6 +1,7 @@
 {
   "name": "scalenderplus-e2e",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Playwright end-to-end tests: `mocked` (app with MSW, no backend), `fullstack` (compose stack) and `landing` (prerendered marketing site).",
   "packageManager": "pnpm@10.28.0",
