@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { expectAccessible } from '../support/a11y'
-import { booking, calendars, groups, mock, startSignedOut } from './fixtures'
+import { booking, calendars, embedTokens, groups, mock, startSignedOut } from './fixtures'
 
 const signedOutPages = [
   ['login', '/login', 'Sign in'],
@@ -16,6 +16,13 @@ const signedOutPages = [
     `/verify-email?userId=${mock.userId}&token=${mock.linkToken}`,
     'Email address confirmed',
   ],
+  ['embedded calendar', `/embed/calendar#${embedTokens.read}`, 'FC Lions – Club'],
+  [
+    'embedded calendar agenda',
+    `/embed/calendar?view=agenda#${embedTokens.read}`,
+    'FC Lions – Club',
+  ],
+  ['embedded calendar (revoked)', '/embed/calendar#x', 'This calendar is not available'],
   ['invite (signed out)', `/invite?token=${groups.inviteToken}`, 'Join Choir'],
   ['booking page', `/book/${booking.slug}`, 'First call'],
   ['embedded booking page', `/embed/book/${booking.slug}`, 'First call'],
@@ -28,12 +35,14 @@ const signedInPages = [
   ['calendar', '/calendar', 'Calendar'],
   ['calendar month', '/calendar?view=month', 'Calendar'],
   ['calendar agenda', '/calendar?view=agenda', 'Calendar'],
+  ['approvals', '/approvals', 'Approvals'],
   ['groups', '/groups', 'Groups'],
   ['profile', '/settings/profile', 'Settings'],
   ['security', '/settings/security', 'Settings'],
   ['billing', '/settings/billing', 'Settings'],
   ['calendar feeds', '/settings/feeds', 'Settings'],
   ['notifications', '/settings/notifications', 'Settings'],
+  ['webhooks', '/settings/webhooks', 'Settings'],
   ['group members', `/groups/${groups.lions}/members`, 'FC Lions'],
   ['group availability', `/groups/${groups.lions}/availability`, 'FC Lions'],
   ['group invites', `/groups/${groups.lions}/invites`, 'FC Lions'],
@@ -137,6 +146,18 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByTestId('sidebar-new-calendar').click()
       await expect(page.getByRole('dialog', { name: 'New calendar' })).toBeVisible()
       await expectAccessible(page, 'create calendar dialog')
+    })
+
+    test('import and approval dialogs have no serious a11y violations', async ({ page }) => {
+      await page.goto(`/calendars/${calendars.lions}/settings`)
+      await page.getByTestId('import-edit').click()
+      await expect(page.getByRole('dialog', { name: 'Edit the import' })).toBeVisible()
+      await expect(page.getByTestId(`approver-role-${groups.lions}`)).toBeVisible()
+      await expectAccessible(page, 'import dialog')
+      await page.goto('/approvals')
+      await page.getByRole('button', { name: 'Edit Lions – Tigers' }).click()
+      await expect(page.getByRole('dialog', { name: 'Correct the entry' })).toBeVisible()
+      await expectAccessible(page, 'approval edit dialog')
     })
 
     test('2FA setup and open menus have no serious a11y violations', async ({ page }) => {

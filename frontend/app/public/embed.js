@@ -1,7 +1,8 @@
 /*
- * Embeds sCalenderPlus booking pages in any website (docs/architecture/booking.md):
+ * Embeds sCalenderPlus booking pages and calendars in any website (docs/architecture/booking.md, embed.md):
  *
  *   <div data-scal-booking="my-page" data-theme="light" data-lang="de"></div>
+ *   <div data-scal-calendar="secret of a share link" data-view="agenda"></div>
  *   <script async src="https://calendar.example.com/embed.js"></script>
  *
  * Each element gets an iframe that follows the height of its content. After a booking the element
@@ -15,17 +16,22 @@
   function embed(element) {
     if (element.hasAttribute('data-scal-ready')) return
     element.setAttribute('data-scal-ready', '')
+    var calendar = element.getAttribute('data-scal-calendar')
     var url = new URL(
-      '/embed/book/' + encodeURIComponent(element.getAttribute('data-scal-booking')),
+      calendar
+        ? '/embed/calendar'
+        : '/embed/book/' + encodeURIComponent(element.getAttribute('data-scal-booking')),
       origin,
     )
-    ;['theme', 'lang'].forEach(function (name) {
+    // In the fragment: browsers never send it, so the secret stays out of server logs.
+    if (calendar) url.hash = calendar
+    ;['theme', 'lang', 'view'].forEach(function (name) {
       var value = element.getAttribute('data-' + name)
       if (value) url.searchParams.set(name, value)
     })
     var frame = document.createElement('iframe')
     frame.src = url.href
-    frame.title = element.getAttribute('data-title') || 'Booking'
+    frame.title = element.getAttribute('data-title') || (calendar ? 'Calendar' : 'Booking')
     frame.style.width = '100%'
     frame.style.height = '700px'
     frame.style.border = '0'
@@ -41,7 +47,7 @@
   }
 
   function start() {
-    document.querySelectorAll('[data-scal-booking]').forEach(embed)
+    document.querySelectorAll('[data-scal-booking], [data-scal-calendar]').forEach(embed)
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start)
   else start()

@@ -8,7 +8,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <AuthHeading :title="t('booking.notFoundTitle')" :description="t('booking.notFoundText')">
+  <AuthHeading :title="t('widget.notFoundPage')">
     <template #icon><CalendarX aria-hidden="true" /></template>
   </AuthHeading>
 </template>

@@ -312,6 +312,23 @@ public sealed class BillingTests(PostgresFixture postgres) : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_deletion_repeated_after_a_restore_cancels_too()
+    {
+        await StartAsync();
+        var (email, olga) = await PersonAsync("olga");
+        await SubscribeAsync(olga);
+        var olgaId = (await Host.FindUserAsync(email)).Id;
+
+        await using (var scope = Host.Api.Services.CreateAsyncScope())
+        {
+            Assert.True(await scope.ServiceProvider.GetRequiredService<AccountPurgeService>().RepeatAsync(olgaId, Ct));
+        }
+
+        await RunAsync<BillingCancelJobHandler>(await Host.QueryAsync(db => db.Database.SqlQuery<string>($"SELECT payload::text AS \"Value\" FROM jobs WHERE type = 'billing.cancel'").SingleAsync(Ct)));
+        Assert.Equal("canceled", _stripe.Subscriptions["sub_1"].Status);
+    }
+
+    [Fact]
     public async Task Deleting_an_account_without_a_customer_queues_nothing()
     {
         await StartAsync();

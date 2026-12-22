@@ -39,6 +39,7 @@ public sealed class Program
         builder.Services.AddHostedService<SubscriptionTickService>();
         builder.Services.AddHostedService<RecurringJobService>();
         builder.Services.AddHostedService<CalDavSyncTickService>();
+        builder.Services.AddHostedService<WebhookTickService>();
         builder.Services.AddPlatformHealthChecks()
             .AddCheck<JobLoopHealthCheck>("job-loop", tags: [HealthEndpoints.ReadyTag]);
 

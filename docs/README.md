@@ -27,6 +27,7 @@ sCalendarPlus is a shared calendar SaaS whose core idea is **different permissio
 | [architecture/booking.md](architecture/booking.md) | Public booking pages: free slots and buffers, custom forms, guest link, website embed |
 | [architecture/sync.md](architecture/sync.md) | Client matrix, honest real-time story, Google Calendar API / Microsoft Graph sync and import |
 | [architecture/privacy-levels.md](architecture/privacy-levels.md) | Privacy levels 0–3 (opt-in end-to-end encryption), key management, cover titles |
+| [architecture/embed.md](architecture/embed.md) | Calendars on other websites: website links, widget page and script, framing rules |
 | [architecture/llm-import.md](architecture/llm-import.md) | Scheduled import pipeline, LLM extraction, dedupe, review queue, cost and safety controls |
 | [architecture/api.md](architecture/api.md) | REST v1 conventions, auth, RFC 9457 errors, resources, OpenAPI and typed client generation |
 

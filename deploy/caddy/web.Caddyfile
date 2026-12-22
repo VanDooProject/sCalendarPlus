@@ -92,7 +92,7 @@
 		~(?i)^\s*(https://[A-Za-z0-9.-]+(?::[0-9]+)?)(?:[/?#]\S*)?\s*$ "${1}"
 		default ""
 	}
-	# Booking pages for other websites (docs/architecture/booking.md): only `/embed/*` may be framed, and only
+	# Pages for other websites (docs/architecture/booking.md, embed.md): only `/embed/*` may be framed, and only
 	# it and the embed script may be loaded from other origins. The session cookie is SameSite=Lax, so a framed
 	# page is never signed in, and the SPA does not leave `/embed/*` once it started there (router.ts).
 	@embed path /embed/* /embed.js

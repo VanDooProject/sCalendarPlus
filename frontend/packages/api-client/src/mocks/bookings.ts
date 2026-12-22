@@ -117,6 +117,8 @@ export const mockBookingPage: Page = {
   guestDataDays: 90,
   controller: 'FC Lions, office@fc-lions.example',
   privacyUrl: 'https://fc-lions.example/privacy',
+  remoteOnly: false,
+  remoteCalendarId: null,
   defaultCountry: 'AT',
   busyCalendarIds: [],
   weeklyHours: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'].map((day) => ({
@@ -173,10 +175,22 @@ export const mockBooking: Booking = {
   cancelledBy: null,
   customer: false,
   deleteAfter: '2099-05-31T10:00:00Z',
+  remoteOnly: false,
   createdAt: '2026-10-01T09:00:00Z',
 }
 
+/** A connected remote calendar that can hold appointments; add it to `mockBookings.remoteCalendars`. */
+export const mockRemoteCalendar: components['schemas']['BookingRemoteCalendarResponse'] = {
+  id: '0192f2c4-0000-7000-8000-000000000a01',
+  name: 'Work',
+  account: 'Example Mail',
+  needsReconnect: false,
+}
+
 export interface MockBookingsState {
+  remoteCalendars: components['schemas']['BookingRemoteCalendarResponse'][]
+  /** The remote calendar of remote-only pages gives no answer. */
+  remoteDown: boolean
   pages: { page: Page; version: number }[]
   bookings: { booking: Booking; pageId: string; token: string }[]
   /** Answers of `emailSent`: false like an instance without mail. */
@@ -187,6 +201,8 @@ const initialState = (): MockBookingsState => ({
   pages: [{ page: { ...mockBookingPage }, version: 1 }],
   bookings: [{ booking: { ...mockBooking }, pageId: mockBookingPage.id, token: mockBookingToken }],
   emailEnabled: true,
+  remoteCalendars: [],
+  remoteDown: false,
 })
 
 /** Mutable booking pages and appointments of the mocks (reset with {@link resetMockBookings}). */
@@ -228,7 +244,14 @@ const guestView = (page: Page, booking: Booking): Guest => ({
   end: booking.end,
   timeZone: page.timeZone,
   status: booking.status,
-  canCancel: booking.status === 'confirmed' && Date.parse(booking.start) > Date.now(),
+  canCancel:
+    booking.status === 'confirmed' &&
+    Date.parse(booking.start) > Date.now() &&
+    !(booking.remoteOnly && !page.remoteCalendarId),
+  mayHaveChanged:
+    booking.status === 'confirmed' &&
+    booking.remoteOnly &&
+    (mockBookings.remoteDown || !page.remoteCalendarId),
 })
 
 function fromSettings(s: Settings): Omit<Page, 'id' | 'calendarId' | 'createdAt' | 'updatedAt'> {
@@ -258,6 +281,8 @@ function fromSettings(s: Settings): Omit<Page, 'id' | 'calendarId' | 'createdAt'
     guestDataDays: s.guestDataDays ?? 90,
     controller: s.controller ?? null,
     privacyUrl: s.privacyUrl ?? null,
+    remoteOnly: s.remoteOnly ?? false,
+    remoteCalendarId: s.remoteCalendarId ?? null,
     defaultCountry: s.defaultCountry ?? null,
     busyCalendarIds: s.busyCalendarIds ?? [],
     weeklyHours: s.weeklyHours ?? [],
@@ -276,6 +301,7 @@ const statusOf = {
   validation_failed: 400,
   precondition_failed: 412,
   precondition_required: 428,
+  service_unavailable: 503,
 } as const
 type Failure = keyof typeof statusOf
 
@@ -291,6 +317,8 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
     mockBookings.pages.find((p) => p.page.slug === slug && p.page.active)?.page
   const slugTaken = (slug: string | null | undefined, id?: string) =>
     mockBookings.pages.some((p) => p.page.slug === slug && p.page.id !== id)
+  const unreachable = (page: Page) =>
+    page.remoteOnly && (mockBookings.remoteDown || !page.remoteCalendarId)
   const taken = { errors: { slug: ['This address is already taken.'] } }
 
   return [
@@ -319,6 +347,9 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
       mockBookings.pages.push(record)
       return response(201).json(record.page, { headers: { ETag: etag(record) } })
     }),
+    http.get('/api/v1/booking-pages/remote-calendars', ({ response }) =>
+      response(200).json({ items: mockBookings.remoteCalendars }),
+    ),
     http.get('/api/v1/booking-pages/{id}', ({ params, response }) => {
       const record = find(params.id)
       if (!record) {
@@ -434,8 +465,9 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
           policyUrl: page.privacyUrl,
           guestDataDays: page.guestDataDays,
           ipDays: 90,
-          nameInEvent: page.nameInEvent,
-          detailsInEvent: page.detailsInEvent,
+          nameInEvent: page.remoteOnly || page.nameInEvent,
+          detailsInEvent: page.remoteOnly || page.detailsInEvent,
+          remoteOnly: page.remoteOnly,
         },
         fields: page.fields.filter((f) => !f.hidden),
       })
@@ -446,6 +478,11 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
       if (!page) {
         return response('default').json(
           ...failure('not_found', `/api/v1/public/booking-pages/${params.slug}/slots`),
+        )
+      }
+      if (unreachable(page)) {
+        return response('default').json(
+          ...failure('service_unavailable', `/api/v1/public/booking-pages/${params.slug}/slots`),
         )
       }
       return response(200).json({
@@ -471,6 +508,9 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
         }
         const start = iso(Date.parse(body.start))
         const date = start.slice(0, 10)
+        if (unreachable(page)) {
+          return response('default').json(...failure('service_unavailable', instance))
+        }
         const slot = slots(page, date, date).find((s) => s.start === start)
         if (!slot) return response('default').json(...failure('conflict', instance))
         const email = typeof answers.email === 'string' ? answers.email : null
@@ -479,9 +519,11 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
           ...slot,
           id: crypto.randomUUID(),
           eventId: crypto.randomUUID(),
-          name: body.name.trim(),
-          email,
-          answers: page.fields
+          // Remote-only: the guest's data is in the remote calendar alone.
+          remoteOnly: page.remoteOnly,
+          name: page.remoteOnly ? '' : body.name.trim(),
+          email: page.remoteOnly ? null : email,
+          answers: (page.remoteOnly ? [] : page.fields)
             .filter((f) => answers[f.key] !== undefined)
             .map((f) => ({
               key: f.key,
@@ -497,7 +539,7 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
         const token = `mock-booking-${mockBookings.bookings.length}`
         mockBookings.bookings.push({ booking, pageId: page.id, token })
         return response(201).json({
-          booking: guestView(page, booking),
+          booking: { ...guestView(page, booking), name: body.name.trim() },
           token,
           url: `${origin()}/appointment?token=${token}`,
           emailSent: mockBookings.emailEnabled && email !== null,
