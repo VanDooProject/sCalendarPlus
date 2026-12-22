@@ -30,13 +30,15 @@ import EmptyState from '@/components/EmptyState.vue'
 import EventDetailsDialog from '@/components/calendar/EventDetailsDialog.vue'
 import EventMoveDialog from '@/components/calendar/EventMoveDialog.vue'
 import EventEditDialog from '@/components/calendar/EventEditDialog.vue'
+import OfflineAgenda from '@/components/calendar/OfflineAgenda.vue'
 import { useCalendarLayers, useSharedWithMe } from '@/composables/calendars'
 import { useSession } from '@/composables/session'
 import { api } from '@/api'
-import { call } from '@/lib/apiError'
+import { call, NetworkError } from '@/lib/apiError'
 import { fallbackColor, sharedColor } from '@/lib/calendarColors'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { levelAtLeast } from '@/lib/calendarLevels'
+import { readOfflineAgenda } from '@/lib/offlineAgenda'
 import { droppedTimes, newEventValues, type EventFormValues } from '@/lib/eventForm'
 import {
   calendarViews,
@@ -130,6 +132,14 @@ const isEmpty = computed(
     (events.isSuccess.value || !hasSources.value) &&
     mapped.value.length === 0,
 )
+
+/** The connection is gone and this window was not loaded before: the stored agenda instead. */
+const offlineAgenda = computed(() => {
+  const missing = events.isPlaceholderData.value || events.data.value === undefined
+  const offline =
+    events.fetchStatus.value === 'paused' || events.error.value instanceof NetworkError
+  return hasSources.value && missing && offline ? readOfflineAgenda() : null
+})
 
 /** A shorter view than the current one, offered when the window was truncated. */
 const smallerView = computed<CalendarViewName | null>(() =>
@@ -469,7 +479,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </UiButton>
       </div>
     </UiAlert>
-    <UiAlert v-if="events.isError.value" variant="danger" role="alert">
+    <UiAlert v-if="events.isError.value && !offlineAgenda" variant="danger" role="alert">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <span>{{ t('calendar.loadError') }} {{ errorMessage(t, events.error.value) }}</span>
         <UiButton variant="secondary" size="sm" @click="events.refetch()">
@@ -478,8 +488,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       </div>
     </UiAlert>
 
+    <OfflineAgenda
+      v-if="offlineAgenda"
+      :agenda="offlineAgenda"
+      :retrying="events.fetchStatus.value === 'fetching'"
+      @retry="events.refetch()"
+    />
     <EmptyState
-      v-if="calendars.isSuccess.value && layers.length === 0 && !sharedWithMe"
+      v-else-if="calendars.isSuccess.value && layers.length === 0 && !sharedWithMe"
       :title="t('calendar.noCalendarsTitle')"
       :description="t('calendar.noCalendarsText')"
       data-testid="calendar-no-calendars"

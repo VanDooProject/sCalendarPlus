@@ -492,6 +492,7 @@
       "description": "Welcome back. Sign in to your calendars.",
       "forgot": "Forgot password?",
       "rememberMe": "Keep me signed in",
+      "rememberMeHint": "Also stores your next 14 days on this device, to read them offline.",
       "submit": "Sign in",
       "noAccount": "New here?",
       "register": "Create an account",
@@ -687,6 +688,12 @@
       "blocked": "These custom permissions can't move into that calendar. Remove them first, or ask a manager of the target calendar.",
       "changed": "The event changed in the meantime. Check it and try again."
     }
+  },
+  "offline": {
+    "title": "No connection",
+    "text": "Your next days as of {time}. Changes are not possible right now.",
+    "empty": "No events in the stored days.",
+    "untitled": "Untitled event"
   },
   "permissions": {
     "tabs": {
