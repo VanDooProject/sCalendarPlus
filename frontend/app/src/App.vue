@@ -46,7 +46,8 @@ router.afterEach(async (to, from, failure) => {
   <QuickHideScreen v-if="hidden" />
   <template v-else>
     <RouterView />
-    <PaywallDialog />
+    <!-- It asks who is signed in, which embedded pages never do. -->
+    <PaywallDialog v-if="route.matched.length > 0 && !route.meta.embed" />
     <UpdatePrompt />
     <UiToaster :label="t('a11y.notifications')" :close-label="t('common.close')" />
   </template>

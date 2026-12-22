@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { booking, calendars, groups, mock } from '../mocked/fixtures'
+import { booking, calendars, groups, organizations, mock } from '../mocked/fixtures'
 
 /**
  * Generates the screenshot gallery in docs/screenshots/ (see docs/screenshots.md).
@@ -75,7 +75,7 @@ const event = (page: Page, title: string | RegExp) =>
   page.getByTestId('calendar-event').filter({ hasText: title })
 
 async function openWeek(page: Page) {
-  await page.goto('/calendar?view=week')
+  await page.goto('/calendar?view=week&date=2026-03-11')
   await expect(event(page, 'Lunch with Max')).toBeVisible()
   await expect(page.getByTestId('busy-event').first()).toBeVisible()
 }
@@ -188,6 +188,15 @@ test('event access explainer', async ({ page }) => {
   await shot(page, 'event-explain')
 })
 
+test('event history', async ({ page }) => {
+  await prepare(page)
+  await openWeek(page)
+  await event(page, 'League match').click()
+  await page.getByTestId('event-tab-history').click()
+  await expect(page.getByTestId('history-entry')).toHaveCount(3)
+  await shot(page, 'event-history')
+})
+
 test('calendar sharing (grants)', async ({ page }) => {
   await prepare(page)
   await page.goto(`/calendars/${calendars.lions}/settings`)
@@ -238,6 +247,26 @@ test('profile settings dark', async ({ page }) => {
   await page.goto('/settings/profile')
   await expect(page.getByTestId('profile-email')).toHaveText(mock.email)
   await shot(page, 'profile-dark')
+})
+
+test('plan and usage', async ({ page }) => {
+  await prepare(page)
+  // Within the mock user's 90-day trial.
+  await page.clock.setFixedTime(new Date('2026-11-10T10:20:00+01:00'))
+  await page.setViewportSize({ width: 1280, height: 1100 })
+  await page.goto('/settings/billing')
+  await expect(page.getByTestId('usage-members')).toBeVisible()
+  await shot(page, 'billing')
+})
+
+test('organization', async ({ page }) => {
+  await prepare(page)
+  await page.clock.setFixedTime(new Date('2026-11-10T10:20:00+01:00'))
+  await page.setViewportSize({ width: 1280, height: 1720 })
+  await page.goto(`/organizations/${organizations.lions}`)
+  await expect(page.getByTestId('usage-members')).toBeVisible()
+  await expect(page.getByTestId('organization-add-member')).toBeVisible()
+  await shot(page, 'organization')
 })
 
 test('two-factor setup', async ({ page }) => {

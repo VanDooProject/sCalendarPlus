@@ -16,6 +16,8 @@ export interface PlanLimits {
   ownedCalendars: number | null
   ownedGroups: number | null
   membersPerGroup: number | null
+  /** People who can add or change something in the calendars of the plan; Team: charged per seat. */
+  editors: number | null
   eventsWithOverrides: number | null
   overridesPerEvent: number | null
   /** External `.ics` calendars that calendars of the plan are subscribed to. */

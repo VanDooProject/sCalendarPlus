@@ -102,7 +102,8 @@
       "dangerText": "Deletes the constellation, its memberships and invitations for everyone. The constellation's calendars must be deleted or moved first.",
       "delete": "Delete constellation",
       "deleteConfirm": "This can't be undone. Type the constellation name to confirm.",
-      "deleteConfirmLabel": "Constellation name"
+      "deleteConfirmLabel": "Constellation name",
+      "billingOrganizationText": "An organization pays for this constellation; its plan governs the limits."
     }
   },
   "invite": {
@@ -150,7 +151,8 @@
     "benefit": {
       "owned_groups": "Several constellations? Pro lets you own more of them.",
       "members_per_group": "Your constellation is growing. Pro has room for many more members per constellation."
-    }
+    },
+    "organizationOnly": "This limit comes from the plan of the constellation's organization, so only the organization's owners can change it."
   },
   "onboarding": {
     "steps": {
@@ -178,6 +180,61 @@
       "telegram": {
         "openGroup": "Use a shared chat instead (all its members see your notifications)"
       }
+    },
+    "billing": {
+      "planDescription": "It governs your calendars and the constellations you are billing owner of.",
+      "upgradeText": "More calendars, larger constellations and unlimited events with custom permissions.",
+      "choose": {
+        "groups": "Which constellations stay active?"
+      }
+    }
+  },
+  "history": {
+    "groupDescription": "Who changed what in this constellation.",
+    "actions": {
+      "grantRemovedWithGroup": "Sharing ended because the constellation was deleted",
+      "overridesRemovedWithGroup": "Custom permissions removed because the constellation was deleted",
+      "groupCreated": "Constellation created",
+      "groupUpdated": "Constellation settings changed",
+      "groupDeleted": "Constellation deleted"
+    }
+  },
+  "organizations": {
+    "description": "An organization pays for constellations with one Team subscription.",
+    "emptyText": "For clubs, schools and companies with several constellations: one subscription, several people who manage it.",
+    "create": {
+      "description": "You become its owner. Subscribe to Team next, then bring in your constellations."
+    },
+    "plan": {
+      "seatsHint": "A seat is a person who can add or edit events in the constellations' calendars. People who only read are free, up to {readers} per seat; every further {readers} count as one seat.",
+      "description": "It governs the organization's constellations and their calendars.",
+      "upgradeText": "Any number of constellations, and far higher limits for calendars and members, paid per seat.",
+      "usageDescription": "What the organization's constellations use together."
+    },
+    "groups": {
+      "title": "Constellations",
+      "description": "The organization's plan governs these constellations. Roles and access in them stay as they are.",
+      "empty": "No constellations yet.",
+      "needsTeam": "Subscribe to Team first, then you can bring in constellations.",
+      "add": "Bring in a constellation",
+      "addHint": "Constellations you are billing owner of.",
+      "choose": "Choose a constellation",
+      "noneToAdd": "To bring in a constellation, you have to be its billing owner.",
+      "removeText": "The plan of the constellation's billing owner applies again. What is over its limits becomes read-only; nothing is deleted."
+    },
+    "members": {
+      "description": "Admins bring in constellations and members, owners also manage the subscription. Membership gives no access to calendars.",
+      "addHint": "People you share a constellation with.",
+      "removeText": "They stay in their constellations; the constellations stay in the organization.",
+      "leaveText": "You stay in your constellations; the constellations stay in the organization."
+    },
+    "settings": {
+      "deleteText": "Possible once it has no constellations and its subscription has ended.",
+      "deleteAskText": "This can't be undone. Constellations and calendars are not affected."
+    },
+    "errors": {
+      "deleteConflict": "Take all constellations out first and wait until the subscription has ended.",
+      "groupTaken": "This constellation belongs to another organization. It has to be taken out there first."
     }
   },
   "attendees": {
@@ -188,10 +245,20 @@
       "groups": "Constellations and members"
     }
   },
+  "imports": {
+    "approvers": {
+      "hint": "People and constellations who can see this calendar. One approval is enough. The calendar’s managers can always approve; without a choice here they are notified.",
+      "add": "Add a person or constellation"
+    }
+  },
   "admin": {
     "users": {
       "ownedGroups": "Constellations billed to the account",
       "memberships": "Constellation memberships"
+    },
+    "organizations": {
+      "description": "Newest first. An organization pays for its constellations with one plan.",
+      "groups": "Constellations"
     }
   }
 }

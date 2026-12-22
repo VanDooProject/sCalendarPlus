@@ -28,6 +28,18 @@ public sealed record AdminUserListResponse(IReadOnlyList<AdminUserResponse> Item
 /// <param name="Plan"><c>free</c>, <c>pro</c>, <c>team</c> or <c>selfhost</c>.</param>
 public sealed record AdminUserDetailsResponse(AdminUserResponse User, string Plan, int Calendars, int OwnedGroups, int Memberships, int ActiveShareLinks);
 
+public sealed record AdminOrganizationResponse(Guid Id, string Name, int MemberCount, int GroupCount, DateTimeOffset CreatedAt)
+{
+    internal static AdminOrganizationResponse From(AdminOrganization o) => new(o.Id, o.Name, o.MemberCount, o.GroupCount, o.CreatedAt.ToDateTimeOffset());
+}
+
+public sealed record AdminOrganizationListResponse(IReadOnlyList<AdminOrganizationResponse> Items, string? NextCursor);
+
+public sealed record AdminOrganizationOwner(Guid Id, string Email, string DisplayName);
+
+/// <param name="Plan"><c>free</c>, <c>team</c> or <c>selfhost</c>.</param>
+public sealed record AdminOrganizationDetailsResponse(AdminOrganizationResponse Organization, string Plan, IReadOnlyList<AdminOrganizationOwner> Owners);
+
 public sealed class SuspendUserRequest
 {
     /// <summary>Kept with the account and in the audit log.</summary>

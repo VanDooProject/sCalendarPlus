@@ -21,6 +21,8 @@
 #   WEB_IMAGE        scalenderplus-web (default; standard edition) or scalenderplus-poly-web (poly)
 #   BRAND_PRODUCT_NAME, BRAND_SUPPORT_EMAIL  optional: product name (default sCalendarPlus, also the
 #                    email sender name) and support address in emails
+#   BILLING_PROVIDER none (default: everything unlimited) | stripe (plans and limits; subscriptions need the
+#                    STRIPE_* variables, see §16)
 #   SIGNUP_CONSENT_VERSION  poly edition only: version of the consent text its web image shows at sign-up
 #                    (default empty: no consent asked)
 #   EMAIL_ENABLED    false (default: no mail, no SMTP settings needed, accounts count as verified,
@@ -34,6 +36,9 @@
 #                    optional: login with Google/Microsoft (docs/deployment/coolify.md §14)
 #   TELEGRAM_BOT_TOKEN  optional: token from @BotFather, turns on Telegram notifications (also without
 #                    email). One bot per instance: a bot has a single webhook
+#   LLM_PROVIDER     None (default: imports read only pages with embedded schema.org events) | Anthropic |
+#                    OpenAiCompatible; with LLM_API_KEY, LLM_MODEL, LLM_BASE_URL
+#   IMPORT_ENABLED (true), IMPORT_BLOCKED_DOMAINS (comma-separated)
 #   WEB_PUSH_PUBLIC_KEY, WEB_PUSH_PRIVATE_KEY  optional: VAPID key pair, turns on notifications of browsers
 #                    and installed apps (docs/deployment/coolify.md, "Web push")
 
@@ -41,6 +46,8 @@ x-backend-env: &backend-env
   ConnectionStrings__Default: ${DATABASE_URL:?}
   App__PublicBaseUrl: ${APP_URL:?}
   Logging__Console__FormatterName: json
+  Import__Enabled: ${IMPORT_ENABLED:-true}
+  Import__BlockedDomains: ${IMPORT_BLOCKED_DOMAINS:-}
   Email__Enabled: ${EMAIL_ENABLED:-false}
   Booking__GuestDataDays: ${BOOKING_GUEST_DATA_DAYS:-90}
   Booking__IpDays: ${BOOKING_IP_DAYS:-90}
@@ -51,6 +58,15 @@ x-backend-env: &backend-env
   # Product name and support address in emails and other server-rendered text (Brand__*).
   Brand__ProductName: ${BRAND_PRODUCT_NAME:-sCalendarPlus}
   Brand__SupportEmail: ${BRAND_SUPPORT_EMAIL:-}
+  # Plans and subscriptions (docs/deployment/coolify.md §16): none = self-host, everything unlimited.
+  Billing__Provider: ${BILLING_PROVIDER:-none}
+  Billing__Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
+  Billing__Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
+  Billing__Stripe__AutomaticTax: ${STRIPE_AUTOMATIC_TAX:-true}
+  Billing__Stripe__Prices__ProMonthly: ${STRIPE_PRICE_PRO_MONTHLY:-}
+  Billing__Stripe__Prices__ProYearly: ${STRIPE_PRICE_PRO_YEARLY:-}
+  Billing__Stripe__Prices__TeamMonthly: ${STRIPE_PRICE_TEAM_MONTHLY:-}
+  Billing__Stripe__Prices__TeamYearly: ${STRIPE_PRICE_TEAM_YEARLY:-}
   # true: emails and notifications name no event, group or person.
   Brand__DiscreetMessages: ${BRAND_DISCREET_MESSAGES:-false}
   Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
@@ -125,12 +141,19 @@ services:
       Smtp__User: ${SMTP_USER:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__From: ${SMTP_FROM:-}
+      # Import from web pages (docs/architecture/llm-import.md). None = only pages with embedded schema.org events.
+      Llm__Provider: ${LLM_PROVIDER:-None}
+      Llm__ApiKey: ${LLM_API_KEY:-}
+      Llm__Model: ${LLM_MODEL:-}
+      Llm__BaseUrl: ${LLM_BASE_URL:-}
       # Days until the daily cleanup removes data (0 = keep), docs/architecture/data-model.md §11.
       Retention__AuditUserAgentDays: ${RETENTION_AUDIT_USER_AGENT_DAYS:-90}
       Retention__AuditContentDays: ${RETENTION_AUDIT_CONTENT_DAYS:-90}
       Retention__DeletedEventDays: ${RETENTION_DELETED_EVENT_DAYS:-90}
       Retention__InviteDays: ${RETENTION_INVITE_DAYS:-30}
       Retention__FailedJobDays: ${RETENTION_FAILED_JOB_DAYS:-14}
+      # Record of deletions, repeated after a restore: longer than the oldest backup is kept.
+      Retention__ErasureDays: ${RETENTION_ERASURE_DAYS:-210}
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -41,7 +41,7 @@ public sealed class AdminService(
             user,
             (await entitlements.GetAsync(id, cancellationToken).ConfigureAwait(false)).Plan,
             await db.Calendars.CountAsync(c => c.OwnerUserId == id, cancellationToken).ConfigureAwait(false),
-            await db.Groups.CountAsync(g => g.OwnerUserId == id, cancellationToken).ConfigureAwait(false),
+            await db.Groups.BilledTo(id).CountAsync(cancellationToken).ConfigureAwait(false),
             await db.GroupMembers.CountAsync(m => m.UserId == id, cancellationToken).ConfigureAwait(false),
             await db.ShareLinks.CountAsync(l => l.CreatedBy == id && l.RevokedAt == null && (l.ExpiresAt == null || l.ExpiresAt > now), cancellationToken).ConfigureAwait(false));
     }

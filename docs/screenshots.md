@@ -46,6 +46,10 @@ Calendar sharing grants individual people or whole groups a level (free/busy, vi
 
 Group roles get default access per calendar; lowering a role offers to also revoke event shares given personally to those members, so nothing leaks through older per-event grants.
 
+![Event dialog, History tab: who changed permissions, location and start time, with old and new values](screenshots/event-history.png)
+
+Who changed what, for events, calendars and groups, as far back as the plan allows.
+
 ## Groups
 
 ![FC Lions group: members list with Owner, Admin, Member and Viewer roles](screenshots/group-members.png)
@@ -97,6 +101,14 @@ A clean sign-in with password, "keep me signed in" and self-service password res
 ![Security settings: two-factor setup with QR code and manual key](screenshots/two-factor-setup.png)
 
 Two-factor authentication with any authenticator app, with recovery codes after setup.
+
+![Plan and billing: the Pro trial with its end, monthly and yearly prices, and meters for calendars, groups, custom permissions and members](screenshots/billing.png)
+
+Plan and usage in one place: what applies now, what it costs to stay on Pro, and how much of each limit is used. Payment and cancellation happen on Stripe's pages.
+
+![An organization: its Team plan with five seats, usage meters, the groups it pays for and its members](screenshots/organization.png)
+
+An organization pays for several groups with one Team subscription, managed by more than one person.
 
 ## Mobile
 

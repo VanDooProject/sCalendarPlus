@@ -21,6 +21,7 @@ function initialState(): MockNotificationsState {
     push: { publicKey: 'BMock' },
     types: [
       { type: 'group_invite', telegram: 'on', email: null, push: true },
+      { type: 'import_approval', telegram: 'on', email: true, push: true },
       { type: 'event_reminder', telegram: 'on', email: true, push: true },
       { type: 'event_invite', telegram: 'on', email: true, push: true },
       { type: 'event_change', telegram: 'on', email: true, push: true },

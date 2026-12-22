@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using NodaTime.Text;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Bookings;
@@ -19,15 +20,21 @@ using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Webhooks;
+using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Core.Administration;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
+using SCalenderPlus.Core.Entitlements;
+using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.Core.Users;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Persistence;
 using SCalenderPlus.IntegrationTests.Infrastructure;
@@ -103,7 +110,8 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedUserAsync(Actors.SessionOwner.Name, emailConfirmed: true, signIn: false);
         await SeedSessionAsync(Actors.SessionOwner.Name);
         await SeedPasskeyAsync(Actors.FreshSession.Name);
-        await SeedExternalLoginAsync(Actors.FreshSession.Name);
+        await SeedUserAsync(Actors.GoogleUser.Name, emailConfirmed: true);
+        await SeedExternalLoginAsync(Actors.GoogleUser.Name);
         await SeedUserAsync(Actors.TwoFactorUser.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
         await SeedUserAsync(Actors.TwoFactorPending.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled, signIn: false);
 
@@ -141,6 +149,13 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedInviteAsync("lions", "revocable");
         await SeedInviteAsync("lions", "acceptable");
         await SeedGroupAsync("other", (Actors.OtherTenant.Name, GroupRole.Owner));
+
+        // Organizations: "acme" with an owner, an admin and a member, paying for the group "acme"; its owner also
+        // bills "acme-new" (brought in by a case) and owns "doomed" (deleted by a case).
+        await SeedGroupAsync("acme", (Actors.GroupOwner.Name, GroupRole.Owner));
+        await SeedGroupAsync("acme-new", (Actors.GroupOwner.Name, GroupRole.Owner));
+        await SeedOrganizationAsync("acme", "acme", (Actors.GroupOwner.Name, OrganizationRole.Owner), (Actors.GroupAdmin.Name, OrganizationRole.Admin), (Actors.GroupMember.Name, OrganizationRole.Member));
+        await SeedOrganizationAsync("doomed", null, (Actors.GroupOwner.Name, OrganizationRole.Owner));
 
         // Calendars (#41, #42): "lions" (group calendar, default role defaults) with user grants for the editor and
         // free/busy actors; "lions-doomed" and "lions-transferred" (deleted and handed over by a case); "other" (another tenant's calendar).
@@ -180,6 +195,10 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         {
             await SeedEventAsync(name, "lions", Actors.GroupAdmin.Name, new EventRecurrenceInput("FREQ=WEEKLY;COUNT=10"));
         }
+
+        // Imports from web pages: "lions" with one waiting entry, approved by the viewer besides the managers.
+        await SeedWebImportAsync("lions");
+        await SeedWebImportAsync("lions-doomed");
 
         // Booking pages: "lions" (admin and owner manage the calendar) with one appointment per successful cancel,
         // and one page per successful delete.
@@ -225,6 +244,39 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         }
 
         await SeedShareLinkAsync("lions-website", "lions", embed: true);
+    }
+
+    /// <summary>An import of the calendar "lions" with an entry that waits for approval; resources <c>web-import:{name}</c> and <c>approval:{name}</c>.</summary>
+    private async Task SeedWebImportAsync(string name)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var viewer = Principal.User(Guid.Parse(Get("user:" + Actors.GroupViewer.Name)));
+        var view = await scope.ServiceProvider.GetRequiredService<ImportSourceService>().CreateAsync(
+            Guid.Parse(Get("user:" + Actors.GroupOwner.Name)),
+            Guid.Parse(Get("calendar:lions")),
+            new ImportSourceInput(Name: name, Url: "https://club.example/events", Approvers: [new ApproverInput(viewer, Notify: false)]),
+            termsAccepted: true);
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        var now = SystemClock.Instance.GetCurrentInstant();
+        var day = LocalDatePattern.Iso.Format(now.InUtc().Date.PlusDays(30));
+        var content = new ImportedEvent("Cup", false, day + "T18:00:00", day + "T20:00:00", "Europe/Berlin", null, null, null, EventStatus.Confirmed);
+        var candidate = new ImportCandidate
+        {
+            Id = Guid.CreateVersion7(),
+            SourceId = view.Source.Id,
+            Key = "cup",
+            Proposed = content,
+            Original = content,
+            Fields = ImportFields.All,
+            Confidence = 1,
+            EndsAt = content.ToTimes()!.EndUtc,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.ImportCandidates.Add(candidate);
+        await db.SaveChangesAsync();
+        Set("web-import:" + name, view.Source.Id.ToString());
+        Set("approval:" + name, candidate.Id.ToString());
     }
 
     /// <summary>
@@ -322,7 +374,6 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         Set("share-link:" + name, issued.Link.Id.ToString());
         Set("share-secret:" + name, issued.Secret);
     }
-
 
     /// <summary>A webhook of the group member on the calendar: resource <c>webhook:{name}</c>.</summary>
     private async Task SeedWebhookAsync(string name, string calendar)
@@ -472,6 +523,32 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
         var login = new UserLoginInfo("google", Guid.NewGuid().ToString("N"), "actor@gmail.com");
         Assert.True((await users.AddLoginAsync((await users.FindByIdAsync(Get("user:" + actor)))!, login)).Succeeded);
+    }
+
+    /// <summary>An organization and the group it pays for; resource <c>org:{name}</c>.</summary>
+    private async Task SeedOrganizationAsync(string name, string? group, params (string Actor, OrganizationRole Role)[] members)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        var now = SystemClock.Instance.GetCurrentInstant();
+        var organization = new Organization { Id = Guid.CreateVersion7(), Name = name, CreatedAt = now, UpdatedAt = now };
+        db.Organizations.Add(organization);
+        foreach (var (actor, role) in members)
+        {
+            db.OrganizationMembers.Add(new OrganizationMember { OrganizationId = organization.Id, UserId = Guid.Parse(Get("user:" + actor)), Role = role, JoinedAt = now });
+        }
+
+        if (group is not null)
+        {
+            var id = Guid.Parse(Get("group:" + group));
+            (await db.Groups.SingleAsync(g => g.Id == id)).OrganizationId = organization.Id;
+        }
+
+        var grant = new PlanGrant { Id = Guid.CreateVersion7(), SubjectType = BillingSubjectType.Organization, SubjectId = organization.Id, Plan = Plan.Team, CreatedAt = now, RevokedAt = now };
+        db.PlanGrants.Add(grant);
+        await db.SaveChangesAsync();
+        Set("plan-grant:" + name, grant.Id.ToString());
+        Set("org:" + name, organization.Id.ToString());
     }
 
     private enum TwoFactorSeed

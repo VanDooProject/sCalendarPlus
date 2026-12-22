@@ -166,6 +166,7 @@
       "ownedCalendars": "Calendars",
       "ownedGroups": "Groups",
       "membersPerGroup": "Members per group",
+      "editors": "People who can add or edit entries",
       "eventsWithOverrides": "Upcoming entries with their own permissions",
       "overridesPerEvent": "Permission rules per entry",
       "icsSubscriptions": "Subscribed external calendars",
@@ -413,19 +414,19 @@
     "sections": {
       "what": {
         "title": "What it fetches",
-        "text": "Only the single pages that users added as import sources, over http or https, no links beyond them. It runs no JavaScript, submits no forms and never logs in. Responses are limited to 3 MB and calendar, HTML and JSON content."
+        "text": "Only the single pages that users added as import sources, over http or https, no links beyond them. It runs no JavaScript, submits no forms and never logs in. Responses are limited to 3 MB of HTML or plain text."
       },
       "robots": {
         "title": "robots.txt",
-        "text": "{bot} respects robots.txt and caches it for up to 24 hours. If your robots.txt disallows a page for {bot} or for all user agents, the import fails with “Website disallows automated access” – users cannot override this."
+        "text": "{bot} respects robots.txt and caches it for up to 24 hours. If your robots.txt disallows a page for {bot} or for all user agents, the import fails – users cannot override this."
       },
       "rate": {
         "title": "Rate limits",
-        "text": "At most one request every 10 seconds per domain, across all users. It honours Retry-After and backs off on 429 and 503 responses. Pages are re-checked on the import's schedule – at most hourly, for most sources weekly or daily – with conditional requests (ETag, Last-Modified), so unchanged pages cost you almost nothing."
+        "text": "Each import requests its page on its own schedule: at most hourly, for most imports weekly or daily. Its managers can also start a run by hand, at most once a minute. Requests are conditional (ETag, Last-Modified), so unchanged pages cost you almost nothing. After an error the next attempt waits longer each time, up to the import's interval; after five errors in a row the import stops. If several users import pages of your domain, each import makes its own requests."
       },
       "processing": {
         "title": "What happens with the content",
-        "text": "The page's text is turned into calendar entries, partly with the help of a language model, and shown to the user who added the source for review. Event descriptions are stored as plain text with a link back to your page."
+        "text": "The page's text is turned into calendar entries, partly with the help of a language model, and usually approved by a person before they appear. Event descriptions are stored as plain text with a link back to your page."
       },
       "block": {
         "title": "How to block it",

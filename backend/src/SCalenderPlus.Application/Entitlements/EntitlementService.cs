@@ -1,18 +1,21 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
+using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Entitlements;
 
 namespace SCalenderPlus.Application.Entitlements;
 
 /// <summary>
-/// Plan limits from configuration (<see cref="PlansOptions"/>). Plan resolution until billing lands
-/// (<see cref="PlanResolution"/>): <c>Billing__Provider=none</c> → <see cref="Plan.SelfHost"/>; otherwise
-/// <see cref="Plan.Pro"/> during the reverse trial of the billing owner's account (for a group's resources: of the
-/// older of account and group, <see cref="PlanSubject"/>), <see cref="Plan.Free"/> after it.
+/// Plan limits from configuration (<see cref="PlansOptions"/>). <c>Billing__Provider=none</c> →
+/// <see cref="Plan.SelfHost"/>; otherwise the billing owner's subscription (mirrored in <c>subscriptions</c>, never
+/// fetched from Stripe here) or a plan given by an admin (<c>plan_grants</c>); without one <see cref="PlanResolution"/>: <see cref="Plan.Pro"/> during the reverse
+/// trial of the billing owner's account (for a group's resources: of the older of account and group,
+/// <see cref="PlanSubject"/>), <see cref="Plan.Free"/> after it. Organizations have no trial.
 /// </summary>
 internal sealed class EntitlementService(
     IAppDbContext db,
@@ -28,6 +31,12 @@ internal sealed class EntitlementService(
     {
         var provider = billing.Value.Provider;
         var options = plans.Value;
+        if (provider != BillingProvider.None
+            && await PaidPlanAsync(subject.BillingOwnerId, cancellationToken).ConfigureAwait(false) is { } paid)
+        {
+            return new(paid, options.For(paid).ToValues());
+        }
+
         Instant? anchor = null;
         if (PlanResolution.HasTrial(provider, options))
         {
@@ -42,6 +51,12 @@ internal sealed class EntitlementService(
         return PlanResolution.Resolve(provider, options, anchor, clock.GetCurrentInstant());
     }
 
+    /// <summary>The highest plan the user or organization pays for (a renewal may be in dunning) or was given by an admin; null without one.</summary>
+    private Task<Plan?> PaidPlanAsync(Guid subjectId, CancellationToken cancellationToken) =>
+        db.Subscriptions.AsNoTracking().EntitledOf(subjectId).Select(s => (Plan?)s.Plan)
+            .Concat(db.PlanGrants.AsNoTracking().ActiveOf(subjectId, clock.GetCurrentInstant()).Select(g => (Plan?)g.Plan))
+            .MaxAsync(cancellationToken);
+
     public async Task EnsureCanCreateGroupAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         var entitlements = await GetAsync(userId, cancellationToken).ConfigureAwait(false);
@@ -50,7 +65,7 @@ internal sealed class EntitlementService(
             return;
         }
 
-        var owned = await db.Groups.CountAsync(g => g.OwnerUserId == userId, cancellationToken).ConfigureAwait(false);
+        var owned = await db.Groups.BilledTo(userId).CountAsync(cancellationToken).ConfigureAwait(false);
         Throw(entitlements, PlanLimits.CheckAdd(PlanLimit.OwnedGroups, entitlements.Limits.OwnedGroups, owned));
     }
 
@@ -112,7 +127,7 @@ internal sealed class EntitlementService(
 }
 
 /// <summary>
-/// Which plan a billing subject has until billing lands (docs/product/plans.md): self-host without a billing
+/// Which plan a billing subject has without a subscription (docs/product/plans.md): self-host without a billing
 /// provider; otherwise the reverse trial — <see cref="Plan.Pro"/> for <see cref="PlansOptions.TrialDays"/> days from
 /// the account's creation — then <see cref="Plan.Free"/>.
 /// </summary>
@@ -195,6 +210,7 @@ public static class EntitlementErrors
         PlanLimit.ApiTokens => $"Your plan allows {exceeded.Max} API tokens.",
         PlanLimit.Webhooks => $"Your plan allows {exceeded.Max} webhooks.",
         PlanLimit.IcsSubscriptions => $"This calendar's plan allows {exceeded.Max} calendar subscriptions.",
+        PlanLimit.Editors => $"The plan allows {exceeded.Max} people who can add or edit events. People who only read don't count.",
         PlanLimit.BookingFormFields => $"This calendar's plan allows {exceeded.Max} fields in a booking form.",
         PlanLimit.BookingFormFlows => $"This calendar's plan allows {exceeded.Max} booking form fields that depend on an answer.",
         PlanLimit.RemoteBookingPages => $"This calendar's plan allows {exceeded.Max} booking pages that store appointments only in a remote calendar.",

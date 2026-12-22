@@ -7,6 +7,7 @@ import { api } from '@/api'
 import { ApiError, call } from '@/lib/apiError'
 import { isApiError } from '@/lib/errorMessages'
 import { calendarsQueryKey } from './calendars'
+import { historyKeys } from './history'
 
 export const calendarKeys = {
   detail: (id: string) => ['calendars', id] as const,
@@ -68,6 +69,7 @@ export async function refreshCalendar(queryClient: QueryClient, id: string) {
     queryClient.invalidateQueries({ queryKey: calendarKeys.detail(id), exact: true }),
     queryClient.invalidateQueries({ queryKey: calendarKeys.grants(id) }),
     queryClient.invalidateQueries({ queryKey: calendarsQueryKey, exact: true }),
+    queryClient.invalidateQueries({ queryKey: historyKeys.of('calendar', id) }),
   ])
 }
 

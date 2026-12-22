@@ -5,7 +5,11 @@ namespace SCalenderPlus.Application.Entitlements;
 
 /// <summary>The plan of a billing subject and its limits.</summary>
 /// <param name="TrialEndsAt">End of the reverse trial while it runs (the plan is then <see cref="Plan.Pro"/>); null otherwise.</param>
-public sealed record PlanEntitlements(Plan Plan, PlanLimitValues Limits, Instant? TrialEndsAt = null);
+public sealed record PlanEntitlements(Plan Plan, PlanLimitValues Limits, Instant? TrialEndsAt = null)
+{
+    /// <summary>The plan whose web page import limits apply: a trial keeps those of <see cref="Plan.Free"/> (plans.md principle 1).</summary>
+    public Plan ImportPlan => TrialEndsAt is null ? Plan : Plan.Free;
+}
 
 /// <summary>
 /// Whose plan a limit is evaluated for (plans.md principle 2): the billing owner, and — for a group's resources
@@ -13,7 +17,7 @@ public sealed record PlanEntitlements(Plan Plan, PlanLimitValues Limits, Instant
 /// earlier of the billing owner's and the group's creation, so transferring billing to a new account does not
 /// restart it; personal resources (<see cref="GroupId"/> null) count from the owner's account alone.
 /// </summary>
-/// <param name="BillingOwnerId">The user whose plan governs (<c>groups.owner_user_id</c> for a group).</param>
+/// <param name="BillingOwnerId">Whose plan governs: a user, or an organization (its id) for the groups that belong to it (<c>Group.BillingSubjectId</c>).</param>
 /// <param name="GroupId">The group the limit is evaluated on behalf of; null for the owner's personal resources.</param>
 public readonly record struct PlanSubject(Guid BillingOwnerId, Guid? GroupId = null)
 {
@@ -39,7 +43,7 @@ public readonly record struct PlanSubject(Guid BillingOwnerId, Guid? GroupId = n
 /// </remarks>
 public interface IEntitlementService
 {
-    /// <summary>Plan and limits of the user <paramref name="billingOwnerId"/> for their personal resources (organizations follow with Team).</summary>
+    /// <summary>Plan and limits of the user or organization <paramref name="billingOwnerId"/> (for a user: for their personal resources).</summary>
     Task<PlanEntitlements> GetAsync(Guid billingOwnerId, CancellationToken cancellationToken = default);
 
     /// <summary>Plan and limits of <paramref name="subject"/>: the billing owner's plan, with a group's trial anchored as <see cref="PlanSubject"/> says.</summary>

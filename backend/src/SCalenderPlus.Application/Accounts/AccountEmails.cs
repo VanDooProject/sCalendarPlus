@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Text;
+using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
 
@@ -113,7 +114,7 @@ public sealed class AccountEmails(IOptions<AppOptions> options, IOptions<BrandOp
                 "Dein Konto wird gelöscht",
                 [
                     Brand.Greeting(displayName, german: true),
-                    $"du hast die Löschung deines {Brand.ProductName}-Kontos beantragt. Am {_germanDate.Format(date)} löschen wir es endgültig mit deinen persönlichen Kalendern, Feed-Links und Einstellungen. Deine Kalender-Abos liefern ab sofort keine Termine mehr, und API-Tokens und App-Passwörter funktionieren nicht mehr.",
+                    $"du hast die Löschung deines {Brand.ProductName}-Kontos beantragt. Am {DateTexts.Long(date, german: true)} löschen wir es endgültig mit deinen persönlichen Kalendern, Feed-Links und Einstellungen. Deine Kalender-Abos liefern ab sofort keine Termine mehr, und API-Tokens und App-Passwörter funktionieren nicht mehr.",
                     "Bis dahin kannst du die Löschung jederzeit abbrechen: melde dich an und wähle in den Kontoeinstellungen „Löschung abbrechen“.",
                     "Wenn du das nicht warst, melde dich an, brich die Löschung ab und ändere dein Passwort.",
                 ],
@@ -123,7 +124,7 @@ public sealed class AccountEmails(IOptions<AppOptions> options, IOptions<BrandOp
                 "Your account will be deleted",
                 [
                     Brand.Greeting(displayName, german: false),
-                    $"you asked us to delete your {Brand.ProductName} account. On {_englishDate.Format(date)} we delete it for good, with your personal calendars, feed links and settings. Your calendar subscriptions stop delivering events now, and API tokens and app passwords stop working.",
+                    $"you asked us to delete your {Brand.ProductName} account. On {DateTexts.Long(date, german: false)} we delete it for good, with your personal calendars, feed links and settings. Your calendar subscriptions stop delivering events now, and API tokens and app passwords stop working.",
                     "Until then you can cancel at any time: sign in and choose \"Cancel deletion\" in your account settings.",
                     "If this wasn't you, sign in, cancel the deletion and change your password.",
                 ],
@@ -145,9 +146,6 @@ public sealed class AccountEmails(IOptions<AppOptions> options, IOptions<BrandOp
                 [Brand.Greeting(displayName, german: false), $"your {Brand.ProductName} account and your personal data have been deleted. Group calendars you shared stay with their members.", "Thank you for having been with us."]);
         return template.Render(to, displayName);
     }
-
-    private static readonly LocalDatePattern _germanDate = LocalDatePattern.Create("d. MMMM uuuu", CultureInfo.GetCultureInfo("de-DE"));
-    private static readonly LocalDatePattern _englishDate = LocalDatePattern.Create("MMMM d, uuuu", CultureInfo.GetCultureInfo("en-US"));
 
     private Uri BaseUrl => new(options.Value.PublicBaseUrl.TrimEnd('/') + "/");
 

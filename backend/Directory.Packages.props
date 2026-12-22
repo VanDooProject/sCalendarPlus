@@ -5,6 +5,8 @@
   </PropertyGroup>
 
   <ItemGroup Label="Runtime">
+    <PackageVersion Include="AngleSharp" Version="1.11.3" />
+    <PackageVersion Include="Anthropic" Version="13.24.0" />
     <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
     <PackageVersion Include="libphonenumber-csharp" Version="9.0.45" />
     <PackageVersion Include="MailKit" Version="5.1.1" />
@@ -32,6 +34,7 @@
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
+    <PackageVersion Include="Stripe.net" Version="53.3.0" />
   </ItemGroup>
 
   <ItemGroup Label="Testing">

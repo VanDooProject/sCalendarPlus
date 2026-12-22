@@ -21,7 +21,7 @@ import SettingsCard from '@/components/SettingsCard.vue'
 import { useCurrentGroup } from '@/composables/currentGroup'
 import { groupKeys, useInvites } from '@/composables/groups'
 import { useForm, useValidators } from '@/composables/form'
-import { offerUpgrade } from '@/composables/paywall'
+import { offerUpgrade, planOwnerOf } from '@/composables/paywall'
 import { useEmailVerified, useSession } from '@/composables/session'
 import { useClock } from '@/composables/timeFormat'
 import { useConfig } from '@/config'
@@ -54,11 +54,9 @@ const expiryOptions = computed(() =>
   })),
 )
 
-/** members_per_group counts against the group's billing owner's plan. */
+/** members_per_group counts against the plan of the group's billing owner or organization. */
 const offerMemberUpgrade = (error: unknown) =>
-  offerUpgrade(error, {
-    owner: group.value && group.value.billingOwnerId === user.value?.id ? 'me' : 'other',
-  })
+  offerUpgrade(error, { owner: planOwnerOf(group.value, user.value?.id) })
 
 const refreshInvites = () =>
   queryClient.invalidateQueries({ queryKey: groupKeys.invites(id.value) })

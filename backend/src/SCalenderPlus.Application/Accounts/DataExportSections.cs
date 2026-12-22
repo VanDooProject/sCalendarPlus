@@ -1,10 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Calendars;
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Core.Permissions;
 
 namespace SCalenderPlus.Application.Accounts;
@@ -285,6 +288,30 @@ internal sealed class IcsSubscriptionsExportSection(IAppDbContext db) : IDataExp
     }
 }
 
+/// <summary><c>webImports</c>: imports from web pages the user set up. The entries come from public pages, not from the user.</summary>
+internal sealed class WebImportsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "webImports";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.WebImportSources.AsNoTracking().Where(s => s.CreatedBy == user.UserId)
+            .OrderBy(s => s.CreatedAt).ThenBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(s => new
+        {
+            s.Id,
+            s.CalendarId,
+            s.Name,
+            s.Url,
+            s.Hints,
+            s.IntervalHours,
+            s.IsPaused,
+            TermsAcceptedAt = s.TermsAcceptedAt.ToDateTimeOffset(),
+            CreatedAt = s.CreatedAt.ToDateTimeOffset(),
+        });
+    }
+}
+
 /// <summary><c>categoryFilter</c>: the user's category filter.</summary>
 internal sealed class EventFilterExportSection(IAppDbContext db) : IDataExportSection
 {
@@ -355,6 +382,83 @@ internal sealed class WebhooksExportSection(IAppDbContext db) : IDataExportSecti
             w.Events,
             Enabled = w.DisabledAt is null,
             CreatedAt = w.CreatedAt.ToDateTimeOffset(),
+        });
+    }
+}
+
+/// <summary><c>subscriptions</c>: the user's own paid plans, ended ones included; invoices and payment data are only at the payment provider.</summary>
+internal sealed class SubscriptionsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "subscriptions";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.Subscriptions.AsNoTracking()
+            .Where(s => s.SubjectType == BillingSubjectType.User && s.SubjectId == user.UserId)
+            .OrderBy(s => s.StartedAt).ThenBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(State);
+    }
+
+    public static object State(Subscription s) => new
+    {
+        Plan = EntitlementErrors.PlanName(s.Plan),
+        Interval = s.Interval.ToString().ToLowerInvariant(),
+        Status = SubscriptionStatuses.Format(s.Status),
+        StartedAt = s.StartedAt.ToDateTimeOffset(),
+        CurrentPeriodEnd = s.CurrentPeriodEnd?.ToDateTimeOffset(),
+        CancelAt = s.CancelAt?.ToDateTimeOffset(),
+        EndedAt = s.EntitledUntil?.ToDateTimeOffset(),
+        Seats = s.Seats,
+    };
+}
+
+/// <summary><c>planGrants</c>: paid plans an admin gave the user (docs/product/plans.md "Plans given by an admin"), without the admins' notes.</summary>
+internal sealed class PlanGrantsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "planGrants";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.PlanGrants.AsNoTracking()
+            .Where(g => g.SubjectType == BillingSubjectType.User && g.SubjectId == user.UserId)
+            .OrderBy(g => g.CreatedAt).ThenBy(g => g.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(State);
+    }
+
+    public static object State(PlanGrant g) => new
+    {
+        Plan = EntitlementErrors.PlanName(g.Plan),
+        CreatedAt = g.CreatedAt.ToDateTimeOffset(),
+        EndsAt = g.EndsAt?.ToDateTimeOffset(),
+        RevokedAt = g.RevokedAt?.ToDateTimeOffset(),
+    };
+}
+
+/// <summary><c>organizations</c>: the user's memberships; for its owners also the paid plan.</summary>
+internal sealed class OrganizationsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "organizations";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var memberships = await db.OrganizationMembers.AsNoTracking().Where(m => m.UserId == user.UserId)
+            .Join(db.Organizations, m => m.OrganizationId, o => o.Id, (m, o) => new { o.Id, o.Name, m.Role, m.JoinedAt })
+            .OrderBy(m => m.JoinedAt).ThenBy(m => m.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var owned = memberships.Where(m => m.Role == OrganizationRole.Owner).Select(m => m.Id).ToList();
+        var subscriptions = (await db.Subscriptions.AsNoTracking()
+            .Where(s => s.SubjectType == BillingSubjectType.Organization && owned.Contains(s.SubjectId))
+            .OrderBy(s => s.StartedAt).ThenBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToLookup(s => s.SubjectId);
+        var grants = (await db.PlanGrants.AsNoTracking()
+            .Where(g => g.SubjectType == BillingSubjectType.Organization && owned.Contains(g.SubjectId))
+            .OrderBy(g => g.CreatedAt).ThenBy(g => g.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToLookup(g => g.SubjectId);
+        return memberships.Select(m => new
+        {
+            m.Id,
+            m.Name,
+            Role = OrganizationRoles.Format(m.Role),
+            JoinedAt = m.JoinedAt.ToDateTimeOffset(),
+            Subscriptions = subscriptions[m.Id].Select(SubscriptionsExportSection.State),
+            PlanGrants = grants[m.Id].Select(PlanGrantsExportSection.State),
         });
     }
 }
