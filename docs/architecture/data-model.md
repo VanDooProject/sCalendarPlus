@@ -18,7 +18,7 @@ users ─┬─< group_members >─ groups ─?─ organizations
                                │──< event_attendees
                                │──< event_revisions
                                │──< reminders (per user)
-users ──< feed_tokens, api_tokens, user_calendar_prefs, telegram_links, notifications, passkeys (Identity)
+users ──< feed_tokens, api_tokens, user_calendar_prefs, user_event_filters, telegram_links, notifications, passkeys (Identity)
 subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webhook_deliveries
 ```
 
@@ -118,6 +118,10 @@ Unique `(calendar_id, principal_type, principal_id, min_role)` `NULLS NOT DISTIN
 
 `user_id, calendar_id, hidden bool, color_override, default_reminders jsonb, sort_order` — PK `(user_id, calendar_id)`. Personal overlay; never affects others.
 
+### `user_event_filters`
+
+`user_id PK, categories text[], updated_at`. The personal category filter of the web UI; no row = no filter.
+
 ## 4. Events
 
 ### `events`
@@ -154,7 +158,6 @@ Unique `(calendar_id, principal_type, principal_id, min_role)` `NULLS NOT DISTIN
 | ics_subscription_id | uuid null | FK `ics_subscriptions` (set null): the subscription that imported the event |
 | missed_syncs | int | syncs in a row in which an imported event was missing |
 | locally_modified_at | timestamptz null | an imported event was edited, moved or deleted here: syncs leave it alone |
-| search | tsvector | generated from title/description/location, `simple` config + unaccent; added with search (v1) |
 | deleted_at | timestamptz null | soft delete (needed for sync & restore); purged after 90 days (§11) |
 | created_at, updated_at, xmin | | `xmin` = concurrency token |
 
@@ -163,7 +166,7 @@ Indexes:
 - GiST `(calendar_id, occurs_range) WHERE deleted_at IS NULL` (`ix_events_calendar_id_occurs_range`, extension btree_gist) → window queries per calendar (one lateral index scan per visible calendar, `EventQueryService.WindowSql`).
 - Unique `(calendar_id, uid) WHERE deleted_at IS NULL` (a deleted event's UID may be reused, e.g. by CalDAV); unique `(ics_subscription_id, uid) WHERE ics_subscription_id IS NOT NULL` (deleted events included, so they are not imported again).
 - CHECK `ck_events_times`: all-day rows have dates (end > start) and no wall clock/zone, timed rows the reverse.
-- GIN `(search)`.
+- GIN `event_search_vector(title, description, location) WHERE deleted_at IS NULL` (`ix_events_search`) and the same expression on `event_exceptions` (`ix_event_exceptions_search`): `simple` config after `unaccent`. An expression index instead of a stored `tsvector` column keeps the vector out of every event read. Queries must use the same expression (`EventQueryService.SearchSql`).
 
 ### `event_exceptions` (modified/cancelled occurrences of a recurring event)
 
@@ -211,10 +214,19 @@ FK `event_id → events` (cascade; events are soft-deleted, their overrides stay
 
 `seq bigint identity PK, calendar_id FK → calendars (cascade), event_id (no FK), change smallint (0 upsert, 1 delete, 2 acl), at` — indexes `(calendar_id, seq)` and `(event_id, seq)` (the ETag of "Shared with me" feeds: the latest change of the events shared with a user). Appended by `EventWriter` in the transaction of every event change; `acl` = the event's overrides changed: clients re-resolve it, and where it now resolves to `none` for them it counts as a delete (per-user feeds key on `users.acl_version`, bumped for the named users). Powers CalDAV `sync-collection`, webhooks and incremental client sync (`/changes?since=`). Trimmed after 90 days (clients older than that do full resync).
 
+### `caldav_resources`, `event_alarms` (CalDAV server)
+
+- `caldav_resources`: `event_id PK FK → events (cascade), calendar_id FK → calendars (cascade), name ≤ 255` — unique `(calendar_id, name)`. Only events whose name a CalDAV client chose; all others are `{eventId}.ics`.
+- `event_alarms`: `event_id FK → events (cascade), user_id FK → users (cascade), alarms ≤ 16384 (VALARM text), updated_at` — PK `(event_id, user_id)`. The reminders a user set in a calendar app, returned only to them.
+
 ## 5. Feeds, tokens, integrations
 
+### `app_passwords`
+
+`id, user_id FK → users (cascade), name ≤ 100, secret_hash bytea unique (SHA-256), created_at, last_used_at null (15 min resolution), revoked_at null` — see [api.md](api.md#app-passwords).
+
 - `feed_tokens` (built, M4): `id, user_id FK → users (cascade), scope smallint (0 calendar, 1 aggregate, 2 shared_with_me), calendar_id null FK → calendars (cascade; set exactly for scope calendar, CHECK ck_feed_tokens_scope), name ≤ 100 null, token_hash bytea unique, label_mode smallint (0 prefix_emoji, 1 prefix_emoji_both, 2 suffix_text, 3 description_only, 4 none), include_past_days int (0–365, default 90, CHECK), needs_new_link bool (secret replaced unseen by a password reset), last_used_at null (written at most every 15 minutes), rotated_at null, revoked_at null, created_at, updated_at` — indexes `(user_id)`, `(calendar_id)`. No row version: polls write `last_used_at`, settings changes are last-write-wins behind the representation's `If-Match`. Later: `label_texts jsonb` (Pro custom texts), `include_reminders bool` (with reminders).
-- `api_tokens`: `id, user_id, name, token_prefix (first 8 chars, for display), token_hash bytea unique, scopes text[], expires_at, last_used_at, revoked_at`.
+- `api_tokens`: `id, user_id, name, token_prefix (the first 13 characters, for display), token_hash bytea unique, scopes text[], created_at, expires_at, last_used_at, revoked_at`.
 - `webhooks`: `id, owner_subject, calendar_ids uuid[], url, secret (encrypted), events text[], disabled_at, failure_count`.
 - `webhook_deliveries`: `id, webhook_id, payload jsonb, status, attempts, next_attempt_at, response_code` (trimmed 30 days).
 
@@ -223,6 +235,10 @@ Tokens are 32 random bytes (base64url) and stored only as SHA-256 hashes; lookup
 ## 6. Import (see llm-import.md)
 
 - `ics_subscriptions` (implemented, ical-caldav.md §2): `id, calendar_id (cascade), created_by, name, url, interval_minutes, enabled, next_run_at, last_run_at, last_success_at, last_error, consecutive_failures, http_etag, http_last_modified, content_hash, has_missing_events, created_at, updated_at, xmin`. Index `next_run_at WHERE enabled`.
+- CalDAV client (implemented, ical-caldav.md §4):
+  - `caldav_connections`: `id, user_id (cascade), name, server_url, username, protected_password (Data Protection), needs_reconnect, created_at, updated_at`.
+  - `caldav_links`: `id, connection_id (cascade), url, name, mode (0 two_way | 1 pull_only | 2 live_only), calendar_id (cascade) null, send_restricted, c_tag, last_listed_at, sent_seq, next_run_at, last_run_at, last_success_at, last_error, consecutive_failures, pending_deletions, created_at, updated_at, xmin`. Unique `(connection_id, url)` and `calendar_id`; `ck_caldav_links_live_only`: `calendar_id` is null exactly for `live_only`.
+  - `caldav_linked_events`: `id, link_id (cascade), href, event_id (set null), e_tag, base, sent_from_here, skipped`. Unique `(link_id, href)` and `(link_id, event_id)`.
 - `import_sources`: `id, calendar_id, created_by, kind (html_llm|ics|jsonld_auto), url, schedule_cron, time_zone, hints text, mode (review|auto), auto_threshold, enabled, last_content_hash, http_etag, http_last_modified, next_run_at, consecutive_failures, tos_attested_at`.
 - `import_runs`: `id, source_id, started_at, finished_at, status, path (ics|jsonld|llm|skipped_unchanged), tokens_in, tokens_out, cost_micros, stats jsonb, error`.
 - `import_candidates`: `id, run_id, source_id, import_key, payload jsonb, confidence, match_event_id null, action (create|update|cancel|duplicate?), review_state (pending|accepted|rejected|auto), reviewed_by, reviewed_at`.
@@ -230,7 +246,7 @@ Tokens are 32 random bytes (base64url) and stored only as SHA-256 hashes; lookup
 ## 7. Billing and entitlements
 
 - `subscriptions`: `id, subject_type (user|org), subject_id, provider, provider_customer_id, provider_subscription_id, plan (free|pro|team), interval, seats, status, current_period_end, cancel_at`.
-- `plan_limits` (with billing, optional): `plan, key, value`. Until then limits come from configuration (`Plans__{Plan}__{Limit}`, defaults in `PlansOptions`, see plans.md); keys are the API keys of `PlanLimit` (`owned_calendars`, `owned_groups`, `members_per_group`, `events_with_overrides`, `overrides_per_event`).
+- `plan_limits` (with billing, optional): `plan, key, value`. Until then limits come from configuration (`Plans__{Plan}__{Limit}`, defaults in `PlansOptions`, see plans.md); keys are the API keys of `PlanLimit` (`owned_calendars`, `owned_groups`, `members_per_group`, `events_with_overrides`, `overrides_per_event`, `api_tokens`).
 - `usage_counters`: `subject_id, key, period (yyyy-mm or 'current'), value` — e.g. LLM runs this month. Countable resources (calendars, overrides) are counted live with indexed queries, not counters, to avoid drift.
 
 ## 8. Audit and jobs

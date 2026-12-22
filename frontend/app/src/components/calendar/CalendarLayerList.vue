@@ -10,6 +10,7 @@ import {
   useUpdateCalendarPrefs,
   type CalendarLayer,
 } from '@/composables/calendars'
+import { useLoadState } from '@/composables/loadState'
 import SubscribeCalendarDialog from '@/components/feeds/SubscribeCalendarDialog.vue'
 import { calendarPalette, sharedColor } from '@/lib/calendarColors'
 
@@ -30,6 +31,7 @@ function openSubscribe(layer: CalendarLayer) {
 }
 
 const { calendars, layers } = useCalendarLayers()
+const calendarsState = useLoadState(calendars)
 const update = useUpdateCalendarPrefs()
 const sharedWithMe = useSharedWithMe()
 
@@ -54,14 +56,15 @@ function setColor(layer: CalendarLayer, color: string | null) {
 </script>
 
 <template>
-  <ul v-if="calendars.isPending.value" class="flex flex-col gap-2 px-3" aria-hidden="true">
+  <ul v-if="calendarsState.loading.value" class="flex flex-col gap-2 px-3" aria-hidden="true">
     <li v-for="i in 3" :key="i" class="h-5 animate-pulse rounded bg-surface-hover" />
   </ul>
-  <p v-else-if="calendars.isError.value" class="px-3 text-sm text-on-surface-muted">
+  <p v-else-if="calendarsState.failed.value" class="px-3 text-sm text-on-surface-muted">
     {{ t('sidebar.calendarsError') }}
     <button
       type="button"
-      class="font-medium text-primary underline-offset-2 hover:underline"
+      class="font-medium text-primary underline-offset-2 hover:underline aria-busy:opacity-60"
+      :aria-busy="calendars.isFetching.value"
       @click="calendars.refetch()"
     >
       {{ t('common.retry') }}

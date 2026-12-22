@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.ResponseCompression;
 using SCalenderPlus.Api.Auth;
+using SCalenderPlus.Api.CalDav;
 using SCalenderPlus.Api.Feeds;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Api.OpenApi;
@@ -76,7 +77,7 @@ public sealed class Program
         var app = builder.Build();
 
         // Order matters: client scheme/address first, then errors → RFC 9457 problem details for everything below,
-        // then routing (endpoint metadata), the session cookie, rate limits (per IP / session), CSRF and the
+        // then routing (endpoint metadata), the session cookie or API token, rate limits (per IP / session / token), CSRF and the
         // endpoint's authorization requirements.
         // No CORS middleware: the api is same-origin only, cross-origin preflights get no Access-Control-* headers.
         app.UseForwardedHeaders();
@@ -86,6 +87,7 @@ public sealed class Program
         app.UseRouting();
         app.UseAuthentication();
         app.UseRateLimiter();
+        app.UseTokenRateLimitHeaders();
         app.UseCsrfProtection();
         app.UseAuthorization();
 
@@ -93,6 +95,7 @@ public sealed class Program
         app.MapApiDocument();
         app.MapApiV1();
         app.MapFeedEndpoints();
+        app.MapCalDavEndpoints();
 
         return await HostRunner.RunAsync(app).ConfigureAwait(false);
     }

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,8 @@ namespace SCalenderPlus.IntegrationTests.Auth;
 [Trait(PostgresFixture.Category, PostgresFixture.Docker)]
 public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifetime
 {
+    private static readonly string[] _scopes = ["account:read"];
+
     private readonly List<HttpClient> _clients = [];
     private readonly MutableClock _clock = new();
     private ApiTestHost _host = null!;
@@ -103,8 +106,11 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
     {
         var feed = FeedApi.PathOf(await _mia.CreateFeedTokenAsync());
         Assert.Equal(HttpStatusCode.OK, (await _host.GetFeedAsync(feed)).StatusCode);
+        var (token, appPassword) = await CredentialsAsync(_mia);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.MultiStatus), await SignInsAsync(token, appPassword));
 
         var scheduled = await RequestDeletionAsync(_mia);
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), await SignInsAsync(token, appPassword));
         var purgeAt = (DateTimeOffset)scheduled["scheduled"]!["purgeAt"]!;
         Assert.Equal(TimeSpan.FromDays(14), purgeAt - (DateTimeOffset)scheduled["scheduled"]!["requestedAt"]!);
         Assert.Equal(purgeAt, (DateTimeOffset)(await GetJsonAsync(_mia, "/api/v1/me"))["deletionScheduledFor"]!); // this session stays
@@ -134,6 +140,7 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
 
         Assert.Null(await DeletedAtAsync(_miaId));
         Assert.Equal(HttpStatusCode.OK, (await _host.GetFeedAsync(feed)).StatusCode);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.MultiStatus), await SignInsAsync(token, appPassword));
         Assert.Contains(await _host.AuditEventsAsync(_miaId), a => a.Action == "user.deletion_cancelled");
 
         // The pending job finds nothing to do, even after the grace period.
@@ -163,6 +170,8 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         }
 
         await _host.ExecuteSqlAsync($"INSERT INTO telegram_links (user_id, chat_id, chat_name, linked_at, silent_types, off_types, updated_at) VALUES ({_miaId}, 4711, '@mia_tg', now(), '{{}}', '{{}}', now())");
+        await CredentialsAsync(_mia);
+        await _host.ExecuteSqlAsync($"INSERT INTO caldav_connections (id, user_id, name, server_url, username, protected_password, needs_reconnect, created_at, updated_at) VALUES ({Guid.CreateVersion7()}, {_miaId}, 'Work', 'https://dav.example.test/', 'mia', 'x', false, now(), now())");
         var feedId = (Guid)(await _mia.CreateFeedTokenAsync())["feedToken"]!["id"]!;
         var feed = FeedApi.PathOf(await _mia.CreateFeedTokenAsync());
 
@@ -182,6 +191,9 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         Assert.False(await _host.QueryAsync(db => db.FeedTokens.AnyAsync(t => t.Id == feedId, Ct)));
         Assert.False(await _host.QueryAsync(db => db.GroupMembers.AnyAsync(m => m.UserId == _miaId, Ct)));
         Assert.False(await _host.QueryAsync(db => db.TelegramLinks.AnyAsync(l => l.UserId == _miaId, Ct)));
+        Assert.False(await _host.QueryAsync(db => db.ApiTokens.AnyAsync(t => t.UserId == _miaId, Ct)));
+        Assert.False(await _host.QueryAsync(db => db.AppPasswords.AnyAsync(p => p.UserId == _miaId, Ct)));
+        Assert.False(await _host.QueryAsync(db => db.CalDavConnections.AnyAsync(c => c.UserId == _miaId, Ct)));
         Assert.Equal(HttpStatusCode.NotFound, (await _host.GetFeedAsync(feed)).StatusCode); // the token went with the account
 
         // Shared calendars survive; her grants and overrides are gone, others' stay.
@@ -210,6 +222,7 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         Assert.NotEmpty(acted);
         Assert.All(acted, a => Assert.True(a.Ip is null && a.UserAgent is null));
         var all = await _host.QueryAsync(db => db.Set<AuditEvent>().AsNoTracking().ToListAsync(Ct));
+        Assert.DoesNotContain(all, a => $"{a.Before}{a.After}".Contains("Mia phone", StringComparison.Ordinal));
         Assert.DoesNotContain(all, a => $"{a.Before}{a.After}".Contains(_miaEmail, StringComparison.OrdinalIgnoreCase));
         Assert.Contains(all, a => a.Action == "group.invite.created" && a.After!.Contains("\"[deleted]\"", StringComparison.Ordinal));
 
@@ -217,6 +230,30 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
     }
 
     /// <summary>What the worker's <c>account.purge</c> job runs.</summary>
+    /// <summary>An API token and an app password of the user.</summary>
+    private static async Task<(string Token, string AppPassword)> CredentialsAsync(HttpClient client)
+    {
+        using var token = await client.SendJsonAsync(HttpMethod.Post, "/api/v1/api-tokens", new { name = "Mia phone", scopes = _scopes });
+        Assert.Equal(HttpStatusCode.Created, token.StatusCode);
+        using var password = await client.SendJsonAsync(HttpMethod.Post, "/api/v1/app-passwords", new { name = "Mia phone" });
+        Assert.Equal(HttpStatusCode.Created, password.StatusCode);
+        return ((string)(await token.JsonAsync())["token"]!, (string)(await password.JsonAsync())["password"]!);
+    }
+
+    /// <summary>What a request with the API token and one with the app password answer.</summary>
+    private async Task<(HttpStatusCode Api, HttpStatusCode Dav)> SignInsAsync(string token, string appPassword)
+    {
+        using var api = _host.CreateClient();
+        api.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        using var me = await api.GetAsync(new Uri("/api/v1/me", UriKind.Relative), Ct);
+        using var dav = _host.CreateClient();
+        dav.DefaultRequestHeaders.Authorization = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_miaEmail}:{appPassword}")));
+        using var request = new HttpRequestMessage(new HttpMethod("PROPFIND"), new Uri("/dav/", UriKind.Relative));
+        request.Headers.Add("Depth", "0");
+        using var root = await dav.SendAsync(request, Ct);
+        return (me.StatusCode, root.StatusCode);
+    }
+
     private async Task<bool> PurgeAsync(Guid userId, Instant requestedAt)
     {
         await using var scope = _host.Api.Services.CreateAsyncScope();

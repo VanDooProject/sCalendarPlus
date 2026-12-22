@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
@@ -58,6 +59,7 @@ public static class DependencyInjection
         services.AddScoped<AccountDeletionService>();
         services.AddScoped<AccountPurgeService>();
         services.AddSingleton<EmailDomainPolicy>();
+        services.AddScoped<ApiTokenService>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
 
         services.AddOptions<TelegramOptions>()
@@ -83,6 +85,7 @@ public static class DependencyInjection
         services.AddScoped<CalendarGrantService>();
         services.AddScoped<CalendarTransferService>();
         services.AddScoped<CalendarPrefsService>();
+        services.AddScoped<EventFilterService>();
         services.AddScoped<CalendarGroupLifecycle>();
         services.AddScoped<ShareLinkService>();
 
@@ -113,6 +116,17 @@ public static class DependencyInjection
         services.AddSingleton<FeedCache>();
         services.AddScoped<FeedTokenService>();
         services.AddScoped<FeedService>();
+        services.AddScoped<EventIcsService>();
+        services.AddScoped<AppPasswordService>();
+        services.AddScoped<CalDavService>();
+        services.AddSingleton<CalDavClient>();
+        services.AddScoped<IRemoteCalendars, RemoteCalendars>();
+        services.AddOptions<CalDavClientOptions>()
+            .Bind(configuration.GetSection(CalDavClientOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<CalDavSyncService>();
+        services.AddScoped<CalDavConnectionService>();
 
         return services;
     }
@@ -129,6 +143,7 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, AccountPurgeJobHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
         services.AddScoped<IJobHandler, SendTelegramJobHandler>();
+        services.AddScoped<IJobHandler, CalDavSyncJobHandler>();
 
         return services;
     }
