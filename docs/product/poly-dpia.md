@@ -28,7 +28,7 @@ Applies to the poly deployment only ([editions.md §7.1](editions.md#71-gdpr-art
 | Calendar accounts a user connects (CalDAV) | Server, user name, encrypted password, the entries of the connected calendars; with two-way sync, entries are also written to that server | Contract | Until the user disconnects the account or deletes their own |
 | Apps a user connects | Names and last use of app passwords and API tokens; the secrets only hashed | Contract | Until revoked and the account is deleted [review: revoked ones stay until then] |
 | Security and accountability | Audit entries with the browser, sign-in failures; no IP addresses | Legitimate interest, Art. 6(1)(f) | Browser and contents 90 days, the entry itself [period]; pseudonymised when the account is deleted. Periods are settings ([data-model.md §11](../architecture/data-model.md#11-retention)) |
-| Notifications, reminders and digests | Title and text of the notice in the app; the same by email or Telegram if the user chose it; reminders per entry | Contract | Notices 90 days; settings until the account is deleted |
+| Notifications, reminders and digests | Title and text of the notice in the app; the same by email, push or Telegram, where switched on for the deployment and by the user; reminders per entry | Contract | Notices 90 days; settings until the account is deleted |
 | Personal data export | A zip with the user's data and calendars, built on request | Legal obligation, Art. 6(1)(c) | 7 days after it was built |
 | Administration of the instance | Admins see email address, name, plan, counts of calendars and constellations, suspensions; not the entries | Legitimate interest, Art. 6(1)(f) | with the account |
 | Reports of shared links (abuse) | Reason, optional email address of the reporter | Legitimate interest, Art. 6(1)(f) | Text and address until the report is resolved |
@@ -60,7 +60,7 @@ Not sub-processors, but recipients chosen by the user: calendar apps that subscr
 | Separation | Own deployment, database, backups, domain and operator; nothing shared with the standard edition except the server, if chosen |
 | Access between users | Permission per event, enforced by the server for the app, api and feeds; people without access get no hint that something exists |
 | Less detail for others | Free/busy level, and cover titles instead of the real title |
-| Transport and storage | TLS; passwords hashed; passwords of connected calendar accounts encrypted with a key of the application; disk encryption [confirm with the hosting provider]; backups encrypted at rest |
+| Transport and storage | TLS; passwords hashed; passwords of connected calendar accounts encrypted with a key of the application, which is itself encrypted when a key ring certificate is set; disk encryption [confirm with the hosting provider]; backups encrypted at rest |
 | Accounts | Two-factor authentication, passkeys, list of signed-in browsers that can be signed out one by one, lockout after failed sign-ins, rate limits, no disclosure whether an address has an account |
 | Traceability | Audit entries for changes to access and for what admins do; the admin console shows no entries of users |
 | Rights | Deletion by the user in the app (14 days to cancel); access and portability by a data export the user requests in the app |
@@ -94,6 +94,7 @@ If a high risk remains after the owner's review, the authority must be consulted
 - [ ] Views of future users or their representatives heard, or the reason for not doing so recorded (Art. 35(9))
 - [ ] Process for access requests that the export does not cover, and for breach notification within 72 hours named: [who, how]
 - [ ] `BRAND_DISCREET_MESSAGES=true` and `PUBLIC_APP_NAME` set
+- [ ] Key ring certificate set (`DATA_PROTECTION_CERTIFICATE`) and a copy kept outside the server
 - [ ] Restore drill done on the poly deployment
 - [ ] Decision recorded: [launch / launch with conditions / consult the authority], [name, date]
 
@@ -101,7 +102,7 @@ If a high risk remains after the owner's review, the authority must be consulted
 
 | Feature | What changes |
 |---|---|
-| Push notifications in the browser | Browser vendors' push services become recipients; texts must be discreet |
+| Push notifications in the browser (built, off without a key pair) | Browser vendors' push services become recipients: they see that and when a message arrives, not its content (encrypted for the browser). Lock screens show the text, so `BRAND_DISCREET_MESSAGES=true` |
 | Telegram notifications (built, off without a bot token) | Telegram becomes a recipient outside the EU. Proposal: keep it off in the poly deployment |
 | Sign-in with Google or Microsoft (built, off without client ids) | The provider learns that the person uses this service. Proposal: keep it off |
 | Google and Microsoft sync | Transfers of entries to these providers |

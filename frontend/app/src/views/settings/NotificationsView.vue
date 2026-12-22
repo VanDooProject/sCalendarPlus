@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
-import { ExternalLink, Send } from '@lucide/vue'
+import { BellRing, ExternalLink, Send } from '@lucide/vue'
 import {
   UiAlert,
   UiButton,
@@ -22,6 +22,7 @@ import {
   useNotificationSettings,
   type NotificationSettings,
 } from '@/composables/notifications'
+import { usePush } from '@/composables/push'
 import { useConfig } from '@/config'
 import { call } from '@/lib/apiError'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
@@ -45,6 +46,8 @@ const query = useNotificationSettings(
   computed(() => (link.value && !expired.value ? pollInterval : false)),
 )
 const telegram = computed(() => query.data.value?.settings.telegram)
+const pushKey = computed(() => query.data.value?.settings.push.publicKey ?? null)
+const { state: push, change: changePush } = usePush()
 const types = computed(() => query.data.value?.settings.types ?? [])
 
 watch(link, (current, _, onCleanup) => {
@@ -140,6 +143,46 @@ const digests = computed(() =>
 
 <template>
   <div class="flex flex-col gap-6">
+    <SettingsCard
+      v-if="pushKey"
+      :title="t('settings.notifications.push.title')"
+      :description="t('settings.notifications.push.description')"
+    >
+      <div v-if="push.isPending.value" class="flex justify-center py-6">
+        <UiSpinner class="size-6 text-primary" :label="t('common.loading')" />
+      </div>
+      <FormAlert v-else-if="push.isError.value" :message="errorMessage(t, push.error.value)" />
+      <div
+        v-else-if="push.data.value?.status === 'on'"
+        class="flex flex-wrap items-center justify-between gap-3"
+      >
+        <p class="flex items-center gap-2 text-sm" data-testid="push-on">
+          <BellRing class="size-4" aria-hidden="true" />
+          {{ t('settings.notifications.push.on') }}
+        </p>
+        <UiButton
+          variant="secondary"
+          :loading="changePush.isPending.value"
+          data-testid="push-disable"
+          @click="changePush.mutate(null)"
+        >
+          {{ t('settings.notifications.push.disable') }}
+        </UiButton>
+      </div>
+      <UiButton
+        v-else-if="push.data.value?.status === 'off'"
+        class="self-start"
+        :loading="changePush.isPending.value"
+        data-testid="push-enable"
+        @click="changePush.mutate(pushKey)"
+      >
+        {{ t('settings.notifications.push.enable') }}
+      </UiButton>
+      <p v-else class="text-sm text-on-surface-muted" data-testid="push-unavailable">
+        {{ t(`settings.notifications.push.${push.data.value?.status ?? 'unsupported'}`) }}
+      </p>
+    </SettingsCard>
+
     <SettingsCard
       :title="t('settings.notifications.telegram.title')"
       :description="t('settings.notifications.telegram.description')"
@@ -256,7 +299,7 @@ const digests = computed(() =>
     </SettingsCard>
 
     <SettingsCard
-      v-if="telegram && (telegram.linked || emailEnabled)"
+      v-if="telegram && (telegram.linked || emailEnabled || pushKey)"
       :title="t('settings.notifications.typesTitle')"
       :description="t('settings.notifications.typesDescription')"
     >
@@ -287,6 +330,16 @@ const digests = computed(() =>
                 "
               />
             </template>
+            <UiCheckbox
+              v-if="pushKey && item.push != null"
+              :model-value="item.push"
+              :label="t('settings.notifications.push.type')"
+              :disabled="change.isPending.value"
+              :data-testid="`push-${item.type}`"
+              @update:model-value="
+                (push) => change.mutate({ types: [{ type: item.type, push: push === true }] })
+              "
+            />
             <div v-if="telegram.linked" class="sm:w-56">
               <UiSelect
                 :model-value="item.telegram"
