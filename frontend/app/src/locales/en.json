@@ -1585,10 +1585,6 @@
     "embed": {
       "title": "Code for your website",
       "once": "Copy the code now: it is shown only this once.",
-      "code": "Code",
-      "codeHint": "Put it where the calendar should appear. The height adjusts by itself.",
-      "iframe": "Without a script",
-      "iframeHint": "For website builders that allow no scripts. The height is fixed.",
       "preview": "Preview"
     }
   },
@@ -2295,6 +2291,42 @@
     "unavailable": "The calendar cannot be reached at the moment, so no free times can be shown. Please try again later.",
     "notBooked": "The calendar cannot be reached at the moment. Nothing was booked. Your answers are kept, please try again later."
   },
+  "websiteCode": {
+    "builder": "Your website is made with",
+    "builders": {
+      "squarespace": "Squarespace",
+      "wix": "Wix",
+      "other": "Something else"
+    },
+    "script": "Code",
+    "serverUrl": "Server URL",
+    "tagName": "Tag name",
+    "link": "Link",
+    "iframe": "Code with a fixed height",
+    "iframeHint": "For websites that allow no scripts. Longer content scrolls inside the frame. In Wix, add it with “Embed Code” as an HTML embed.",
+    "help": "{builder} help",
+    "squarespace": {
+      "plan": "Squarespace allows this on the Core, Plus and Advanced plans. On other plans, add a button that opens the link instead.",
+      "steps": {
+        "1": "Edit the page, choose “Add block” and then “Code”.",
+        "2": "Replace the content of the block with the code below. Leave “Display Source” off.",
+        "3": "Save. If nothing appears while you are logged in, choose “Preview in Safe Mode”. Visitors see it either way."
+      }
+    },
+    "wix": {
+      "plan": "Wix shows this only on sites with a Premium plan, their own domain and no Wix ads. For other sites, use the code with a fixed height below.",
+      "steps": {
+        "1": "In the editor choose “Add Elements”, then “Embed Code” (in Wix Studio “Embed & Social”), then “Custom Element”.",
+        "2": "Click “Choose Source”, then “Server URL”, and enter both values below.",
+        "3": "Make the element as wide as you want it, then publish. Check the height on the published site, the editor can show it differently."
+      }
+    },
+    "other": {
+      "steps": {
+        "1": "Paste the code where it should appear on your page. The height adapts to the content."
+      }
+    }
+  },
   "bookingPages": {
     "intro": "Public pages where others book appointments in your calendars.",
     "new": "New booking page",
@@ -2454,40 +2486,7 @@
       "linkHint": "Share it in mails, messages or on your website.",
       "inactive": "This page is switched off: the link and the embedded page show that it is not available.",
       "website": "On your website",
-      "websiteHint": "The booking page appears inside your page, and guests book without leaving it.",
-      "builder": "Your website is made with",
-      "builders": {
-        "squarespace": "Squarespace",
-        "wix": "Wix",
-        "other": "Something else"
-      },
-      "script": "Code",
-      "serverUrl": "Server URL",
-      "tagName": "Tag name",
-      "iframe": "Code with a fixed height",
-      "help": "{builder} help",
-      "squarespace": {
-        "plan": "Squarespace allows this on the Core, Plus and Advanced plans. On other plans, add a button that opens the link above.",
-        "steps": {
-          "1": "Edit the page, choose “Add block” and then “Code”.",
-          "2": "Replace the content of the block with the code below. Leave “Display Source” off.",
-          "3": "Save. If the booking page is missing while you are logged in, choose “Preview in Safe Mode”. Visitors see it either way."
-        }
-      },
-      "wix": {
-        "plan": "Wix shows this only on sites with a Premium plan, their own domain and no Wix ads. For other sites, use the code with a fixed height below.",
-        "steps": {
-          "1": "In the editor choose “Add Elements”, then “Embed Code” (in Wix Studio “Embed & Social”), then “Custom Element”.",
-          "2": "Click “Choose Source”, then “Server URL”, and enter both values below.",
-          "3": "Make the element as wide as the form should be, then publish. Check the height on the published site, the editor can show it differently."
-        }
-      },
-      "other": {
-        "steps": {
-          "1": "Paste the code where the booking page should appear. The height adapts to the content."
-        }
-      },
-      "iframeHint": "For websites that allow no scripts. Long forms scroll inside the frame. In Wix, add it with “Embed Code” as an HTML embed."
+      "websiteHint": "The booking page appears inside your page, and guests book without leaving it."
     },
     "appointments": {
       "emptyTitle": "No appointments yet",
