@@ -33,6 +33,7 @@ public sealed class EventOverrideService(
     CalendarAccessLoader calendars,
     EventQueryService queries,
     EventWriter writer,
+    AccessFence fence,
     AclVersions aclVersions,
     IEntitlementService entitlements,
     AudienceService audience,
@@ -70,9 +71,14 @@ public sealed class EventOverrideService(
         await db.InTransactionAsync(async ct =>
         {
             await db.LockAsync(eventId, ct).ConfigureAwait(false); // serializes replacements of one event's set
+            var calendarId = await queries.CalendarOfAsync(eventId, ct).ConfigureAwait(false); // moving takes the lock above too
+            await fence.ForChangeAsync([calendarId], [], [], ct).ConfigureAwait(false); // revocations change the set under this lock
+            var rows = await db.EventOverrides.Where(o => o.EventId == eventId).ToListAsync(ct).ConfigureAwait(false);
+            var (namedGroups, namedUsers) = AccessFence.IdsOf(rows.Select(r => r.Principal).Concat(proposed.Select(p => p.Principal)));
+            await fence.ForChangeAsync([], namedGroups, [actorId, .. namedUsers], ct).ConfigureAwait(false);
+
             var view = await queries.GetAsync(actorId, eventId, forUpdate: true, ct).ConfigureAwait(false);
             RequireRights(view);
-            var rows = await db.EventOverrides.Where(o => o.EventId == eventId).ToListAsync(ct).ConfigureAwait(false);
             precondition?.Invoke(new EventOverridesView(view, await ViewsAsync(rows, ct).ConfigureAwait(false)));
 
             var ev = view.Event;

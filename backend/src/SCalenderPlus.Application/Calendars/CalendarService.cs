@@ -66,6 +66,7 @@ public sealed record RoleDefaultChanges(CalendarLevel? Admin = null, CalendarLev
 public sealed class CalendarService(
     IAppDbContext db,
     CalendarAccessLoader access,
+    AccessFence fence,
     AclVersions aclVersions,
     EventQueryService events,
     EventShareRevocation shares,
@@ -90,42 +91,43 @@ public sealed class CalendarService(
         };
         calendar.CreatedAt = calendar.UpdatedAt = clock.Now();
 
-        PlanSubject subject;
-        if (request.GroupId is { } groupId)
-        {
-            var membership = await db.GroupMembers.AsNoTracking()
-                .SingleOrDefaultAsync(m => m.GroupId == groupId && m.UserId == actorId, cancellationToken).ConfigureAwait(false)
-                ?? throw GroupErrors.GroupNotFound();
-            if (!GroupPolicy.Allows(membership.Role, GroupAction.CreateCalendar))
-            {
-                throw GroupErrors.InsufficientRole(GroupPolicy.RequiredRole(GroupAction.CreateCalendar), membership.Role);
-            }
-
-            calendar.OwnerGroupId = groupId;
-            calendar.RoleDefaults = request.RoleDefaults?.ApplyTo(GroupRoleDefaults.Default) ?? GroupRoleDefaults.Default;
-            subject = PlanSubject.Group(groupId, await db.Groups.AsNoTracking().Where(g => g.Id == groupId).Select(g => g.OrganizationId ?? g.OwnerUserId)
-                .SingleAsync(cancellationToken).ConfigureAwait(false));
-        }
-        else
-        {
-            if (request.RoleDefaults is not null)
-            {
-                throw Validation.Failed("groupRoleDefaults", "Role defaults apply to group calendars only.");
-            }
-
-            calendar.OwnerUserId = actorId;
-            subject = PlanSubject.User(actorId);
-        }
-
-        var principal = await access.PrincipalAsync(actorId, cancellationToken).ConfigureAwait(false);
-        var level = PermissionEngine.ResolveCalendarLevel(principal, calendar.ToAcl([]));
-        if (level < CalendarLevel.Manage)
-        {
-            throw CalendarErrors.SelfLockout(); // e.g. an admin creating with admin → read
-        }
-
         return await db.InTransactionAsync(async ct =>
         {
+            await fence.ForChangeAsync([], request.GroupId is { } ownerId ? [ownerId] : [], [actorId], ct).ConfigureAwait(false);
+            PlanSubject subject;
+            if (request.GroupId is { } groupId)
+            {
+                var membership = await db.GroupMembers.AsNoTracking()
+                    .SingleOrDefaultAsync(m => m.GroupId == groupId && m.UserId == actorId, ct).ConfigureAwait(false)
+                    ?? throw GroupErrors.GroupNotFound();
+                if (!GroupPolicy.Allows(membership.Role, GroupAction.CreateCalendar))
+                {
+                    throw GroupErrors.InsufficientRole(GroupPolicy.RequiredRole(GroupAction.CreateCalendar), membership.Role);
+                }
+
+                calendar.OwnerGroupId = groupId;
+                calendar.RoleDefaults = request.RoleDefaults?.ApplyTo(GroupRoleDefaults.Default) ?? GroupRoleDefaults.Default;
+                subject = PlanSubject.Group(groupId, await db.Groups.AsNoTracking().Where(g => g.Id == groupId).Select(g => g.OrganizationId ?? g.OwnerUserId)
+                    .SingleAsync(ct).ConfigureAwait(false));
+            }
+            else
+            {
+                if (request.RoleDefaults is not null)
+                {
+                    throw Validation.Failed("groupRoleDefaults", "Role defaults apply to group calendars only.");
+                }
+
+                calendar.OwnerUserId = actorId;
+                subject = PlanSubject.User(actorId);
+            }
+
+            var principal = await access.PrincipalAsync(actorId, ct).ConfigureAwait(false);
+            var level = PermissionEngine.ResolveCalendarLevel(principal, calendar.ToAcl([]));
+            if (level < CalendarLevel.Manage)
+            {
+                throw CalendarErrors.SelfLockout(); // e.g. an admin creating with admin → read
+            }
+
             // Serializes concurrent creations of the subject, so the count below stays true until the commit.
             var billingOwnerId = subject.BillingOwnerId;
             await db.LockAsync(billingOwnerId, ct).ConfigureAwait(false);
@@ -171,6 +173,7 @@ public sealed class CalendarService(
 
     private async Task<CalendarView> UpdateInTransactionAsync(Guid actorId, Guid calendarId, CalendarChanges changes, Action<CalendarView>? precondition, bool revokeEventShares, CancellationToken cancellationToken)
     {
+        await LockAsync(actorId, calendarId, cancellationToken).ConfigureAwait(false);
         var loaded = await access.RequireAsync(actorId, calendarId, CalendarAction.UpdateSettings, forUpdate: true, cancellationToken).ConfigureAwait(false);
         var calendar = loaded.Calendar;
         precondition?.Invoke(new CalendarView(calendar, loaded.Level));
@@ -251,28 +254,50 @@ public sealed class CalendarService(
     {
         var billingOwnerId = await db.InTransactionAsync(async ct =>
         {
+            await LockAsync(actorId, calendarId, ct).ConfigureAwait(false);
             var loaded = await access.RequireAsync(actorId, calendarId, CalendarAction.Delete, forUpdate: true, ct).ConfigureAwait(false);
             precondition?.Invoke(new CalendarView(loaded.Calendar, loaded.Level));
-
-            // Everyone whose calendars or "Shared with me" lose something: grantees, the owner, people its events name.
-            var overridePrincipals = await events.OverridePrincipalsAsync(calendarId, ct).ConfigureAwait(false);
-            await aclVersions.BumpPrincipalsAsync([.. loaded.Grants.Select(g => g.Principal), loaded.Calendar.Owner, .. overridePrincipals], ct).ConfigureAwait(false);
             var subject = await BillingSubjectAsync(loaded.Calendar, ct).ConfigureAwait(false);
-            audit.Record(
-                CalendarAuditActions.Deleted,
-                CalendarAuditActions.ResourceType,
-                calendarId.ToString(),
-                CalendarAudit.State(loaded.Calendar) with { GrantCount = loaded.Grants.Count },
-                null,
-                subject);
-            db.CalendarGrants.RemoveRange(loaded.Grants);
-            db.Calendars.Remove(loaded.Calendar);
+            await RemoveAsync(loaded.Calendar, loaded.Grants, ct).ConfigureAwait(false);
             await SaveAsync(ct).ConfigureAwait(false);
             return subject;
         }, cancellationToken).ConfigureAwait(false);
 
-        // There may be room for a frozen calendar now. After the commit: the locks are taken in another order there.
+        // There may be room for a frozen calendar now.
         await enforcement.EnforceAsync(billingOwnerId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Stages the deletion of the (tracked) calendar with its (tracked) grants without a level check, inside the
+    /// caller's transaction (the caller saves): <see cref="DeleteAsync"/>, and the purge of a deleted account.
+    /// Events, sync log, share links, prefs and calendar feed links go with it (FK cascade).
+    /// </summary>
+    internal async Task RemoveAsync(Calendar calendar, IReadOnlyList<CalendarGrantEntry> grants, CancellationToken cancellationToken)
+    {
+        // Everyone whose calendars or "Shared with me" lose something: grantees, the owner, people its events name.
+        var overridePrincipals = await events.OverridePrincipalsAsync(calendar.Id, cancellationToken).ConfigureAwait(false);
+        await aclVersions.BumpPrincipalsAsync([.. grants.Select(g => g.Principal), calendar.Owner, .. overridePrincipals], cancellationToken).ConfigureAwait(false);
+        audit.Record(
+            CalendarAuditActions.Deleted,
+            CalendarAuditActions.ResourceType,
+            calendar.Id.ToString(),
+            CalendarAudit.State(calendar) with { GrantCount = grants.Count },
+            null,
+            await BillingSubjectAsync(calendar, cancellationToken).ConfigureAwait(false));
+        db.CalendarGrants.RemoveRange(grants);
+        db.Calendars.Remove(calendar);
+    }
+
+    /// <summary>The calendar, its owner (whose <c>acl_version</c> changes with it) and the actor, before their access is read.</summary>
+    private async Task LockAsync(Guid actorId, Guid calendarId, CancellationToken cancellationToken)
+    {
+        var owner = await db.Calendars.AsNoTracking().Where(c => c.Id == calendarId).Select(c => new { c.OwnerGroupId, c.OwnerUserId })
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false); // never changes; an unknown calendar answers 404 after this
+        await fence.ForChangeAsync(
+            [calendarId],
+            owner?.OwnerGroupId is { } groupId ? [groupId] : [],
+            owner?.OwnerUserId is { } userId ? [actorId, userId] : [actorId],
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Calendars whose plan subject is <paramref name="billingOwnerId"/>: their own and those of groups they bill.</summary>

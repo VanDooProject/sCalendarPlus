@@ -99,6 +99,27 @@ public sealed class DowngradeTests(PostgresFixture postgres) : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Handing_a_calendar_over_makes_room_for_a_frozen_one()
+    {
+        await StartAsync();
+        var (olgaEmail, olga) = await PersonAsync("olga");
+        var (_, mia) = await PersonAsync("mia");
+        var group = await mia.CreateGroupAsync("Lions");
+        await Host.AddMemberAsync(group, (await Host.FindUserAsync(olgaEmail)).Id, GroupRole.Admin);
+        await SetSubscriptionAsync(olga, "active");
+        var calendars = await CreateCalendarsAsync(olga, 4);
+        await SetSubscriptionAsync(olga, "canceled");
+        Assert.Equal([calendars[2], calendars[3]], await FrozenAsync(olga, calendars));
+
+        using (var transfer = await olga.SendJsonAsync(HttpMethod.Post, $"/api/v1/calendars/{calendars[0]}/transfer", new { groupId = group }, "*"))
+        {
+            Assert.True(transfer.IsSuccessStatusCode, await transfer.Content.ReadAsStringAsync(Ct));
+        }
+
+        Assert.Equal([calendars[3]], await FrozenAsync(olga, calendars));
+    }
+
+    [Fact]
     public async Task The_owner_chooses_what_stays_active_and_the_choice_lasts()
     {
         await StartAsync();

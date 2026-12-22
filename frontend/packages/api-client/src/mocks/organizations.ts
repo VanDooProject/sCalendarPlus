@@ -271,6 +271,8 @@ export function organizationHandlers(http: ReturnType<typeof createOpenApiHttp<p
               membersPerGroup: 1000,
               eventsWithOverrides: null,
               overridesPerEvent: 100,
+              icsSubscriptions: 100,
+              minIcsSyncMinutes: 15,
               historyDays: 1095,
               editors: null,
             }

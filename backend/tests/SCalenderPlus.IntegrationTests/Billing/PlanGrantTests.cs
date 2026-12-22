@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Errors;
@@ -144,6 +146,25 @@ public sealed class PlanGrantTests(PostgresFixture postgres) : IAsyncDisposable
         _stripe.Subscriptions["sub_1"] = new("sub_1", "cus_1", "price_pro_month");
         using var delivered = await FakeStripe.DeliverAsync(Host, "cus_1");
         await AssertRefusedAsync(ErrorCodes.SubscriptionExists, olgaId);
+    }
+
+    [Fact]
+    public async Task Deleting_the_account_deletes_its_grants_and_those_of_an_organization_it_was_alone_in()
+    {
+        await StartAsync();
+        var (olgaId, olga) = await PersonAsync("Olga");
+        using var created = await olga.SendJsonAsync(HttpMethod.Post, "/api/v1/orgs", new { name = "Sports club" });
+        await GrantAsync(BillingSubjectType.User, olgaId, note: "Invoice 17");
+        await GrantAsync(BillingSubjectType.Organization, Guid.Parse((string)(await created.JsonAsync())["id"]!));
+
+        await Host.ExecuteSqlAsync($"UPDATE users SET deleted_at = date_trunc('second', now()) - interval '15 days' WHERE id = {olgaId}");
+        var requestedAt = await Host.QueryAsync(db => db.Users.AsNoTracking().Where(u => u.Id == olgaId).Select(u => u.DeletedAt).SingleAsync(Ct));
+        await using (var scope = Host.Api.Services.CreateAsyncScope())
+        {
+            Assert.True(await scope.ServiceProvider.GetRequiredService<AccountPurgeService>().PurgeAsync(olgaId, requestedAt!.Value, Ct));
+        }
+
+        Assert.False(await Host.QueryAsync(db => db.PlanGrants.AnyAsync(Ct)));
     }
 
     [Fact]

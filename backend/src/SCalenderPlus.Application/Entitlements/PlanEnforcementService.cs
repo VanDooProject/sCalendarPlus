@@ -21,6 +21,7 @@ namespace SCalenderPlus.Application.Entitlements;
 public sealed class PlanEnforcementService(
     IAppDbContext db,
     IEntitlementService entitlements,
+    AccessFence fence,
     AclVersions aclVersions,
     IAuditLog audit,
     IClock clock,
@@ -28,23 +29,33 @@ public sealed class PlanEnforcementService(
     IOptions<PlansOptions> plans)
 {
     /// <summary>Applies the limits of <paramref name="billingOwnerId"/>; does nothing if they already are.</summary>
-    public Task EnforceAsync(Guid billingOwnerId, CancellationToken cancellationToken = default) =>
-        db.InTransactionAsync(async ct =>
+    /// <remarks>Call it outside of transactions: it locks rows, then the plan subject (<see cref="AccessFence"/>).</remarks>
+    public async Task EnforceAsync(Guid billingOwnerId, CancellationToken cancellationToken = default)
+    {
+        // Nearly always there is nothing to do: find out without locking anything.
+        var calendars = await CalendarsAsync(billingOwnerId, cancellationToken).ConfigureAwait(false);
+        var groups = await GroupsAsync(billingOwnerId, cancellationToken).ConfigureAwait(false);
+        if (IsApplied([.. calendars.Select(c => c.Candidate)]) && IsApplied(groups))
         {
-            // The same lock as creating a calendar and syncing a subscription.
-            await db.LockAsync(billingOwnerId, ct).ConfigureAwait(false);
+            return;
+        }
+
+        await db.InTransactionAsync(async ct =>
+        {
+            await LockAsync(billingOwnerId, ct).ConfigureAwait(false);
             await ApplyCalendarsAsync(await CalendarsAsync(billingOwnerId, ct).ConfigureAwait(false), [], ct).ConfigureAwait(false);
             await ApplyGroupsAsync(billingOwnerId, await GroupsAsync(billingOwnerId, ct).ConfigureAwait(false), [], ct).ConfigureAwait(false);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return true;
-        }, cancellationToken);
+        }, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>The owner chooses the calendars that stay active; remaining room goes to the others.</summary>
     /// <exception cref="AppException"><c>validation_failed</c> for a calendar the caller does not bill, <c>plan_limit_reached</c> for more than the plan allows.</exception>
     public Task ChooseCalendarsAsync(Guid billingOwnerId, IReadOnlyCollection<Guid> calendarIds, CancellationToken cancellationToken = default) =>
         db.InTransactionAsync(async ct =>
         {
-            await db.LockAsync(billingOwnerId, ct).ConfigureAwait(false);
+            await LockAsync(billingOwnerId, ct).ConfigureAwait(false);
             var calendars = await CalendarsAsync(billingOwnerId, ct).ConfigureAwait(false);
             await EnsureChoiceAsync(billingOwnerId, "calendarIds", PlanLimit.OwnedCalendars, [.. calendars.Select(c => c.Candidate)], calendarIds, ct).ConfigureAwait(false);
             await ApplyCalendarsAsync(calendars, calendarIds, ct).ConfigureAwait(false);
@@ -57,7 +68,7 @@ public sealed class PlanEnforcementService(
     public Task ChooseGroupsAsync(Guid billingOwnerId, IReadOnlyCollection<Guid> groupIds, CancellationToken cancellationToken = default) =>
         db.InTransactionAsync(async ct =>
         {
-            await db.LockAsync(billingOwnerId, ct).ConfigureAwait(false);
+            await LockAsync(billingOwnerId, ct).ConfigureAwait(false);
             var groups = await GroupsAsync(billingOwnerId, ct).ConfigureAwait(false);
             await EnsureChoiceAsync(billingOwnerId, "groupIds", PlanLimit.OwnedGroups, groups, groupIds, ct).ConfigureAwait(false);
             await ApplyGroupsAsync(billingOwnerId, groups, groupIds, ct).ConfigureAwait(false);
@@ -85,6 +96,21 @@ public sealed class PlanEnforcementService(
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. calendarOwners.OfType<Guid>().Union(groupOwners).Order()];
     }
+
+    /// <summary>
+    /// Everything that may change, in the order of <see cref="AccessFence"/>: the calendars, the groups, their members
+    /// (whose <c>acl_version</c> changes), then the plan subject, like creating a calendar and syncing a subscription.
+    /// </summary>
+    private async Task LockAsync(Guid billingOwnerId, CancellationToken cancellationToken)
+    {
+        var calendarIds = await db.CalendarsBilledTo(billingOwnerId).Select(c => c.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var groupIds = await db.Groups.BilledTo(billingOwnerId).Select(g => g.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var userIds = await db.GroupMembers.Where(m => groupIds.Contains(m.GroupId)).Select(m => m.UserId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+        await fence.ForChangeAsync(calendarIds, groupIds, [.. userIds.Append(billingOwnerId).Distinct()], cancellationToken).ConfigureAwait(false);
+        await db.LockAsync(billingOwnerId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static bool IsApplied(List<FreezeCandidate> candidates) => Changes(candidates, []) is { Freeze.Count: 0, Unfreeze.Count: 0 };
 
     private async Task<List<OwnedCalendar>> CalendarsAsync(Guid billingOwnerId, CancellationToken cancellationToken)
     {

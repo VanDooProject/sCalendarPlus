@@ -369,7 +369,7 @@
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
-          "SCalenderPlus.Core": "[0.0.0, )"
+          "SCalenderPlus.Core": "[0.1.0, )"
         }
       },
       "scalenderplus.core": {

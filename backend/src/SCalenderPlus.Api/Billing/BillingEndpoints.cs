@@ -27,7 +27,7 @@ public sealed record SubscriptionResponse(string Plan, string Interval, string S
         return new(
             EntitlementErrors.PlanName(subscription.Plan),
             subscription.Interval == BillingInterval.Year ? "year" : "month",
-            subscription.Status == SubscriptionStatus.PastDue ? "past_due" : subscription.Status.ToString().ToLowerInvariant(),
+            SubscriptionStatuses.Format(subscription.Status),
             subscription.Seats,
             subscription.CurrentPeriodEnd?.ToDateTimeOffset(),
             subscription.CancelAt?.ToDateTimeOffset());

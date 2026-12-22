@@ -16,6 +16,10 @@ internal static class PlanGrantQueries
     /// <summary>The grants of the subject that give their plan at <paramref name="now"/> (<see cref="PlanGrant.IsActive"/>).</summary>
     public static IQueryable<PlanGrant> ActiveOf(this IQueryable<PlanGrant> grants, Guid subjectId, Instant now) =>
         grants.Where(g => g.SubjectId == subjectId && g.RevokedAt == null && (g.EndsAt == null || g.EndsAt > now));
+
+    /// <summary>Removes all grants of a deleted user or organization with the next save; the audit trail keeps that they existed.</summary>
+    public static async Task RemoveGrantsOfAsync(this IAppDbContext db, Guid subjectId, CancellationToken cancellationToken) =>
+        db.PlanGrants.RemoveRange(await db.PlanGrants.Where(g => g.SubjectId == subjectId).ToListAsync(cancellationToken).ConfigureAwait(false));
 }
 
 /// <summary>

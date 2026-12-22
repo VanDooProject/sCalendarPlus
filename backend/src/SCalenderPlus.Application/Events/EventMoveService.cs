@@ -27,6 +27,7 @@ public sealed class EventMoveService(
     EventQueryService queries,
     EventWriter writer,
     IEventOverrideSource overrides,
+    AccessFence fence,
     AclVersions aclVersions,
     IEntitlementService entitlements,
     AudienceService audience,
@@ -46,6 +47,11 @@ public sealed class EventMoveService(
         var (ev, target) = await db.InTransactionAsync(async ct =>
         {
             await db.LockAsync(eventId, ct).ConfigureAwait(false); // serializes with override replacements of the event
+            await fence.ForChangeAsync([await queries.CalendarOfAsync(eventId, ct).ConfigureAwait(false), targetCalendarId], [], [], ct).ConfigureAwait(false);
+            var named = (await overrides.ForEventsAsync([eventId], ct).ConfigureAwait(false)).GetValueOrDefault(eventId) ?? [];
+            var (namedGroups, namedUsers) = AccessFence.IdsOf(named.Select(o => o.Principal));
+            await fence.ForChangeAsync([], namedGroups, [actorId, .. namedUsers], ct).ConfigureAwait(false);
+
             var view = await queries.GetAsync(actorId, eventId, forUpdate: true, ct).ConfigureAwait(false);
             if (AccessPolicy.Check(view.Level, EventAction.Move) != AccessCheck.Allowed)
             {

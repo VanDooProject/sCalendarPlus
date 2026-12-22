@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  mockEvent,
   http,
   mockBilling,
   mockFullGroupEmail,
@@ -189,6 +190,30 @@ describe('upgrade dialog', () => {
     expect(text(byTestId('paywall-numbers'))).toBe('15 of 15')
     // The mock user is the group's billing owner: they can upgrade.
     expect(queryTestId('paywall-owner-only')).toBeNull()
+  })
+
+  it('opens when a change of the attendees hits a limit', async () => {
+    server.use(
+      http.post('/api/v1/events/{id}/rsvp', ({ response }) =>
+        response.untyped(
+          Response.json(
+            {
+              title: 'Plan limit reached',
+              status: 402,
+              code: 'plan_limit_reached',
+              limit: { key: 'overrides_per_event', max: 5, used: 5 },
+              plan: 'free',
+            },
+            { status: 402, headers: { 'Content-Type': 'application/problem+json' } },
+          ),
+        ),
+      ),
+    )
+    await mountApp(`/e/${mockEvent.id}`)
+    await until(() => queryTestId('rsvp-accepted') !== null)
+    byTestId('rsvp-accepted').click()
+    await until(() => queryTestId('paywall-dialog') !== null)
+    expect(text(byTestId('paywall-numbers'))).toBe('5 of 5')
   })
 
   it('says only the owner can upgrade when the limit is someone else’s', async () => {
