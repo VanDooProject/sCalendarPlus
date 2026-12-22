@@ -32,6 +32,7 @@ public sealed class Program
 
         builder.Services.AddSingleton<JobLoopHeartbeat>();
         builder.Services.AddHostedService<JobLoopService>();
+        builder.Services.AddHostedService<ReminderTickService>();
         builder.Services.AddHostedService<SubscriptionTickService>();
         builder.Services.AddHostedService<RecurringJobService>();
         builder.Services.AddHostedService<CalDavSyncTickService>();

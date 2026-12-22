@@ -148,7 +148,7 @@ Later in this track:
 - [ ] **feat(api): GDPR export** — Async export zip (JSON + ICS). *AC:* export contains all own events and memberships, no events of others below `read`.
 - [x] **feat(api): calendar transfer between user and group** — `POST /calendars/{id}/transfer` with plan check and warning. *AC:* transfer to Free owner over limit → frozen per downgrade rules.
 - [ ] **feat(web): onboarding flow** — First calendar, invite group, subscribe feed checklist. *AC:* new user completes in < 2 min in usability test.
-- [ ] **feat(api): reminders** — Per-user reminders (email), `reminder.dispatch` job, only `Le ≥ read`. *AC:* reminder fires within 1 min of due time in fullstack test.
+- [x] **feat(api): reminders** — Per-user reminders through `IUserNotifier`, `reminder.process` job, only `Le ≥ read`. *AC:* reminder fires within 1 min of due time in fullstack test.
 - [ ] **feat(web): web push for reminders** — VAPID, push subscriptions. *AC:* push delivered in Chromium e2e with mocked push service.
 - [ ] **feat(api): in-app notifications and email digests** — Permission evaluated at send time. *AC:* user who lost access gets no digest entry for that event.
 - [x] **feat(api): attendees and RSVP (internal)** — Invite users, RSVP, implicit read override under override rights. *AC:* `edit` user inviting an outsider → 403; manager invite → outsider sees event in Shared with me.
@@ -175,7 +175,7 @@ Later in this track:
 - [ ] **feat(api): event revisions and restore** — *AC:* restore creates new revision and audit entry.
 - [x] **feat(web): offline read cache** — *AC:* agenda of next 14 days visible offline.
 - [x] **feat(api): admin console** — Users, subscriptions, abuse flags, feature flags, import cost dashboard. *AC:* admin-only authz tested. (Import cost dashboard and subscriptions follow with M6 and M5; the console shows the plan.)
-- [ ] **perf: load tests for feeds and window queries** — k6 scenarios. *AC:* 200 feed req/s with 90 % 304 on 2 vCPU api.
+- [x] **perf: load tests for feeds and window queries** — k6 scenarios ([load-tests.md](development/load-tests.md)). *AC:* 200 feed req/s with 90 % 304 on 2 vCPU api.
 - [ ] **docs: operations runbook** — Incidents, restore, key rotation, abuse takedown. *AC:* restore drill follows the runbook verbatim.
 
 ## M9+ — Later

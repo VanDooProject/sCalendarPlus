@@ -1104,6 +1104,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/events/{id}/reminders': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** My reminders of the event (event level read) */
+    get: operations['GetEventReminders']
+    /**
+     * Replace my reminders of the event (event level read)
+     * @description Only for me, for every occurrence of a series. My notification settings decide where reminders arrive. Nothing is sent once I can no longer read the event.
+     */
+    put: operations['ReplaceEventReminders']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/events/{id}/attendees': {
     parameters: {
       query?: never
@@ -2120,6 +2141,11 @@ export interface components {
       rdates?: null | string[]
       exdates?: null | string[]
     }
+    EventRemindersResponse: {
+      /** Format: uuid */
+      eventId: string
+      minutesBefore: number[]
+    }
     EventResponse: {
       /** Format: uuid */
       id: string
@@ -2593,6 +2619,9 @@ export interface components {
     }
     ReplaceOverridesRequest: {
       overrides: null | components['schemas']['OverrideRequest'][]
+    }
+    ReplaceRemindersRequest: {
+      minutesBefore: number[]
     }
     ResetPasswordRequest: {
       /** Format: uuid */
@@ -5262,6 +5291,72 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['AccessExplanationResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetEventReminders: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventRemindersResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ReplaceEventReminders: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReplaceRemindersRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventRemindersResponse']
         }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */

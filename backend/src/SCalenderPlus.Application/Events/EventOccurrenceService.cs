@@ -4,7 +4,9 @@ using NodaTime.Text;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Permissions;
@@ -47,6 +49,7 @@ public sealed class EventOccurrenceService(
     AccessFence fence,
     AclVersions aclVersions,
     IAuditLog audit,
+    IJobScheduler jobs,
     IClock clock)
 {
     /// <summary>
@@ -244,6 +247,7 @@ public sealed class EventOccurrenceService(
 
             var outcome = events.Apply(created, changes, view.Calendar.DefaultTimeZone);
             await CopyOverridesAsync(series, created, ct).ConfigureAwait(false);
+            await CopyRemindersAsync(series, created, ct).ConfigureAwait(false);
             await CopyAttendeesAsync(series, created, ct).ConfigureAwait(false);
 
             var subject = await CalendarAudit.BillingSubjectAsync(db, view.Calendar, ct).ConfigureAwait(false);
@@ -297,6 +301,17 @@ public sealed class EventOccurrenceService(
         writer.AclChanged(created);
         await aclVersions.BumpCalendarAsync(created.CalendarId, cancellationToken).ConfigureAwait(false);
         await aclVersions.BumpPrincipalsAsync([.. rows.Select(r => r.Principal).Where(p => !p.IsRestrictOnly)], cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Everyone's reminders of <paramref name="series"/> continue on <paramref name="created"/>. The job computes when they are due; until then the due time of the series keeps one from being missed.</summary>
+    private async Task CopyRemindersAsync(Event series, Event created, CancellationToken cancellationToken)
+    {
+        var rows = await db.EventReminders.AsNoTracking().Where(r => r.EventId == series.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (rows.Count > 0)
+        {
+            db.EventReminders.AddRange(rows.Select(r => new EventReminder { EventId = created.Id, UserId = r.UserId, MinutesBefore = r.MinutesBefore, NextFireAt = r.NextFireAt }));
+            jobs.Enqueue(ProcessRemindersJob.Type, new ProcessRemindersJob(created.Id));
+        }
     }
 
     /// <summary>The attendees of <paramref name="series"/> are invited to <paramref name="created"/> too, with their answers.</summary>
