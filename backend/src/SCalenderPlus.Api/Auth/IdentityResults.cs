@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
+using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Core.Users;
 using SCalenderPlus.Infrastructure.Identity;
 
@@ -28,6 +29,15 @@ internal static class IdentityResults
     public static bool IsInvalidToken(this IdentityResult result) =>
         result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken));
 
+    /// <summary>For changes that cannot be refused (no user input is involved): a failure is a bug or a lost race.</summary>
+    public static void EnsureSucceeded(this IdentityResult result)
+    {
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException("Identity refused the change: " + string.Join(", ", result.Errors.Select(e => e.Code)));
+        }
+    }
+
     /// <summary>Identity validation errors as <c>validation_failed</c>; password errors go to <paramref name="passwordField"/>.</summary>
     public static ValidationProblem ToValidationProblem(this IdentityResult result, string passwordField, string otherField = "email") =>
         TypedResults.ValidationProblem(result.Errors
@@ -42,8 +52,12 @@ internal static class IdentityResults
         user.Locale,
         user.TimeZone,
         UserPreferences.FormatWeekStart(user.WeekStart),
+        user.TimeFormat,
         user.TwoFactorEnabled,
-        user.CreatedAt.ToDateTimeOffset());
+        user.PasswordHash is not null,
+        user.IsAdmin,
+        user.CreatedAt.ToDateTimeOffset(),
+        user.DeletedAt is { } deletedAt ? AccountDeletionService.PurgeAt(deletedAt).ToDateTimeOffset() : null);
 
     /// <summary>Audit snapshot of the account (no secrets; the redactor would catch them anyway).</summary>
     public static object ToAuditState(this AppUser user) => new
@@ -54,6 +68,7 @@ internal static class IdentityResults
         user.Locale,
         user.TimeZone,
         WeekStart = UserPreferences.FormatWeekStart(user.WeekStart),
+        user.TimeFormat,
         user.TwoFactorEnabled,
     };
 }

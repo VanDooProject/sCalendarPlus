@@ -47,7 +47,7 @@ public sealed partial class BillingReconcileJobHandler(
                 LogFailed(logger, ex, customer.SubjectId);
             }
 
-            db.ClearTracked();
+            db.StopTracking();
         }
 
         if (failed > 0)

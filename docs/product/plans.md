@@ -14,7 +14,7 @@
 |---|---|---|---|---|
 | Target | Families, tiny clubs, trying it out | Organizers of clubs/communities, power users | Companies, larger associations | Own infrastructure |
 | Billing subject | user | user | organization | – |
-| Price (EUR, excl. VAT) | €0 | **€12 / month** or **€120 / year** | **€8 / seat / month** or €80 / seat / year, min. 3 seats | €0 (support contracts optional) |
+| Price (EUR, excl. VAT) | €0 | **€12 / month** or **€120 / year** | **€8 / seat / month** or €80 / seat / year, min. 3 seats | Paid license, planned (price open) |
 
 ### Seat definition (Team)
 
@@ -36,7 +36,8 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | Public embeddable widget | 1 calendar, with "Powered by" | unlimited, no branding | unlimited | Free widget = acquisition loop. |
 | Personalised iCal feeds | ✓ unlimited | ✓ | ✓ | Native integration is the hook — never gate it. |
 | Custom feed labels (own text/emoji, per-feed mode) | default labels only | ✓ | ✓ | |
-| CalDAV (later) | read-only | read/write | read/write | Two-way sync is a classic paid power feature. |
+| CalDAV | read-only | read/write | read/write | Two-way sync is a classic paid power feature. |
+| External calendar accounts (CalDAV client) | receive only | two-way | two-way | Same line as for the CalDAV server. |
 | **LLM import sources** | 1 | 10 | 50 | One school or league website free. |
 | Minimum import interval | weekly | daily | hourly | Frequency drives cost. |
 | LLM-processed runs / month (unchanged pages are free) | 8 | 300 | 2,000 (pooled) | Hard cost cap; ~€0.01–0.05 per run → Free ≤ €0.40/user/month worst case. |
@@ -55,7 +56,9 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | SSO (OIDC/SAML, later) | ✗ | ✗ | ✓ | |
 | Support | community | email, 2 business days | email, 1 business day | |
 
-All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)); usage counts follow in M5. A DB table `plan_limits` may replace the configuration with billing.
+All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)); usage counts follow in M5. A DB table `plan_limits` may replace the configuration with billing.
+
+**Marketing copy of the numbers:** [`frontend/packages/plans/plans.json`](../../frontend/packages/plans/plans.json) holds the prices and limits of this page as data; the landing's pricing table is generated from it. Its unit test reads the defaults of `PlansOptions` from `EntitlementOptions.cs` and fails when an enforced limit, the set of enforced limits or `TrialDays` differs, so a changed backend default can't silently diverge from the published prices page (the CI `frontend` job runs when that file changes). The not yet enforced limits (imports, history, API tokens, …) are checked by review against this page. A deployment that overrides `Plans__*` builds its landing with the same numbers (edition overrides in `frontend/landing/src/editions/<edition>/index.ts`).
 
 ## Per-edition defaults
 
@@ -68,7 +71,7 @@ Each edition is an independent deployment ([editions.md](editions.md)) and tunes
 | Members per owned group | 15 | 15 | Constellations are small; same as standard. |
 | Trial | `Plans__TrialDays=90` | same | |
 
-Set via `Plans__Free__EventsWithOverrides`, `Plans__Free__OverridesPerEvent`, `Plans__Free__MembersPerGroup` in the poly deployment ([coolify.md §4](../deployment/coolify.md#4-environment-variables)).
+The poly landing advertises 50 and 10 (its plan overrides), so the poly deployment must set the same values. Set via `Plans__Free__EventsWithOverrides`, `Plans__Free__OverridesPerEvent`, `Plans__Free__MembersPerGroup` in the poly deployment ([coolify.md §4](../deployment/coolify.md#4-environment-variables)).
 
 ## Upgrade triggers (where the paywall appears)
 
@@ -78,7 +81,7 @@ Set via `Plans__Free__EventsWithOverrides`, `Plans__Free__OverridesPerEvent`, `P
 | Inviting the 16th member into a group | "Your group is growing. Pro supports up to 150 members per group." |
 | Creating a 2nd import source or choosing daily schedule | "Keep calendars filled automatically: 10 sources, daily, auto-publish." |
 | Opening history older than 7 days | "See a year of changes with Pro." |
-| Adding a webhook / 2nd API token | "Connect sCalenderPlus to your tools with Pro." |
+| Adding a webhook / 2nd API token | "Connect sCalendarPlus to your tools with Pro." |
 | Org with > 1 Pro user in same group | Suggest Team (central billing, seats, admin console). |
 | Trial ends in 7 days (*planned*: email + in-app banner) | "Your Pro trial ends on {date}. Keep unlimited private entries and 150 members per group with Pro." |
 
@@ -97,7 +100,7 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 | Custom feed labels / CalDAV write | Revert to default labels / read-only. |
 | Audit/history | Retention job trims to new retention after 30-day grace. |
 | Payment failed | Stripe dunning (3 retries over 14 days) → then downgrade as above. |
-| Ownership transfer to a lower-plan subject | Same rules, applied immediately; UI warns before the transfer. |
+| Ownership transfer to a lower-plan subject | Same rules, applied immediately; UI warns before the transfer. For a calendar the transferred one is frozen, not the newest. |
 | Reverse trial ended | A downgrade from Pro limits to Free: same rules, applied at `trialEndsAt` without a job (entitlements are computed from `created_at`). *Planned:* reminder email and in-app banner 7 days before. |
 
 **Shared-quota note:** on a Free group calendar every contributor's overrides count against the billing owner's 10. A single member can exhaust it; the usage meter shows usage per creator and managers can remove overrides. Accepted for MVP; revisit with beta data.
@@ -109,13 +112,13 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 - Stripe Tax for EU VAT, Stripe Checkout and Customer Portal (no card forms of our own → minimal PCI scope).
 - A webhook only says which customer changed; the state is then read from Stripe, so late or reordered events cannot bring back an old plan. A daily job (`billing.reconcile`) repairs lost webhooks. `past_due` keeps the plan while Stripe retries; it ends when Stripe cancels or marks the subscription unpaid.
 - A subscription starts at the payment; days left of the reverse trial are not added.
-- Configuration: `Billing__Provider=stripe|none`, `Billing__Stripe__SecretKey`, `Billing__Stripe__WebhookSecret`, price ids per plan/interval ([coolify.md §13](../deployment/coolify.md#13-stripe)).
+- Configuration: `Billing__Provider=stripe|none`, `Billing__Stripe__SecretKey`, `Billing__Stripe__WebhookSecret`, price ids per plan/interval ([coolify.md §16](../deployment/coolify.md#16-stripe)).
 
 ## Self-host stance
 
 - The full product is self-hostable with `Billing__Provider=none` (the default); plan `selfhost` defaults to **unlimited** for all limits. Operators can override any limit via `Plans__SelfHost__*` env vars (e.g. cap LLM runs because *they* pay the LLM bill).
 - No license-key checks or phone-home in the code. LLM import requires the operator's own API key (or an OpenAI-compatible local endpoint).
-- Proposed license: **AGPL-3.0** for the code (protects the SaaS from closed forks while allowing self-hosting); commercial license available on request. *This is an open owner decision* (see roadmap open questions).
+- License: **proprietary, all rights reserved** ([`LICENSE`](../../LICENSE)). Self-hosting by others is planned as a **paid license** and is not offered yet; until then nobody but the owner may run the software.
 - The marketing site and brand assets are not part of the self-host distribution.
 
 ## Pricing rationale
