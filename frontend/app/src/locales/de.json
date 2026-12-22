@@ -476,6 +476,7 @@
       "manualKey": "Scannen klappt nicht? Gib diesen Schlüssel von Hand ein:",
       "copyKey": "Schlüssel kopieren",
       "step2": "2. Gib den 6-stelligen Code aus der App und dein Passwort ein",
+      "step2NoPassword": "2. Gib den 6-stelligen Code aus der App ein",
       "enable": "Einschalten",
       "enabled": "Zwei-Faktor-Authentifizierung ist aktiv.",
       "disable": "Ausschalten",
@@ -528,6 +529,23 @@
       "unsupported": "Dieser Browser unterstützt keine Passkeys.",
       "verifyFirst": "Bestätige deine E-Mail-Adresse, bevor du einen Passkey hinzufügst.",
       "continue": "Weiter"
+    },
+    "externalLogins": {
+      "title": "Google und Microsoft",
+      "description": "Melde dich mit diesen Konten statt mit deinem Passwort an. {app} erfährt nur deinen Namen und deine E-Mail-Adresse.",
+      "connected": "Verbunden",
+      "notConnected": "Nicht verbunden",
+      "connect": "Verbinden",
+      "connectLabel": "{provider} verbinden",
+      "linkTitle": "{provider} verbinden?",
+      "linkText": "Du kannst dich dann mit diesem {provider}-Konto anmelden. Bestätige, dass du es bist.",
+      "linked": "{provider} ist verbunden.",
+      "remove": "Trennen",
+      "removeLabel": "{provider} trennen",
+      "removeTitle": "{provider} trennen?",
+      "removeText": "Du kannst dich dann nicht mehr damit anmelden. Andere Geräte werden abgemeldet.",
+      "removed": "Das Konto wurde getrennt.",
+      "verifyFirst": "Bestätige deine E-Mail-Adresse, bevor du ein Konto verbindest."
     },
     "notifications": {
       "title": "Benachrichtigungen",
@@ -666,6 +684,17 @@
       "action": "Abmelden",
       "done": "Du bist abgemeldet."
     },
+    "external": {
+      "continueWith": "Weiter mit {provider}",
+      "pending": "Du wirst angemeldet …",
+      "sentTitle": "Bestätige deine E-Mail-Adresse",
+      "sentText": "Wir haben einen Link an {email} geschickt. Öffne ihn innerhalb einer Stunde in diesem Browser.",
+      "failedTitle": "Das hat nicht geklappt",
+      "cancelled": "Die Anmeldung wurde abgebrochen oder ist fehlgeschlagen. Bitte versuche es erneut.",
+      "expired": "Die Anmeldung ist abgelaufen oder wurde in einem anderen Browser begonnen. Bitte beginne von vorn.",
+      "linkInSettings": "Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich mit deinem Passwort an und verbinde die Anmeldung unter Einstellungen, Sicherheit.",
+      "otherLinked": "Dein Konto ist schon mit einer anderen Anmeldung dieses Anbieters verbunden. Nutze diese oder melde dich auf anderem Weg an."
+    },
     "repeatPassword": "Passwort wiederholen"
   },
   "validation": {
@@ -690,9 +719,10 @@
       "calendar_frozen": "Dieser Kalender ist schreibgeschützt, weil das Tariflimit überschritten ist.",
       "conflict": "Das widerspricht dem aktuellen Stand. Lade neu und versuche es erneut.",
       "csrf_header_missing": "Die Anfrage wurde aus Sicherheitsgründen blockiert. Lade die Seite neu und versuche es erneut.",
+      "email_disabled": "Diese Instanz verschickt keine E-Mails. Lass dir stattdessen einen Einladungslink geben oder wende dich zum Zurücksetzen des Passworts an die Administration.",
       "email_domain_not_allowed": "Bitte verwende eine dauerhafte E-Mail-Adresse.",
       "email_not_verified": "Bestätige zuerst deine E-Mail-Adresse.",
-      "email_disabled": "Diese Instanz verschickt keine E-Mails. Lass dir stattdessen einen Einladungslink geben oder wende dich zum Zurücksetzen des Passworts an die Administration.",
+      "external_email_missing": "Diese Anmeldung gibt keine E-Mail-Adresse weiter. Nutze eine andere oder erstelle ein Konto mit Passwort.",
       "external_sharing_not_allowed": "Teilen außerhalb der Gruppe ist für diesen Kalender nicht erlaubt.",
       "feature_not_in_plan": "Diese Funktion ist in deinem Tarif nicht enthalten.",
       "group_frozen": "Diese Gruppe ist schreibgeschützt, weil das Tariflimit überschritten ist.",
@@ -702,6 +732,7 @@
       "invalid_credentials": "E-Mail-Adresse oder Passwort ist falsch.",
       "invite_email_mismatch": "Diese Einladung wurde an eine andere E-Mail-Adresse geschickt.",
       "last_owner": "Eine Gruppe braucht mindestens einen Inhaber.",
+      "last_sign_in_method": "Das ist dein einziger Weg, dich anzumelden. Füge zuerst einen anderen hinzu oder lege über „Passwort vergessen?“ auf der Anmeldeseite ein Passwort fest.",
       "method_not_allowed": "Diese Aktion wird nicht unterstützt.",
       "not_found": "Nicht gefunden oder kein Zugriff.",
       "override_invalid": "Diese Berechtigungen sind für diesen Termin nicht gültig.",
@@ -713,6 +744,7 @@
       "precondition_required": "Lade die Seite neu und versuche es erneut.",
       "rate_limited": "Zu viele Versuche. Bitte warte einen Moment und versuche es erneut.",
       "reauthentication_failed": "Das Passwort oder der Code ist falsch.",
+      "recent_login_required": "Bitte melde dich ab und wieder an und wiederhole das innerhalb von zehn Minuten.",
       "recurrence_invalid": "Die Wiederholungsregel ist ungültig.",
       "recurrence_not_supported": "Diese Wiederholungsregel wird nicht unterstützt.",
       "service_unavailable": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuche es gleich noch einmal.",

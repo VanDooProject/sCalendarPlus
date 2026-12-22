@@ -30,7 +30,8 @@ internal sealed class AccountExportSection(AppDbContext db) : IDataExportSection
     public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
     {
         var account = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.UserId, cancellationToken).ConfigureAwait(false);
-        var logins = await db.UserLogins.AsNoTracking().Where(l => l.UserId == account.Id).Select(l => l.LoginProvider)
+        var logins = await db.UserLogins.AsNoTracking().Where(l => l.UserId == account.Id)
+            .Select(l => new { Provider = l.LoginProvider, Email = l.ProviderDisplayName })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return new
         {

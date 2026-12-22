@@ -62,6 +62,13 @@ public sealed class UserSessions(AppDbContext db, IClock clock)
                 cancellationToken).ConfigureAwait(false) > 0;
     }
 
+    /// <summary>Whether the session began less than <paramref name="age"/> ago.</summary>
+    public Task<bool> StartedWithinAsync(Guid id, Duration age, CancellationToken cancellationToken = default)
+    {
+        var earliest = clock.GetCurrentInstant() - age;
+        return db.UserSessions.AnyAsync(s => s.Id == id && s.CreatedAt > earliest, cancellationToken);
+    }
+
     /// <summary>The user's active sessions, most recently used first.</summary>
     public async Task<IReadOnlyList<UserSession>> ListAsync(Guid userId, CancellationToken cancellationToken = default)
     {

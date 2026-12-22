@@ -24,6 +24,8 @@ public static class AccountAuditActions
     public const string SessionsRevoked = "user.sessions_revoked";
     public const string PasskeyAdded = "user.passkey_added";
     public const string PasskeyRemoved = "user.passkey_removed";
+    public const string ExternalLoginAdded = "user.external_login_added";
+    public const string ExternalLoginRemoved = "user.external_login_removed";
     public const string ProfileUpdated = "user.profile_updated";
     public const string DataExportRequested = "user.data_export_requested";
     public const string DataExportDownloaded = "user.data_export_downloaded";

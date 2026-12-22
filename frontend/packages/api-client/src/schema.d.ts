@@ -226,6 +226,63 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/auth/external/providers': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Which of Google and Microsoft can be used to sign in on this instance */
+    get: operations['GetExternalLoginProviders']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/external/complete': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sign in after coming back from Google or Microsoft
+     * @description Needs the cookie set on the way back (valid one hour, otherwise 400 token_invalid). Creates the account on the first login; when the address needs confirming, sends a link instead (confirmationSentTo). With email turned off, an address that has an account is 409 email_disabled: sign in with the password and link the login in the settings.
+     */
+    post: operations['CompleteExternalLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/external/confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sign in with the link from the confirmation email
+     * @description Links the login to the account with that address, or creates one. 400 token_invalid when the link expired or was opened in another browser than the login; 409 conflict when the account already has another login of this provider.
+     */
+    post: operations['ConfirmExternalLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/sessions': {
     parameters: {
       query?: never
@@ -472,8 +529,52 @@ export interface paths {
     get?: never
     put?: never
     post?: never
-    /** Remove a passkey */
+    /**
+     * Remove a passkey
+     * @description 409 last_sign_in_method when the account has no password, other passkey or Google/Microsoft login.
+     */
     delete: operations['RemovePasskey']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/external-logins': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** The Google and Microsoft logins of the signed-in user */
+    get: operations['ListExternalLogins']
+    put?: never
+    /**
+     * Link the Google or Microsoft login just made in this browser (confirm with password or code)
+     * @description 400 token_invalid without such a login (valid one hour); 409 conflict when it belongs to another account, or this one already has a login of the provider.
+     */
+    post: operations['LinkExternalLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/external-logins/{provider}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Remove a Google or Microsoft login
+     * @description 409 last_sign_in_method when the account has no password, passkey or other login.
+     */
+    delete: operations['UnlinkExternalLogin']
     options?: never
     head?: never
     patch?: never
@@ -2154,10 +2255,21 @@ export interface components {
     ChangeMemberRoleRequest: {
       role: string
     }
+    CompleteExternalLoginRequest: {
+      rememberMe?: boolean
+      locale?: null | string
+      timeZone?: null | string
+    }
     ConfirmEmailRequest: {
       /** Format: uuid */
       userId: string
       token: string
+    }
+    ConfirmExternalLoginRequest: {
+      token: string
+      rememberMe?: boolean
+      locale?: null | string
+      timeZone?: null | string
     }
     CreateAbuseReportRequest: {
       url: string
@@ -2273,7 +2385,7 @@ export interface components {
     }
     EnableTwoFactorRequest: {
       code: string
-      password: string
+      password?: null | string
     }
     EntitlementsResponse: {
       plan: string
@@ -2297,6 +2409,7 @@ export interface components {
       | 'email_disabled'
       | 'email_domain_not_allowed'
       | 'email_not_verified'
+      | 'external_email_missing'
       | 'external_sharing_not_allowed'
       | 'feature_disabled'
       | 'feature_not_in_plan'
@@ -2311,6 +2424,7 @@ export interface components {
       | 'invalid_credentials'
       | 'invite_email_mismatch'
       | 'last_owner'
+      | 'last_sign_in_method'
       | 'method_not_allowed'
       | 'not_found'
       | 'override_invalid'
@@ -2322,6 +2436,7 @@ export interface components {
       | 'precondition_required'
       | 'rate_limited'
       | 'reauthentication_failed'
+      | 'recent_login_required'
       | 'recurrence_invalid'
       | 'recurrence_not_supported'
       | 'service_unavailable'
@@ -2470,6 +2585,14 @@ export interface components {
       /** Format: uuid */
       id: string
       displayName?: null | string
+    }
+    ExternalLoginProvidersResponse: {
+      providers: string[]
+    }
+    ExternalLoginResponse: {
+      twoFactorRequired: boolean
+      confirmationSentTo: null | string
+      user: null | components['schemas']['MeResponse']
     }
     FeatureFlagListResponse: {
       items: components['schemas']['FeatureFlagResponse'][]
@@ -2709,6 +2832,13 @@ export interface components {
       webcalUrl: string
     }
     JsonElement: unknown
+    LinkedLoginListResponse: {
+      items: components['schemas']['LinkedLoginResponse'][]
+    }
+    LinkedLoginResponse: {
+      provider: string
+      email: null | string
+    }
     LoginRequest: {
       email: string
       password: string
@@ -2753,6 +2883,7 @@ export interface components {
       timeZone: string
       weekStart: string
       twoFactorEnabled: boolean
+      hasPassword: boolean
       isAdmin: boolean
       /** Format: date-time */
       createdAt: string
@@ -3501,6 +3632,119 @@ export interface operations {
       }
     }
   }
+  GetExternalLoginProviders: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExternalLoginProvidersResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CompleteExternalLogin: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CompleteExternalLoginRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExternalLoginResponse']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['HttpValidationProblemDetails']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ConfirmExternalLogin: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConfirmExternalLoginRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExternalLoginResponse']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['HttpValidationProblemDetails']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   ListSessions: {
     parameters: {
       query?: never
@@ -4019,6 +4263,97 @@ export interface operations {
       header?: never
       path: {
         id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListExternalLogins: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LinkedLoginListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  LinkExternalLogin: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReauthenticationRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LinkedLoginResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UnlinkExternalLogin: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        provider: string
       }
       cookie?: never
     }

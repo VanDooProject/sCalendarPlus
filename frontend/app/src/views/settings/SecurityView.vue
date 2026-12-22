@@ -20,6 +20,7 @@ import QrCode from '@/components/QrCode.vue'
 import ReauthDialog, { type ReauthBody } from '@/components/ReauthDialog.vue'
 import RecoveryCodes from '@/components/RecoveryCodes.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
+import ExternalLoginsCard from '@/components/security/ExternalLoginsCard.vue'
 import PasskeysCard from '@/components/security/PasskeysCard.vue'
 import SessionsCard from '@/components/security/SessionsCard.vue'
 import { useForm, useValidators } from '@/composables/form'
@@ -71,12 +72,17 @@ async function copyKey() {
   }
 }
 
+/** Accounts created with Google or Microsoft have none; the api then wants a recent login instead. */
+const hasPassword = computed(() => user.value?.hasPassword ?? true)
 const enableFormRef = ref<HTMLFormElement>()
 const enable = useForm(
   { code: '', password: '' },
   {
     formRef: enableFormRef,
-    validate: (v) => ({ code: rules.code(v.code), password: rules.required(v.password) }),
+    validate: (v) => ({
+      code: rules.code(v.code),
+      ...(hasPassword.value ? { password: rules.required(v.password) } : {}),
+    }),
   },
 )
 
@@ -90,7 +96,10 @@ async function submitEnable() {
   await enable.submit(async (v) => {
     const { data } = await call(
       api.POST('/api/v1/me/two-factor/enable', {
-        body: { code: v.code.replace(/\s/g, ''), password: v.password },
+        body: {
+          code: v.code.replace(/\s/g, ''),
+          ...(hasPassword.value ? { password: v.password } : {}),
+        },
       }),
     )
     updateStatus({ enabled: true, recoveryCodesLeft: data.recoveryCodes.length })
@@ -199,7 +208,11 @@ async function regenerate(body: ReauthBody) {
             </div>
           </li>
           <li>
-            <p class="mb-3 text-sm font-medium">{{ t('settings.security.step2') }}</p>
+            <p class="mb-3 text-sm font-medium">
+              {{
+                hasPassword ? t('settings.security.step2') : t('settings.security.step2NoPassword')
+              }}
+            </p>
             <form
               ref="enableFormRef"
               class="flex flex-col gap-4"
@@ -220,6 +233,7 @@ async function regenerate(body: ReauthBody) {
                   />
                 </UiField>
                 <UiField
+                  v-if="hasPassword"
                   :label="t('auth.currentPassword')"
                   :errors="enable.errors('password')"
                   required
@@ -272,6 +286,7 @@ async function regenerate(body: ReauthBody) {
     </SettingsCard>
 
     <PasskeysCard />
+    <ExternalLoginsCard />
     <SessionsCard />
 
     <ReauthDialog

@@ -143,6 +143,22 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Linked_logins_are_exported_with_their_address_but_not_the_providers_id()
+    {
+        await _host.QueryAsync(async db =>
+        {
+            db.UserLogins.Add(new IdentityUserLogin<Guid> { UserId = _miaId, LoginProvider = "google", ProviderKey = "subject-4711", ProviderDisplayName = "mia@gmail.com" });
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var json = (await ExportAsync(_mia))["data.json"];
+
+        var login = Assert.Single(JsonNode.Parse(json)!["account"]!["signInProviders"]!.AsArray())!;
+        Assert.Equal(("google", "mia@gmail.com"), ((string)login["provider"]!, (string)login["email"]!));
+        Assert.DoesNotContain("subject-4711", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_telegram_link_is_exported_without_its_pending_code()
     {
         var code = new byte[32];

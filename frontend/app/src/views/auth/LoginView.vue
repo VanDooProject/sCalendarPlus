@@ -8,9 +8,12 @@ import { UiButton, UiCheckbox, UiField, UiInput } from '@scalenderplus/ui'
 import type { MeResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
+import ExternalLoginButtons from '@/components/auth/ExternalLoginButtons.vue'
+import OrDivider from '@/components/auth/OrDivider.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import PasswordInput from '@/components/PasswordInput.vue'
 import TextLink from '@/components/TextLink.vue'
+import { useExternalProviders } from '@/composables/externalLogin'
 import { useForm, useValidators } from '@/composables/form'
 import { useLocaleSwitch } from '@/composables/locale'
 import { setSessionUser } from '@/composables/session'
@@ -31,7 +34,12 @@ const rules = useValidators()
 /** No password reset without email on the instance. */
 const { emailEnabled } = useConfig()
 
-const step = ref<'password' | 'second-factor'>('password')
+const providers = useExternalProviders()
+
+/** A Google or Microsoft login of an account with 2FA arrives here for its second step. */
+const step = ref<'password' | 'second-factor'>(
+  route.query.step === 'second-factor' ? 'second-factor' : 'password',
+)
 const useRecoveryCode = ref(false)
 const passwordForm = ref<HTMLFormElement>()
 const secondForm = ref<HTMLFormElement>()
@@ -44,7 +52,7 @@ const registerLink = computed(() => ({
 }))
 
 const login = useForm(
-  { email: '', password: '', rememberMe: false },
+  { email: '', password: '', rememberMe: route.query.remember === 'true' },
   {
     formRef: passwordForm,
     validate: (v) => ({ email: rules.email(v.email), password: rules.required(v.password) }),
@@ -195,13 +203,15 @@ function backToPassword() {
         {{ t('auth.login.submit') }}
       </UiButton>
     </form>
-    <div v-if="passkeysSupported()" class="mt-6 flex flex-col gap-4">
-      <p
-        class="flex items-center gap-3 text-sm text-on-surface-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border"
-      >
-        {{ t('auth.login.or') }}
-      </p>
+    <div v-if="passkeysSupported() || providers.length" class="mt-6 flex flex-col gap-4">
+      <OrDivider />
+      <ExternalLoginButtons
+        :providers="providers"
+        :next="next"
+        :remember="login.values.rememberMe"
+      />
       <UiButton
+        v-if="passkeysSupported()"
         variant="secondary"
         size="lg"
         block

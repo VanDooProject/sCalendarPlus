@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using NodaTime;
 using SCalenderPlus.Api.Problems;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Auditing;
@@ -11,12 +12,16 @@ namespace SCalenderPlus.Api.Auth;
 
 /// <summary>
 /// Confirms sensitive account changes (2FA, sign-in methods) with the password or an authenticator code, so that a
-/// stolen session alone cannot make them.
+/// stolen session alone cannot make them. An account that has neither (created with Google or Microsoft) confirms by
+/// having signed in within <see cref="RecentLogin"/>.
 /// </summary>
 internal static class Reauthentication
 {
-    /// <summary>Null when the password or the authenticator code is correct; otherwise the problem to return.</summary>
+    public static readonly Duration RecentLogin = Duration.FromMinutes(10);
+
+    /// <summary>Null when the change is confirmed; otherwise the problem to return.</summary>
     public static Task<ProblemHttpResult?> ConfirmAsync(
+        HttpContext context,
         UserManager<AppUser> users,
         IAuditLog audit,
         IAppDbContext db,
@@ -24,6 +29,11 @@ internal static class Reauthentication
         ReauthenticationRequest request,
         CancellationToken cancellationToken)
     {
+        if (user.PasswordHash is null && !user.TwoFactorEnabled)
+        {
+            return ConfirmRecentLoginAsync(context, cancellationToken);
+        }
+
         if (string.IsNullOrEmpty(request.Password) == string.IsNullOrEmpty(request.Code))
         {
             return Task.FromResult<ProblemHttpResult?>(ApiProblems.Create(
@@ -33,6 +43,15 @@ internal static class Reauthentication
         }
 
         return ConfirmIdentityAsync(users, audit, db, user, request.Password, request.Code, cancellationToken);
+    }
+
+    /// <summary>Null when this session began with a login in the last ten minutes.</summary>
+    public static async Task<ProblemHttpResult?> ConfirmRecentLoginAsync(HttpContext context, CancellationToken cancellationToken)
+    {
+        var sessions = context.RequestServices.GetRequiredService<UserSessions>();
+        return context.SessionId() is { } id && await sessions.StartedWithinAsync(id, RecentLogin, cancellationToken).ConfigureAwait(false)
+            ? null
+            : ApiProblems.Create(ErrorCodes.RecentLoginRequired, "Sign in again, then repeat this within ten minutes.");
     }
 
     /// <summary>

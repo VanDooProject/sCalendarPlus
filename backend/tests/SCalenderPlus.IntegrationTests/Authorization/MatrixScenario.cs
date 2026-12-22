@@ -96,6 +96,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedUserAsync(Actors.FreshSession.Name, emailConfirmed: true, signIn: false);
         await SeedSessionAsync(Actors.FreshSession.Name);
         await SeedPasskeyAsync(Actors.FreshSession.Name);
+        await SeedExternalLoginAsync(Actors.FreshSession.Name);
         await SeedUserAsync(Actors.TwoFactorUser.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
         await SeedUserAsync(Actors.TwoFactorPending.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled, signIn: false);
 
@@ -387,6 +388,15 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         var added = await users.AddOrUpdatePasskeyAsync((await users.FindByIdAsync(Get("user:" + actor)))!, passkey);
         Assert.True(added.Succeeded);
         Set("passkey:" + actor, WebEncoders.Base64UrlEncode(credentialId));
+    }
+
+    /// <summary>A Google login linked to the actor.</summary>
+    private async Task SeedExternalLoginAsync(string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var login = new UserLoginInfo("google", Guid.NewGuid().ToString("N"), "actor@gmail.com");
+        Assert.True((await users.AddLoginAsync((await users.FindByIdAsync(Get("user:" + actor)))!, login)).Succeeded);
     }
 
     private enum TwoFactorSeed

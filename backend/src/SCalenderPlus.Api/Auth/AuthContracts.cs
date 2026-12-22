@@ -88,6 +88,7 @@ public sealed class ResetPasswordRequest
 
 /// <summary>The signed-in user's account and profile.</summary>
 /// <param name="WeekStart">First day of the week: <c>monday</c> … <c>sunday</c>.</param>
+/// <param name="HasPassword">False for an account created with Google or Microsoft, until it sets one (forgot password).</param>
 /// <param name="IsAdmin">May open the admin console (with two-factor authentication on).</param>
 public sealed record MeResponse(
     Guid Id,
@@ -98,6 +99,7 @@ public sealed record MeResponse(
     string TimeZone,
     string WeekStart,
     bool TwoFactorEnabled,
+    bool HasPassword,
     bool IsAdmin,
     DateTimeOffset CreatedAt);
 
