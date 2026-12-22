@@ -87,7 +87,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ i18n (English, German at launch) | MVP | Primary market DACH; adding later is costly. |
 | ★ Accessibility (WCAG 2.2 AA) | MVP | Legal relevance in EU (European Accessibility Act); calendar grids are notoriously inaccessible. |
 | ★ Dark mode / system theme | MVP | Cheap with design tokens from the start. |
-| ★ Offline read cache (PWA) | later (M8) | Check today's schedule without network. |
+| ★ Offline read cache (PWA) | v1 | The next 14 days without network, after a login with "Keep me signed in". |
 | ★ Real-time updates in our own clients (SSE/websocket on the change log) | later (M8) | Shared editing feels live; builds on the incremental changes endpoint (M8). Feeds stay polling ([sync.md](../architecture/sync.md)). |
 
 ## 6. Native app integration
@@ -99,8 +99,9 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | Feed token rotation/revocation, per-feed label settings | MVP | Tokens leak (shared screenshots, forwarded URLs). |
 | ★ ICS import (one-time upload) | MVP | Migration from Google/Outlook is the first thing beta users try; reuses recurrence storage. |
 | ★ ICS subscription import (external URL) | v1 (implemented) | Many sites already provide ICS. |
-| CalDAV read-only | later (M8) | Better sync than iCal polling. |
-| CalDAV read/write with per-event ACL enforcement | later (M8) | Two-way sync from native apps; Pro gate. |
+| CalDAV read-only | done (M8) | Better sync than iCal polling. |
+| CalDAV read/write with per-event ACL enforcement | done (M8) | Two-way sync from native apps; Pro gate. |
+| CalDAV client: sync with Zoho, iCloud, Fastmail, Nextcloud, … | done (M8) | Teams keep their existing calendar; two-way is a Pro gate, receiving is free. |
 | ★ Native iOS/Android apps on the public API | later | After API stabilises; PWA covers until then. |
 | ★ Google Calendar API / Microsoft Graph write-through sync | later | The only way to get near-real-time updates into Google and Outlook ([sync.md §3](../architecture/sync.md#3-google-calendar-api-and-microsoft-graph-connectors)). After v1: feeds cover the MVP promise, and each provider needs OAuth app verification and ongoing token/quota handling. |
 | ★ Google / Microsoft API import (two-way) | later | Same connectors; replaces manual ICS export. ICS upload (MVP) and subscription (v1) cover migration until then. |
@@ -155,7 +156,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Abuse reporting on share-link/widget views, admin takedown | v1 | Public calendars can host spam/phishing. |
 | ★ Observability: structured logs, OpenTelemetry traces/metrics, health checks | MVP | Required for Coolify ops. |
 | ★ Backups + restore drill | MVP | Calendar data loss is unacceptable. |
-| ★ Admin console (users, plans, abuse, feature flags) | later (M8) | Operations without SQL; SQL runbook until then. |
+| ★ Admin console (users, plans, abuse, feature flags) | later (M8) | Operations without SQL. |
 | ★ Privacy policy, imprint, terms | MVP | Legally required in DACH before any public user. |
 | ★ Status page, DPA template | v1 | EU B2B requirement. |
 

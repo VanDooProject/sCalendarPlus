@@ -64,7 +64,7 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 - [ ] **feat(web): event permission editor** — Override list editor (user/group+role/everyone/anonymous → level ≤ edit), preview "who sees what", explain dialog, plan usage meter, "already-synced feeds can't be recalled" hint. *AC:* fullstack e2e: Mia hides event, Vic sees busy, Adam still manages.
 - [ ] **feat(web): calendar settings and sharing** — Grants, role defaults, share links, creator toggles, move event. *AC:* changes reflect in `myLevel` of other users (fullstack).
 - [ ] **feat(web): groups and members management** — Create group, invite (email/link/QR), roles, leave/transfer, revoke-shares option on removal. *AC:* invite link flow e2e.
-- [ ] **feat(web): PWA install and offline shell** — Manifest, icons, service worker for shell. *AC:* Lighthouse PWA installable.
+- [x] **feat(web): PWA install and offline shell** — Edition manifest (runtime brand name via Caddy), icons, service worker precaching the app shell only (never api or `/ical/`), update prompt. *AC:* installable — Chromium reports no installability errors under the production CSP (the check behind Lighthouse's former PWA audit, removed in Lighthouse 12); shell loads offline.
 - [x] **feat(web): paywall and limit UX** — Map `plan_limit_reached`/`feature_not_in_plan` to contextual upgrade dialogs (beta: "coming soon" instead of checkout), "not now" for 14 days per limit. *AC:* mocked e2e shows dialog with correct numbers.
 
 ## M4 — iCal feeds, ICS upload and beta readiness
@@ -78,7 +78,7 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 - [x] **feat(import): one-time ICS upload** — Preview + commit, limits per ical-caldav.md §2. *AC:* Google Calendar export imports with recurrence and exceptions intact; re-upload of the same file creates 0 duplicates (UID match). *Status:* API (`POST /calendars/{id}/ics-upload`, Windows zone names, UID dedupe, MSW mocks) and the import dialog in the calendar settings (contribute and up; preview with counts, warnings and every event, then import).
 - [x] **docs: native app subscription guide** — Apple, Google, Outlook, Thunderbird with refresh caveats ([guides/calendar-apps.md](guides/calendar-apps.md); in the app at `/help/calendar-apps`, en/de). *AC:* linked from the app footer (and from the feed UI once it exists).
 - [ ] **feat(api): account deletion** — `DELETE /me` with 14-day grace, lifecycle rules of permissions §4.6, blocks while sole owner of groups/calendars with members. *AC:* deleted user's feeds → 410; their user overrides gone; shared calendars survive.
-- [ ] **feat(web): legal pages (minimal)** — Imprint, privacy policy, terms; linked from app footer and sign-up. *AC:* links present on all app pages.
+- [x] **feat(web): legal pages (minimal)** — Imprint, privacy policy, terms; linked from app footer and sign-up; the deployment's `PUBLIC_BRAND_*_URL` pages when set, else built-in templates marked for the operator. *AC:* links present on all app pages.
 - [ ] **build(deploy): production environment and backups** — Prod Coolify project, `release.yml` deploy, backups to off-site S3, restore drill, uptime monitor. *AC:* documented restore into staging succeeds and smoke e2e passes on it.
 
 **→ Public beta (MVP).**
@@ -90,7 +90,7 @@ Spec: [product/editions.md](product/editions.md), [architecture/privacy-levels.m
 - [x] **feat(web): runtime brand configuration** — `/config.json` `brand` object rendered by Caddy from `PUBLIC_BRAND_NAME`, `_LOGO_URL`, `_HUE`, `_SUPPORT_EMAIL`, `_IMPRINT_URL`, `_PRIVACY_URL`, `_TERMS_URL`; app name, logo, OKLCH hue palette and legal/support links from it, edition defaults when unset. *AC:* changing `PUBLIC_BRAND_HUE` and `PUBLIC_BRAND_NAME` on the same image changes palette and title after reload.
 - [x] **build(web): edition builds** — `VITE_EDITION=standard|poly` (default `standard`), edition code in `src/editions/<edition>/` imported only via the `@edition` alias. *AC:* `VITE_EDITION=poly` build contains poly code; standard build does not import the poly folder.
 - [x] **ci: edition leak check** — Build the standard edition and fail if a poly marker string appears in `dist/`. *AC:* adding a poly marker to shared code fails CI.
-- [x] **feat(api): product name in emails** — `Brand__ProductName` (default "sCalenderPlus") and `Brand__SupportEmail` in email subjects and bodies. *AC:* email tests render the configured name.
+- [x] **feat(api): product name in emails** — `Brand__ProductName` (default "sCalendarPlus") and `Brand__SupportEmail` in email subjects and bodies. *AC:* email tests render the configured name.
 - [x] **feat(billing): reverse trial and entitlements endpoint** — Pro limits for `Plans__TrialDays` (default 90, 0 disables) from `users.created_at`, only with `Billing__Provider=stripe`; resource owner governs; `GET /api/v1/me/entitlements` → `{ plan, trialEndsAt, limits }`. *AC:* new account on stripe creates the 11th override event; same account at day 91 → 402; `selfhost` unchanged.
 - [x] **feat(events): cover titles** — `coverTitle` (nullable, trimmed, ≤ 200) settable with `edit`; `free_busy` viewers get it instead of "Busy", `read`+ get title and cover title; web event dialog and busy rendering. *AC:* `free_busy` response contains `coverTitle` but no title/description/location (authz test).
 - [x] **feat(web): trial notice** — `GET /me/entitlements` as a query; "Pro trial: N days left" in the top bar while `trialEndsAt` is set (not for `selfhost`), dismissible per browser session, no checkout. *AC:* unit tests cover days left, plural forms (en/de), dismissal and no notice without a trial.
@@ -153,8 +153,8 @@ Later in this track:
 - [ ] **feat(api): in-app notifications and email digests** — Permission evaluated at send time. *AC:* user who lost access gets no digest entry for that event.
 - [x] **feat(api): attendees and RSVP (internal)** — Invite users, RSVP, implicit read override under override rights. *AC:* `edit` user inviting an outsider → 403; manager invite → outsider sees event in Shared with me.
 - [x] **feat(api): Telegram notifications** — Linked chat per user (private or group), per-type setting, shared `IUserNotifier` for all channels. *AC:* invitation arrives in the linked chat; without a bot token nothing changes.
-- [ ] **feat(web): full-text search** — Within permissions, `Le ≥ read` only. *AC:* search never matches `none` or `free_busy` events (authz test).
-- [ ] **feat(web): categories and filters** — *AC:* category filter persists per user and appears in feeds as CATEGORIES.
+- [x] **feat(web): full-text search** — Within permissions, `Le ≥ read` only. *AC:* search never matches `none` or `free_busy` events (authz test).
+- [x] **feat(web): categories and filters** — *AC:* category filter persists per user and appears in feeds as CATEGORIES.
 - [x] **feat(api): personal API tokens** — Scoped PATs, plan limits. *AC:* scope without `events:write` → 403 on POST /events.
 - [ ] **feat(api): webhooks** — Signed webhooks with retries and delivery log, evaluated as owner. *AC:* signature verification sample passes; plan limits enforced.
 - [ ] **feat(auth): passkeys** — .NET 10 Identity passkeys. *AC:* Playwright virtual authenticator test passes.
@@ -166,16 +166,17 @@ Later in this track:
 
 ## M8 — Hardening and CalDAV
 
-- [ ] **feat(caldav): discovery and principals** — well-known, `current-user-principal`, calendar-home-set, app passwords. *AC:* Apple Calendar and DAVx⁵ discover calendars.
-- [ ] **feat(caldav): read-only sync** — PROPFIND, calendar-query, multiget, sync-collection (incl. deletes when access drops). *AC:* free/busy stripping identical to feeds (shared golden files).
-- [ ] **feat(caldav): write support with per-event ACL enforcement** — PUT/DELETE with If-Match, privilege sets, 403 need-privileges, plan gate. *AC:* fixture tests per client; read-only event PUT → 403.
+- [x] **feat(caldav): discovery and principals** — well-known, `current-user-principal`, calendar-home-set, app passwords. *AC:* Apple Calendar and DAVx⁵ discover calendars. *Status:* `Api/CalDav`, app passwords under Settings → Calendar feeds; tested with the Python `caldav` client, Apple Calendar and DAVx⁵ still to be checked on real devices.
+- [x] **feat(caldav): read-only sync** — PROPFIND, calendar-query, multiget, sync-collection (incl. deletes when access drops). *AC:* free/busy stripping identical to feeds (shared golden files). *Status:* done, same renderer as the feeds.
+- [x] **feat(caldav): write support with per-event ACL enforcement** — PUT/DELETE with If-Match, privilege sets, 403 need-privileges, plan gate. *AC:* fixture tests per client; read-only event PUT → 403. *Status:* done; protocol tests instead of recorded fixtures per client.
+- [x] **feat(caldav): client for external calendars** — Connect accounts (Zoho, iCloud, Fastmail, Nextcloud, …), sync calendars both ways or receive only, live access for booking pages. *AC:* changes and deletions arrive on both sides without echo; data we don't store survives. *Status:* done; tested with Radicale, real accounts still to be checked.
 - [ ] **feat(api): incremental changes endpoint** — `/changes?since=` with access-loss deletes. *AC:* event restricted to `none` appears as delete for that user.
 - [ ] **feat(web): availability view and conflict warnings** — *AC:* busy blocks respect permissions.
 - [ ] **feat(api): event revisions and restore** — *AC:* restore creates new revision and audit entry.
-- [ ] **feat(web): offline read cache** — *AC:* agenda of next 14 days visible offline.
-- [ ] **feat(api): admin console** — Users, subscriptions, abuse flags, feature flags, import cost dashboard. *AC:* admin-only authz tested.
+- [x] **feat(web): offline read cache** — *AC:* agenda of next 14 days visible offline.
+- [x] **feat(api): admin console** — Users, subscriptions, abuse flags, feature flags, import cost dashboard. *AC:* admin-only authz tested. (Import cost dashboard and subscriptions follow with M6 and M5; the console shows the plan.)
 - [ ] **perf: load tests for feeds and window queries** — k6 scenarios. *AC:* 200 feed req/s with 90 % 304 on 2 vCPU api.
-- [ ] **docs: operations runbook** — Incidents, restore, key rotation, abuse takedown. *AC:* restore drill follows the runbook verbatim.
+- [x] **docs: operations runbook** ([runbook.md](deployment/runbook.md), [abuse-takedown.md](deployment/abuse-takedown.md)) — Incidents, restore, key rotation, abuse takedown. *AC:* restore drill follows the runbook verbatim.
 
 ## M9+ — Later
 
@@ -189,7 +190,7 @@ Later in this track:
 
 ## Open questions for the owner
 
-1. **Name**: keep "sCalenderPlus" (note: "Calender" spelling) or rename before the landing page/domains (M7)? Namespaces use `SCalenderPlus` until decided.
+1. **Name**: decided 2026-12-22: sCalendarPlus (corrected from "sCalenderPlus"). Namespaces, project folders and image names still have the old spelling and follow separately. Stored and protocol identifiers keep it: the Data Protection application name, the UID domain `@scalenderplus`, `PRODID`, `X-SCALENDERPLUS-*`, the CalDAV sync token prefix `urn:scalenderplus:sync:`, the problem `type` URIs, the Telegram webhook secret label and the compose project name (it names the database volume).
 2. **License / self-host**: decided 2026-12-22: proprietary, all rights reserved (`LICENSE`); self-hosting later with a paid license. Still open: its price and terms.
 3. **Pricing**: confirm Pro €12/month and Team €8/seat with free read-only people; non-profit discount yes/no.
 4. **Free override limit**: 10 active events with overrides — generous enough to hook, strict enough to convert? A family using "private" entries may hit it within weeks (Fiona persona). Validate in beta.

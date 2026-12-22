@@ -16,6 +16,7 @@ import { useLocaleSwitch } from '@/composables/locale'
 import { setSessionUser } from '@/composables/session'
 import { call } from '@/lib/apiError'
 import { isApiError } from '@/lib/errorMessages'
+import { startOfflineAgenda } from '@/lib/offlineAgenda'
 import { safeNext } from '@/lib/redirect'
 import { homeRoute } from '@/router'
 import { useConfig } from '@/config'
@@ -61,6 +62,7 @@ const second = useForm(
 )
 
 async function finish(user: MeResponse) {
+  startOfflineAgenda(login.values.rememberMe)
   setSessionUser(queryClient, user, null)
   setLocale(user.locale)
   await router.replace(next.value ?? homeRoute)
@@ -152,7 +154,12 @@ function backToPassword() {
           data-testid="login-password"
         />
       </UiField>
-      <UiCheckbox v-model="login.values.rememberMe" :label="t('auth.login.rememberMe')" />
+      <UiCheckbox
+        v-model="login.values.rememberMe"
+        :label="t('auth.login.rememberMe')"
+        :description="t('auth.login.rememberMeHint')"
+        data-testid="login-remember"
+      />
       <UiButton
         type="submit"
         size="lg"

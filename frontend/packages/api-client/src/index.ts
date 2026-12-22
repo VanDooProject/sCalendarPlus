@@ -1,5 +1,5 @@
 /**
- * sCalenderPlus API client: types generated from `backend/openapi/v1.json` by openapi-typescript
+ * sCalendarPlus API client: types generated from `backend/openapi/v1.json` by openapi-typescript
  * (`pnpm --filter @scalenderplus/api-client generate`) and a typed openapi-fetch client.
  * See docs/architecture/api.md §6.
  */
@@ -69,6 +69,9 @@ export type InvitePreviewResponse = components['schemas']['InvitePreviewResponse
 
 /** An event, occurrence or busy block (`title: null`, times only) as the api returns it. */
 export type EventResponse = components['schemas']['EventResponse']
+
+/** My category filter (`GET /api/v1/me/event-filter`; `etag` is the `If-Match` of changing it). */
+export type EventFilterResponse = components['schemas']['EventFilterResponse']
 
 /** My personal overlay of a calendar (`hidden`, `color`; `etag` is the `If-Match` of changing it). */
 export type CalendarPrefsResponse = components['schemas']['CalendarPrefsResponse']

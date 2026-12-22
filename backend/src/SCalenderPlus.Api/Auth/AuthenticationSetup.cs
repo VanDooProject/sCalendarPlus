@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using SCalenderPlus.Api.CalDav;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Api.RateLimiting;
 using SCalenderPlus.Infrastructure.Identity;
@@ -44,7 +45,8 @@ internal static class AuthenticationSetup
             context.Request.Path.StartsWithSegments(ApiV1.BasePath, StringComparison.OrdinalIgnoreCase) && CsrfProtection.IsTokenRequest(context.Request)
                 ? RateLimitingSetup.ApiTokenAuthenticationType
                 : IdentityConstants.ApplicationScheme);
-        services.AddAppIdentity().AddSignInManager();
+        services.AddAppIdentity().AddSignInManager<AppSignInManager>();
+        services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, CalDavAuthenticationHandler>(CalDavAuthenticationHandler.SchemeName, null);
 
         services.ConfigureApplicationCookie(options =>
         {

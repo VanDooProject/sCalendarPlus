@@ -36,7 +36,8 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | Public embeddable widget | 1 calendar, with "Powered by" | unlimited, no branding | unlimited | Free widget = acquisition loop. |
 | Personalised iCal feeds | ✓ unlimited | ✓ | ✓ | Native integration is the hook — never gate it. |
 | Custom feed labels (own text/emoji, per-feed mode) | default labels only | ✓ | ✓ | |
-| CalDAV (later) | read-only | read/write | read/write | Two-way sync is a classic paid power feature. |
+| CalDAV | read-only | read/write | read/write | Two-way sync is a classic paid power feature. |
+| External calendar accounts (CalDAV client) | receive only | two-way | two-way | Same line as for the CalDAV server. |
 | **LLM import sources** | 1 | 10 | 50 | One school or league website free. |
 | Minimum import interval | weekly | daily | hourly | Frequency drives cost. |
 | LLM-processed runs / month (unchanged pages are free) | 8 | 300 | 2,000 (pooled) | Hard cost cap; ~€0.01–0.05 per run → Free ≤ €0.40/user/month worst case. |
@@ -78,7 +79,7 @@ Set via `Plans__Free__EventsWithOverrides`, `Plans__Free__OverridesPerEvent`, `P
 | Inviting the 16th member into a group | "Your group is growing. Pro supports up to 150 members per group." |
 | Creating a 2nd import source or choosing daily schedule | "Keep calendars filled automatically: 10 sources, daily, auto-publish." |
 | Opening history older than 7 days | "See a year of changes with Pro." |
-| Adding a webhook / 2nd API token | "Connect sCalenderPlus to your tools with Pro." |
+| Adding a webhook / 2nd API token | "Connect sCalendarPlus to your tools with Pro." |
 | Org with > 1 Pro user in same group | Suggest Team (central billing, seats, admin console). |
 | Trial ends in 7 days (*planned*: email + in-app banner) | "Your Pro trial ends on {date}. Keep unlimited private entries and 150 members per group with Pro." |
 

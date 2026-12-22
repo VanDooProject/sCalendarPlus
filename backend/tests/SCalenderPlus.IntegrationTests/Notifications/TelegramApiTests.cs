@@ -63,7 +63,7 @@ public sealed class TelegramApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("sendMessage", (string?)reply!["method"]);
         Assert.Equal(4711, (long)reply["chat_id"]!);
         Assert.Equal("HTML", (string?)reply["parse_mode"]);
-        Assert.Contains("Linked to the sCalenderPlus account of <b>Mia &lt;3</b>", (string?)reply["text"], StringComparison.Ordinal);
+        Assert.Contains("Linked to the sCalendarPlus account of <b>Mia &lt;3</b>", (string?)reply["text"], StringComparison.Ordinal);
 
         var (linked, sameEtag) = await GetSettingsAsync(client);
         Assert.True((bool)linked["telegram"]!["linked"]!);
@@ -234,7 +234,7 @@ public sealed class TelegramApiTests(PostgresFixture postgres) : IAsyncLifetime
 
         var text = (string?)(await response.Content.ReadFromJsonAsync<JsonObject>(Ct))!["text"];
         Assert.Contains("This is the bot of Us &amp; Them.", text, StringComparison.Ordinal);
-        Assert.DoesNotContain("sCalenderPlus", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("sCalendarPlus", text, StringComparison.Ordinal);
     }
 
     [Fact]

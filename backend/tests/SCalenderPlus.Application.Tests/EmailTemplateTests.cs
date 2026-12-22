@@ -39,8 +39,8 @@ public sealed class EmailTemplateTests
     {
         var message = _template.Render("eve@example.test");
 
-        Assert.EndsWith("-- \nsCalenderPlus\n", message.TextBody, StringComparison.Ordinal);
-        Assert.Contains(">sCalenderPlus</p>", message.HtmlBody, StringComparison.Ordinal);
+        Assert.EndsWith("-- \nsCalendarPlus\n", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains(">sCalendarPlus</p>", message.HtmlBody, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class EmailTemplateTests
 
         Assert.EndsWith("-- \nLions & <Co>\nhelp@lions.example\n", message.TextBody, StringComparison.Ordinal);
         Assert.Contains("Lions &amp; &lt;Co&gt; · <a href=\"mailto:help@lions.example\"", message.HtmlBody, StringComparison.Ordinal);
-        Assert.DoesNotContain("sCalenderPlus", message.TextBody + message.HtmlBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("sCalendarPlus", message.TextBody + message.HtmlBody, StringComparison.Ordinal);
     }
 
     [Fact]

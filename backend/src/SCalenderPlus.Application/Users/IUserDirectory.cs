@@ -22,6 +22,9 @@ public interface IUserDirectory
     /// </summary>
     Task<FeedOwner?> FeedOwnerAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>Whether one of the accounts is suspended (its public share links answer 404).</summary>
+    Task<bool> AnySuspendedAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+
     /// <summary>The lookup form of an email address, as Identity stores it in <c>normalized_email</c>.</summary>
     string NormalizeEmail(string email);
 
@@ -35,7 +38,8 @@ public interface IUserDirectory
 
 /// <summary>The owner of a feed token as the feed sees them.</summary>
 /// <param name="Deleted">The account is being deleted (grace period): its feeds answer 410 Gone.</param>
-public sealed record FeedOwner(Guid Id, string Locale, string TimeZone, long AclVersion, bool Deleted);
+/// <param name="Suspended">Suspended by an admin: its feeds answer 404 until the suspension is lifted.</param>
+public sealed record FeedOwner(Guid Id, string Locale, string TimeZone, long AclVersion, bool Deleted, bool Suspended);
 
 /// <param name="EmailVerified">The address is confirmed (<c>email_confirmed</c>).</param>
 public sealed record UserSummary(Guid Id, string Email, string DisplayName, string Locale, bool EmailVerified);

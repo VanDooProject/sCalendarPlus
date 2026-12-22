@@ -3,7 +3,7 @@
 For whoever operates production. Setup is in [coolify.md](coolify.md) (production: §12). Commands run as root on the Coolify server unless stated otherwise; they need only Docker and a checkout of this repository.
 
 ```sh
-git clone https://github.com/VanDooProject/sCalenderPlus.git /opt/scalenderplus && cd /opt/scalenderplus
+git clone https://github.com/VanDooProject/sCalendarPlus.git /opt/scalenderplus && cd /opt/scalenderplus
 export DB=<database-uuid>      # Coolify → database → the host in "Postgres URL (internal)" = container name
 ```
 
@@ -29,6 +29,7 @@ export DB=<database-uuid>      # Coolify → database → the host in "Postgres 
 | Errors since a release | Logs by `traceId` | Roll back: set `IMAGE_TAG` to the previous version → *Redeploy*. Migrations are expand/contract, so the previous version works with the new schema. |
 | Emails or other background work is late | Log of `worker`; `SELECT type, count(*) AS queued, count(dead_at) AS given_up, min(run_at) FROM jobs GROUP BY 1;` | *Restart* `worker`. Interrupted jobs run again when their lease (5 min) ends; `last_error` tells why jobs were given up. |
 | Data was lost or damaged | When did it start? | §3. First run `docker exec $BACKUP backup now`, so today's state is kept too. |
+| A shared calendar is reported, or an account sends spam | Admin console, *Reports* | [abuse-takedown.md](abuse-takedown.md) |
 
 ## 3. Restore
 

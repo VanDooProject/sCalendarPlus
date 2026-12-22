@@ -43,6 +43,7 @@ internal static class IdentityResults
         user.TimeZone,
         UserPreferences.FormatWeekStart(user.WeekStart),
         user.TwoFactorEnabled,
+        user.IsAdmin,
         user.CreatedAt.ToDateTimeOffset());
 
     /// <summary>Audit snapshot of the account (no secrets; the redactor would catch them anyway).</summary>

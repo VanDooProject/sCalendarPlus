@@ -20,6 +20,7 @@ namespace SCalenderPlus.Api.RateLimiting;
 /// <item><see cref="InviteCreate"/> and <see cref="InviteAccept"/> policies: per signed-in user, fixed windows
 /// (invite-email spam, invite-token guessing); <see cref="InvitePreview"/> per client IP (anonymous token guessing).</item>
 /// <item><see cref="ExternalFetch"/> policy: per signed-in user, fixed window, on the endpoints that fetch external calendars.</item>
+/// <item><see cref="CalDav"/> policy: per client IP; syncing devices make bursts of requests, so it only stops abuse.</item>
 /// <item><see cref="Feed"/> policy: per feed token (the <c>{token}</c> route value, hashed, <c>u:</c>/<c>s:</c> for
 /// personal and share-link feeds), token bucket (60/h, burst 10); and, as part of the global limiter, per client
 /// IP over all feed requests (<see cref="RateLimitingOptions.FeedPerClient"/>, 600/h), which also throttles
@@ -37,8 +38,10 @@ public static class RateLimitingSetup
     public const string InviteCreate = "invite-create";
     public const string InviteAccept = "invite-accept";
     public const string InvitePreview = "invite-preview";
+    public const string AbuseReport = "abuse-report";
     public const string Feed = "feed";
     public const string ExternalFetch = "external-fetch";
+    public const string CalDav = "caldav";
 
     /// <summary>
     /// <see cref="ClaimsIdentity.AuthenticationType"/> of API token identities; they also have a <see cref="PlanClaim"/> and a <see cref="TokenIdClaim"/>.
@@ -53,7 +56,7 @@ public static class RateLimitingSetup
             .Bind(configuration.GetSection(RateLimitingOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(
-                o => Valid(o.Auth) && Valid(o.SignUp) && Valid(o.Session) && Valid(o.InviteCreate) && Valid(o.InviteAccept) && Valid(o.InvitePreview) && Valid(o.FeedPerClient) && Valid(o.ExternalFetch)
+                o => Valid(o.Auth) && Valid(o.SignUp) && Valid(o.Session) && Valid(o.InviteCreate) && Valid(o.InviteAccept) && Valid(o.InvitePreview) && Valid(o.AbuseReport) && Valid(o.FeedPerClient) && Valid(o.CalDav) && Valid(o.ExternalFetch)
                     && o.Feed is { TokenLimit: >= 1, TokensPerPeriod: >= 1 } && o.Feed.ReplenishmentPeriod >= TimeSpan.FromSeconds(1) && o.Feed.ReplenishmentPeriod <= TimeSpan.FromDays(1),
                 "RateLimiting: every PermitLimit/TokenLimit must be ≥ 1 and every Window/ReplenishmentPeriod between 1 second and 1 day.")
             .ValidateOnStart();
@@ -69,7 +72,9 @@ public static class RateLimitingSetup
             options.AddPolicy(InviteCreate, context => FixedWindowPerUser(context, InviteCreate, settings.InviteCreate));
             options.AddPolicy(InviteAccept, context => FixedWindowPerUser(context, InviteAccept, settings.InviteAccept));
             options.AddPolicy(InvitePreview, context => FixedWindowPerClient(context, InvitePreview, settings.InvitePreview));
+            options.AddPolicy(AbuseReport, context => FixedWindowPerClient(context, AbuseReport, settings.AbuseReport));
             options.AddPolicy(ExternalFetch, context => FixedWindowPerUser(context, ExternalFetch, settings.ExternalFetch));
+            options.AddPolicy(CalDav, context => FixedWindowPerClient(context, CalDav, settings.CalDav));
             options.AddPolicy(Feed, context => BucketPerFeed(context, settings.Feed));
             options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
                 PartitionedRateLimiter.Create<HttpContext, string>(context => GlobalPartition(context.User, settings)),

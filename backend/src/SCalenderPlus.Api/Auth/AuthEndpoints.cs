@@ -5,7 +5,9 @@ using Microsoft.Extensions.Options;
 using SCalenderPlus.Api.Problems;
 using SCalenderPlus.Api.RateLimiting;
 using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Feeds;
@@ -68,6 +70,9 @@ internal static partial class AuthEndpoints
     internal static ProblemHttpResult InvalidCredentials() =>
         ApiProblems.Create(ErrorCodes.InvalidCredentials, "Email address or password is incorrect.");
 
+    private static ProblemHttpResult AccountSuspended() =>
+        ApiProblems.Create(ErrorCodes.AccountSuspended, "This account is suspended. Contact support.");
+
     internal static ProblemHttpResult TokenInvalid() =>
         ApiProblems.Create(ErrorCodes.TokenInvalid, "The link is invalid or has expired. Request a new one.");
 
@@ -79,8 +84,10 @@ internal static partial class AuthEndpoints
         IEmailOutbox outbox,
         AccountEmails emails,
         EmailDomainPolicy domains,
+        FeatureFlagService features,
         CancellationToken cancellationToken)
     {
+        await features.RequireAsync(Features.SignUp, cancellationToken).ConfigureAwait(false);
         var locale = request.Locale ?? UserPreferences.DefaultLocale;
         if (!UserPreferences.IsSupportedLocale(locale))
         {
@@ -178,6 +185,19 @@ internal static partial class AuthEndpoints
                 return TypedResults.Ok(new LoginResponse(TwoFactorRequired: true, User: null));
             }
 
+            if (result.IsNotAllowed && !wasLockedOut)
+            {
+                // Suspended: Identity stops before the password. Say so only to who knows it, and count wrong ones.
+                if (await users.CheckPasswordAsync(user, request.Password).ConfigureAwait(false))
+                {
+                    audit.Record(AccountAuditActions.LoginFailed, AccountAuditActions.ResourceType, userId, null, new { Reason = "suspended" }, user.Id);
+                    await db.SaveChangesAsync(ct).ConfigureAwait(false);
+                    return AccountSuspended();
+                }
+
+                await users.AccessFailedAsync(user).ConfigureAwait(false);
+            }
+
             if (result.IsLockedOut && !wasLockedOut)
             {
                 audit.Record(AccountAuditActions.LockedOut, AccountAuditActions.ResourceType, userId, null, new { LockoutEnd = user.LockoutEnd }, user.Id);
@@ -247,7 +267,7 @@ internal static partial class AuthEndpoints
             }
 
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
-            return ApiProblems.Create(ErrorCodes.InvalidCredentials, "The code is not correct.");
+            return result.IsNotAllowed ? AccountSuspended() : ApiProblems.Create(ErrorCodes.InvalidCredentials, "The code is not correct.");
         }, cancellationToken).ConfigureAwait(false);
     }
 
@@ -365,6 +385,7 @@ internal static partial class AuthEndpoints
         GroupInviteService invites,
         ApiTokenService apiTokens,
         FeedTokenService feedTokens,
+        AppPasswordService appPasswords,
         CancellationToken cancellationToken)
     {
         var user = await users.FindByIdAsync(request.UserId.ToString()).ConfigureAwait(false);
@@ -389,6 +410,7 @@ internal static partial class AuthEndpoints
             await users.ResetAccessFailedCountAsync(user).ConfigureAwait(false);
             await apiTokens.RevokeAllAsync(user.Id, ct).ConfigureAwait(false); // whoever knew the old password may have created one
             audit.Record(AccountAuditActions.PasswordReset, AccountAuditActions.ResourceType, user.Id.ToString(), null, null, user.Id);
+            await appPasswords.RevokeAllAsync(user.Id, ct).ConfigureAwait(false);
             if (request.RotateFeedTokens == true)
             {
                 await feedTokens.RotateAllForPasswordResetAsync(user.Id, ct).ConfigureAwait(false);
