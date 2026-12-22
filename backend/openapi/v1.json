@@ -489,6 +489,107 @@
         ]
       }
     },
+    "/api/v1/me/export": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "State of my personal data export",
+        "operationId": "GetDataExport",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Request a personal data export (built in the background)",
+        "description": "Replaces a finished export; while one is pending, answers with that one. The zip holds data.json and one .ics file per calendar and can be downloaded for 7 days.",
+        "operationId": "RequestDataExport",
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/export/download": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Download my finished export (zip)",
+        "description": "404 unless the export is ready and not expired.",
+        "operationId": "DownloadDataExport",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/two-factor": {
       "get": {
         "tags": [
@@ -7371,6 +7472,49 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "DataExportResponse": {
+        "required": [
+          "status",
+          "requestedAt",
+          "completedAt",
+          "expiresAt",
+          "size"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "size": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
           }
         }
       },

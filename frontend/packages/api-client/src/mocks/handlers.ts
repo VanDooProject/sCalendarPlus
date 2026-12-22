@@ -5,6 +5,7 @@ import { apiTokenHandlers } from './apiTokens'
 import { attendeeHandlers } from './attendees'
 import { authHandlers, sessionGuard } from './auth'
 import { calendarHandlers } from './calendars'
+import { dataExportHandlers } from './dataExport'
 import { entitlementHandlers } from './entitlements'
 import { eventHandlers } from './events'
 import { appPasswordHandlers } from './appPasswords'
@@ -55,6 +56,7 @@ export {
   resetMockCalendars,
   type MockCalendarsState,
 } from './calendars'
+export { mockDataExport, resetMockDataExport } from './dataExport'
 export { mockEntitlements } from './entitlements'
 export { mockAttendees, resetMockAttendees } from './attendees'
 export {
@@ -115,6 +117,8 @@ export const handlers = [
   ...entitlementHandlers(http),
 
   ...apiTokenHandlers(http),
+
+  ...dataExportHandlers(http),
 
   ...groupHandlers(http),
 

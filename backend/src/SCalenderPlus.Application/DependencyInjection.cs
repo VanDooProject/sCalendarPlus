@@ -143,6 +143,8 @@ public static class DependencyInjection
         services.AddScoped<AbuseReportService>();
         services.AddScoped<FeatureFlagService>();
 
+        services.AddScoped<DataExportService>();
+
         return services;
     }
 
@@ -160,6 +162,24 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, ProcessRemindersJobHandler>();
         services.AddScoped<IJobHandler, BuildDigestJobHandler>();
         services.AddScoped<IJobHandler, CalDavSyncJobHandler>();
+
+        services.AddScoped<IJobHandler, BuildDataExportJobHandler>();
+        services.AddScoped<IJobHandler, ExpireDataExportJobHandler>();
+        services.AddScoped<DataExportBuilder>();
+        services.AddScoped<IDataExportSection, GroupsExportSection>();
+        services.AddScoped<IDataExportSection, InvitesExportSection>();
+        services.AddScoped<IDataExportSection, CalendarsExportSection>();
+        services.AddScoped<IDataExportSection, FeedLinksExportSection>();
+        services.AddScoped<IDataExportSection, ShareLinksExportSection>();
+        services.AddScoped<IDataExportSection, TelegramExportSection>();
+        services.AddScoped<IDataExportSection, EmailNotificationsExportSection>();
+        services.AddScoped<IDataExportSection, EventInvitationsExportSection>();
+        services.AddScoped<IDataExportSection, RemindersExportSection>();
+        services.AddScoped<IDataExportSection, ApiTokensExportSection>();
+        services.AddScoped<IDataExportSection, AppPasswordsExportSection>();
+        services.AddScoped<IDataExportSection, CalDavAccountsExportSection>();
+        services.AddScoped<IDataExportSection, IcsSubscriptionsExportSection>();
+        services.AddScoped<IDataExportSection, EventFilterExportSection>();
 
         return services;
     }

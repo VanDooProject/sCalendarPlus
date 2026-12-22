@@ -55,6 +55,7 @@ export const API_BASE_PATH = '/api/v1'
 
 /** Status of two-factor authentication (`GET /api/v1/me/two-factor`). */
 export type TwoFactorStatus = components['schemas']['TwoFactorStatusResponse']
+export type DataExportResponse = components['schemas']['DataExportResponse']
 
 /** An entry of the notification list (`GET /api/v1/notifications`). */
 export type NotificationResponse = components['schemas']['NotificationResponse']

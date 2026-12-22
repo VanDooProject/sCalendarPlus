@@ -435,6 +435,16 @@
     "frozenText": "Die Gruppe liegt über ihrem Tariflimit. Bitte den Inhaber der Gruppe, Platz zu schaffen, und versuch es dann erneut.",
     "loadError": "Die Einladung konnte nicht geladen werden."
   },
+  "dataExport": {
+    "title": "Deine Daten",
+    "description": "Lade eine Kopie deines Kontos, deiner Mitgliedschaften, Kalender und Termine herunter (JSON- und iCalendar-Dateien).",
+    "request": "Export erstellen",
+    "again": "Neuen Export erstellen",
+    "pending": "Dein Export wird erstellt. Du kannst diese Seite verlassen.",
+    "ready": "Erstellt am {created}. Du kannst ihn bis {expires} herunterladen.",
+    "download": "Herunterladen ({size})",
+    "failed": "Der Export konnte nicht erstellt werden. Bitte versuche es erneut."
+  },
   "settings": {
     "description": "Verwalte dein Profil, deine Anmeldung und deine Benachrichtigungen.",
     "profile": {
