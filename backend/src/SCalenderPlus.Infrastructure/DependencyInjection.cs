@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
@@ -37,6 +38,8 @@ public static class DependencyInjection
         services.AddScoped<IAccountStore, AccountStore>();
         services.AddSingleton<ICalendarFetcher, CalendarFetcher>();
         services.AddTelegram();
+        services.AddSingleton<IDavTransport, DavTransport>();
+        services.AddSingleton<ICredentialProtector, CredentialProtector>();
         services.TryAddScoped<IActorContext, SystemActorContext>(); // the api registers the HTTP request's actor
 
         return services;

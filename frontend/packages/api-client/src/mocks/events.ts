@@ -80,6 +80,15 @@ const json = (body: unknown, status = 200, etag?: string) =>
 const text = (value: string | null | undefined, current: string | null | undefined) =>
   value === '' ? null : (value ?? current ?? null)
 
+/** Lower case without accents, as the search compares. */
+const fold = (value: string) =>
+  value.normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').toLowerCase()
+
+const filterOf = () => ({
+  categories: mockCalendars.filter.categories,
+  etag: `"filter-${mockCalendars.filter.version}"`,
+})
+
 /**
  * The `coverTitle` member after a merge patch, like the api: absent keeps it, `null` or empty
  * removes it (the member is then left out of the representation).
@@ -148,6 +157,7 @@ function patchSeries(
     title: patch.title ?? before.title,
     description: text(patch.description, before.description),
     location: text(patch.location, before.location),
+    categories: patch.categories ?? before.categories,
     start,
     end,
     allDay: Boolean(start.date),
@@ -205,6 +215,58 @@ function seriesResult(series: SeriesRecord, warnings: Warning[], dropped: string
  */
 export function eventHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) {
   return [
+    // Before `/events/{id}`: MSW takes the first match.
+    http.get('/api/v1/events/search', ({ query, response }) => {
+      const q = (query.get('q') ?? '').trim()
+      if (q.length < 2)
+        return response.untyped(problem('validation_failed', 400, '/api/v1/events/search'))
+      const words = fold(q).split(/\s+/)
+      const now = new Date().toISOString()
+      const startOf = (e: CalendarEvent) => e.start.utc ?? `${e.start.date}T00:00:00Z`
+      const endOf = (e: CalendarEvent) => e.end.utc ?? `${e.end.date}T00:00:00Z`
+      const matches = (e: CalendarEvent) => {
+        const terms = fold([e.title, e.description, e.location].join(' ')).split(/[^\p{L}\p{N}]+/u)
+        return words.every((w) => terms.some((term) => term.startsWith(w)))
+      }
+      // A series once: its next occurrence, or the last one.
+      const candidates = [
+        ...mockCalendars.events,
+        ...mockCalendars.series.flatMap((s) => {
+          const all = mockOccurrences(s).filter(matches)
+          const shown = all.find((o) => endOf(o) >= now) ?? all.at(-1)
+          return shown ? [shown] : []
+        }),
+      ].filter((e) => atLeast(e.myLevel, 'read') && matches(e))
+      const by = (a: CalendarEvent, b: CalendarEvent) => startOf(a).localeCompare(startOf(b))
+      const items = [
+        ...candidates.filter((e) => endOf(e) >= now).sort(by),
+        ...candidates.filter((e) => endOf(e) < now).sort((a, b) => by(b, a)),
+      ]
+      const limit = Number(query.get('limit') ?? 25)
+      return response(200).json({ items: items.slice(0, limit), truncated: items.length > limit })
+    }),
+    http.get('/api/v1/events/categories', ({ response }) => {
+      const names = [...mockCalendars.events, ...mockCalendars.series.map((s) => s.master)]
+        .filter((e) => atLeast(e.myLevel, 'read'))
+        .flatMap((e) => e.categories ?? [])
+      const unique = new Map(names.map((n) => [n.toLowerCase(), n]))
+      return response(200).json({ items: [...unique.values()].sort((a, b) => a.localeCompare(b)) })
+    }),
+    http.get('/api/v1/me/event-filter', ({ response }) => {
+      const body = filterOf()
+      return response(200).json(body, { headers: { ETag: body.etag } })
+    }),
+    http.put('/api/v1/me/event-filter', async ({ request, response }) => {
+      const failed = checkIfMatch(request, filterOf().etag, '/api/v1/me/event-filter')
+      if (failed) return response.untyped(failed)
+      const { categories } = await request.json()
+      mockCalendars.filter = {
+        categories: categories ?? [],
+        version: mockCalendars.filter.version + 1,
+      }
+      const body = filterOf()
+      return response(200).json(body, { headers: { ETag: body.etag } })
+    }),
     http.post('/api/v1/events', async ({ request }) => {
       const body = await request.json()
       const instance = '/api/v1/events'
@@ -297,6 +359,7 @@ export function eventHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
         ...coverTitle(patch, event.coverTitle),
         description: text(patch.description, event.description),
         location: text(patch.location, event.location),
+        categories: patch.categories ?? event.categories,
         start,
         end,
         allDay: Boolean(start.date),

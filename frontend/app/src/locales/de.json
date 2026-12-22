@@ -48,7 +48,7 @@
         },
         "data": {
           "title": "Was {app} speichert",
-          "text": "Dein Konto (E-Mail-Adresse, Anzeigename, Passwort-Hash, Einstellungen der Zwei-Faktor-Anmeldung, Sprache und Zeitzone); die Kalender, Termine, Berechtigungen, Mitgliedschaften und Einladungen, die du anlegst oder die mit dir geteilt werden; geheime Links zu deinen persönlichen Kalender-Feeds; die Adressen externer Kalender, die du abonnierst; Sicherheitsaufzeichnungen wie Anmeldungen und den Änderungsverlauf geteilter Kalender."
+          "text": "Dein Konto (E-Mail-Adresse, Anzeigename, Passwort-Hash, Einstellungen der Zwei-Faktor-Anmeldung, Sprache und Zeitzone); die Kalender, Termine, Berechtigungen, Mitgliedschaften und Einladungen, die du anlegst oder die mit dir geteilt werden; geheime Links zu deinen persönlichen Kalender-Feeds; die Adressen externer Kalender, die du abonnierst; Server, Benutzername und verschlüsseltes Passwort verbundener Kalender-Konten; Namen und Nutzungszeiten deiner App-Passwörter und API-Tokens; Sicherheitsaufzeichnungen wie Anmeldungen und den Änderungsverlauf geteilter Kalender."
         },
         "cookies": {
           "title": "Cookies und Browser-Speicher",
@@ -60,7 +60,7 @@
         },
         "calendarApps": {
           "title": "Verbundene Kalender-Apps",
-          "text": "Wenn du einen Feed in einer anderen Kalender-App abonnierst (zum Beispiel Google Kalender oder Outlook), erhält und speichert dieser Anbieter eine Kopie dessen, was du sehen darfst, nach seiner eigenen Datenschutzerklärung."
+          "text": "Wenn du einen Feed in einer anderen Kalender-App abonnierst (zum Beispiel Google Kalender oder Outlook), erhält und speichert dieser Anbieter eine Kopie dessen, was du sehen darfst, nach seiner eigenen Datenschutzerklärung. Wenn du ein Kalender-Konto verbindest (zum Beispiel iCloud oder Nextcloud), tauscht {app} die Termine der gewählten Kalender mit diesem Anbieter aus."
         },
         "rights": {
           "title": "Deine Rechte",
@@ -146,7 +146,8 @@
     "groups": "Meine Gruppen",
     "noGroups": "Noch keine Gruppen.",
     "groupsError": "Gruppen konnten nicht geladen werden.",
-    "newCalendar": "Neuer Kalender"
+    "newCalendar": "Neuer Kalender",
+    "categories": "Kategorien"
   },
   "verifyBanner": {
     "text": "Bitte bestätige deine E-Mail-Adresse {email}, um andere einzuladen und Einladungen anzunehmen.",
@@ -205,16 +206,18 @@
       "access": "Dein Zugriff",
       "description": "Beschreibung",
       "recurring": "Wiederholt sich",
+      "categories": "Kategorien",
       "coverTitle": "Wer nur belegte Zeiten sieht, sieht: {coverTitle}"
     },
     "settings": "Kalendereinstellungen",
-    "settingsOf": "Einstellungen von {name}"
+    "settingsOf": "Einstellungen von {name}",
+    "filteredBy": "Nur Termine in: {categories}"
   },
   "accountDeletion": {
     "title": "Konto löschen",
     "description": "Dein Konto wird {days} Tage nach deinem Antrag gelöscht. Bis dahin kannst du es dir anders überlegen.",
     "effects": {
-      "personal": "Deine persönlichen Kalender mit ihren Terminen, deine Feed-Links und deine Einstellungen werden gelöscht. Deine Kalender-Abos liefern sofort keine Termine mehr.",
+      "personal": "Deine persönlichen Kalender mit ihren Terminen, deine Feed-Links und deine Einstellungen werden gelöscht. Deine Kalender-Abos, API-Tokens und App-Passwörter funktionieren ab sofort nicht mehr.",
       "shared": "Gruppenkalender bleiben bei ihren Gruppen; Termine, die du dort eingetragen hast, bleiben ohne deinen Namen. Deine Mitgliedschaften und Freigaben für dich enden.",
       "grace": "Du kannst dich {days} Tage lang anmelden und abbrechen; danach ist die Löschung endgültig."
     },
@@ -705,7 +708,7 @@
     },
     "reset": {
       "title": "Neues Passwort wählen",
-      "description": "Mit dem neuen Passwort wirst du auf allen anderen Geräten abgemeldet.",
+      "description": "Mit dem neuen Passwort wirst du auf allen anderen Geräten abgemeldet, und die App-Passwörter deiner Kalender-Apps werden widerrufen.",
       "submit": "Neues Passwort speichern",
       "doneTitle": "Passwort geändert",
       "doneText": "Du kannst dich jetzt mit deinem neuen Passwort anmelden.",
@@ -793,7 +796,8 @@
       "ics_too_complex": "Die Datei ist zu aufwendig zu verarbeiten. Teile sie in kleinere Dateien auf (zum Beispiel nach Jahren).",
       "ics_too_many_events": "Die Datei enthält mehr als 5.000 Termine. Teile sie in kleinere Dateien auf.",
       "transfer_would_freeze": "Im Tarif des neuen Eigentümers ist kein Platz für diesen Kalender; er würde eingefroren.",
-      "ics_fetch_failed": "Der Kalender konnte von dieser Adresse nicht geladen werden."
+      "ics_fetch_failed": "Der Kalender konnte von dieser Adresse nicht geladen werden.",
+      "caldav_failed": "Der andere Kalenderserver konnte nicht verwendet werden."
     }
   },
   "notFound": {
@@ -830,6 +834,8 @@
       "timeZone": "Zeitzone",
       "timeZoneHint": "Der Termin behält die Uhrzeit dieser Zone.",
       "endBeforeStart": "Das Ende muss nach dem Beginn liegen.",
+      "categories": "Kategorien",
+      "categoriesHint": "Mehrere mit Enter oder Komma trennen.",
       "coverTitle": "Ersatztitel",
       "coverTitleHint": "Optional. Wird statt „Belegt“ angezeigt: für alle, die nur sehen dürfen, dass du belegt bist, und in Kalender-Feeds, die nur belegte Zeiten zeigen."
     },
@@ -840,6 +846,7 @@
       "all": "Alle Termine",
       "deleteThis": "Nur diesen Termin löschen",
       "deleteAll": "Alle Termine der Serie löschen",
+      "categoriesHint": "Kategorien gelten für die ganze Serie und können nicht für einen einzelnen Termin geändert werden.",
       "ruleHint": "Eine neue Wiederholungsregel kann nicht für einen einzelnen Termin gelten.",
       "countHint": "Die neue Serie hat {n} Termine, ab diesem gezählt.",
       "deleteFollowing": "Diesen und alle folgenden Termine löschen"
@@ -1026,11 +1033,6 @@
     "until": "Dein Konto hat bis {date} die Limits des Pro-Plans, danach die des Free-Plans.",
     "dismiss": "Hinweis zur Testphase ausblenden"
   },
-  "pwa": {
-    "updateAvailable": "Eine neue Version ist verfügbar.",
-    "reload": "Neu laden",
-    "later": "Später"
-  },
   "paywall": {
     "title": {
       "owned_calendars": "Kalender-Limit erreicht",
@@ -1150,6 +1152,47 @@
       "orphan_occurrence": "1 geänderter Termin hat keine Terminserie in der Datei; er wird einzeln importiert. | {n} geänderte Termine haben keine Terminserie in der Datei; sie werden einzeln importiert.",
       "unsupported_components": "Die Datei enthält auch Aufgaben oder Notizen; importiert werden nur Termine. | Die Datei enthält auch Aufgaben oder Notizen; importiert werden nur Termine."
     }
+  },
+  "apiTokens": {
+    "title": "API-Tokens",
+    "description": "Lass Skripte und andere Tools die API in deinem Namen nutzen. Ein Token hat nie mehr Zugriff als du selbst.",
+    "create": "Neuer Token",
+    "createTitle": "Neuer API-Token",
+    "name": "Name",
+    "nameHint": "Wofür der Token ist, z. B. „Backup-Skript“.",
+    "expiry": "Läuft ab nach",
+    "expiryDays": "{n} Tagen",
+    "expiryNever": "Nie",
+    "access": "Zugriff",
+    "accessHint": "Gib dem Token nur, was er braucht.",
+    "accessRequired": "Wähle für mindestens einen Bereich Zugriff.",
+    "areas": {
+      "calendars": "Kalender und Freigaben",
+      "events": "Termine",
+      "groups": "Gruppen und Mitglieder",
+      "account": "Dein Profil"
+    },
+    "levels": {
+      "none": "Kein Zugriff",
+      "read": "Lesen",
+      "write": "Lesen und ändern"
+    },
+    "none": "Du hast keine API-Tokens.",
+    "createdOn": "Erstellt am {date}",
+    "expiresOn": "Läuft ab am {date}",
+    "noExpiry": "Läuft nicht ab",
+    "lastUsed": "Zuletzt verwendet am {date}",
+    "neverUsed": "Nie verwendet",
+    "disabled": "Deaktiviert: Dein Tarif erlaubt weniger Tokens. Widerrufe ältere oder wechsle den Tarif.",
+    "revoke": "Widerrufen",
+    "revokeOf": "{name} widerrufen",
+    "revokeTitle": "„{name}“ widerrufen?",
+    "revokeText": "Tools mit diesem Token verlieren sofort den Zugriff. Das kann nicht rückgängig gemacht werden.",
+    "revoked": "Token widerrufen.",
+    "secretTitle": "Kopiere deinen Token",
+    "secretText": "Der Token wird nur jetzt angezeigt. Bewahre ihn wie ein Passwort auf.",
+    "secretLabel": "API-Token",
+    "secretDone": "Ich habe ihn gespeichert"
   },
   "feeds": {
     "title": "Kalender-Feeds",
@@ -1368,6 +1411,16 @@
         "recall": "Entziehst du jemandem den Zugriff, enden künftige Aktualisierungen, aber Kopien, die eine Kalender-App schon geladen hat, bleiben dort bis zu ihrer nächsten Aktualisierung. Niemand kann sie früher zurückholen.",
         "busy": "Termine, bei denen du nur siehst, dass jemand belegt ist, erscheinen auch in Kalender-Apps als „Belegt“ (oder mit ihrem Ersatztitel); ausgeblendete Termine erscheinen gar nicht.",
         "rate": "Sehr häufig abgerufene Links werden gebremst; einmal alle 15 Minuten genügt."
+      },
+      "caldav": {
+        "title": "Synchronisation in beide Richtungen mit CalDAV",
+        "intro": "Um Termine auch in einer Kalender-App zu ändern, verbinde sie mit einem App-Passwort statt mit einem Feed-Link. Erstelle es unter Einstellungen → Kalender-Feeds; du bekommst Serveradresse, Benutzername und Passwort.",
+        "mac": "Auf dem Mac: Kalender → Einstellungen → Accounts → + → Anderer CalDAV-Account, Accounttyp Manuell.",
+        "ios": "Auf iPhone oder iPad: Einstellungen → Kalender (iOS 18: Einstellungen → Apps → Kalender) → Kalenderaccounts → Account hinzufügen → Andere → CalDAV-Account hinzufügen.",
+        "thunderbird": "Thunderbird: Neuen Kalender anlegen, Im Netzwerk wählen, Benutzername und Serveradresse eingeben und auf Kalender suchen klicken.",
+        "android": "Android unterstützt CalDAV nicht von Haus aus. Installiere eine App wie DAVx⁵, füge ein Konto mit Serveradresse und Benutzername hinzu und wähle die Kalender aus.",
+        "unsupported": "Google Kalender und Outlook lassen sich so nicht verbinden. Verwende dort einen Feed-Link.",
+        "limits": "Es gelten dieselben Berechtigungen wie in {app}: Ausgeblendete Termine erscheinen nicht, Frei/belegt-Termine stehen als „Belegt“ da, und Änderungen an Terminen, die du nicht bearbeiten darfst, werden abgelehnt. Einladungen, Farben und neue Kalender verwaltest du nur in {app}."
       }
     }
   },
@@ -1477,6 +1530,186 @@
       "creator_lost_access": "Wer ihn hinzugefügt hat, kann diesen Kalender nicht mehr verwalten. Setze ihn fort, um ihn zu übernehmen.",
       "unknown": "Unbekannter Grund."
     }
+  },
+  "categories": {
+    "clear": "Filter entfernen",
+    "add": "Kategorie hinzufügen",
+    "remove": "{name} entfernen",
+    "changed": "Dein Filter wurde anderswo geändert. Wir haben den aktuellen Stand geladen; bitte versuche es erneut.",
+    "loadError": "Kategorien konnten nicht geladen werden."
+  },
+  "search": {
+    "open": "Termine suchen",
+    "title": "Termine suchen",
+    "label": "Suche",
+    "placeholder": "Titel, Beschreibung oder Ort",
+    "hint": "Gib mindestens zwei Zeichen ein.",
+    "results": "{n} Termin | {n} Termine",
+    "none": "Keine Termine für „{query}“ gefunden.",
+    "truncated": "Nur die ersten {n} Treffer werden angezeigt. Ergänze ein Wort, um die Suche einzugrenzen.",
+    "error": "Die Suche ist fehlgeschlagen."
+  },
+  "caldav": {
+    "title": "Synchronisation in beide Richtungen (CalDAV)",
+    "description": "Verbinde eine Kalender-App, die CalDAV unterstützt, zum Beispiel Apple Kalender, Thunderbird oder DAVx⁵ auf Android. Änderungen dort werden in {app} gespeichert, soweit du den Termin bearbeiten darfst.",
+    "server": "Serveradresse",
+    "user": "Benutzername",
+    "password": "App-Passwort",
+    "listTitle": "App-Passwörter",
+    "empty": "Noch keine App verbunden.",
+    "lastUsed": "Zuletzt verwendet {when}",
+    "neverUsed": "Noch nicht verwendet",
+    "created": "erstellt {when}",
+    "help": "So verbindest du deine Kalender-App",
+    "create": {
+      "action": "Neues App-Passwort",
+      "title": "Neues App-Passwort",
+      "description": "Verwende ein Passwort pro Gerät, dann kannst du jedes einzeln trennen.",
+      "name": "Gerät oder App",
+      "namePlaceholder": "z. B. iPhone",
+      "submit": "Passwort erstellen"
+    },
+    "reveal": {
+      "title": "{name} verbinden",
+      "text": "Gib diese drei Werte in deiner Kalender-App ein.",
+      "once": "Kopiere das Passwort jetzt: Es wird nur dieses eine Mal angezeigt. Es gilt nur für die Kalendersynchronisation, nicht für die Anmeldung bei {app}.",
+      "done": "Fertig"
+    },
+    "revoke": {
+      "action": "Widerrufen",
+      "actionFor": "{name} widerrufen",
+      "title": "{name} widerrufen?",
+      "text": "Die App kann nicht mehr synchronisieren. Bereits geladene Termine bleiben auf dem Gerät.",
+      "done": "{name} widerrufen."
+    }
+  },
+  "caldavAccounts": {
+    "title": "Andere Kalenderkonten",
+    "description": "Synchronisiere Kalender von Zoho, iCloud, Fastmail, Nextcloud oder einem anderen CalDAV-Server mit {app}.",
+    "empty": "Kein Konto verbunden.",
+    "verifyFirst": "Bestätige deine E-Mail-Adresse, um Konten zu verbinden.",
+    "noLinks": "Noch kein Kalender dieses Kontos wird synchronisiert.",
+    "syncedWith": "Mit „{name}“ · {mode}",
+    "skipped": "1 Termin kann nicht synchronisiert werden. | {n} Termine können nicht synchronisiert werden.",
+    "modes": {
+      "two_way": "Änderungen in beide Richtungen",
+      "pull_only": "Änderungen nur empfangen",
+      "live_only": "Nur für Buchungsseiten, nicht kopiert"
+    },
+    "status": {
+      "waiting": "Erste Synchronisation läuft",
+      "synced": "Synchronisiert {when}",
+      "stopped": "Synchronisation angehalten",
+      "problem": "Problem bei der letzten Synchronisation: {reason}"
+    },
+    "providers": {
+      "zoho": "Zoho Calendar",
+      "icloud": "iCloud",
+      "fastmail": "Fastmail",
+      "other": "Nextcloud oder anderer Server"
+    },
+    "serverHints": {
+      "zoho": "Verwende die Endung deiner Zoho-Adresse, zum Beispiel calendar.zoho.eu für Konten in der EU.",
+      "icloud": "Du brauchst ein anwendungsspezifisches Passwort aus deinem Apple-Account.",
+      "fastmail": "Du brauchst ein App-Passwort aus den Fastmail-Einstellungen.",
+      "other": "Die CalDAV-Adresse aus der Hilfe des Anbieters. Bei Nextcloud endet sie auf /remote.php/dav."
+    },
+    "connect": {
+      "action": "Konto verbinden",
+      "title": "Kalenderkonto verbinden",
+      "description": "Die Anmeldung wird vor dem Speichern geprüft. Das Passwort wird verschlüsselt gespeichert.",
+      "provider": "Anbieter",
+      "server": "Serveradresse",
+      "username": "Benutzername",
+      "usernameHint": "Meist die E-Mail-Adresse des Kontos.",
+      "password": "Passwort",
+      "passwordHint": "Bei Zwei-Faktor-Anmeldung musst du beim Anbieter ein App-Passwort erstellen.",
+      "submit": "Verbinden"
+    },
+    "password": {
+      "needed": "Der Server nimmt das gespeicherte Passwort nicht mehr an. Bis du das aktuelle eingibst, wird nichts synchronisiert.",
+      "action": "Passwort eingeben",
+      "title": "Neues Passwort für {name}",
+      "text": "Das Passwort wird vor dem Speichern geprüft. Danach läuft die Synchronisation weiter.",
+      "submit": "Speichern",
+      "done": "{name} ist wieder verbunden."
+    },
+    "link": {
+      "action": "Kalender hinzufügen",
+      "actionFor": "Kalender von {name} hinzufügen",
+      "title": "Kalender von {name} hinzufügen",
+      "description": "Wähle einen Kalender und wo seine Termine in {app} erscheinen.",
+      "loading": "Kalender werden geladen",
+      "none": "Es gibt keinen weiteren Kalender. Fehlt einer, prüfe beim Anbieter, ob die CalDAV-Synchronisation für ihn eingeschaltet ist.",
+      "remote": "Kalender",
+      "remoteHint": "Fehlt einer? Zoho zum Beispiel bietet nur den Hauptkalender an, bis du CalDAV in den Einstellungen dort für weitere einschaltest.",
+      "target": "Kalender in {app}",
+      "newCalendar": "Neuer Kalender „{name}“",
+      "mode": "Richtung",
+      "readOnly": "Auf dem anderen Server darfst du diesen Kalender nur lesen.",
+      "restricted": "Auch Termine mit eigenen Berechtigungen senden",
+      "restrictedHint": "Sonst bleiben sie hier. {account} kennt diese Berechtigungen nicht.",
+      "visibility": "Berechtigungen aus {app} gelten dort nicht: Wer den Kalender in {account} sieht, sieht jeden Termin, der dorthin gesendet wird. Erinnerungen werden nicht synchronisiert.",
+      "submit": "Synchronisieren",
+      "done": "{name} wird synchronisiert. Das kann einen Moment dauern."
+    },
+    "sync": {
+      "action": "Jetzt synchronisieren",
+      "actionFor": "{name} jetzt synchronisieren",
+      "started": "{name} wird synchronisiert."
+    },
+    "unlink": {
+      "action": "Entfernen",
+      "actionFor": "{name} entfernen",
+      "title": "{name} nicht mehr synchronisieren?",
+      "text": "Die Termine bleiben in beiden Kalendern. Spätere Änderungen werden nicht mehr ausgetauscht.",
+      "confirm": "Synchronisation beenden",
+      "done": "{name} wird nicht mehr synchronisiert."
+    },
+    "disconnect": {
+      "action": "Trennen",
+      "actionFor": "{name} trennen",
+      "title": "{name} trennen?",
+      "text": "{app} löscht das gespeicherte Passwort und beendet die Synchronisation aller Kalender dieses Kontos. Die Termine bleiben auf beiden Seiten.",
+      "confirm": "Trennen",
+      "done": "{name} ist getrennt."
+    },
+    "deletions": {
+      "action": "Löschungen prüfen",
+      "title": "Termine von {name} auch hier löschen?",
+      "text": "Auf dem anderen Server sind ungewöhnlich viele Termine ({count}) verschwunden. Hier bleiben sie, bis du zustimmst. War das ein Versehen, stelle sie zuerst dort wieder her.",
+      "confirm": "Auch hier löschen",
+      "done": "Die Termine von {name} werden gelöscht."
+    },
+    "errors": {
+      "failed": "Das hat nicht geklappt: {reason}",
+      "address": "Gib die https://-Adresse des Servers und den Benutzernamen ohne Doppelpunkt ein.",
+      "exists": "Dieses Konto ist bereits verbunden, oder du hast schon 10 Konten.",
+      "linked": "Einer der beiden Kalender wird bereits synchronisiert.",
+      "plan": "Die Synchronisation in beide Richtungen ist im Free-Tarif nicht enthalten. Wähle „Änderungen nur empfangen“ oder erweitere den Tarif des Kalendereigentümers."
+    },
+    "reasons": {
+      "unreachable": "Der Server ist nicht erreichbar.",
+      "timeout": "Der Server hat zu lange nicht geantwortet.",
+      "blocked_address": "Dieser Server ist nicht öffentlich im Internet.",
+      "redirect": "Die Adresse leitet an eine nicht nutzbare Stelle weiter.",
+      "access_denied": "Der Server lehnt Benutzername oder Passwort ab. Bei Zwei-Faktor-Anmeldung brauchst du ein App-Passwort.",
+      "forbidden": "Der Server verweigert den Zugriff auf diesen Kalender.",
+      "http_error": "Der Server hat einen Fehler gemeldet.",
+      "too_large": "Der Kalender hat mehr als 10.000 Termine oder die Antworten sind zu groß.",
+      "not_caldav": "Unter dieser Adresse gibt es keinen CalDAV-Kalender.",
+      "calendar_gone": "Den Kalender gibt es dort nicht mehr.",
+      "calendar_frozen": "Der Kalender hier ist wegen des Tariflimits eingefroren.",
+      "lost_access": "Du darfst den Kalender hier nicht mehr verwalten.",
+      "plan_read_only": "Der Tarif erlaubt nur das Empfangen; deine Änderungen werden nicht gesendet.",
+      "many_deletions": "Dort wurden ungewöhnlich viele Termine gelöscht.",
+      "unknown": "Etwas Unerwartetes ist passiert."
+    }
+  },
+  "pwa": {
+    "updateAvailable": "Eine neue Version ist verfügbar.",
+    "reload": "Neu laden",
+    "later": "Später"
   },
   "onboarding": {
     "title": "Los geht’s",

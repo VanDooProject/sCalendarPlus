@@ -3,8 +3,11 @@ import { setupServer } from 'msw/node'
 import {
   handlers,
   resetMockAccount,
+  resetMockApiTokens,
   resetMockAttendees,
+  resetMockAppPasswords,
   resetMockAuth,
+  resetMockCalDavAccounts,
   resetMockCalendars,
   resetMockFeeds,
   resetMockGroups,
@@ -23,10 +26,13 @@ export function useMockApi() {
   afterEach(() => {
     server.resetHandlers()
     resetMockAuth()
+    resetMockApiTokens()
     resetMockGroups()
     resetMockCalendars()
     resetMockAccount()
     resetMockFeeds()
+    resetMockAppPasswords()
+    resetMockCalDavAccounts()
     resetMockImports()
     resetMockSubscriptions()
     resetMockAttendees()

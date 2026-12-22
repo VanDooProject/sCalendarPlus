@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using NodaTime;
 using NodaTime.Text;
+using SCalenderPlus.Application.Import;
 
 namespace SCalenderPlus.Application.Feeds;
 
@@ -45,6 +46,24 @@ public sealed class IcsWriter
     public IcsWriter Begin(string component) => Line("BEGIN:" + component);
 
     public IcsWriter End(string component) => Line("END:" + component);
+
+    /// <summary>A component as it was read (<see cref="IcsReader"/>), with its properties, parameters and sub-components.</summary>
+    public IcsWriter Component(IcsComponent component)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        Begin(component.Name);
+        foreach (var property in component.Properties)
+        {
+            Raw(property.Name + string.Concat(property.Parameters.Select(p => $";{p.Key}={ParamValue(p.Value)}")), property.Value);
+        }
+
+        foreach (var child in component.Components)
+        {
+            Component(child);
+        }
+
+        return End(component.Name);
+    }
 
     public override string ToString() => _output.ToString();
 

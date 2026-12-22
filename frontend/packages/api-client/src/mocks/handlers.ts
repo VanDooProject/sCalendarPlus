@@ -1,11 +1,14 @@
 import { createOpenApiHttp } from 'openapi-msw'
 import type { paths } from '../schema'
 import { accountHandlers } from './account'
+import { apiTokenHandlers } from './apiTokens'
 import { attendeeHandlers } from './attendees'
 import { authHandlers, mockAuth, sessionGuard } from './auth'
 import { calendarHandlers, mockCalendars } from './calendars'
 import { entitlementHandlers } from './entitlements'
 import { eventHandlers } from './events'
+import { appPasswordHandlers } from './appPasswords'
+import { caldavAccountHandlers } from './caldavAccounts'
 import { feedHandlers, mockFeeds } from './feeds'
 import { groupHandlers, mockGroups } from './groups'
 import { importHandlers } from './imports'
@@ -13,6 +16,7 @@ import { subscriptionHandlers } from './subscriptions'
 import { notificationHandlers } from './notifications'
 import { overrideHandlers } from './overrides'
 
+export { mockApiTokens, resetMockApiTokens } from './apiTokens'
 export {
   mockAccount,
   mockSharedCalendarBlocker,
@@ -54,6 +58,14 @@ export {
   resetMockNotifications,
   type MockNotificationsState,
 } from './notifications'
+export { mockAppPassword, mockAppPasswords, resetMockAppPasswords } from './appPasswords'
+export {
+  mockCalDavAccount,
+  mockCalDavAccounts,
+  mockCalDavLink,
+  mockRemoteCalendars,
+  resetMockCalDavAccounts,
+} from './caldavAccounts'
 export { mockConflictTitle } from './events'
 export {
   mockFeedToken,
@@ -121,6 +133,8 @@ export const handlers = [
   ...accountHandlers(http),
   ...entitlementHandlers(http),
 
+  ...apiTokenHandlers(http),
+
   ...groupHandlers(http),
 
   ...calendarHandlers(http),
@@ -130,6 +144,9 @@ export const handlers = [
   ...overrideHandlers(http),
 
   ...feedHandlers(http),
+
+  ...appPasswordHandlers(http),
+  ...caldavAccountHandlers(http),
 
   ...importHandlers(http),
 

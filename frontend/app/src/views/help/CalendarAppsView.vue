@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { Info, RefreshCw } from '@lucide/vue'
+import { useBrand } from '@/config'
 import PageHeader from '@/components/PageHeader.vue'
 import { useBrand } from '@/config'
 
@@ -20,6 +21,7 @@ const apps = [
 ] as const
 const before = ['link', 'private', 'readOnly'] as const
 const caveats = ['delay', 'recall', 'busy', 'rate'] as const
+const caldav = ['intro', 'mac', 'ios', 'thunderbird', 'android', 'unsupported', 'limits'] as const
 const key = (path: string) => `help.calendarApps.${path}`
 </script>
 
@@ -52,6 +54,17 @@ const key = (path: string) => `help.calendarApps.${path}`
       >
         <RefreshCw class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>{{ t(key(`${entry.id}.refresh`), { app }) }}</span>
+      </p>
+    </section>
+
+    <section
+      class="flex flex-col gap-3 rounded-2xl border border-border bg-surface-raised p-5"
+      aria-labelledby="help-caldav"
+      data-testid="help-caldav-section"
+    >
+      <h2 id="help-caldav" class="text-lg font-semibold">{{ t(key('caldav.title')) }}</h2>
+      <p v-for="item in caldav" :key="item" class="text-sm leading-relaxed">
+        {{ t(key(`caldav.${item}`), { app }) }}
       </p>
     </section>
 

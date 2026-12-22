@@ -16,7 +16,7 @@ public interface IAccountStore
 
     /// <summary>
     /// Pseudonymises the audit trail of the account: the snapshots of its own records (resource <c>user</c>: email,
-    /// display name, profile) are removed, IP address and user agent are cleared on every record it acted in, and
+    /// display name, profile), of its app passwords and of its connected calendar accounts are removed, IP address and user agent are cleared on every record it acted in, and
     /// its email address is replaced in other records' snapshots (e.g. an invite to that address). The user id
     /// stays as the pseudonym: once the account row is gone nothing maps it to a person.
     /// </summary>

@@ -27,9 +27,6 @@
 #                    only with EMAIL_ENABLED=true (SMTP_HOST and SMTP_FROM then required by the worker)
 #   TELEGRAM_BOT_TOKEN  optional: token from @BotFather, turns on Telegram notifications (also without
 #                    email). One bot per instance: a bot has a single webhook
-#   API_UPSTREAM     optional, default api-${COOLIFY_RESOURCE_UUID}:8080 – the api container name, unique
-#                    on the shared `coolify` network (the bare service name `api` may resolve to another
-#                    stack's api there). Coolify sets COOLIFY_RESOURCE_UUID itself.
 
 x-backend-env: &backend-env
   ConnectionStrings__Default: ${DATABASE_URL:?}
@@ -88,6 +85,13 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+    # Coolify adds its own networks. On the shared `coolify` network the bare name `api` may resolve to
+    # another stack's api, and container names carry a timestamp, so web uses this alias, which exists only
+    # on this stack's `upstream` network.
+    networks:
+      upstream:
+        aliases:
+          - scal-api
     <<: *hardening
 
   worker:
@@ -130,7 +134,9 @@ services:
       args:
         EDITION: ${EDITION:-standard}
     environment:
-      API_UPSTREAM: ${API_UPSTREAM:-api-${COOLIFY_RESOURCE_UUID}:8080}
+      # Alias of api on the private `upstream` network. Deliberately no variable: Coolify stores a variable's
+      # default on the first deployment and keeps using it after the file changed.
+      API_UPSTREAM: scal-api:8080
       EXPECTED_WEB_IMAGE: ${WEB_IMAGE:-scalenderplus-web}
       PUBLIC_ENVIRONMENT: ${APP_ENVIRONMENT:-staging}
       PUBLIC_EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
@@ -156,6 +162,8 @@ services:
       timeout: 3s
       retries: 3
       start_period: 5s
+    networks:
+      - upstream # list form: Coolify drops a network written as a map key without options
     read_only: true
     tmpfs: # Caddy's XDG data/config dirs; nothing persistent (TLS terminates at Traefik)
       - /tmp
@@ -165,3 +173,8 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+
+networks:
+  # Private to this stack: web → api.
+  upstream:
+    driver: bridge

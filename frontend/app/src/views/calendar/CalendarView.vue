@@ -31,6 +31,8 @@ import EventDetailsDialog from '@/components/calendar/EventDetailsDialog.vue'
 import EventMoveDialog from '@/components/calendar/EventMoveDialog.vue'
 import EventEditDialog from '@/components/calendar/EventEditDialog.vue'
 import { useCalendarLayers, useSharedWithMe } from '@/composables/calendars'
+import { useEventFilter } from '@/composables/eventFilter'
+import { useOpenedResult } from '@/composables/eventSearch'
 import { useLinkedEvent } from '@/composables/eventLink'
 import { useSession } from '@/composables/session'
 import { api } from '@/api'
@@ -46,6 +48,7 @@ import {
   eventsQueryParams,
   firstDayOf,
   fullCalendarViews,
+  matchesCategories,
   parseDate,
   parseView,
   shiftDate,
@@ -64,6 +67,7 @@ const router = useRouter()
 const { user } = useSession()
 const { calendars, prefs, layers } = useCalendarLayers()
 const sharedWithMe = useSharedWithMe()
+const { filter, categories: filterCategories, setCategories } = useEventFilter()
 
 const timeZone = computed(() => user.value?.timeZone ?? 'UTC')
 const firstDay = computed(() => firstDayOf(user.value?.weekStart))
@@ -114,13 +118,20 @@ const events = useQuery({
     return { items: visibleEvents(data.items, window), truncated: data.truncated }
   },
   // Wait for the overlay so hidden calendars are never fetched (and flash) first.
-  enabled: computed(() => calendars.isSuccess.value && !prefs.isPending.value && hasSources.value),
+  enabled: computed(
+    () =>
+      calendars.isSuccess.value &&
+      !prefs.isPending.value &&
+      !filter.isPending.value &&
+      hasSources.value,
+  ),
   placeholderData: keepPreviousData,
 })
 
 const mapped = computed<MappedEvent[]>(() =>
   hasSources.value
     ? (events.data.value?.items ?? [])
+        .filter((e) => matchesCategories(e, filterCategories.value))
         .map((e) => toCalendarEvent(e, colorOf.value))
         .filter((e): e is MappedEvent => e !== null)
     : [],
@@ -144,6 +155,19 @@ const detailsOpen = ref(false)
 watch(detailsOpen, (open) => {
   if (!open) selected.value = null
 })
+
+/** A search result was chosen: the page is at its date already, show its details. */
+const openedResult = useOpenedResult()
+watch(
+  openedResult,
+  (event) => {
+    if (!event) return
+    openedResult.value = null
+    selected.value = event
+    detailsOpen.value = true
+  },
+  { immediate: true },
+)
 
 const queryClient = useQueryClient()
 const toast = useToast()
@@ -518,6 +542,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <template #icon><CalendarDays aria-hidden="true" /></template>
     </EmptyState>
     <template v-else>
+      <div
+        v-if="filterCategories.length"
+        role="status"
+        class="-mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface-muted"
+        data-testid="calendar-filtered"
+      >
+        <span>{{ t('calendar.filteredBy', { categories: filterCategories.join(', ') }) }}</span>
+        <button
+          type="button"
+          class="rounded-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+          data-testid="calendar-filter-clear"
+          @click="setCategories([])"
+        >
+          {{ t('categories.clear') }}
+        </button>
+      </div>
       <p
         v-if="isEmpty && view !== 'agenda'"
         role="status"
