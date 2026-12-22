@@ -186,7 +186,9 @@ jobs:
       # Pull requests: breaking changes fail unless the PR carries the label `api-breaking-approved`.
       # Pushes: informational only (the change is already on the branch).
       ENFORCE: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'api-breaking-approved') }}
-      BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+      # Pull requests: the base commit of the checked-out merge commit. The tip of the base branch may be newer,
+      # and endpoints added there since would look like removals.
+      BASE_REF: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
     steps:
       - uses: actions/checkout@v7
         with:
