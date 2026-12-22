@@ -64,6 +64,70 @@ describe('embedded calendar', () => {
     expect(urls.some((u) => u.includes(mockEmbedTokens.read))).toBe(false)
   })
 
+  it('leads to the registration in the same frame and back to the event', async () => {
+    const urls: string[] = []
+    server.events.on('request:start', ({ request }) => void urls.push(request.url))
+    const { router } = await widget(mockEmbedTokens.read)
+    await click('widget-next')
+    await until(() => eventNamed('Pottery workshop') !== undefined)
+    expect(eventNamed('Pottery workshop')!.textContent).toContain('registration open')
+    expect(eventNamed('Training')!.textContent).not.toContain('registration open')
+    eventNamed('Pottery workshop')!.click()
+    await until(() => queryTestId('widget-registration') !== null)
+    const title = page()
+
+    await click('widget-register')
+    await until(() => queryTestId('booking-form') !== null)
+    const { name, query, hash } = router.currentRoute.value
+    expect(name).toBe('embed-book')
+    expect(query.date).toContain(':2099-')
+    expect(hash).toBe(`#${mockEmbedTokens.read}`)
+
+    await click('booking-to-calendar')
+    await until(() => queryTestId('widget-details') !== null)
+    expect(page()).toBe(title)
+    expect(router.currentRoute.value.query.date).toBeUndefined()
+
+    // The dates are known now: the second time the form opens with the date as well.
+    await click('widget-register')
+    await until(() => queryTestId('booking-form') !== null)
+    expect(urls.some((u) => u.includes(mockEmbedTokens.read))).toBe(false)
+  })
+
+  it('names a full event without a way to register', async () => {
+    const at = (from: string, days: number) =>
+      new Date(Date.parse(from) + days * 86_400_000).toISOString()
+    const full = { slug: 'x', state: 'full', seatsLeft: 0, requiresApproval: false }
+    server.use(
+      http.get('/api/v1/embed/calendar/events', ({ query, response }) =>
+        response(200).json({
+          items: [
+            {
+              id: '1',
+              title: 'Sold out',
+              description: null,
+              location: null,
+              url: null,
+              status: 'confirmed',
+              color: null,
+              start: { utc: at(query.get('from')!, 15) },
+              end: { utc: at(query.get('from')!, 16) },
+              allDay: false,
+              registration: full,
+            },
+          ],
+          truncated: false,
+        }),
+      ),
+    )
+    await mountApp(`/embed/calendar#${mockEmbedTokens.read}`)
+    await until(() => eventNamed('Sold out') !== undefined)
+    eventNamed('Sold out')!.click()
+    await until(() => queryTestId('widget-registration') !== null)
+    expect(byTestId('widget-registration').textContent).toContain('Fully booked')
+    expect(queryTestId('widget-register')).toBeNull()
+  })
+
   it('shows only busy times through a busy link', async () => {
     await widget(mockEmbedTokens.busy)
     expect(document.querySelectorAll('[data-testid="busy-event"]').length).toBeGreaterThan(1)
@@ -210,6 +274,7 @@ describe('widget helpers', () => {
       start: { date: '2026-11-02' },
       end: { date: '2026-11-03' },
       allDay: true,
+      registration: null,
     }
     expect(toWidgetEvent(event, calendar)).toMatchObject({ color: '#112233', interactive: false })
     expect(toWidgetEvent({ ...event, title: 'A', color: '#445566' }, calendar).color).toBe(

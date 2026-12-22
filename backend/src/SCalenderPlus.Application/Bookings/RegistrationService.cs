@@ -318,6 +318,46 @@ public sealed class RegistrationService(
         return new EventRegistrations(page, manages, Date(page, link!, view.Event, at, counts), names);
     }
 
+    /// <summary>
+    /// The registration of events that visitors of a website see, by <see cref="RegistrationDate.Key"/>: only coming
+    /// dates of active pages, and only for events whose details the visitor may see (<see cref="EventView.Level"/>).
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, (BookingPage Page, RegistrationDate Date)>> OfWindowAsync(IEnumerable<EventView> items, CancellationToken cancellationToken = default)
+    {
+        var now = clock.Now();
+        var visible = items.Where(v => AccessPolicy.Check(v.Level, EventAction.ViewDetails) == AccessCheck.Allowed).ToList();
+        var ids = visible.Select(v => v.Event.Id).Distinct().ToList();
+        var links = await db.BookingPageEvents.AsNoTracking().Where(e => ids.Contains(e.EventId))
+            .Join(db.BookingPages.AsNoTracking().Where(p => p.Active), e => e.PageId, p => p.Id, (e, p) => new { Link = e, Page = p })
+            .ToDictionaryAsync(x => x.Link.EventId, cancellationToken).ConfigureAwait(false);
+        var found = new Dictionary<string, (BookingPage, RegistrationDate)>(StringComparer.Ordinal);
+        if (links.Count == 0)
+        {
+            return found;
+        }
+
+        var counts = await CountsAsync([.. links.Keys], cancellationToken).ConfigureAwait(false);
+        foreach (var view in visible)
+        {
+            if (!links.TryGetValue(view.Event.Id, out var linked) || Problem(linked.Page, view.Event) is not null)
+            {
+                continue;
+            }
+
+            var at = view.Occurrence is { } o ? Of(o) : Single(view.Event);
+            if (at.Status == EventStatus.Cancelled || at.Times.StartUtc <= now
+                || (view.Occurrence is not null && !InHorizon(linked.Page, at.Times.StartUtc, now)))
+            {
+                continue;
+            }
+
+            var date = Date(linked.Page, linked.Link, view.Event, at, counts.GetValueOrDefault((view.Event.Id, at.RecurrenceId)));
+            found[date.Key] = (linked.Page, date);
+        }
+
+        return found;
+    }
+
     /// <summary>Splits a <see cref="RegistrationDate.Key"/>.</summary>
     internal static (Guid EventId, string? RecurrenceId) ParseKey(string? key)
     {
@@ -381,7 +421,7 @@ public sealed class RegistrationService(
                 }
             }
 
-            var all = ev.IsSeries ? found.Values.Select(o => new At(o.RecurrenceId, EventRecurrences.Format(o.Original), o.Title, o.Times, o.Status)) : [Single(ev)];
+            var all = ev.IsSeries ? found.Values.Select(Of) : [Single(ev)];
             dates.AddRange(all.Select(at => Date(page, link, ev, at, counts.GetValueOrDefault((ev.Id, at.RecurrenceId)))).Where(d => withPast || d.Start > now));
         }
 
@@ -442,14 +482,15 @@ public sealed class RegistrationService(
 
         try
         {
-            var o = EventRecurrences.Find(ev, recurrenceId);
-            return new At(o.RecurrenceId, EventRecurrences.Format(o.Original), o.Title, o.Times, o.Status);
+            return Of(EventRecurrences.Find(ev, recurrenceId));
         }
         catch (Errors.AppException)
         {
             return null;
         }
     }
+
+    private static At Of(EventOccurrence o) => new(o.RecurrenceId, EventRecurrences.Format(o.Original), o.Title, o.Times, o.Status);
 
     private static At Single(Event ev) => new(null, null, ev.Title, ev.Times, ev.Status);
 

@@ -607,9 +607,11 @@ public sealed record PublicBookingDatesResponse(IReadOnlyList<PublicBookingDateR
     {
         ArgumentNullException.ThrowIfNull(dates);
         return new(
-            [.. dates.Dates.Select(d => new PublicBookingDateResponse(d.Key, d.Start.ToDateTimeOffset(), d.End.ToDateTimeOffset(), d.MaxAttendees is { } max ? Math.Max(0, max - d.Counts.Confirmed) : null, BookingInput.Snake(d.State)))],
+            [.. dates.Dates.Select(d => new PublicBookingDateResponse(d.Key, d.Start.ToDateTimeOffset(), d.End.ToDateTimeOffset(), SeatsLeft(d), BookingInput.Snake(d.State)))],
             dates.Truncated);
     }
+
+    internal static int? SeatsLeft(RegistrationDate date) => date.MaxAttendees is { } max ? Math.Max(0, max - date.Counts.Confirmed) : null;
 }
 
 /// <summary>An event guests can register for.</summary>

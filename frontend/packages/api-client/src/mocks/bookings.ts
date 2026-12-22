@@ -373,7 +373,7 @@ function slots(page: Page, from: string, to: string) {
 }
 
 /** The dates of a page with their numbers of guests, by start. */
-function datesOf(page: Page): DateEntry[] {
+export function datesOf(page: Page): DateEntry[] {
   return mockBookings.linked
     .filter((e) => e.pageId === page.id)
     .flatMap((e) =>
