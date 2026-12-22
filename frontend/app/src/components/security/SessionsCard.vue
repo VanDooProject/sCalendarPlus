@@ -45,7 +45,6 @@ const rows = computed(
         mobile: describeUserAgent(session.userAgent).mobile,
         name: deviceName(session.userAgent),
         details: [
-          session.ipAddress,
           t('settings.sessions.signedIn', {
             date: dateTime.value.format(new Date(session.createdAt)),
           }),

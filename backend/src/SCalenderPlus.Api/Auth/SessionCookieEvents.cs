@@ -30,7 +30,7 @@ internal static class SessionCookieEvents
 
         var http = context.HttpContext;
         var id = await http.RequestServices.GetRequiredService<UserSessions>()
-            .StartAsync(userId, http.Connection.RemoteIpAddress, UserAgentOf(http), http.RequestAborted).ConfigureAwait(false);
+            .StartAsync(userId, UserAgentOf(http), http.RequestAborted).ConfigureAwait(false);
         context.Properties.Items[SessionIdKey] = id.ToString("D", CultureInfo.InvariantCulture);
     }
 
@@ -41,7 +41,7 @@ internal static class SessionCookieEvents
         if (SessionIdOf(context.Properties) is not { } id
             || UserIdOf(context.Principal) is not { } userId
             || !await http.RequestServices.GetRequiredService<UserSessions>()
-                .ValidateAsync(id, userId, http.Connection.RemoteIpAddress, UserAgentOf(http), http.RequestAborted).ConfigureAwait(false))
+                .ValidateAsync(id, userId, UserAgentOf(http), http.RequestAborted).ConfigureAwait(false))
         {
             context.RejectPrincipal();
             await http.SignOutAsync(IdentityConstants.ApplicationScheme).ConfigureAwait(false);

@@ -5350,7 +5350,6 @@
           "current",
           "createdAt",
           "lastSeenAt",
-          "ipAddress",
           "userAgent"
         ],
         "type": "object",
@@ -5369,12 +5368,6 @@
           "lastSeenAt": {
             "type": "string",
             "format": "date-time"
-          },
-          "ipAddress": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "userAgent": {
             "type": [

@@ -1465,7 +1465,6 @@ export interface components {
       createdAt: string
       /** Format: date-time */
       lastSeenAt: string
-      ipAddress: null | string
       userAgent: null | string
     }
     SplitEventRequest: {

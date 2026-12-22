@@ -1,4 +1,3 @@
-using System.Net;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using SCalenderPlus.Infrastructure.Persistence;
@@ -18,7 +17,7 @@ public sealed class UserSessions(AppDbContext db, IClock clock)
     public static readonly Duration TouchInterval = Duration.FromMinutes(5);
 
     /// <summary>Starts a session and drops the user's expired ones.</summary>
-    public async Task<Guid> StartAsync(Guid userId, IPAddress? ip, string? userAgent, CancellationToken cancellationToken = default)
+    public async Task<Guid> StartAsync(Guid userId, string? userAgent, CancellationToken cancellationToken = default)
     {
         var now = clock.GetCurrentInstant();
         await db.UserSessions.Where(s => s.UserId == userId && s.LastSeenAt <= now - Lifetime)
@@ -30,7 +29,6 @@ public sealed class UserSessions(AppDbContext db, IClock clock)
             UserId = userId,
             CreatedAt = now,
             LastSeenAt = now,
-            Ip = ip,
             UserAgent = Truncate(userAgent),
         };
         db.UserSessions.Add(session);
@@ -39,7 +37,7 @@ public sealed class UserSessions(AppDbContext db, IClock clock)
     }
 
     /// <summary>Whether the session is still valid; records the request when the last record is old enough.</summary>
-    public async Task<bool> ValidateAsync(Guid id, Guid userId, IPAddress? ip, string? userAgent, CancellationToken cancellationToken = default)
+    public async Task<bool> ValidateAsync(Guid id, Guid userId, string? userAgent, CancellationToken cancellationToken = default)
     {
         var now = clock.GetCurrentInstant();
         var lastSeen = await db.UserSessions.AsNoTracking()
@@ -60,7 +58,7 @@ public sealed class UserSessions(AppDbContext db, IClock clock)
         var agent = Truncate(userAgent);
         return await db.UserSessions.Where(s => s.Id == id)
             .ExecuteUpdateAsync(
-                s => s.SetProperty(x => x.LastSeenAt, now).SetProperty(x => x.Ip, ip).SetProperty(x => x.UserAgent, agent),
+                s => s.SetProperty(x => x.LastSeenAt, now).SetProperty(x => x.UserAgent, agent),
                 cancellationToken).ConfigureAwait(false) > 0;
     }
 
