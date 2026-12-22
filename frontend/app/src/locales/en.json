@@ -1114,6 +1114,11 @@
       "upcoming": "This appointment has not taken place yet. Cancel it first if it should not happen.",
       "all": "Also all other appointments of {email} in this calendar",
       "deleted": "Data deleted."
+    },
+    "limits": {
+      "fields": "This plan allows {max} fields besides the name. Remove or hide some, or upgrade the plan of the calendar's owner.",
+      "flows": "This plan allows {max} fields that appear only after a certain answer. Always show them, or upgrade the plan of the calendar's owner.",
+      "remote": "This plan allows {max} booking pages that store appointments only in a remote calendar. Store them here, or upgrade the plan of the calendar's owner."
     }
   },
   "icsImport": {

@@ -1,0 +1,126 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SCalenderPlus.Application.CalDav;
+using SCalenderPlus.Application.Errors;
+using SCalenderPlus.Core.CalDav;
+using SCalenderPlus.Infrastructure.Persistence;
+using SCalenderPlus.IntegrationTests.Auth;
+using SCalenderPlus.IntegrationTests.Calendars;
+using SCalenderPlus.IntegrationTests.Events;
+using SCalenderPlus.IntegrationTests.Groups;
+using SCalenderPlus.IntegrationTests.Infrastructure;
+using SCalenderPlus.IntegrationTests.Problems;
+
+namespace SCalenderPlus.IntegrationTests.Bookings;
+
+/// <summary>Complex booking forms and remote-only pages are paid (docs/product/plans.md): everyone here is on Free.</summary>
+[Trait(PostgresFixture.Category, PostgresFixture.Docker)]
+public sealed class BookingPlanTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private static readonly object _kind = new { key = "kind", type = "select", label = "Kind", options = new[] { new { key = "private", label = "Private" }, new { key = "company", label = "Company" } } };
+    private static readonly object _vat = new { key = "vat", type = "text", label = "VAT id", showIf = new { field = "kind", options = new[] { "company" } } };
+    private ApiTestHost _host = null!;
+    private HttpClient _olga = null!;
+    private Guid _olgaId;
+    private Guid _calendar;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        _host = await ApiTestHost.StartAsync(postgres, s => s["Billing:Provider"] = "stripe");
+        var email = ApiTestHost.UniqueEmail("olga");
+        _olgaId = await _host.CreateUserAsync(email);
+        _olga = await _host.SignedInClientAsync(email);
+        _calendar = await _olga.CreateCalendarAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _olga.Dispose();
+        await _host.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Free_has_five_fields_of_any_type_and_hidden_ones_do_not_count()
+    {
+        object[] five = [_kind, new { key = "tel", type = "phone", label = "Phone" }, new { key = "bill", type = "billing_address", label = "Billing" }, Text("a"), Text("b")];
+        await SavedAsync(null, new { fields = five.Append(new { key = "later", type = "text", label = "Later", hidden = true }) });
+
+        await RefusedAsync(null, new { fields = five.Append(Text("c")) }, "booking_form_fields", 5);
+    }
+
+    [Fact]
+    public async Task Flows_are_paid()
+    {
+        var page = await SavedAsync(null, new { fields = new[] { _kind } });
+
+        await RefusedAsync(page, new { fields = new[] { _kind, _vat } }, "booking_form_flows", 0);
+    }
+
+    [Fact]
+    public async Task Remote_only_pages_are_paid()
+    {
+        var link = await SeedLinkAsync();
+        await RefusedAsync(null, new { remoteOnly = true, remoteCalendarId = link }, "remote_booking_pages", 0);
+        var page = await SavedAsync(null, new { });
+        await RefusedAsync(page, new { remoteOnly = true, remoteCalendarId = link }, "remote_booking_pages", 0);
+
+        // From the time of a paid plan: it stays and can still be changed, but not be chosen again.
+        await _host.QueryAsync(db => db.BookingPages.ExecuteUpdateAsync(s => s.SetProperty(p => p.RemoteOnly, true).SetProperty(p => p.RemoteLinkId, link), Ct));
+        await SavedAsync(page, new { title = "New", remoteOnly = true, remoteCalendarId = link });
+        await SavedAsync(page, new { });
+        await RefusedAsync(page, new { remoteOnly = true, remoteCalendarId = link }, "remote_booking_pages", 0);
+    }
+
+    private static object Text(string key) => new { key, type = "text", label = key };
+
+    private Task<HttpResponseMessage> SaveAsync(Guid? page, object overrides)
+    {
+        var settings = JsonSerializer.SerializeToNode(new { calendarId = _calendar, title = "First call", timeZone = "Europe/Berlin", durationMinutes = 60 })!.AsObject();
+        foreach (var (key, value) in JsonSerializer.SerializeToNode(overrides)!.AsObject())
+        {
+            settings[key] = value?.DeepClone();
+        }
+
+        return page is { } id
+            ? _olga.SendJsonAsync(HttpMethod.Put, $"/api/v1/booking-pages/{id}", settings, "*")
+            : _olga.SendJsonAsync(HttpMethod.Post, "/api/v1/booking-pages", settings);
+    }
+
+    private async Task<Guid> SavedAsync(Guid? page, object overrides)
+    {
+        using var response = await SaveAsync(page, overrides);
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(Ct));
+        return (Guid)(await response.JsonAsync())["id"]!;
+    }
+
+    private async Task RefusedAsync(Guid? page, object overrides, string limit, int max)
+    {
+        using var response = await SaveAsync(page, overrides);
+        var problem = await ProblemResponse.AssertProblemAsync(response, HttpStatusCode.PaymentRequired, ErrorCodes.PlanLimitReached);
+        Assert.Equal((limit, max, "free"), ((string)problem["limit"]!["key"]!, (int)problem["limit"]!["max"]!, (string)problem["plan"]!));
+    }
+
+    private async Task<Guid> SeedLinkAsync()
+    {
+        await using var scope = _host.Api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var connection = new CalDavConnection
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = _olgaId,
+            Name = "Provider",
+            ServerUrl = "https://127.0.0.1/",
+            Username = "olga",
+            ProtectedPassword = scope.ServiceProvider.GetRequiredService<ICredentialProtector>().Protect("secret"),
+        };
+        connection.Links.Add(new CalDavLink { Id = Guid.CreateVersion7(), Url = "https://127.0.0.1/c/", Name = "Work", Mode = CalDavLinkMode.LiveOnly });
+        db.CalDavConnections.Add(connection);
+        await db.SaveChangesAsync(Ct);
+        return connection.Links[0].Id;
+    }
+}

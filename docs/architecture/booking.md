@@ -121,6 +121,10 @@ Security:
 
 The public endpoints are rate limited per client IP: reading and cancelling 120/min, booking 20 per 10 minutes (`RateLimiting__BookingRead__*`, `RateLimiting__BookingCreate__*`). One address can also book at most 20 appointments a day (§5). There is no captcha; `max per day` limits the damage of someone filling a calendar.
 
-## 9. Not included
+## 9. Plans
+
+The plan of the calendar's owner allows a number of visible fields besides the name (`booking_form_fields`, Free 5), of fields with `showIf` (`booking_form_flows`, Free 0) and of remote-only pages (`remote_booking_pages`, Free 0). Saving a page that gains more answers `402 plan_limit_reached`. What a page has already stays after a downgrade. Rule: `PlanLimits.CheckBookingPage`.
+
+## 10. Not included
 
 Approval by the host before an appointment counts, payments, rescheduling by the guest (cancel and book again), several people per slot, choosing among several hosts, reminders.

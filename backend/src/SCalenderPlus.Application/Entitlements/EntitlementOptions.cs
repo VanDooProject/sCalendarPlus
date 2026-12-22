@@ -37,12 +37,24 @@ public sealed class PlanLimitOptions
 
     public int? IcsSubscriptions { get; set; }
 
+    /// <summary>Fields of a booking form besides the name.</summary>
+    public int? BookingFormFields { get; set; }
+
+    /// <summary>Fields of a booking form that are asked only after certain answers.</summary>
+    public int? BookingFormFlows { get; set; }
+
+    /// <summary>Booking pages that store appointments only in a remote calendar.</summary>
+    public int? RemoteBookingPages { get; set; }
+
     /// <summary>Shortest interval at which subscribed calendars sync, in minutes (1 to a week).</summary>
     public int MinIcsSyncMinutes { get; set; } = PlanLimitValues.DefaultMinIcsSyncMinutes;
 
     public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent)
     {
         IcsSubscriptions = IcsSubscriptions,
+        BookingFormFields = BookingFormFields,
+        BookingFormFlows = BookingFormFlows,
+        RemoteBookingPages = RemoteBookingPages,
         MinIcsSyncMinutes = MinIcsSyncMinutes,
     };
 }
@@ -56,7 +68,7 @@ public sealed class PlansOptions
 {
     public const string SectionName = "Plans";
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60 };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, BookingFormFields = 5, BookingFormFlows = 0, RemoteBookingPages = 0 };
 
     public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60 };
 

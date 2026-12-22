@@ -1114,6 +1114,11 @@
       "upcoming": "Dieser Termin hat noch nicht stattgefunden. Sage ihn zuerst ab, wenn er nicht stattfinden soll.",
       "all": "Auch alle anderen Termine von {email} in diesem Kalender",
       "deleted": "Daten gelöscht."
+    },
+    "limits": {
+      "fields": "Dieser Tarif erlaubt {max} Felder neben dem Namen. Entferne oder verstecke welche oder erweitere den Tarif des Kalendereigentümers.",
+      "flows": "Dieser Tarif erlaubt {max} Felder, die nur nach bestimmten Antworten erscheinen. Zeige sie immer an oder erweitere den Tarif des Kalendereigentümers.",
+      "remote": "Dieser Tarif erlaubt {max} Buchungsseiten, die Termine nur in einem externen Kalender speichern. Speichere sie hier oder erweitere den Tarif des Kalendereigentümers."
     }
   },
   "icsImport": {

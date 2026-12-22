@@ -51,13 +51,15 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | Personal API tokens | 1 (read-only scope) | 10 | 100 | Free can try the API. |
 | Webhooks | ✗ | 5 endpoints | 50 endpoints | Integrations = power. |
 | API rate limit (bearer tokens; web app sessions exempt, see api.md) | 60 req/min | 600 req/min | 1,200 req/min per org | |
-| Booking pages | ✓ | ✓ | ✓ | Not gated yet; a limit (e.g. 1 page on Free) is to be decided with billing. |
+| Booking pages with a simple form (per page: the name and 5 more fields of any type) | ✓ | ✓ | ✓ | Phone, address, email and free text cover most appointments; every guest sees the product. |
+| Complex booking forms: more fields, or fields that depend on an answer | ✗ | ✓ | ✓ | Businesses that route requests by form pay. |
+| Booking pages that store appointments only in a remote calendar | ✗ | ✓ | ✓ | Every request of a guest costs a request to another server. |
 | Attachments (later) | ✗ | 1 GB | 5 GB + 1 GB/seat | |
 | Admin console, org-wide audit export | ✗ | ✗ | ✓ | |
 | SSO (OIDC/SAML, later) | ✗ | ✗ | ✓ | |
 | Support | community | email, 2 business days | email, 1 business day | |
 
-All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes) (calendars and overrides are wired when they land in M2). A DB table `plan_limits` may replace the configuration with billing.
+All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), booking pages (`BookingFormFields`, `BookingFormFlows`, `RemoteBookingPages`) (calendars and overrides are wired when they land in M2). A DB table `plan_limits` may replace the configuration with billing.
 
 ## Upgrade triggers (where the paywall appears)
 
@@ -80,6 +82,7 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 | Over group limit | Excess groups frozen: membership unchanged, no invites/role changes; their calendars follow the calendar rule. |
 | Overrides over limit (count or entries/event) | Existing overrides remain **enforced and editable only to remove**; no new overrides. |
 | Members / editors over limit | Existing stay; no new invites or editor grants. |
+| Complex booking forms, remote-only booking pages | Existing pages keep working and can be saved again; nothing may be added, and a page set back to storing here cannot return. |
 | Import sources | Over-limit sources paused; schedule clamped to plan minimum; auto-publish → review. |
 | Share links, API tokens, webhooks over limit | Existing share links keep working (revoking is the owner's choice); newest over-limit API tokens and all webhooks (Free) disabled, not deleted. |
 | Custom feed labels / CalDAV write | Revert to default labels / read-only. |

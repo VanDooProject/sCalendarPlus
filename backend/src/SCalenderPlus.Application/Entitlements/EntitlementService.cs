@@ -60,6 +60,12 @@ internal sealed class EntitlementService(IAppDbContext db, IOptions<BillingOptio
         Throw(entitlements, PlanLimits.CheckAdd(PlanLimit.IcsSubscriptions, entitlements.Limits.IcsSubscriptions, subscriptions));
     }
 
+    public async Task EnsureCanSaveBookingPageAsync(Guid billingOwnerId, BookingPageUsage usage, CancellationToken cancellationToken = default)
+    {
+        var entitlements = await GetAsync(billingOwnerId, cancellationToken).ConfigureAwait(false);
+        Throw(entitlements, PlanLimits.CheckBookingPage(entitlements.Limits, usage));
+    }
+
     private static void Throw(PlanEntitlements entitlements, PlanLimitExceeded? exceeded)
     {
         if (exceeded is not null)
@@ -103,6 +109,9 @@ public static class EntitlementErrors
         PlanLimit.MembersPerGroup => $"This group's plan allows {exceeded.Max} members.",
         PlanLimit.EventsWithOverrides => $"This calendar's plan allows {exceeded.Max} upcoming events with custom permissions.",
         PlanLimit.IcsSubscriptions => $"This calendar's plan allows {exceeded.Max} calendar subscriptions.",
+        PlanLimit.BookingFormFields => $"This calendar's plan allows {exceeded.Max} fields in a booking form.",
+        PlanLimit.BookingFormFlows => $"This calendar's plan allows {exceeded.Max} booking form fields that depend on an answer.",
+        PlanLimit.RemoteBookingPages => $"This calendar's plan allows {exceeded.Max} booking pages that store appointments only in a remote calendar.",
         _ => $"This calendar's plan allows {exceeded.Max} permission entries per event.",
     };
 }

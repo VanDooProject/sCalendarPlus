@@ -118,6 +118,11 @@ describe('calendar levels', () => {
     expect(calendarErrorMessage(t, problem('plan_limit_reached', 402))).toBe(
       'calendarSettings.errors.planLimit',
     )
+    const flows = new ApiError(402, {
+      code: 'plan_limit_reached',
+      limit: { key: 'booking_form_flows', max: 0, used: 0 },
+    })
+    expect(calendarErrorMessage(t, flows)).toBe('bookingPages.limits.flows')
     expect(calendarErrorMessage(t, problem('precondition_failed', 412))).toBe(
       'calendarSettings.errors.changed',
     )
