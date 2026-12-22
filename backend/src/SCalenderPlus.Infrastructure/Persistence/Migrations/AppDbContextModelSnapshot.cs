@@ -307,6 +307,19 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("page_id");
 
+                    b.Property<Instant?>("RemoteConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("remote_confirmed_at");
+
+                    b.Property<string>("RemoteHref")
+                        .HasMaxLength(2100)
+                        .HasColumnType("character varying(2100)")
+                        .HasColumnName("remote_href");
+
+                    b.Property<Guid?>("RemoteLinkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("remote_link_id");
+
                     b.Property<Instant>("StartUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("start_utc");
@@ -350,7 +363,14 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.HasIndex("PageId", "Id")
                         .HasDatabaseName("ix_bookings_page_id_id");
 
-                    b.ToTable("bookings", (string)null);
+                    b.HasIndex("RemoteLinkId", "StartUtc")
+                        .HasDatabaseName("ix_bookings_remote_link_id_start_utc")
+                        .HasFilter("remote_link_id IS NOT NULL");
+
+                    b.ToTable("bookings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bookings_remote", "remote_href IS NULL OR (event_id IS NULL AND name = '' AND email IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Bookings.BookingBusyCalendar", b =>
@@ -481,6 +501,14 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("privacy_url");
 
+                    b.Property<Guid?>("RemoteLinkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("remote_link_id");
+
+                    b.Property<bool>("RemoteOnly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("remote_only");
+
                     b.Property<int>("SlotIntervalMinutes")
                         .HasColumnType("integer")
                         .HasColumnName("slot_interval_minutes");
@@ -524,11 +552,17 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.HasIndex("CalendarId")
                         .HasDatabaseName("ix_booking_pages_calendar_id");
 
+                    b.HasIndex("RemoteLinkId")
+                        .HasDatabaseName("ix_booking_pages_remote_link_id");
+
                     b.HasIndex("Slug")
                         .IsUnique()
                         .HasDatabaseName("ix_booking_pages_slug");
 
-                    b.ToTable("booking_pages", (string)null);
+                    b.ToTable("booking_pages", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_booking_pages_remote", "remote_only OR remote_link_id IS NULL");
+                        });
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.CalDav.AppPassword", b =>
@@ -2740,6 +2774,12 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_bookings_booking_pages_page_id");
+
+                    b.HasOne("SCalenderPlus.Core.CalDav.CalDavLink", null)
+                        .WithMany()
+                        .HasForeignKey("RemoteLinkId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_bookings_cal_dav_links_remote_link_id");
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Bookings.BookingBusyCalendar", b =>
@@ -2767,6 +2807,12 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_booking_pages_calendars_calendar_id");
+
+                    b.HasOne("SCalenderPlus.Core.CalDav.CalDavLink", null)
+                        .WithMany()
+                        .HasForeignKey("RemoteLinkId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_booking_pages_cal_dav_links_remote_link_id");
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.CalDav.AppPassword", b =>

@@ -11,6 +11,7 @@ using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Bookings;
+using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.Core.Time;
 using SCalenderPlus.Core.Users;
@@ -25,6 +26,7 @@ namespace SCalenderPlus.Application.Bookings;
 /// <param name="Language">Locale of the texts.</param>
 /// <param name="Translations">The page's texts in other locales.</param>
 /// <param name="GuestDataDays">Null: the instance's default.</param>
+/// <param name="RemoteOnly">Store appointments only in the remote calendar <paramref name="RemoteLinkId"/>.</param>
 public sealed record BookingPageSettings(
     string Title,
     string TimeZone,
@@ -50,7 +52,9 @@ public sealed record BookingPageSettings(
     bool NameInEvent = false,
     int? GuestDataDays = null,
     string? Controller = null,
-    string? PrivacyUrl = null);
+    string? PrivacyUrl = null,
+    bool RemoteOnly = false,
+    Guid? RemoteLinkId = null);
 
 public sealed record BookingPageView(BookingPage Page, IReadOnlyList<Guid> BusyCalendarIds);
 
@@ -99,6 +103,7 @@ public sealed class BookingPageService(
             var now = clock.Now();
             var page = new BookingPage { Id = Guid.CreateVersion7(), CalendarId = calendarId, CreatedBy = actorId, CreatedAt = now, UpdatedAt = now };
             Apply(page, settings with { Slug = settings.Slug ?? SuggestSlug(settings.Title), GuestDataDays = settings.GuestDataDays ?? privacy.Value.GuestDataDays });
+            await ApplyStorageAsync(actorId, page, settings, ct).ConfigureAwait(false);
             var busy = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], [], ct).ConfigureAwait(false);
             await db.LockAsync(calendarId, ct).ConfigureAwait(false);
             if (await db.BookingPages.CountAsync(p => p.CalendarId == calendarId, ct).ConfigureAwait(false) >= BookingPage.MaxPagesPerCalendar)
@@ -128,6 +133,7 @@ public sealed class BookingPageService(
 
             var before = State(page, busy);
             Apply(page, settings with { Slug = settings.Slug ?? page.Slug, GuestDataDays = settings.GuestDataDays ?? privacy.Value.GuestDataDays });
+            await ApplyStorageAsync(actorId, page, settings, ct).ConfigureAwait(false);
             var updated = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], busy, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
             db.BookingBusyCalendars.RemoveRange(busy.Except(updated));
@@ -165,6 +171,36 @@ public sealed class BookingPageService(
     {
         var calendarId = await db.BookingPages.Where(p => p.Id == pageId).Select(p => (Guid?)p.CalendarId).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? throw BookingErrors.PageNotFound();
         await fence.ForWriteAsync(actorId, calendarId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The remote calendars that can hold appointments: the actor's own live-only links and, with
+    /// <paramref name="pageId"/>, the one that page uses.
+    /// </summary>
+    public async Task<IReadOnlyList<RemoteCalendarChoice>> RemoteCalendarsAsync(Guid actorId, Guid? pageId, CancellationToken cancellationToken = default)
+    {
+        var current = pageId is { } id ? (await LoadAsync(actorId, id, forUpdate: false, cancellationToken).ConfigureAwait(false)).Page.RemoteLinkId : null;
+        return await db.CalDavLinks.AsNoTracking()
+            .Where(l => l.Mode == CalDavLinkMode.LiveOnly && (l.Connection!.UserId == actorId || l.Id == current))
+            .OrderBy(l => l.Connection!.Name).ThenBy(l => l.Name).ThenBy(l => l.Id)
+            .Select(l => new RemoteCalendarChoice(l.Id, l.Name, l.Connection!.Name, l.Connection!.NeedsReconnect))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Where appointments are stored. Only whoever connected a remote calendar can choose it; other managers may keep
+    /// it, also when it was disconnected meanwhile, so saving anything else never moves guests' data here.
+    /// </summary>
+    private async Task ApplyStorageAsync(Guid actorId, BookingPage page, BookingPageSettings settings, CancellationToken cancellationToken)
+    {
+        if (settings.RemoteOnly && !(page.RemoteOnly && page.RemoteLinkId == settings.RemoteLinkId)
+            && !await db.CalDavLinks.AnyAsync(l => l.Id == settings.RemoteLinkId && l.Mode == CalDavLinkMode.LiveOnly && l.Connection!.UserId == actorId, cancellationToken).ConfigureAwait(false))
+        {
+            throw Validation.Failed("remoteCalendarId", "Pick a calendar of an account you connected for live access.");
+        }
+
+        page.RemoteOnly = settings.RemoteOnly;
+        page.RemoteLinkId = settings.RemoteOnly ? settings.RemoteLinkId : null;
     }
 
     /// <summary>The page with its calendar, for managers.</summary>
@@ -263,6 +299,8 @@ public sealed class BookingPageService(
         page.GuestDataDays,
         page.Controller,
         page.PrivacyUrl,
+        page.RemoteOnly,
+        page.RemoteLinkId,
         Fields = page.Form.Fields.Select(f => $"{f.Key}:{BookingFieldTypes.Format(f.Type)}").ToList(),
         BusyCalendars = busy.Select(b => b.CalendarId).ToList(),
     };

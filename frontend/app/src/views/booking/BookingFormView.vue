@@ -126,7 +126,15 @@ const pane = ref<'edit' | 'preview'>('edit')
                 data-testid="booking-page-country"
               />
             </UiField>
+            <p
+              v-if="page.remoteOnly"
+              class="text-sm text-on-surface-muted"
+              data-testid="booking-remote-answers"
+            >
+              {{ t('bookingPages.storage.answers') }}
+            </p>
             <UiCheckbox
+              v-else
               v-model="draft.detailsInEvent"
               :label="t('bookingPages.fields.inEvent')"
               :description="t('bookingPages.fields.inEventHint')"

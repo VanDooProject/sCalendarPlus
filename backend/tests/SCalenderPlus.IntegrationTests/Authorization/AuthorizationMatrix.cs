@@ -871,6 +871,9 @@ public static class AuthorizationMatrix
         .. For("GET", "/api/v1/booking-pages")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.User, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/booking-pages/remote-calendars")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.OK),
         .. For("POST", "/api/v1/booking-pages")
             .WithBody(s => BookingPageBody(s.Get("calendar:lions")))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)

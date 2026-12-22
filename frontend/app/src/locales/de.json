@@ -1943,7 +1943,10 @@
       "restrictedHint": "Sonst bleiben sie hier. {account} kennt diese Berechtigungen nicht.",
       "visibility": "Berechtigungen aus {app} gelten dort nicht: Wer den Kalender in {account} sieht, sieht jeden Termin, der dorthin gesendet wird. Erinnerungen werden nicht synchronisiert.",
       "submit": "Synchronisieren",
-      "done": "{name} wird synchronisiert. Das kann einen Moment dauern."
+      "done": "{name} wird synchronisiert. Das kann einen Moment dauern.",
+      "liveHint": "Buchungsseiten können in diesem Kalender freie Zeiten nachsehen und Termine nur dort speichern. Seine Termine erscheinen nicht in {app}.",
+      "submitLive": "Hinzufügen",
+      "doneLive": "{name} kann jetzt in den Einstellungen einer Buchungsseite gewählt werden."
     },
     "sync": {
       "action": "Jetzt synchronisieren",
@@ -1996,6 +1999,13 @@
       "plan_read_only": "Der Tarif erlaubt nur das Empfangen; deine Änderungen werden nicht gesendet.",
       "many_deletions": "Dort wurden ungewöhnlich viele Termine gelöscht.",
       "unknown": "Etwas Unerwartetes ist passiert."
+    },
+    "bookingPages": "1 Buchungsseite speichert ihre Termine nur dort. Sie bietet dann keine Zeiten mehr an, und ihre Gäste können nicht mehr online absagen. | {n} Buchungsseiten speichern ihre Termine nur dort. Sie bieten dann keine Zeiten mehr an, und ihre Gäste können nicht mehr online absagen.",
+    "unlinkLive": {
+      "title": "{name} entfernen?",
+      "text": "Buchungsseiten können diesen Kalender dann nicht mehr verwenden. Seine Termine bleiben auf dem anderen Server.",
+      "confirm": "Entfernen",
+      "done": "{name} wurde entfernt."
     }
   },
   "pwa": {
@@ -2110,7 +2120,9 @@
       "started": "Der Termin hat bereits begonnen und kann nicht mehr abgesagt werden.",
       "bookAgain": "Neuen Termin buchen",
       "invalidTitle": "Termin nicht gefunden",
-      "invalidText": "Der Link ist unvollständig oder den Termin gibt es nicht mehr."
+      "invalidText": "Der Link ist unvollständig oder den Termin gibt es nicht mehr.",
+      "mayHaveChanged": "Der Kalender des Gastgebers ist gerade nicht erreichbar. Das ist der Termin, wie er gebucht wurde; er kann seitdem geändert worden sein.",
+      "disconnected": "Er kann nicht online abgesagt werden. Bitte wende dich an den Gastgeber."
     },
     "privacy": {
       "title": "Datenschutz",
@@ -2122,9 +2134,13 @@
       "seenBoth": "Alle, die den Kalender des Gastgebers lesen können, sehen deinen Namen und deine Antworten.",
       "deleted": "Sie werden {count} Tag nach dem Termin gelöscht, bei aktuellen Kunden später. Du kannst den Gastgeber bitten, sie früher zu löschen. | Sie werden {count} Tage nach dem Termin gelöscht, bei aktuellen Kunden später. Du kannst den Gastgeber bitten, sie früher zu löschen.",
       "ip": "Zum Schutz vor Spam wird deine IP-Adresse {count} Tag gespeichert. | Zum Schutz vor Spam wird deine IP-Adresse {count} Tage gespeichert.",
-      "policy": "Datenschutzerklärung"
+      "policy": "Datenschutzerklärung",
+      "remote": "Dein Name und deine Antworten werden nur im Kalender des Gastgebers auf einem anderen Server gespeichert. Alle, die diesen Kalender lesen können, sehen sie, und der Gastgeber löscht sie dort.",
+      "deletedRemote": "Diese Website speichert nur die Zeit des Termins, bis {count} Tag danach. | Diese Website speichert nur die Zeit des Termins, bis {count} Tage danach."
     },
-    "tooMany": "Von deiner Verbindung wurden heute zu viele Termine gebucht. Bitte versuche es morgen noch einmal oder wende dich an den Gastgeber."
+    "tooMany": "Von deiner Verbindung wurden heute zu viele Termine gebucht. Bitte versuche es morgen noch einmal oder wende dich an den Gastgeber.",
+    "unavailable": "Der Kalender ist gerade nicht erreichbar, daher können keine freien Zeiten angezeigt werden. Bitte versuche es später noch einmal.",
+    "notBooked": "Der Kalender ist gerade nicht erreichbar. Es wurde nichts gebucht. Deine Angaben bleiben erhalten, bitte versuche es später noch einmal."
   },
   "bookingPages": {
     "intro": "Öffentliche Seiten, auf denen andere Termine in deinen Kalendern buchen.",
@@ -2307,7 +2323,7 @@
     },
     "danger": {
       "title": "Buchungsseite löschen",
-      "description": "Löscht die Seite und die Daten der Gäste. Die Ereignisse bleiben ohne Namen und Antworten im Kalender, die Links der Gäste funktionieren nicht mehr.",
+      "description": "Löscht die Seite und die Daten der Gäste. Die Ereignisse bleiben ohne Namen und Antworten im Kalender, die Links der Gäste funktionieren nicht mehr. Ereignisse in einem externen Kalender werden nicht geändert.",
       "delete": "Buchungsseite löschen",
       "deleted": "Buchungsseite gelöscht.",
       "confirmTitle": "Diese Buchungsseite löschen?"
@@ -2350,6 +2366,27 @@
       "upcoming": "Dieser Termin hat noch nicht stattgefunden. Sage ihn zuerst ab, wenn er nicht stattfinden soll.",
       "all": "Auch alle anderen Termine von {email} in diesem Kalender",
       "deleted": "Daten gelöscht."
+    },
+    "storage": {
+      "label": "Termine speichern",
+      "here": "Hier, im Kalender dieser Seite",
+      "hereHint": "Das Ereignis, der Name des Gastes und die Antworten werden hier gespeichert.",
+      "remote": "Nur in „{calendar}“ ({account})",
+      "remoteHint": "Name und Antworten kommen direkt in das Ereignis dort und sind für alle sichtbar, die diesen Kalender lesen können. Hier werden nur die Zeit, die Adresse des Ereignisses und vorübergehend die IP-Adresse des Gastes gespeichert. Ist der Kalender nicht erreichbar, kann nichts gebucht werden. Bestehende Termine bleiben, wo sie sind.",
+      "disconnected": "Nur in einem externen Kalender (getrennt)",
+      "disconnectedText": "Der externe Kalender wurde getrennt, daher kann nichts gebucht werden. Wähle einen anderen Ort für neue Termine.",
+      "reconnect": "Der externe Server lehnt die Anmeldung ab, daher kann nichts gebucht werden. Verbinde das Konto neu.",
+      "answers": "Antworten werden immer in das Ereignis geschrieben, weil diese Seite Termine nur in einem externen Kalender speichert.",
+      "list": "Namen, Antworten und spätere Änderungen der Zeit stehen nur im externen Kalender. Die Zeiten unten sind die gebuchten.",
+      "guest": "Termin im externen Kalender",
+      "cancelText": "Das Ereignis wird aus dem externen Kalender entfernt. Der Gast wird nicht informiert, weil die Adresse hier nicht gespeichert ist. Sieh vorher dort nach, wenn du Bescheid geben möchtest.",
+      "cannotCancel": "Der externe Kalender ist nicht mehr verbunden. Sage den Termin dort ab.",
+      "connectHint": "Termine können auch nur in einem Kalender auf einem anderen Server gespeichert werden. Füge ihn dort mit „{mode}“ hinzu.",
+      "connect": "Kalender verbinden",
+      "daysHint": "Ab dem Termin gezählt: der Eintrag hier. Das Ereignis mit Name und Antworten bleibt im externen Kalender, bis du es dort löschst. Leer: Standard dieser Instanz.",
+      "removedOn": "Dieser Eintrag wird am {date} entfernt. Das Ereignis bleibt im externen Kalender.",
+      "deleteTitle": "Daten dieses Termins löschen?",
+      "deleteText": "Das Ereignis mit Name und Antworten wird aus dem externen Kalender gelöscht, ebenso dieser Eintrag. Der Link des Gastes funktioniert dann nicht mehr, und der Gast wird nicht informiert. Ist der Kalender nicht mehr verbunden, lösche das Ereignis dort selbst."
     }
   }
 }

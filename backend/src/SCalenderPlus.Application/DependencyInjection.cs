@@ -144,6 +144,7 @@ public static class DependencyInjection
 
         services.AddScoped<BookingPageService>();
         services.AddScoped<BookingService>();
+        services.AddScoped<RemoteBookings>();
         services.AddScoped<BookingEvents>();
         services.AddScoped<BookingGuestData>();
         services.AddSingleton<BookingEmails>();
@@ -185,6 +186,7 @@ public static class DependencyInjection
         services.AddScoped<RecurringJobScheduler>();
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
         services.AddScoped<IJobHandler, BookingRetentionJobHandler>();
+        services.AddScoped<IJobHandler, RemoteBookingCleanupHandler>();
         services.AddScoped<IJobHandler, AccountPurgeJobHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
         services.AddScoped<IJobHandler, SendTelegramJobHandler>();
