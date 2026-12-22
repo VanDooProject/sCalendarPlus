@@ -81,6 +81,9 @@ public static class ErrorCodes
     /// <summary>The group still owns calendars: transfer or delete them before deleting the group.</summary>
     public const string GroupHasCalendars = "group_has_calendars";
 
+    /// <summary>The user or organization already has a subscription: change it in the customer portal.</summary>
+    public const string SubscriptionExists = "subscription_exists";
+
     // 412 / 428
     public const string PreconditionFailed = "precondition_failed";
     public const string PreconditionRequired = "precondition_required";

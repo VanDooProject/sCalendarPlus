@@ -222,7 +222,9 @@ Tokens are 32 random bytes (base64url) and stored only as SHA-256 hashes; lookup
 
 ## 7. Billing and entitlements
 
-- `subscriptions`: `id, subject_type (user|org), subject_id, provider, provider_customer_id, provider_subscription_id, plan (free|pro|team), interval, seats, status, current_period_end, cancel_at`.
+- `billing_customers`: `subject_type (0 user, 1 organization), subject_id, provider_customer_id unique, created_at` — PK `(subject_type, subject_id)`; created at the first checkout.
+- `subscriptions`: `id, subject_type, subject_id, provider_subscription_id unique, plan, interval, seats, status, started_at, current_period_end, cancel_at, entitled_until, updated_at` — mirror of Stripe, written only by `SubscriptionSync`; `trialing`, `active` and `past_due` grant the plan, `entitled_until` is when it stopped doing so. No FK on the subject (the record outlives the account).
+- `billing_events`: `id (provider event id), type, processed_at` — webhook deduplication, trimmed after 30 days.
 - `plan_limits` (with billing, optional): `plan, key, value`. Until then limits come from configuration (`Plans__{Plan}__{Limit}`, defaults in `PlansOptions`, see plans.md); keys are the API keys of `PlanLimit` (`owned_calendars`, `owned_groups`, `members_per_group`, `events_with_overrides`, `overrides_per_event`).
 - `usage_counters`: `subject_id, key, period (yyyy-mm or 'current'), value` — e.g. LLM runs this month. Countable resources (calendars, overrides) are counted live with indexed queries, not counters, to avoid drift.
 

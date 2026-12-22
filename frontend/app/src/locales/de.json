@@ -599,6 +599,7 @@
       "recurrence_invalid": "Die Wiederholungsregel ist ungültig.",
       "recurrence_not_supported": "Diese Wiederholungsregel wird nicht unterstützt.",
       "service_unavailable": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuche es gleich noch einmal.",
+      "subscription_exists": "Du hast schon ein Abo. Ändere es im Kundenportal.",
       "time_zone_invalid": "Wähle eine gültige Zeitzone.",
       "token_expired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
       "token_invalid": "Der Link ist ungültig, abgelaufen oder wurde schon benutzt.",

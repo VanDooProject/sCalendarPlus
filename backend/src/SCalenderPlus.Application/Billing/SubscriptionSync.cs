@@ -1,0 +1,169 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using NodaTime;
+using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Entitlements;
+using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Core.Billing;
+using SCalenderPlus.Core.Entitlements;
+
+namespace SCalenderPlus.Application.Billing;
+
+internal static class SubscriptionQueries
+{
+    /// <summary>The subject's subscriptions that grant their plan now (<see cref="Subscription.Grants"/>).</summary>
+    public static IQueryable<Subscription> EntitledOf(this IQueryable<Subscription> subscriptions, BillingSubjectType type, Guid subjectId) =>
+        subscriptions.Where(s => s.SubjectType == type && s.SubjectId == subjectId
+            && (s.Status == SubscriptionStatus.Trialing || s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.PastDue));
+}
+
+/// <summary>
+/// Mirrors subscriptions of the payment provider into <c>subscriptions</c>. Events only say <em>which</em> customer
+/// changed: the current state is always read from the provider, so late, repeated and reordered events cannot bring
+/// back an old state. Syncs of one subject are serialized (advisory lock on the subject id).
+/// </summary>
+public sealed partial class SubscriptionSync(IAppDbContext db, IBillingProvider provider, IAuditLog audit, IClock clock, ILogger<SubscriptionSync> logger)
+{
+    public const string AuditResourceType = "subscription";
+    public const string AuditChanged = "subscription.changed";
+
+    /// <summary>How long processed event ids are kept (Stripe retries for up to three days).</summary>
+    public static readonly Duration EventRetention = Duration.FromDays(30);
+
+    /// <summary>Processes a verified webhook event once; events about unknown customers are ignored.</summary>
+    /// <returns>Whether the event was processed now (false: a duplicate, or nothing to do).</returns>
+    public async Task<bool> HandleAsync(BillingEvent billingEvent, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(billingEvent);
+        if (billingEvent.CustomerId is not { } customerId || await FindCustomerAsync(customerId, cancellationToken).ConfigureAwait(false) is not { } customer)
+        {
+            LogIgnored(logger, billingEvent.Id, billingEvent.Type);
+            return false;
+        }
+
+        return await db.InTransactionAsync(async ct =>
+        {
+            await db.LockAsync(customer.SubjectId, ct).ConfigureAwait(false);
+            if (await db.BillingEvents.AnyAsync(e => e.Id == billingEvent.Id, ct).ConfigureAwait(false))
+            {
+                return false;
+            }
+
+            db.BillingEvents.Add(new ProcessedBillingEvent { Id = billingEvent.Id, Type = billingEvent.Type, ProcessedAt = clock.Now() });
+            await SyncLockedAsync(customer, ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Brings the subject's mirrored subscriptions up to date.</summary>
+    public Task SyncAsync(BillingCustomer customer, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(customer);
+        return db.InTransactionAsync(async ct =>
+        {
+            await db.LockAsync(customer.SubjectId, ct).ConfigureAwait(false);
+            await SyncLockedAsync(customer, ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
+    }
+
+    private async Task SyncLockedAsync(BillingCustomer customer, CancellationToken cancellationToken)
+    {
+        var current = await provider.GetSubscriptionsAsync(customer.ProviderCustomerId, cancellationToken).ConfigureAwait(false);
+        var mirrored = await db.Subscriptions
+            .Where(s => s.SubjectType == customer.SubjectType && s.SubjectId == customer.SubjectId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var now = clock.Now();
+
+        foreach (var remote in current)
+        {
+            var local = mirrored.SingleOrDefault(s => s.ProviderSubscriptionId == remote.Id);
+            if ((remote.Plan ?? local?.Plan) is not { } plan)
+            {
+                LogUnknownPrice(logger, remote.Id);
+                continue;
+            }
+
+            if (local is null)
+            {
+                local = new Subscription
+                {
+                    Id = Guid.CreateVersion7(),
+                    SubjectType = customer.SubjectType,
+                    SubjectId = customer.SubjectId,
+                    ProviderSubscriptionId = remote.Id,
+                    Status = SubscriptionStatus.Incomplete,
+                };
+                db.Subscriptions.Add(local);
+                Apply(local, remote, plan, before: null, now);
+            }
+            else
+            {
+                Apply(local, remote, plan, State(local), now);
+            }
+        }
+
+        // The provider forgets nothing it billed; a missing one was test data or belongs to another account now.
+        foreach (var gone in mirrored.Where(s => s.Status != SubscriptionStatus.Canceled && current.All(r => r.Id != s.ProviderSubscriptionId)))
+        {
+            var before = State(gone);
+            SetStatus(gone, SubscriptionStatus.Canceled, now);
+            Record(gone, before, now);
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private void Apply(Subscription local, ProviderSubscription remote, Plan plan, SubscriptionState? before, Instant now)
+    {
+        local.Plan = plan;
+        local.Interval = remote.Interval;
+        local.Seats = remote.Seats;
+        local.StartedAt = remote.StartedAt;
+        local.CurrentPeriodEnd = remote.CurrentPeriodEnd;
+        local.CancelAt = remote.CancelAt;
+        SetStatus(local, remote.Status, remote.EndedAt ?? now);
+        Record(local, before, now);
+    }
+
+    private static void SetStatus(Subscription subscription, SubscriptionStatus status, Instant endedAt)
+    {
+        var wasEntitled = subscription.IsEntitled;
+        subscription.Status = status;
+        if (subscription.IsEntitled)
+        {
+            subscription.EntitledUntil = null;
+        }
+        else if (wasEntitled)
+        {
+            subscription.EntitledUntil = endedAt;
+        }
+    }
+
+    private void Record(Subscription subscription, SubscriptionState? before, Instant now)
+    {
+        var after = State(subscription);
+        if (after == before)
+        {
+            return;
+        }
+
+        subscription.UpdatedAt = now;
+        audit.Record(AuditChanged, AuditResourceType, subscription.Id.ToString(), before, after, subscription.SubjectId);
+    }
+
+    private Task<BillingCustomer?> FindCustomerAsync(string providerCustomerId, CancellationToken cancellationToken) =>
+        db.BillingCustomers.AsNoTracking().SingleOrDefaultAsync(c => c.ProviderCustomerId == providerCustomerId, cancellationToken);
+
+    private static SubscriptionState State(Subscription s) =>
+        new(EntitlementErrors.PlanName(s.Plan), s.Interval.ToString(), s.Seats, s.Status.ToString(), s.CurrentPeriodEnd?.ToDateTimeOffset(), s.CancelAt?.ToDateTimeOffset());
+
+    private sealed record SubscriptionState(string Plan, string Interval, int Seats, string Status, DateTimeOffset? CurrentPeriodEnd, DateTimeOffset? CancelAt);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Billing event {EventId} ({EventType}) is about no known customer; ignored")]
+    private static partial void LogIgnored(ILogger logger, string eventId, string eventType);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Subscription {SubscriptionId} has a price that is not in Billing:Stripe:Prices; it grants no plan")]
+    private static partial void LogUnknownPrice(ILogger logger, string subscriptionId);
+}

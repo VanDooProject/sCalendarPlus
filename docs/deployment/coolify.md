@@ -77,8 +77,9 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `Smtp__Host`, `Smtp__From` | worker | ✓ | `smtp.example.com`, `noreply@example.com`. The api only queues emails (`email.send` jobs) and needs no SMTP settings |
 | `Smtp__Port`, `Smtp__Security`, `Smtp__User`, `Smtp__Password`, `Smtp__FromName`, `Smtp__Timeout` | worker | | `587`, `Auto` (implicit TLS on 465, STARTTLS when offered; also `StartTls`, `SslOnConnect`, `None`), auth only when `User` is set, sender name = `Brand__ProductName` when unset, `00:00:30` |
 | `Jobs__Concurrency`, `Jobs__PollInterval`, `Jobs__LeaseDuration`, `Jobs__LeaseRenewalInterval`, `Jobs__BaseRetryDelay`, `Jobs__MaxRetryDelay` | worker | | `4`, `00:00:01`, `00:05:00`, `00:00:30`, `00:00:30`, `01:00:00` (job queue tuning; defaults suit production) |
-| `Billing__Provider` | api, worker | | `stripe` (SaaS; until billing lands every account is on plan Free) / `none` (self-host, default: plan `selfhost`) |
-| `Billing__Stripe__SecretKey`, `__WebhookSecret`, `__Prices__ProMonthly` … | api, worker | if stripe | |
+| `Billing__Provider` | api, worker | | `stripe` (SaaS: plans follow Stripe subscriptions) / `none` (self-host, default: plan `selfhost`, no billing endpoints or pages); compose: `BILLING_PROVIDER` |
+| `Billing__Stripe__SecretKey`, `__WebhookSecret`, `__Prices__ProMonthly`, `__Prices__ProYearly` | api, worker | together | Stripe account ([§13](#13-stripe)). All empty: plans and limits apply, but nobody can subscribe; only some of them fails start; compose: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` |
+| `Billing__Stripe__AutomaticTax` | api, worker | | `true` — Stripe Tax computes VAT at checkout; compose: `STRIPE_AUTOMATIC_TAX` |
 | `Llm__Provider` | worker, api (dry run) | | `anthropic` / `openai_compatible` / `none` (default) |
 | `Llm__ApiKey`, `Llm__Model`, `Llm__BaseUrl` | worker, api | if provider | |
 | `Import__Enabled`, `Import__BlockedDomains` | worker | | `true`, `` |
@@ -188,3 +189,16 @@ Each edition ([editions.md](../product/editions.md)) is a separate tenant; nothi
 5. **Branding**: `BRAND_PRODUCT_NAME`, `BRAND_SUPPORT_EMAIL` (→ `Brand__*`) and the `PUBLIC_BRAND_*` variables (§4) with the poly brand; legal URLs point to the poly operator's imprint, privacy policy and terms.
 6. **Plans**: poly Free limits via `Plans__Free__*` ([plans.md §Per-edition defaults](../product/plans.md#per-edition-defaults)); `Plans__TrialDays` as decided.
 7. **Own deploy webhook and API token**; the `deploy-staging` job and its secrets are per deployment (a second GitHub environment, e.g. `staging-poly`, once the pipeline deploys both).
+
+## 13. Stripe
+
+Subscriptions need a Stripe account; without its keys an instance with `BILLING_PROVIDER=stripe` applies plans and limits but sells nothing. Set it up once in a sandbox (staging) and once live (production):
+
+1. **Products**: one product "Pro" with two recurring prices in EUR, monthly and yearly ([plans.md](../product/plans.md)), tax behaviour *exclusive*. Put the price ids (`price_…`) into `STRIPE_PRICE_PRO_MONTHLY` and `STRIPE_PRICE_PRO_YEARLY`. Prices cannot be edited: to change one, create a new price and swap the id; existing subscribers keep the old price and their plan.
+2. **Tax**: activate Stripe Tax and add the registrations (e.g. OSS). Until then set `STRIPE_AUTOMATIC_TAX=false`, otherwise checkout fails.
+3. **Customer portal**: allow updating payment methods, invoice history, cancelling at the period's end, and switching between the two Pro prices.
+4. **Failed payments** (Billing → Revenue recovery): retries within 14 days, then *cancel the subscription*.
+5. **Webhook**: endpoint `https://<app domain>/api/billing/webhooks/stripe` with the events `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`. Its signing secret is `STRIPE_WEBHOOK_SECRET`.
+6. **API key**: a restricted key with write access to Customers, Checkout Sessions, Customer portal and Subscriptions as `STRIPE_SECRET_KEY`.
+
+Check: buy Pro with a test card (`4242 4242 4242 4242`) on staging; `/settings/billing` shows the subscription a few seconds after returning. Locally, `stripe listen --forward-to localhost:8080/api/billing/webhooks/stripe` prints a signing secret for the api and forwards the events.

@@ -103,7 +103,7 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 
 | Resource | Endpoints |
 |---|---|
-| **Me** | `GET/PATCH /me`, `GET/POST /me/two-factor…` (§3.2), `GET /me/entitlements` (`{ plan, trialEndsAt, limits }`, null = unlimited; implemented — usage counts later), `DELETE /me` (MVP, 14-day grace), `GET /me/export` (v1, GDPR, async job) |
+| **Me** | `GET/PATCH /me`, `GET/POST /me/two-factor…` (§3.2), `GET /me/entitlements` (`{ plan, trialEndsAt, limits, usage }`, null = unlimited), `DELETE /me` (MVP, 14-day grace), `GET /me/export` (v1, GDPR, async job) |
 | **Groups** | `GET/POST /groups`, `GET/PATCH/DELETE /groups/{id}`, `GET /groups/{id}/members`, `PATCH/DELETE /groups/{id}/members/{userId}`, `POST /groups/{id}/invites`, `GET /groups/{id}/invites`, `DELETE /invites/{id}`, `POST /invites/preview` and `POST /invites/accept` (`{ token }` in the body, not the path or query: keeps tokens out of access logs), `POST /groups/{id}/transfer` (billing owner); leaving = `DELETE /groups/{id}/members/{myUserId}` |
 | **Calendars** | `GET /calendars` (all visible, with `myLevel`), `POST /calendars`, `GET/PATCH/DELETE /calendars/{id}`, `POST /calendars/{id}/transfer`, `POST /calendars/{id}/archive` |
 | **Calendar grants** | `GET/POST /calendars/{id}/grants`, `PATCH/DELETE /calendars/{id}/grants/{grantId}` |
@@ -123,7 +123,7 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 | **Notifications** (v1) | `GET /notifications`, `POST /notifications/read`, `PUT /me/push-subscriptions` |
 | **API tokens** (v1) | `GET/POST /api-tokens`, `DELETE /api-tokens/{id}` |
 | **Webhooks** (v1) | `GET/POST /webhooks`, `PATCH/DELETE /webhooks/{id}`, `GET /webhooks/{id}/deliveries`, `POST /webhooks/{id}/test` |
-| **Billing** (v1) | `GET /billing/subscription`, `POST /billing/checkout-session`, `POST /billing/portal-session`; `POST /billing/webhooks/stripe` (provider callback, outside `/api/v1` versioning) |
+| **Billing** (v1) | `GET /billing/subscription`, `POST /billing/checkout-session`, `POST /billing/portal-session`; `POST /api/billing/webhooks/stripe` (provider callback, outside `/api/v1` versioning) |
 | **Audit** | `GET /audit?resourceType&resourceId&cursor` (managers; retention per plan) |
 | **Organizations** (v1, Team) | `GET/POST /orgs`, members, seats, groups |
 | **System** | `GET /health/live`, `GET /health/ready`, `GET /openapi/v1.json` (root, unversioned) |
@@ -132,7 +132,17 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 
 `GET /api/v1/me` → `{ id, email, emailVerified, displayName, locale, timeZone, weekStart, twoFactorEnabled, createdAt }` with a strong `ETag` (hash of the representation). `PATCH /api/v1/me` takes a JSON Merge Patch (`application/merge-patch+json`; plain `application/json` is accepted too) of `displayName` (1–100 chars, trimmed), `locale` (`en`, `de`), `timeZone` (IANA id validated against the bundled tzdb with NodaTime; unknown → `422 time_zone_invalid` with `errors.timeZone`) and `weekStart` (`monday` … `sunday`); other invalid values are `400 validation_failed`. Absent **and `null`** members stay unchanged (all fields are required, so none can be removed). `If-Match` (the ETag, or `*`) is required: missing → `428`, stale → `412`. Changes are audited (`user.profile_updated` with before/after).
 
-`GET /api/v1/me/entitlements` → `{ plan, trialEndsAt, limits: { ownedCalendars, ownedGroups, membersPerGroup, eventsWithOverrides, overridesPerEvent } }`: `plan` is `free`, `pro`, `team` or `selfhost`; `trialEndsAt` is a UTC instant while the reverse trial runs, else `null`; a `null` limit means unlimited ([plans.md](../product/plans.md)). Usage counts are added in M5.
+`GET /api/v1/me/entitlements` → `{ plan, trialEndsAt, limits: { ownedCalendars, ownedGroups, membersPerGroup, eventsWithOverrides, overridesPerEvent }, usage }`: `plan` is `free`, `pro`, `team` or `selfhost`; `trialEndsAt` is a UTC instant while the reverse trial runs, else `null`; a `null` limit means unlimited ([plans.md](../product/plans.md)). `usage` holds live counts of what I use as a billing owner: `ownedCalendars`, `ownedGroups`, `eventsWithOverrides`, `eventsWithOverridesByCreator: [{ userId, displayName, count }]` (who uses up a shared quota) and `membersPerGroup: [{ groupId, name, members }]`.
+
+### Billing (implemented, M5)
+
+One's own Pro subscription. Every endpoint answers `404` with `Billing__Provider=none`; card data never reaches us (Stripe's hosted pages).
+
+- `GET /billing/subscription` → `{ subscription: { plan, interval: month|year, status, seats, currentPeriodEnd, cancelAt } | null, checkoutAvailable, portalAvailable }`: the current subscription, else the last ended one. `status`: `trialing`, `active`, `past_due` (a renewal failed and is retried; the plan stays), `unpaid`, `paused`, `canceled`.
+- `POST /billing/checkout-session { interval }` → `{ url }` (verified email needed): `409 subscription_exists` with a running subscription (asked at Stripe, not only in the mirror), `503` while Stripe is unreachable or not configured. The browser returns to `/settings/billing?checkout=success|cancelled`; the plan changes when the webhook arrives, usually within seconds.
+- `POST /billing/portal-session` → `{ url }`: payment method, invoices, interval, cancellation; `404` before the first checkout.
+- `POST /api/billing/webhooks/stripe` (not in the OpenAPI document): authenticated by `Stripe-Signature`, no session or CSRF header. `204` when processed, repeated or about an unknown customer, `400` for a bad signature, `5xx` makes Stripe repeat the event.
+- Audit: resource `subscription`, `subscription.changed` (before/after).
 
 ### Groups (implemented, M1)
 

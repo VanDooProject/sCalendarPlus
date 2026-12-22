@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using SCalenderPlus.Api.Auth;
+using SCalenderPlus.Api.Billing;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Api.OpenApi;
 using SCalenderPlus.Api.Problems;
@@ -79,6 +80,7 @@ public sealed class Program
         app.MapPlatformHealthEndpoints();
         app.MapApiDocument();
         app.MapApiV1();
+        app.MapStripeWebhook();
 
         return await HostRunner.RunAsync(app).ConfigureAwait(false);
     }

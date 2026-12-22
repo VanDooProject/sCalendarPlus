@@ -599,6 +599,7 @@
       "recurrence_invalid": "The repeat rule is not valid.",
       "recurrence_not_supported": "This repeat rule is not supported.",
       "service_unavailable": "The service is temporarily unavailable. Please try again in a moment.",
+      "subscription_exists": "You already have a subscription. Change it in the customer portal.",
       "time_zone_invalid": "Choose a valid time zone.",
       "token_expired": "Your session has expired. Please sign in again.",
       "token_invalid": "The link is invalid, expired or was already used.",

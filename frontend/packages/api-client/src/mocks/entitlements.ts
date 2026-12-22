@@ -1,5 +1,6 @@
 import type { createOpenApiHttp } from 'openapi-msw'
 import type { components, paths } from '../schema'
+import { mockUser } from './auth'
 
 type EntitlementsResponse = components['schemas']['EntitlementsResponse']
 
@@ -17,6 +18,18 @@ export const mockEntitlements: EntitlementsResponse = {
     membersPerGroup: 150,
     eventsWithOverrides: null,
     overridesPerEvent: 25,
+  },
+  usage: {
+    ownedCalendars: 4,
+    ownedGroups: 1,
+    eventsWithOverrides: 12,
+    eventsWithOverridesByCreator: [
+      { userId: mockUser.id, displayName: mockUser.displayName, count: 9 },
+      { userId: '01920000-0000-7000-8000-0000000000aa', displayName: 'Tom Trainer', count: 3 },
+    ],
+    membersPerGroup: [
+      { groupId: '0192f2c4-0000-7000-8000-000000000101', name: 'FC Lions', members: 14 },
+    ],
   },
 }
 

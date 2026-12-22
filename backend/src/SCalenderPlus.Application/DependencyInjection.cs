@@ -2,7 +2,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using NodaTime;
 using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
@@ -36,12 +38,16 @@ public static class DependencyInjection
         services.AddOptions<BillingOptions>()
             .Bind(configuration.GetSection(BillingOptions.SectionName))
             .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<BillingOptions>, BillingOptionsValidator>();
+        services.AddScoped<BillingService>();
+        services.AddScoped<SubscriptionSync>();
 
         services.AddOptions<PlansOptions>()
             .Bind(configuration.GetSection(PlansOptions.SectionName))
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<PlansOptions>, PlansOptionsValidator>();
         services.TryAddScoped<IEntitlementService, EntitlementService>();
+        services.AddScoped<PlanUsageService>();
 
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))
@@ -84,7 +90,10 @@ public static class DependencyInjection
     /// </summary>
     public static IServiceCollection AddJobHandlers(this IServiceCollection services)
     {
+        services.AddScoped<RecurringJobScheduler>();
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
+        services.AddScoped<IJobHandler, BillingReconcileJobHandler>();
+        services.AddSingleton(new RecurringJob(BillingReconcileJobHandler.JobType, new LocalTime(3, 0)));
 
         return services;
     }

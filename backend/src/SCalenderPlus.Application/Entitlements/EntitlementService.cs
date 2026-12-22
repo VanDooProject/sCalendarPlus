@@ -1,18 +1,21 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
+using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Entitlements;
 
 namespace SCalenderPlus.Application.Entitlements;
 
 /// <summary>
-/// Plan limits from configuration (<see cref="PlansOptions"/>). Plan resolution until billing lands
-/// (<see cref="PlanResolution"/>): <c>Billing__Provider=none</c> → <see cref="Plan.SelfHost"/>; otherwise
-/// <see cref="Plan.Pro"/> during the reverse trial of the billing owner's account (for a group's resources: of the
-/// older of account and group, <see cref="PlanSubject"/>), <see cref="Plan.Free"/> after it.
+/// Plan limits from configuration (<see cref="PlansOptions"/>). <c>Billing__Provider=none</c> →
+/// <see cref="Plan.SelfHost"/>; otherwise the billing owner's subscription (mirrored in <c>subscriptions</c>, never
+/// fetched from Stripe here); without one <see cref="PlanResolution"/>: <see cref="Plan.Pro"/> during the reverse
+/// trial of the billing owner's account (for a group's resources: of the older of account and group,
+/// <see cref="PlanSubject"/>), <see cref="Plan.Free"/> after it.
 /// </summary>
 internal sealed class EntitlementService(
     IAppDbContext db,
@@ -28,6 +31,12 @@ internal sealed class EntitlementService(
     {
         var provider = billing.Value.Provider;
         var options = plans.Value;
+        if (provider != BillingProvider.None
+            && await PaidPlanAsync(subject.BillingOwnerId, cancellationToken).ConfigureAwait(false) is { } paid)
+        {
+            return new(paid, options.For(paid).ToValues());
+        }
+
         Instant? anchor = null;
         if (PlanResolution.HasTrial(provider, options))
         {
@@ -41,6 +50,11 @@ internal sealed class EntitlementService(
 
         return PlanResolution.Resolve(provider, options, anchor, clock.GetCurrentInstant());
     }
+
+    /// <summary>The plan of the user's subscription; null without one that is paid or in dunning.</summary>
+    private Task<Plan?> PaidPlanAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.Subscriptions.AsNoTracking().EntitledOf(BillingSubjectType.User, userId)
+            .OrderByDescending(s => s.Plan).Select(s => (Plan?)s.Plan).FirstOrDefaultAsync(cancellationToken);
 
     public async Task EnsureCanCreateGroupAsync(Guid userId, CancellationToken cancellationToken = default)
     {
@@ -88,7 +102,7 @@ internal sealed class EntitlementService(
 }
 
 /// <summary>
-/// Which plan a billing subject has until billing lands (docs/product/plans.md): self-host without a billing
+/// Which plan a billing subject has without a subscription (docs/product/plans.md): self-host without a billing
 /// provider; otherwise the reverse trial — <see cref="Plan.Pro"/> for <see cref="PlansOptions.TrialDays"/> days from
 /// the account's creation — then <see cref="Plan.Free"/>.
 /// </summary>

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Core.Entitlements;
 
 namespace SCalenderPlus.Application.Entitlements;
@@ -10,18 +11,20 @@ public enum BillingProvider
     None,
 
     /// <summary>
-    /// SaaS: plans come from Stripe subscriptions; until billing lands every subject has plan <see cref="Plan.Free"/>,
-    /// after the reverse trial (<see cref="PlansOptions.TrialDays"/>) with <see cref="Plan.Pro"/>'s limits.
+    /// SaaS: plans come from the mirrored Stripe subscriptions. Without one, the reverse trial
+    /// (<see cref="PlansOptions.TrialDays"/>) has <see cref="Plan.Pro"/>'s limits, then <see cref="Plan.Free"/> applies.
     /// </summary>
     Stripe,
 }
 
-/// <summary>Billing settings (<c>Billing__*</c>); Stripe keys follow with the Stripe integration.</summary>
+/// <summary>Billing settings (<c>Billing__*</c>).</summary>
 public sealed class BillingOptions
 {
     public const string SectionName = "Billing";
 
     public BillingProvider Provider { get; set; } = BillingProvider.None;
+
+    public StripeOptions Stripe { get; set; } = new();
 }
 
 /// <summary>The limits of one plan; empty (null) = unlimited. Configured as <c>Plans__{Plan}__{Limit}</c>.</summary>

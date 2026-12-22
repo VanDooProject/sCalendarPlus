@@ -264,9 +264,7 @@ public sealed class CalendarService(
 
     /// <summary>Calendars whose plan subject is <paramref name="billingOwnerId"/>: their own and those of groups they bill.</summary>
     private Task<int> CountOwnedAsync(Guid billingOwnerId, CancellationToken cancellationToken) =>
-        db.Calendars.CountAsync(
-            c => c.OwnerUserId == billingOwnerId || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == billingOwnerId),
-            cancellationToken);
+        db.CalendarsBilledTo(billingOwnerId).CountAsync(cancellationToken);
 
     private Task<Guid> BillingSubjectAsync(Calendar calendar, CancellationToken cancellationToken) =>
         CalendarAudit.BillingSubjectAsync(db, calendar, cancellationToken);

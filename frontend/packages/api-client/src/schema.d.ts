@@ -635,8 +635,8 @@ export interface paths {
       cookie?: never
     }
     /**
-     * My plan and its limits
-     * @description plan: free, pro, team or selfhost. trialEndsAt: end of the reverse trial while it runs (plan pro, then free), else null. limits: null = unlimited. The plan of a resource's owner governs it (a group's billing owner, a calendar's owner), so limits of shared resources may differ from mine.
+     * My plan, its limits and my usage
+     * @description plan: free, pro, team or selfhost. trialEndsAt: end of the reverse trial while it runs (plan pro, then free), else null. limits: null = unlimited. usage: live counts. The plan of a resource's owner governs it (a group's billing owner, a calendar's owner), so limits of shared resources may differ from mine.
      */
     get: operations['GetMyEntitlements']
     put?: never
@@ -807,6 +807,66 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/billing/subscription': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My subscription
+     * @description 404 on instances without billing. The plan itself is in GET /me/entitlements.
+     */
+    get: operations['GetSubscription']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/billing/checkout-session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start a Pro subscription on the payment provider's checkout page
+     * @description The plan changes when the provider reports the payment, usually seconds after the browser returns to /settings/billing?checkout=success. 409 subscription_exists: use the portal. 503: the provider is unreachable or not set up.
+     */
+    post: operations['CreateCheckoutSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/billing/portal-session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Manage payment method, invoices and cancellation on the payment provider's portal
+     * @description 404 before the first checkout.
+     */
+    post: operations['CreatePortalSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -824,6 +884,11 @@ export interface components {
       level: string
       hiddenAsTransparent?: null | boolean
       steps: components['schemas']['ExplainStepResponse'][]
+    }
+    BillingResponse: {
+      subscription: null | components['schemas']['SubscriptionResponse']
+      checkoutAvailable: boolean
+      portalAvailable: boolean
     }
     CalendarListResponse: {
       items: components['schemas']['CalendarResponse'][]
@@ -864,6 +929,9 @@ export interface components {
     }
     ChangeMemberRoleRequest: {
       role: string
+    }
+    CheckoutSessionRequest: {
+      interval: string
     }
     ConfirmEmailRequest: {
       /** Format: uuid */
@@ -917,6 +985,13 @@ export interface components {
       invite: components['schemas']['InviteResponse']
       url: null | string
     }
+    CreatorUsageResponse: {
+      /** Format: uuid */
+      userId: null | string
+      displayName: null | string
+      /** Format: int32 */
+      count: number
+    }
     EnableTwoFactorRequest: {
       code: string
       password: string
@@ -926,6 +1001,7 @@ export interface components {
       /** Format: date-time */
       trialEndsAt: null | string
       limits: components['schemas']['PlanLimitsResponse']
+      usage: components['schemas']['PlanUsageResponse']
     }
     /**
      * @description Stable machine-readable error code (part of the contract; never renamed).
@@ -964,6 +1040,7 @@ export interface components {
       | 'recurrence_invalid'
       | 'recurrence_not_supported'
       | 'service_unavailable'
+      | 'subscription_exists'
       | 'time_zone_invalid'
       | 'token_expired'
       | 'token_invalid'
@@ -1141,11 +1218,22 @@ export interface components {
       /** Format: date-time */
       updatedAt: string
     }
+    GroupUsageResponse: {
+      /** Format: uuid */
+      groupId: string
+      name: string
+      /** Format: int32 */
+      members: number
+    }
     HealthResponse: {
       status: string
       checks: {
         [key: string]: string
       }
+    }
+    HostedPageResponse: {
+      /** Format: uri */
+      url: string
     }
     HttpValidationProblemDetails: {
       type?: null | string
@@ -1259,6 +1347,16 @@ export interface components {
       /** Format: int32 */
       overridesPerEvent: null | number
     }
+    PlanUsageResponse: {
+      /** Format: int32 */
+      ownedCalendars: number
+      /** Format: int32 */
+      ownedGroups: number
+      /** Format: int32 */
+      eventsWithOverrides: number
+      eventsWithOverridesByCreator: components['schemas']['CreatorUsageResponse'][]
+      membersPerGroup: components['schemas']['GroupUsageResponse'][]
+    }
     PreviewInviteRequest: {
       token: string
     }
@@ -1340,6 +1438,17 @@ export interface components {
       color?: null | string
       categories?: null | string[]
       recurrence?: null | components['schemas']['EventRecurrenceRequest']
+    }
+    SubscriptionResponse: {
+      plan: string
+      interval: string
+      status: string
+      /** Format: int32 */
+      seats: number
+      /** Format: date-time */
+      currentPeriodEnd: null | string
+      /** Format: date-time */
+      cancelAt: null | string
     }
     TransferBillingRequest: {
       /** Format: uuid */
@@ -3285,6 +3394,97 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['AccessExplanationResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BillingResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateCheckoutSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CheckoutSessionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HostedPageResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreatePortalSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HostedPageResponse']
         }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */

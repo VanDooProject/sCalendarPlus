@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
@@ -43,6 +44,15 @@ public interface IAppDbContext
     /// <summary>Event permission overrides (<c>event_overrides</c>), changed only by the override use cases and the membership lifecycle.</summary>
     DbSet<EventOverrideEntry> EventOverrides { get; }
 
+    /// <summary>Billing accounts at the payment provider (<c>billing_customers</c>).</summary>
+    DbSet<BillingCustomer> BillingCustomers { get; }
+
+    /// <summary>Mirrored subscriptions, written only by <c>Billing.SubscriptionSync</c>.</summary>
+    DbSet<Subscription> Subscriptions { get; }
+
+    /// <summary>Processed webhook events of the payment provider (<c>billing_events</c>).</summary>
+    DbSet<ProcessedBillingEvent> BillingEvents { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -58,4 +68,7 @@ public interface IAppDbContext
     /// <see cref="InTransactionAsync"/>.
     /// </summary>
     Task LockAsync(Guid key, CancellationToken cancellationToken = default);
+
+    /// <summary>Forgets every loaded and unsaved entity: batch jobs call it between independent units of work.</summary>
+    void ClearTracked();
 }
