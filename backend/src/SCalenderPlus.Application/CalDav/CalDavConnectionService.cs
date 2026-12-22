@@ -275,7 +275,7 @@ public sealed class CalDavConnectionService(
 
         if (mode == CalDavLinkMode.TwoWay)
         {
-            var subject = await CalendarAudit.BillingSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
+            var subject = await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
             if ((await entitlements.GetAsync(subject, cancellationToken).ConfigureAwait(false)).Plan == Plan.Free)
             {
                 throw new AppException(ErrorCodes.PlanLimitReached, "Two-way sync is not part of the Free plan; the calendar can only be received.");

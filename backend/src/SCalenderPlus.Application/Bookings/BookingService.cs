@@ -286,7 +286,7 @@ public sealed class BookingService(
     {
         var (found, foundPage) = await ByTokenAsync(token, forUpdate: false, cancellationToken).ConfigureAwait(false);
         return found.IsRemote
-            ? await CancelRemoteAsync(found, foundPage, BookingCancelledBy.Guest, cancellationToken).ConfigureAwait(false)
+            ? await CancelRemoteAsync(found, foundPage, hostId: null, cancellationToken).ConfigureAwait(false)
             : await db.InTransactionAsync(async ct =>
             {
                 var (booking, page) = await ByTokenAsync(token, forUpdate: true, ct).ConfigureAwait(false);
@@ -297,14 +297,17 @@ public sealed class BookingService(
     /// <summary>Cancels an appointment as a manager of the page's calendar.</summary>
     public async Task<BookingView> CancelByHostAsync(Guid actorId, Guid pageId, Guid bookingId, CancellationToken cancellationToken = default)
     {
-        var (page, _, _) = await pages.LoadAsync(actorId, pageId, forUpdate: false, cancellationToken).ConfigureAwait(false);
+        var (foundPage, _, _) = await pages.LoadAsync(actorId, pageId, forUpdate: false, cancellationToken).ConfigureAwait(false);
         var found = await db.Bookings.AsNoTracking().SingleOrDefaultAsync(b => b.Id == bookingId && b.PageId == pageId, cancellationToken).ConfigureAwait(false)
             ?? throw BookingErrors.BookingNotFound();
         return found.IsRemote
-            ? await CancelRemoteAsync(found, page, BookingCancelledBy.Host, cancellationToken).ConfigureAwait(false)
+            ? await CancelRemoteAsync(found, foundPage, actorId, cancellationToken).ConfigureAwait(false)
             : await db.InTransactionAsync(async ct =>
             {
-                var booking = await db.Bookings.SingleOrDefaultAsync(b => b.Id == bookingId, ct).ConfigureAwait(false) ?? throw BookingErrors.BookingNotFound();
+                await pages.FenceAsync(actorId, pageId, ct).ConfigureAwait(false);
+                var (page, _, _) = await pages.LoadAsync(actorId, pageId, forUpdate: false, ct).ConfigureAwait(false);
+                var booking = await db.Bookings.SingleOrDefaultAsync(b => b.Id == bookingId && b.PageId == pageId, ct).ConfigureAwait(false)
+                    ?? throw BookingErrors.BookingNotFound();
                 return await CancelAsync(booking, page, BookingCancelledBy.Host, ct).ConfigureAwait(false);
             }, cancellationToken).ConfigureAwait(false);
     }
@@ -313,8 +316,10 @@ public sealed class BookingService(
     /// The time is taken until the event is deleted in the remote calendar, which a job does. No mail: the guest's
     /// address is not stored.
     /// </summary>
-    private async Task<BookingView> CancelRemoteAsync(Booking booking, BookingPage page, BookingCancelledBy by, CancellationToken cancellationToken)
+    /// <param name="hostId">The manager who cancels; null for the guest.</param>
+    private async Task<BookingView> CancelRemoteAsync(Booking booking, BookingPage page, Guid? hostId, CancellationToken cancellationToken)
     {
+        var by = hostId is null ? BookingCancelledBy.Guest : BookingCancelledBy.Host;
         var view = await remote.ViewAsync(booking, page, cancellationToken).ConfigureAwait(false);
         var now = clock.Now();
         if (view.Cancelled)
@@ -334,6 +339,13 @@ public sealed class BookingService(
 
         return await db.InTransactionAsync(async ct =>
         {
+            if (hostId is { } actorId)
+            {
+                // Again behind the fence: the remote calendar was asked in between, outside of the transaction.
+                await pages.FenceAsync(actorId, page.Id, ct).ConfigureAwait(false);
+                await pages.LoadAsync(actorId, page.Id, forUpdate: false, ct).ConfigureAwait(false);
+            }
+
             var cancelled = await db.Bookings.Where(b => b.Id == booking.Id && b.CancelledAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(b => b.CancelledAt, now).SetProperty(b => b.CancelledBy, by).SetProperty(b => b.StartUtc, view.Start).SetProperty(b => b.EndUtc, view.End), ct).ConfigureAwait(false);
             if (cancelled > 0)

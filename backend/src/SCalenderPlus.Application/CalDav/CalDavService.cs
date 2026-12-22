@@ -238,7 +238,7 @@ public sealed class CalDavService(
             if (!existing.CanEdit)
             {
                 // Before looking at the content: whatever a client sends for an event it may not edit is refused.
-                await events.RequireAsync(userId, existing.View.Event.Id, EventAction.Edit, null, cancellationToken).ConfigureAwait(false);
+                await db.InTransactionAsync(ct => events.RequireAsync(userId, existing.View.Event.Id, EventAction.Edit, null, ct), cancellationToken).ConfigureAwait(false);
             }
 
             CheckMatch(conditions, existing.ETag);
@@ -560,7 +560,7 @@ public sealed class CalDavService(
 
     /// <summary>plans.md: writing over CalDAV needs a paid plan (or self-hosting) of the calendar's owner; reading never does.</summary>
     private async Task<bool> CanWriteAsync(Calendar calendar, CancellationToken cancellationToken) =>
-        (await entitlements.GetAsync(await CalendarAudit.BillingSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false)).Plan != Plan.Free;
+        (await entitlements.GetAsync(await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false)).Plan != Plan.Free;
 
     private async Task EnsurePlanAsync(Calendar calendar, CancellationToken cancellationToken)
     {

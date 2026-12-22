@@ -160,6 +160,35 @@ public sealed class CalDavServerTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Cover_titles_survive_changes_from_a_calendar_app()
+    {
+        // No calendar app knows cover titles, so none can send them back.
+        var (created, _) = await _olga.CreateEventAsync(new
+        {
+            calendarId = _club,
+            title = "Therapy",
+            coverTitle = "Appointment",
+            start = new { dateTime = "2026-11-02T18:00:00", timeZone = "Europe/Berlin" },
+            end = new { dateTime = "2026-11-02T19:00:00" },
+            recurrence = new { rrule = "FREQ=WEEKLY;COUNT=5" },
+        });
+        var id = (Guid)created["id"]!;
+        using (var patched = await _olga.SendJsonAsync(HttpMethod.Patch, $"/api/v1/events/{id}/occurrences/2026-11-09T17:00:00Z", new { coverTitle = "Away" }, ifMatch: "*"))
+        {
+            Assert.True(patched.IsSuccessStatusCode, await patched.Content.ReadAsStringAsync(Ct));
+        }
+
+        var path = $"{_olgaDav.Calendar(_club)}{id}.ics";
+        var (text, etag) = await _olgaDav.GetAsync(path);
+        Assert.Equal(HttpStatusCode.NoContent, await _olgaDav.PutAsync(path, text.Replace("SUMMARY:Therapy", "SUMMARY:Session", StringComparison.Ordinal), ("If-Match", etag)));
+
+        var (body, _) = await _olga.GetEventAsync(id);
+        Assert.Equal("Session", (string?)body["title"]);
+        Assert.Equal("Appointment", (string?)body["coverTitle"]);
+        Assert.Equal("Away", (string?)Assert.Single(body["exceptions"]!.AsArray())!["coverTitle"]);
+    }
+
+    [Fact]
     public async Task A_series_with_changed_and_cancelled_occurrences_round_trips()
     {
         var path = _miaDav.Calendar(_club) + "series.ics";
@@ -303,7 +332,7 @@ public sealed class CalDavServerTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Calendars_of_the_free_plan_are_read_only()
     {
         await _host.DisposeAsync();
-        await StartAsync(settings => settings["Billing:Provider"] = "stripe");
+        await StartAsync(settings => (settings["Billing:Provider"], settings["Plans:TrialDays"]) = ("stripe", "0"));
         var id = await _olga.CreateEventIdAsync(EventApi.Timed(_club));
         var collection = _olgaDav.Calendar(_club);
         Assert.Contains("SUMMARY:Board meeting", (await _olgaDav.GetAsync($"{collection}{id}.ics")).Text, StringComparison.Ordinal);

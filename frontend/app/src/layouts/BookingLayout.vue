@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import BrandMark from '@/components/BrandMark.vue'
 import EnvironmentBadge from '@/components/EnvironmentBadge.vue'
+import LegalLinks from '@/components/LegalLinks.vue'
 import LocaleMenu from '@/components/LocaleMenu.vue'
 import SkipLink from '@/components/SkipLink.vue'
 import ThemeMenu from '@/components/ThemeMenu.vue'
@@ -28,8 +29,9 @@ const { t } = useI18n()
         <RouterView />
       </div>
     </main>
-    <footer class="px-4 pb-6 text-center text-xs text-on-surface-muted">
-      {{ t('app.tagline') }}
+    <footer class="space-y-2 px-4 pb-6 text-center text-xs text-on-surface-muted">
+      <p>{{ t('app.tagline') }}</p>
+      <LegalLinks />
     </footer>
   </div>
 </template>

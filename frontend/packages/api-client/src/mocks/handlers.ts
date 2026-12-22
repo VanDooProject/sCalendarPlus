@@ -1,8 +1,11 @@
 import { createOpenApiHttp } from 'openapi-msw'
 import type { paths } from '../schema'
+import { apiTokenHandlers } from './apiTokens'
+import { attendeeHandlers } from './attendees'
 import { authHandlers, sessionGuard } from './auth'
 import { bookingHandlers } from './bookings'
 import { calendarHandlers } from './calendars'
+import { entitlementHandlers } from './entitlements'
 import { eventHandlers } from './events'
 import { appPasswordHandlers } from './appPasswords'
 import { caldavAccountHandlers } from './caldavAccounts'
@@ -10,8 +13,10 @@ import { feedHandlers } from './feeds'
 import { groupHandlers } from './groups'
 import { importHandlers } from './imports'
 import { subscriptionHandlers } from './subscriptions'
+import { notificationHandlers } from './notifications'
 import { overrideHandlers } from './overrides'
 
+export { mockApiTokens, resetMockApiTokens } from './apiTokens'
 export {
   mockAuth,
   mockCredentials,
@@ -42,12 +47,20 @@ export {
   mockPersonalCalendar,
   mockPlanLimitName,
   mockCalendarEtag,
+  mockOccurrences,
   mockReadOnlyCalendar,
   mockSeries,
   mockResolveWallTime,
   resetMockCalendars,
   type MockCalendarsState,
 } from './calendars'
+export { mockEntitlements } from './entitlements'
+export { mockAttendees, resetMockAttendees } from './attendees'
+export {
+  mockNotifications,
+  resetMockNotifications,
+  type MockNotificationsState,
+} from './notifications'
 export { mockAppPassword, mockAppPasswords, resetMockAppPasswords } from './appPasswords'
 export {
   mockCalDavAccount,
@@ -67,9 +80,12 @@ export {
 } from './feeds'
 export { mockIcsReport, mockImports, resetMockImports } from './imports'
 export { mockSubscription, mockSubscriptions, resetMockSubscriptions } from './subscriptions'
+export { mockRuleDates } from './recurrence'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
+  mockFullGroupEmail,
   mockGroup,
+  mockGroupLimitName,
   mockGroups,
   mockInvite,
   mockInvitedGroup,
@@ -94,6 +110,9 @@ export const handlers = [
     response(200).json({ status: 'Healthy', checks: { database: 'Healthy' } }),
   ),
   ...authHandlers(http),
+  ...entitlementHandlers(http),
+
+  ...apiTokenHandlers(http),
 
   ...groupHandlers(http),
 
@@ -111,5 +130,10 @@ export const handlers = [
   ...caldavAccountHandlers(http),
 
   ...importHandlers(http),
+
   ...subscriptionHandlers(http),
+
+  ...attendeeHandlers(http),
+
+  ...notificationHandlers(http),
 ]

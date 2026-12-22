@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
 import {
   mockBooking,
   mockBookingPage,
@@ -22,7 +23,7 @@ import {
 } from './app'
 import { useMockApi } from './msw'
 
-useMockApi()
+const server = useMockApi()
 afterEach(resetDom)
 
 const text = (id: string) => byTestId(id).textContent?.replace(/\s+/g, ' ').trim() ?? ''
@@ -434,6 +435,31 @@ describe('appointments only in a remote calendar', () => {
       remoteOnly: true,
       remoteCalendarId: mockRemoteCalendar.id,
     })
+  })
+
+  it('offers an upgrade when the plan has no remote-only pages', async () => {
+    mockBookings.remoteCalendars = [mockRemoteCalendar]
+    server.use(
+      http.put('*/api/v1/booking-pages/:id', () =>
+        HttpResponse.json(
+          {
+            status: 402,
+            code: 'plan_limit_reached',
+            limit: { key: 'remote_booking_pages', max: 0, used: 0 },
+            plan: 'free',
+            trialEndsAt: null,
+          },
+          { status: 402, headers: { 'content-type': 'application/problem+json' } },
+        ),
+      ),
+    )
+    await mountApp(`${pagePath}/settings`)
+    await until(() => queryTestId('booking-page-storage') !== null)
+    await select('booking-page-storage', mockRemoteCalendar.id)
+    await submit('booking-page-form')
+    await until(() => queryTestId('paywall-dialog') !== null)
+    expect(text('paywall-dialog')).toContain("Remote-only booking pages aren't included")
+    expect(text('booking-page-form')).toContain('Store them here')
   })
 
   it('stays remote-only when other settings of a disconnected page are saved', async () => {

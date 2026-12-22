@@ -11,7 +11,7 @@ namespace SCalenderPlus.Application.Bookings;
 /// Mails to guests (en, de) and the links of booking pages. With email turned off nothing is sent; the guest gets
 /// the appointment link on the confirmation screen either way.
 /// </summary>
-public sealed class BookingEmails(IOptions<AppOptions> options)
+public sealed class BookingEmails(IOptions<AppOptions> options, IOptions<BrandOptions> brand)
 {
     /// <summary>Web app route of the guest's appointment; the token in the query is masked in access logs.</summary>
     public const string AppointmentPath = "appointment";
@@ -25,6 +25,8 @@ public sealed class BookingEmails(IOptions<AppOptions> options)
 
     public Uri AppointmentLink(string token) => new(BaseUrl, $"{AppointmentPath}?token={Uri.EscapeDataString(token)}");
 
+    private BrandOptions Brand => brand.Value;
+
     private Uri BaseUrl => new(options.Value.PublicBaseUrl.TrimEnd('/') + "/");
 
     public EmailMessage Confirmation(BookingPage page, Booking booking, string token)
@@ -37,10 +39,12 @@ public sealed class BookingEmails(IOptions<AppOptions> options)
         var where = location is null ? null : german ? $"Ort: {location}" : $"Where: {location}";
         var template = german
             ? new EmailTemplate(
+                Brand,
                 $"Termin bestätigt: {title}",
                 [.. new[] { $"Hallo {booking.Name},", "dein Termin ist gebucht.", $"Wann: {When(booking)}", where, "Über den folgenden Link kannst du den Termin ansehen oder absagen." }.OfType<string>()],
                 new EmailAction("Termin ansehen", AppointmentLink(token)))
             : new EmailTemplate(
+                Brand,
                 $"Appointment confirmed: {title}",
                 [.. new[] { $"Hi {booking.Name},", "your appointment is booked.", $"When: {When(booking)}", where, "Use the following link to view or cancel it." }.OfType<string>()],
                 new EmailAction("View appointment", AppointmentLink(token)));
@@ -53,8 +57,8 @@ public sealed class BookingEmails(IOptions<AppOptions> options)
         ArgumentNullException.ThrowIfNull(booking);
         var title = page.TitleIn(booking.Locale);
         var template = IsGerman(booking)
-            ? new EmailTemplate($"Termin abgesagt: {title}", [$"Hallo {booking.Name},", $"dein Termin am {When(booking)} wurde abgesagt."], new EmailAction("Neuen Termin buchen", PageLink(page.Slug)))
-            : new EmailTemplate($"Appointment cancelled: {title}", [$"Hi {booking.Name},", $"your appointment on {When(booking)} was cancelled."], new EmailAction("Book another time", PageLink(page.Slug)));
+            ? new EmailTemplate(Brand, $"Termin abgesagt: {title}", [$"Hallo {booking.Name},", $"dein Termin am {When(booking)} wurde abgesagt."], new EmailAction("Neuen Termin buchen", PageLink(page.Slug)))
+            : new EmailTemplate(Brand, $"Appointment cancelled: {title}", [$"Hi {booking.Name},", $"your appointment on {When(booking)} was cancelled."], new EmailAction("Book another time", PageLink(page.Slug)));
         return template.Render(booking.Email!);
     }
 
@@ -107,13 +111,14 @@ public sealed class BookingEmails(IOptions<AppOptions> options)
         return Registration(page, booking, subject, text, hint, new EmailAction(german ? "Zur Veranstaltung" : "View event", PageLink(page.Slug)));
     }
 
-    private static EmailMessage Registration(BookingPage page, Booking booking, string subject, string text, string? hint, EmailAction action)
+    private EmailMessage Registration(BookingPage page, Booking booking, string subject, string text, string? hint, EmailAction action)
     {
         var german = IsGerman(booking);
         var title = page.TitleIn(booking.Locale);
         var location = page.LocationIn(booking.Locale);
         var message = booking.HostMessage;
         return new EmailTemplate(
+            Brand,
             $"{subject}: {title}",
             [.. new[]
             {

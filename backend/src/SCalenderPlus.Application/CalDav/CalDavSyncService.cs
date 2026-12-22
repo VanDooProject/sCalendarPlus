@@ -225,7 +225,7 @@ public sealed class CalDavSyncService(
 
         run.Credentials = new DavCredentials(run.Link.Connection.Username, password);
         run.Zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(access.Calendar.DefaultTimeZone) ?? DateTimeZone.Utc;
-        var subject = await CalendarAudit.BillingSubjectAsync(db, access.Calendar, cancellationToken).ConfigureAwait(false);
+        var subject = await CalendarAudit.PlanSubjectAsync(db, access.Calendar, cancellationToken).ConfigureAwait(false);
         var paid = (await entitlements.GetAsync(subject, cancellationToken).ConfigureAwait(false)).Plan != Plan.Free;
         run.Sends = run.Link.Mode == CalDavLinkMode.TwoWay && paid;
         run.PlanReadOnly = run.Link.Mode == CalDavLinkMode.TwoWay && !paid;

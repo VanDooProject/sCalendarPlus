@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
-import { Ticket } from '@lucide/vue'
 import type { EventResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import TextLink from '@/components/TextLink.vue'
@@ -35,46 +34,48 @@ const data = computed(() => (query.data.value?.pageId ? query.data.value : null)
 </script>
 
 <template>
-  <div v-if="data?.date" class="flex items-start gap-3" data-testid="event-registrations">
-    <dt class="sr-only">{{ t('bookingPages.tabs.registrations') }}</dt>
-    <Ticket class="mt-0.5 size-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
-    <dd class="flex min-w-0 flex-col gap-1">
-      <span>
-        {{
-          data.date.maxAttendees === null
-            ? t('bookingPages.dates.confirmed', { count: data.date.confirmed })
-            : t('bookingPages.dates.confirmedOf', {
-                count: data.date.confirmed,
-                max: data.date.maxAttendees,
-              })
-        }}
-        <template v-if="data.date.pending > 0">
-          · {{ t('bookingPages.dates.pending', { count: data.date.pending }) }}
-        </template>
-        <template v-if="data.date.waitlisted > 0">
-          · {{ t('bookingPages.dates.waitlisted', { count: data.date.waitlisted }) }}
-        </template>
-      </span>
-      <ul
-        v-if="data.names?.length"
-        class="max-h-40 overflow-y-auto text-on-surface-muted"
-        :aria-label="t('bookingPages.tabs.registrations')"
-        tabindex="0"
-        data-testid="event-registration-names"
-      >
-        <li v-for="(name, i) in data.names" :key="i" class="break-words">{{ name }}</li>
-      </ul>
-      <TextLink
-        v-if="data.canManage"
-        class="w-fit"
-        :to="{
-          name: 'booking-appointments',
-          params: { pageId: data.pageId! },
-          query: { date: data.date.key },
-        }"
-      >
-        {{ t('bookingPages.dates.manage') }}
-      </TextLink>
-    </dd>
-  </div>
+  <section
+    v-if="data?.date"
+    class="mt-3 flex flex-col gap-1 border-t border-border pt-3 text-sm"
+    :aria-label="t('bookingPages.tabs.registrations')"
+    data-testid="event-registrations"
+  >
+    <h3 class="font-medium">{{ t('bookingPages.tabs.registrations') }}</h3>
+    <span>
+      {{
+        data.date.maxAttendees === null
+          ? t('bookingPages.dates.confirmed', { count: data.date.confirmed })
+          : t('bookingPages.dates.confirmedOf', {
+              count: data.date.confirmed,
+              max: data.date.maxAttendees,
+            })
+      }}
+      <template v-if="data.date.pending > 0">
+        · {{ t('bookingPages.dates.pending', { count: data.date.pending }) }}
+      </template>
+      <template v-if="data.date.waitlisted > 0">
+        · {{ t('bookingPages.dates.waitlisted', { count: data.date.waitlisted }) }}
+      </template>
+    </span>
+    <ul
+      v-if="data.names?.length"
+      class="max-h-40 overflow-y-auto text-on-surface-muted"
+      :aria-label="t('bookingPages.tabs.registrations')"
+      tabindex="0"
+      data-testid="event-registration-names"
+    >
+      <li v-for="(name, i) in data.names" :key="i" class="break-words">{{ name }}</li>
+    </ul>
+    <TextLink
+      v-if="data.canManage"
+      class="w-fit"
+      :to="{
+        name: 'booking-appointments',
+        params: { pageId: data.pageId! },
+        query: { date: data.date.key },
+      }"
+    >
+      {{ t('bookingPages.dates.manage') }}
+    </TextLink>
+  </section>
 </template>

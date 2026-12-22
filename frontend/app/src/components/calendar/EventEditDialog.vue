@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryClient } from '@tanstack/vue-query'
-import { ChevronDown, Repeat, Trash2 } from '@lucide/vue'
+import { ChevronDown, Trash2 } from '@lucide/vue'
 import type { components, EventResponse } from '@scalenderplus/api-client'
 import {
   UiAlert,
@@ -15,20 +15,28 @@ import {
   useToast,
 } from '@scalenderplus/ui'
 import { api } from '@/api'
+import CategoryInput from '@/components/calendar/CategoryInput.vue'
 import FormAlert from '@/components/FormAlert.vue'
+import RecurrenceEditor from '@/components/calendar/RecurrenceEditor.vue'
 import TimeZonePicker from '@/components/TimeZonePicker.vue'
 import { useForm, useValidators } from '@/composables/form'
 import { call } from '@/lib/apiError'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
-import { describeRule } from '@/lib/recurrenceText'
+import { endBefore, noRecurrence, recurrenceErrors, ruleChanged } from '@/lib/recurrence'
+import { formatDate } from '@/lib/recurrenceText'
 import {
+  categoriesChanged,
   endBeforeStart,
   eventValues,
+  isFirstOccurrence,
   isRuleOccurrence,
-  shiftSeriesTimes,
+  keepsCount,
+  originalStart,
   toCreateRequest,
   toMergePatch,
   toOccurrencePatch,
+  toSeriesPatch,
+  toSplitRequest,
   type EventFormValues,
 } from '@/lib/eventForm'
 
@@ -45,17 +53,23 @@ const props = defineProps<{
   initial: EventFormValues | null
   calendars: { value: string; label: string }[]
   timeZone: string
+  /** First day of the week (0 = Sunday). */
+  firstDay: number
 }>()
 const open = defineModel<boolean>('open', { default: false })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const toast = useToast()
 const queryClient = useQueryClient()
 const rules = useValidators()
 const formRef = ref<HTMLFormElement>()
 
+/** The api's limit of cover titles (privacy-levels.md §5). */
+const coverTitleMax = 200
+
 const empty: EventFormValues = {
   title: '',
+  coverTitle: '',
   calendarId: '',
   allDay: false,
   startDate: '',
@@ -65,6 +79,8 @@ const empty: EventFormValues = {
   timeZone: 'UTC',
   location: '',
   description: '',
+  categories: [],
+  recurrence: noRecurrence(''),
 }
 
 /** The values the form started from (after a `412`: the latest version). */
@@ -74,6 +90,11 @@ const showMore = ref(false)
 const step = ref<'form' | 'scope' | 'delete'>('form')
 const scope = ref<Scope>('this')
 const warnings = ref<Warning[]>([])
+/** Dates of single changes the api dropped because the series no longer has them. */
+const dropped = ref<string[]>([])
+/** The series of an edited occurrence, loaded before asking which events a change is for. */
+const master = shallowRef<EventResponse | null>(null)
+const loadingMaster = ref(false)
 const deleting = ref(false)
 
 const form = useForm<EventFormValues>(
@@ -82,7 +103,14 @@ const form = useForm<EventFormValues>(
     formRef,
     validate: (v) => ({
       title: rules.required(v.title),
+      coverTitle:
+        v.coverTitle.trim().length > coverTitleMax
+          ? t('validation.maxLength', { max: coverTitleMax })
+          : undefined,
       calendarId: v.calendarId ? undefined : t('validation.required'),
+      recurrence: Object.keys(recurrenceErrors(v.recurrence, v.startDate)).length
+        ? t('errors.checkFields')
+        : undefined,
       endDate: endBeforeStart(v) ? t('event.form.endBeforeStart') : undefined,
     }),
   },
@@ -90,10 +118,26 @@ const form = useForm<EventFormValues>(
 
 const isEdit = computed(() => props.event !== null)
 const isOccurrence = computed(() => !!props.event?.recurrenceId)
-const canSplit = computed(() => (props.event ? isRuleOccurrence(props.event) : false))
-const rule = computed(() =>
-  props.event?.recurrence?.rrule ? describeRule(t, props.event.recurrence.rrule) : null,
+const canSplit = computed(() =>
+  props.event && master.value ? isRuleOccurrence(props.event, master.value) : false,
 )
+/** A changed rule cannot apply to a single occurrence. */
+const newRule = computed(
+  () =>
+    isOccurrence.value &&
+    ruleChanged(base.value.recurrence, form.values.recurrence, form.values.startDate),
+)
+/** A new number of times counts from the split on: say so. */
+const splitCount = computed(() => {
+  const { recurrence } = form.values
+  return newRule.value &&
+    scope.value === 'following' &&
+    recurrence.freq !== 'none' &&
+    recurrence.end === 'count' &&
+    !keepsCount(base.value.recurrence, recurrence)
+    ? Number(recurrence.count)
+    : null
+})
 
 watch(open, (isOpen) => {
   if (!isOpen) return
@@ -107,6 +151,8 @@ watch(open, (isOpen) => {
   step.value = 'form'
   scope.value = 'this'
   warnings.value = []
+  dropped.value = []
+  master.value = null
   // After the dialog's own initial focus: start in the title.
   void nextTick(() =>
     requestAnimationFrame(() =>
@@ -115,8 +161,12 @@ watch(open, (isOpen) => {
   )
 })
 
+/** Categories belong to the whole series: one occurrence cannot have its own. */
+const seriesOnly = computed(() => categoriesChanged(base.value.categories, form.values.categories))
 const scopeOptions = computed(() => [
-  { value: 'this' as const, label: t('event.scope.this') },
+  ...(seriesOnly.value || newRule.value
+    ? []
+    : [{ value: 'this' as const, label: t('event.scope.this') }]),
   ...(canSplit.value ? [{ value: 'following' as const, label: t('event.scope.following') }] : []),
   { value: 'all' as const, label: t('event.scope.all') },
 ])
@@ -125,15 +175,46 @@ async function invalidate() {
   await queryClient.invalidateQueries({ queryKey: ['events'] })
 }
 
-function finish(result: { warnings?: Warning[] | null }, message: string) {
+function finish(
+  result: { warnings?: Warning[] | null; droppedExceptions?: string[] | null },
+  message: string,
+) {
   void invalidate()
-  if (result.warnings?.length) {
-    // Keep the dialog open so the shifted time is noticed.
-    warnings.value = result.warnings
+  if (result.warnings?.length || result.droppedExceptions?.length) {
+    // Keep the dialog open so the shifted time or the lost changes are noticed.
+    warnings.value = result.warnings ?? []
+    dropped.value = result.droppedExceptions ?? []
     return
   }
   open.value = false
   toast.success(message)
+}
+
+/** The dropped recurrence ids as dates in the zone the series had. */
+const droppedDates = computed(() =>
+  props.event
+    ? dropped.value
+        .map((recurrenceId) => originalStart({ ...props.event!, recurrenceId }).slice(0, 10))
+        .map((date) => formatDate(date, locale.value))
+        .join('; ')
+    : '',
+)
+
+/** Loads the series of an occurrence; reports a failure and returns whether it worked. */
+async function loadMaster(): Promise<boolean> {
+  loadingMaster.value = true
+  try {
+    const { data } = await call(
+      api.GET('/api/v1/events/{id}', { params: { path: { id: props.event!.id } } }),
+    )
+    master.value = data
+    return true
+  } catch (error) {
+    toast.show({ variant: 'error', title: errorMessage(t, error) })
+    return false
+  } finally {
+    loadingMaster.value = false
+  }
 }
 
 /** `412`: someone changed the event; load the latest version and keep the user's edits. */
@@ -183,27 +264,19 @@ async function update(v: EventFormValues, chosen: Scope) {
       }),
     )
     finish(data, t('event.saved'))
-  } else if (chosen === 'following') {
+  } else if (chosen === 'following' && !isFirstOccurrence(event, master.value!)) {
     const { data } = await call(
       api.POST('/api/v1/events/{id}/split', {
         params: { path: { id: event.id }, header: { 'If-Match': ifMatch } },
-        body: { recurrenceId: event.recurrenceId, ...toMergePatch(base.value, v) },
+        body: toSplitRequest(event, master.value!, base.value, v),
       }),
     )
     finish(data, t('event.saved'))
   } else {
-    const body = toMergePatch(base.value, v)
-    if (body.start || body.end) {
-      // The series starts at its first occurrence: move it by the same amount as this one.
-      const { data: master } = await call(
-        api.GET('/api/v1/events/{id}', { params: { path: { id: event.id } } }),
-      )
-      Object.assign(body, shiftSeriesTimes(master, base.value, v))
-    }
     const { data } = await call(
       api.PATCH('/api/v1/events/{id}', {
         params: { path: { id: event.id }, header: { 'If-Match': ifMatch } },
-        body,
+        body: toSeriesPatch(master.value!, base.value, v),
       }),
     )
     finish(data, t('event.saved'))
@@ -214,7 +287,10 @@ async function submit() {
   if (isEdit.value && isOccurrence.value && step.value === 'form') {
     // Validate first, then ask which occurrences the change is for.
     const ok = await form.submit(async () => {})
-    if (!ok) return
+    if (!ok || !(await loadMaster())) return
+    if (!scopeOptions.value.some((o) => o.value === scope.value)) {
+      scope.value = scopeOptions.value[0]!.value
+    }
     step.value = 'scope'
     await nextTick()
     document.querySelector<HTMLElement>('[data-testid="event-scope"] input:checked')?.focus()
@@ -231,6 +307,11 @@ async function submit() {
   }
 }
 
+async function askDelete() {
+  if (isOccurrence.value && !(await loadMaster())) return
+  step.value = 'delete'
+}
+
 async function remove(chosen: Scope) {
   const event = props.event
   if (!event) return
@@ -241,6 +322,18 @@ async function remove(chosen: Scope) {
       await call(
         api.DELETE('/api/v1/events/{id}/occurrences/{recurrenceId}', {
           params: { path: { id: event.id, recurrenceId: event.recurrenceId }, header },
+        }),
+      )
+    } else if (chosen === 'following' && !isFirstOccurrence(event, master.value!)) {
+      // The series ends before this occurrence.
+      const recurrence = endBefore(master.value!.recurrence!, {
+        recurrenceId: event.recurrenceId!,
+        start: originalStart(event),
+      })
+      await call(
+        api.PATCH('/api/v1/events/{id}', {
+          params: { path: { id: event.id }, header },
+          body: { recurrence },
         }),
       )
     } else {
@@ -269,7 +362,11 @@ const textareaClass =
     size="lg"
     testid="event-dialog"
   >
-    <div v-if="warnings.length" class="flex flex-col gap-3" data-testid="event-warnings">
+    <div
+      v-if="warnings.length || dropped.length"
+      class="flex flex-col gap-3"
+      data-testid="event-warnings"
+    >
       <UiAlert v-for="w in warnings" :key="w.code + w.field" variant="warning" role="status">
         {{
           w.code === 'time_shifted_dst_gap'
@@ -279,6 +376,9 @@ const textareaClass =
               })
             : t('event.warnings.ambiguous', { requested: w.requested.slice(11, 16) })
         }}
+      </UiAlert>
+      <UiAlert v-if="dropped.length" variant="warning" role="status" data-testid="event-dropped">
+        {{ t('event.warnings.dropped', { dates: droppedDates }) }}
       </UiAlert>
     </div>
 
@@ -294,6 +394,15 @@ const textareaClass =
           @click="remove('this')"
         >
           {{ t('event.scope.deleteThis') }}
+        </UiButton>
+        <UiButton
+          v-if="canSplit"
+          variant="secondary"
+          :loading="deleting"
+          data-testid="event-delete-following"
+          @click="remove('following')"
+        >
+          {{ t('event.scope.deleteFollowing') }}
         </UiButton>
         <UiButton
           variant="secondary"
@@ -332,6 +441,17 @@ const textareaClass =
           />
           {{ o.label }}
         </label>
+        <p v-if="seriesOnly" class="text-sm text-on-surface-muted">
+          {{ t('event.scope.categoriesHint') }}
+        </p>
+        <p v-if="newRule" class="text-sm text-on-surface-muted">{{ t('event.scope.ruleHint') }}</p>
+        <p
+          v-if="splitCount !== null"
+          class="text-sm text-on-surface-muted"
+          data-testid="event-scope-count"
+        >
+          {{ t('event.scope.countHint', { n: splitCount }) }}
+        </p>
       </fieldset>
 
       <template v-else>
@@ -343,6 +463,19 @@ const textareaClass =
             autocomplete="off"
             data-autofocus
             data-testid="event-title"
+          />
+        </UiField>
+        <UiField
+          :label="t('event.form.coverTitle')"
+          :hint="t('event.form.coverTitleHint')"
+          :errors="form.errors('coverTitle')"
+        >
+          <UiInput
+            v-model="form.values.coverTitle"
+            name="coverTitle"
+            :maxlength="coverTitleMax"
+            autocomplete="off"
+            data-testid="event-cover-title"
           />
         </UiField>
         <UiField :label="t('event.form.calendar')" :errors="form.errors('calendarId')" required>
@@ -372,13 +505,13 @@ const textareaClass =
             <UiInput v-model="form.values.endTime" type="time" data-testid="event-end-time" />
           </UiField>
         </div>
-        <p
-          v-if="rule"
-          class="-mt-2 flex items-center gap-1.5 text-sm text-on-surface-muted"
-          data-testid="event-rule"
-        >
-          <Repeat class="size-3.5" aria-hidden="true" />{{ rule }}
-        </p>
+        <RecurrenceEditor
+          v-model="form.values.recurrence"
+          :start-date="form.values.startDate"
+          :time-zone="form.values.timeZone"
+          :first-day="firstDay"
+          :show-errors="form.errors('recurrence').length > 0"
+        />
         <UiField :label="t('event.form.location')">
           <UiInput
             v-model="form.values.location"
@@ -386,6 +519,13 @@ const textareaClass =
             autocomplete="off"
             data-testid="event-location"
           />
+        </UiField>
+        <UiField
+          :label="t('event.form.categories')"
+          :hint="t('event.form.categoriesHint')"
+          :errors="form.errors('categories')"
+        >
+          <CategoryInput v-model="form.values.categories" />
         </UiField>
         <UiField id="event-description" :label="t('event.form.description')">
           <textarea
@@ -423,7 +563,7 @@ const textareaClass =
     </form>
 
     <template #footer>
-      <template v-if="warnings.length">
+      <template v-if="warnings.length || dropped.length">
         <UiButton data-testid="event-warnings-close" @click="open = false">
           {{ t('common.close') }}
         </UiButton>
@@ -446,7 +586,8 @@ const textareaClass =
           variant="ghost"
           class="mr-auto"
           data-testid="event-delete"
-          @click="step = 'delete'"
+          :loading="loadingMaster"
+          @click="askDelete"
         >
           <Trash2 class="size-4" aria-hidden="true" />{{ t('event.delete') }}
         </UiButton>
@@ -456,7 +597,7 @@ const textareaClass =
         <UiButton
           type="submit"
           form="event-form"
-          :loading="form.pending.value"
+          :loading="form.pending.value || loadingMaster"
           data-testid="event-save"
         >
           {{ step === 'scope' ? t('event.saveScope') : t('event.save') }}

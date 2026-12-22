@@ -98,6 +98,7 @@ public sealed class RegistrationService(
 
         return db.InTransactionAsync(async ct =>
         {
+            await pages.FenceAsync(actorId, pageId, ct).ConfigureAwait(false);
             var page = await EventPageAsync(actorId, pageId, ct).ConfigureAwait(false);
             await db.LockAsync(pageId, ct).ConfigureAwait(false);
             var link = await db.BookingPageEvents.SingleOrDefaultAsync(e => e.EventId == eventId, ct).ConfigureAwait(false);
@@ -141,16 +142,20 @@ public sealed class RegistrationService(
     }
 
     /// <summary>Ends registration for an event; guests who registered keep their place.</summary>
-    public async Task UnlinkAsync(Guid actorId, Guid pageId, Guid eventId, CancellationToken cancellationToken = default)
-    {
-        var page = await EventPageAsync(actorId, pageId, cancellationToken).ConfigureAwait(false);
-        if (await db.BookingPageEvents.SingleOrDefaultAsync(e => e.PageId == pageId && e.EventId == eventId, cancellationToken).ConfigureAwait(false) is { } link)
+    public Task UnlinkAsync(Guid actorId, Guid pageId, Guid eventId, CancellationToken cancellationToken = default) =>
+        db.InTransactionAsync(async ct =>
         {
-            db.BookingPageEvents.Remove(link);
-            await RecordAsync(BookingAuditActions.EventUnlinked, BookingAuditActions.PageResourceType, page, pageId, new { EventId = eventId }, cancellationToken).ConfigureAwait(false);
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-    }
+            await pages.FenceAsync(actorId, pageId, ct).ConfigureAwait(false);
+            var page = await EventPageAsync(actorId, pageId, ct).ConfigureAwait(false);
+            if (await db.BookingPageEvents.SingleOrDefaultAsync(e => e.PageId == pageId && e.EventId == eventId, ct).ConfigureAwait(false) is { } link)
+            {
+                db.BookingPageEvents.Remove(link);
+                await RecordAsync(BookingAuditActions.EventUnlinked, BookingAuditActions.PageResourceType, page, pageId, new { EventId = eventId }, ct).ConfigureAwait(false);
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            }
+
+            return true;
+        }, cancellationToken);
 
     /// <summary>Registers a guest for a date: with a place, waiting for the host, or on the waiting list.</summary>
     /// <param name="date"><see cref="RegistrationDate.Key"/>.</param>
@@ -212,6 +217,7 @@ public sealed class RegistrationService(
     public Task<BookingView> DecideAsync(Guid actorId, Guid pageId, Guid bookingId, bool approve, string? message, CancellationToken cancellationToken = default) =>
         db.InTransactionAsync(async ct =>
         {
+            await pages.FenceAsync(actorId, pageId, ct).ConfigureAwait(false);
             var page = await EventPageAsync(actorId, pageId, ct).ConfigureAwait(false);
             var eventId = await db.Bookings.Where(b => b.Id == bookingId && b.PageId == pageId).Select(b => b.EventId).SingleOrDefaultAsync(ct).ConfigureAwait(false) ?? throw BookingErrors.BookingNotFound();
             await seats.LockAsync(eventId, ct).ConfigureAwait(false);
@@ -242,6 +248,7 @@ public sealed class RegistrationService(
     public Task CancelDateAsync(Guid actorId, Guid pageId, string date, string? message, CancellationToken cancellationToken = default) =>
         db.InTransactionAsync(async ct =>
         {
+            await pages.FenceAsync(actorId, pageId, ct).ConfigureAwait(false);
             var page = await EventPageAsync(actorId, pageId, ct).ConfigureAwait(false);
             var (eventId, recurrenceId) = ParseKey(date);
             await seats.LockAsync(eventId, ct).ConfigureAwait(false);
