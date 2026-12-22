@@ -116,6 +116,9 @@ public static class ErrorCodes
     /// <summary>An uploaded file takes too long to process (thousands of long recurring series): split it.</summary>
     public const string IcsTooComplex = "ics_too_complex";
 
+    /// <summary>The calendar at an external URL could not be loaded; carries <c>reason</c> (a stable code, see api.md "ICS subscriptions").</summary>
+    public const string IcsFetchFailed = "ics_fetch_failed";
+
     /// <summary>Sign-up with an email domain that is blocked (disposable-email providers, operator blocklist); carries <c>errors.email</c>.</summary>
     public const string EmailDomainNotAllowed = "email_domain_not_allowed";
 

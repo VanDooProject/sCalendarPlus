@@ -50,6 +50,9 @@ public interface IAppDbContext
     /// <summary>Personal iCal feed tokens (<c>feed_tokens</c>): only the hash of the secret is stored.</summary>
     DbSet<FeedToken> FeedTokens { get; }
 
+    /// <summary>External calendars that calendars subscribe to (<c>ics_subscriptions</c>).</summary>
+    DbSet<IcsSubscription> IcsSubscriptions { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -129,6 +129,23 @@ public sealed class EventQueryService(
         return [.. rows.Select(r => r.PrincipalType == PrincipalType.User ? Principal.User(r.PrincipalId!.Value) : Principal.Group(r.PrincipalId!.Value))];
     }
 
+    /// <summary>
+    /// Every event a subscription imported, with exceptions, tracked for update: deleted ones and those moved to other
+    /// calendars included. No permission check: for its sync and removal, which never return the rows to anyone.
+    /// </summary>
+    public async Task<IReadOnlyList<Event>> OfSubscriptionAsync(Guid subscriptionId, CancellationToken cancellationToken = default) =>
+        await db.Events.Include(e => e.Exceptions).Where(e => e.IcsSubscriptionId == subscriptionId).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Live events per subscription (no permission check: callers show them to calendar managers only).</summary>
+    public async Task<IReadOnlyDictionary<Guid, int>> SubscriptionEventCountsAsync(IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken = default)
+    {
+        var ids = subscriptionIds.Select(id => (Guid?)id).ToList();
+        return await db.Events.Where(e => ids.Contains(e.IcsSubscriptionId) && e.DeletedAt == null)
+            .GroupBy(e => e.IcsSubscriptionId!.Value)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Whether a live event of <paramref name="calendarId"/> has <paramref name="uid"/> (no permission check: UIDs are per calendar).</summary>
     public Task<bool> UidTakenAsync(Guid calendarId, string uid, CancellationToken cancellationToken = default) =>
         db.Events.AnyAsync(e => e.CalendarId == calendarId && e.Uid == uid && e.DeletedAt == null, cancellationToken);

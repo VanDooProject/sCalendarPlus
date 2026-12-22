@@ -7,11 +7,13 @@ using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Infrastructure.Auditing;
 using SCalenderPlus.Infrastructure.Email;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Jobs;
+using SCalenderPlus.Infrastructure.Net;
 using SCalenderPlus.Infrastructure.Persistence;
 using SCalenderPlus.Infrastructure.Security;
 
@@ -28,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<IJobScheduler, PostgresJobScheduler>();
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddSingleton<ICalendarFetcher, CalendarFetcher>();
         services.TryAddScoped<IActorContext, SystemActorContext>(); // the api registers the HTTP request's actor
 
         return services;

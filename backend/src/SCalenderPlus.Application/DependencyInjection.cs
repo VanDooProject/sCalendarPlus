@@ -12,6 +12,7 @@ using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Import;
 using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Application.Subscriptions;
 
 namespace SCalenderPlus.Application;
 
@@ -70,6 +71,13 @@ public static class DependencyInjection
         services.AddScoped<EventOccurrenceService>();
         services.AddScoped<EventShareRevocation>();
         services.AddScoped<IcsImportService>();
+        services.AddOptions<OutboundOptions>().Bind(configuration.GetSection(OutboundOptions.SectionName));
+        services.AddOptions<SubscriptionOptions>()
+            .Bind(configuration.GetSection(SubscriptionOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<IcsSubscriptionService>();
+        services.AddScoped<IcsSyncService>();
         services.AddScoped<IGroupMembershipObserver>(sp => sp.GetRequiredService<EventShareRevocation>());
 
         services.AddOptions<FeedOptions>()
@@ -91,6 +99,7 @@ public static class DependencyInjection
     public static IServiceCollection AddJobHandlers(this IServiceCollection services)
     {
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
+        services.AddScoped<IJobHandler, IcsSyncJobHandler>();
 
         return services;
     }
