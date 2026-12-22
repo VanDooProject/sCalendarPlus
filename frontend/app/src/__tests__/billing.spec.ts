@@ -65,6 +65,8 @@ describe('billing page', () => {
     expect(text('usage-owned_groups')).toBe('1 of 10')
     expect(text('usage-events_with_overrides')).toBe('12 (unlimited)')
     expect(text('usage-creators')).toContain('Tom Trainer3')
+    expect(text('usage-editors')).toBe('9 of 25')
+    expect(text('usage-readers')).toContain('6 people')
     expect(text('usage-members')).toBe('14 of 150')
     expect(text('billing-usage')).toContain('Members: FC Lions')
   })

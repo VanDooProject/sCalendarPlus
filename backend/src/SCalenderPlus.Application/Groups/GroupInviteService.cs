@@ -42,6 +42,7 @@ public sealed class GroupInviteService(
     IEmailOutbox outbox,
     GroupEmails emails,
     IEntitlementService entitlements,
+    AudienceService audience,
     IEnumerable<IGroupMembershipObserver> observers,
     GroupService groups,
     IOptions<EmailOptions> emailOptions,
@@ -67,6 +68,7 @@ public sealed class GroupInviteService(
 
         // A full group takes no new invites (plans.md: "no new invites"); joins are checked again.
         await entitlements.EnsureCanAddGroupMemberAsync(group.Id, group.BillingSubjectId, cancellationToken).ConfigureAwait(false);
+        await EnsureEditorsAsync(group, Guid.CreateVersion7(), request.Role, cancellationToken).ConfigureAwait(false); // somebody new
 
         if (!isLink && request.MaxUses is not null and not 1)
         {
@@ -285,6 +287,7 @@ public sealed class GroupInviteService(
             }
 
             await entitlements.EnsureCanAddGroupMemberAsync(group.Id, group.BillingSubjectId, cancellationToken).ConfigureAwait(false);
+            await EnsureEditorsAsync(group, userId, invite.Role, cancellationToken).ConfigureAwait(false);
         }
 
         // Atomic use: parallel accepts of the last use cannot both succeed.
@@ -328,6 +331,9 @@ public sealed class GroupInviteService(
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
+
+    private Task EnsureEditorsAsync(Group group, Guid userId, GroupRole role, CancellationToken cancellationToken) =>
+        audience.EnsureEditorsAsync(PlanSubject.Group(group.Id, group.BillingSubjectId), rules => rules.WithMember(group.Id, userId, role), cancellationToken);
 
     private async Task<(Group Group, GroupMember Actor)> LoadAsync(Guid actorId, Guid groupId, CancellationToken cancellationToken)
     {

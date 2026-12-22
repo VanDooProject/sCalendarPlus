@@ -36,7 +36,13 @@ import {
   canManageOrganization,
   organizationErrorMessage,
 } from '@/lib/organizations'
-import { formatPrice, teamMinSeats, teamSeatPrice, type BillingInterval } from '@/lib/prices'
+import {
+  formatPrice,
+  readersPerSeat,
+  teamMinSeats,
+  teamSeatPrice,
+  type BillingInterval,
+} from '@/lib/prices'
 
 /**
  * An organization: its Team subscription (owners), usage and groups (admins and owners) and members
@@ -225,6 +231,16 @@ async function remove() {
             <template v-if="active" #details>
               <p class="text-on-surface-muted" data-testid="organization-seats">
                 {{ t('organizations.plan.seats', active.seats) }}
+              </p>
+              <p
+                v-if="active.status !== 'past_due' && usage.data.value.usage.seats !== active.seats"
+                class="text-on-surface-muted"
+                data-testid="organization-seats-next"
+              >
+                {{ t('organizations.plan.seatsNext', usage.data.value.usage.seats) }}
+              </p>
+              <p class="text-on-surface-muted">
+                {{ t('organizations.plan.seatsHint', { readers: readersPerSeat }) }}
               </p>
             </template>
           </PlanCard>

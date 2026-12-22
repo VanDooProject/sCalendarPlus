@@ -7,13 +7,15 @@ using SCalenderPlus.Application.Persistence;
 namespace SCalenderPlus.Application.Billing;
 
 /// <summary>
-/// Daily comparison with the payment provider, so a lost webhook is repaired within a day. Customers fail
+/// Daily comparison with the payment provider, so a lost webhook is repaired within a day, and the seats of
+/// Team follow what is used (<see cref="SeatSync"/>). Customers fail
 /// independently; the job fails (and is retried) if any did. Also trims old event ids.
 /// </summary>
 public sealed partial class BillingReconcileJobHandler(
     IAppDbContext db,
     IBillingProvider provider,
     SubscriptionSync sync,
+    SeatSync seats,
     IClock clock,
     ILogger<BillingReconcileJobHandler> logger) : IJobHandler
 {
@@ -38,6 +40,7 @@ public sealed partial class BillingReconcileJobHandler(
             try
             {
                 await sync.SyncAsync(customer, cancellationToken).ConfigureAwait(false);
+                await seats.SyncAsync(customer, cancellationToken).ConfigureAwait(false);
             }
 #pragma warning disable CA1031 // One customer's failure must not keep the others from being repaired.
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)

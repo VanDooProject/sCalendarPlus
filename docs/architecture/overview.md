@@ -165,4 +165,4 @@ Queue mechanics (`Application/Jobs`, `Infrastructure/Jobs`, data-model.md §8): 
 | `digest.build` | daily 06:00 per user TZ bucket | |
 | `history.trim` | daily 03:30 UTC | Deletes `audit_events` older than the owner's plan keeps them, 30 days after they stopped being visible; entries without a plan (accounts) after 365 days. |
 | `tzdb.recompute` | on deploy when tzdb version changes | Recompute UTC instants of future events. |
-| `billing.reconcile` | daily | Compare with Stripe; repair missed webhooks. |
+| `billing.reconcile` | daily | Compare with Stripe; repair missed webhooks; set the seats of Team to those in use. |

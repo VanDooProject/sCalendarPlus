@@ -27,6 +27,7 @@ public sealed class GroupMembershipService(
     IUserDirectory users,
     IEnumerable<IGroupMembershipObserver> observers,
     PlanEnforcementService enforcement,
+    AudienceService audience,
     IClock clock)
 {
     /// <summary>Members ordered by user id; viewers get 403 when the group hides the list from them.</summary>
@@ -82,6 +83,11 @@ public sealed class GroupMembershipService(
             }
 
             var oldRole = member.Role;
+            if (newRole > oldRole)
+            {
+                await audience.EnsureEditorsAsync(PlanSubject.Group(groupId, group.BillingSubjectId), rules => rules.WithMember(groupId, userId, newRole), ct).ConfigureAwait(false);
+            }
+
             member.Role = newRole;
             member.UpdatedAt = clock.Now();
             Touch(group);

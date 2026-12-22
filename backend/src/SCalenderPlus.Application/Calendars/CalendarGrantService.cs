@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
@@ -30,6 +31,7 @@ public sealed class CalendarGrantService(
     CalendarAccessLoader access,
     AclVersions aclVersions,
     EventShareRevocation shares,
+    AudienceService audience,
     IUserDirectory users,
     IAuditLog audit,
     IClock clock)
@@ -71,6 +73,7 @@ public sealed class CalendarGrantService(
             var grant = CalendarGrantEntry.For(calendarId, principal, level);
             grant.CreatedBy = actorId;
             grant.CreatedAt = grant.UpdatedAt = clock.Now();
+            await EnsureEditorsAsync(loaded, [.. loaded.Grants, grant], ct).ConfigureAwait(false);
             db.CalendarGrants.Add(grant);
 
             await BumpAsync(loaded.Calendar, grant, ct).ConfigureAwait(false);
@@ -115,6 +118,11 @@ public sealed class CalendarGrantService(
                 grant.Level = level;
                 grant.UpdatedAt = clock.Now();
                 EnsureNoSelfLockout(loaded, loaded.Grants);
+                if (level > oldLevel)
+                {
+                    await EnsureEditorsAsync(loaded, loaded.Grants, ct).ConfigureAwait(false);
+                }
+
                 if (revokeEventShares && level < oldLevel)
                 {
                     await shares.OnGrantChangedAsync(loaded.Acl, loaded.Calendar.ToAcl(loaded.Grants), grant.Principal, ct).ConfigureAwait(false);
@@ -196,6 +204,12 @@ public sealed class CalendarGrantService(
         {
             throw CalendarErrors.SelfLockout();
         }
+    }
+
+    private async Task EnsureEditorsAsync(CalendarAccess loaded, IReadOnlyList<CalendarGrantEntry> grantsAfter, CancellationToken cancellationToken)
+    {
+        var subject = await CalendarAudit.PlanSubjectAsync(db, loaded.Calendar, cancellationToken).ConfigureAwait(false);
+        await audience.EnsureEditorsAsync(subject, rules => rules.WithCalendar(loaded.Calendar.ToAcl(grantsAfter)), cancellationToken).ConfigureAwait(false);
     }
 
     private async Task EnsureSelectableAsync(CalendarAccess loaded, Principal principal, CancellationToken cancellationToken)

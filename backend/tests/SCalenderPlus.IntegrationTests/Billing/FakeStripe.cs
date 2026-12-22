@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -77,6 +78,18 @@ internal sealed class FakeStripe : HttpMessageHandler
         var form = QueryHelpers.ParseQuery(body).ToDictionary(p => p.Key, p => p.Value.ToString(), StringComparer.Ordinal);
         var operation = $"{request.Method} {request.RequestUri!.AbsolutePath}";
         Requests.Enqueue((operation, form));
+        if (request.RequestUri.AbsolutePath.StartsWith("/v1/subscriptions/", StringComparison.Ordinal))
+        {
+            var id = request.RequestUri.Segments[^1];
+            if (form.TryGetValue("items[0][quantity]", out var quantity))
+            {
+                Assert.Equal("si_" + id, form["items[0][id]"]);
+                Subscriptions[id] = Subscriptions[id] with { Quantity = int.Parse(quantity, CultureInfo.InvariantCulture) };
+            }
+
+            return Json(Subscriptions[id].ToJson());
+        }
+
         return operation switch
         {
             "POST /v1/customers" => Json(new { id = $"cus_{Interlocked.Increment(ref _customers)}", @object = "customer" }),

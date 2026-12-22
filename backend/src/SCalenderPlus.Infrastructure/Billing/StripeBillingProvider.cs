@@ -91,6 +91,21 @@ internal sealed partial class StripeBillingProvider(
         });
     }
 
+    public Task SetSeatsAsync(string subscriptionId, int seats, CancellationToken cancellationToken = default) =>
+        CallAsync(async client =>
+        {
+            var service = new SubscriptionService(client);
+            var subscription = await service.GetAsync(subscriptionId, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return await service.UpdateAsync(
+                subscriptionId,
+                new SubscriptionUpdateOptions
+                {
+                    Items = [new SubscriptionItemOptions { Id = subscription.Items.Data[0].Id, Quantity = seats }],
+                    ProrationBehavior = "create_prorations",
+                },
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+        });
+
     public Task<IReadOnlyList<ProviderSubscription>> GetSubscriptionsAsync(string customerId, CancellationToken cancellationToken = default) =>
         CallAsync<IReadOnlyList<ProviderSubscription>>(async client =>
         {

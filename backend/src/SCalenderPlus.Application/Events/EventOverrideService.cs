@@ -35,6 +35,7 @@ public sealed class EventOverrideService(
     EventWriter writer,
     AclVersions aclVersions,
     IEntitlementService entitlements,
+    AudienceService audience,
     IUserDirectory users,
     IAuditLog audit,
     IClock clock)
@@ -98,6 +99,10 @@ public sealed class EventOverrideService(
                 plan,
                 new OverrideUsage(active, PlanLimits.IsActive(ev.OccursUntil, now), current.Count, proposed.Count, onlyRemovals),
                 ct).ConfigureAwait(false);
+            if (!onlyRemovals && PlanLimits.IsActive(ev.OccursUntil, now))
+            {
+                await audience.EnsureEditorsAsync(plan, rules => rules.WithEvent(ev.ToAcl(proposed)), ct).ConfigureAwait(false);
+            }
 
             var changed = Apply(ev, rows, proposed, actorId, now);
             if (changed.Count == 0)

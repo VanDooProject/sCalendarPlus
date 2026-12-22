@@ -31,6 +31,12 @@ const meters = computed(() => {
       used: usage.eventsWithOverrides,
       max: limits.eventsWithOverrides,
     },
+    {
+      key: 'editors',
+      label: t('paywall.label.editors'),
+      used: usage.editors,
+      max: limits.editors,
+    },
   ] as const
 })
 const creators = computed(() => props.entitlements.usage.eventsWithOverridesByCreator)
@@ -64,9 +70,18 @@ const groups = computed(() => props.entitlements.usage.membersPerGroup)
           <span class="tabular-nums">{{ n(creator.count) }}</span>
         </li>
       </ul>
+      <p
+        v-else-if="meter.key === 'editors' && entitlements.usage.readers > 0"
+        class="text-on-surface-muted"
+        data-testid="usage-readers"
+      >
+        {{ t('settings.billing.readers', entitlements.usage.readers) }}
+      </p>
       <div
         v-else-if="
-          meter.key !== 'events_with_overrides' && meter.max !== null && meter.used > meter.max
+          (meter.key === 'owned_calendars' || meter.key === 'owned_groups') &&
+          meter.max !== null &&
+          meter.used > meter.max
         "
         class="flex flex-col items-start gap-2"
         :data-testid="`over-${meter.key}`"

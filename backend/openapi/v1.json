@@ -6128,7 +6128,8 @@
           "membersPerGroup",
           "eventsWithOverrides",
           "overridesPerEvent",
-          "historyDays"
+          "historyDays",
+          "editors"
         ],
         "type": "object",
         "properties": {
@@ -6173,6 +6174,13 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "editors": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -6182,7 +6190,10 @@
           "ownedGroups",
           "eventsWithOverrides",
           "eventsWithOverridesByCreator",
-          "membersPerGroup"
+          "membersPerGroup",
+          "editors",
+          "readers",
+          "seats"
         ],
         "type": "object",
         "properties": {
@@ -6209,6 +6220,18 @@
             "items": {
               "$ref": "#/components/schemas/GroupUsageResponse"
             }
+          },
+          "editors": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "readers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

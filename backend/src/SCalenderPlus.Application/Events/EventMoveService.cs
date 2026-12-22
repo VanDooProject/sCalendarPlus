@@ -29,6 +29,7 @@ public sealed class EventMoveService(
     IEventOverrideSource overrides,
     AclVersions aclVersions,
     IEntitlementService entitlements,
+    AudienceService audience,
     IAuditLog audit,
     IClock clock)
 {
@@ -87,6 +88,11 @@ public sealed class EventMoveService(
                     targetPlan,
                     new OverrideUsage(active, PlanLimits.IsActive(ev.OccursUntil, now), 0, current.Count, OnlyRemovals: false),
                     ct).ConfigureAwait(false);
+                if (PlanLimits.IsActive(ev.OccursUntil, now))
+                {
+                    var moved = new EventAcl(ev.Id, target.Calendar.Id, ev.CreatorUserId, current);
+                    await audience.EnsureEditorsAsync(targetPlan, rules => rules.WithEvent(moved), ct).ConfigureAwait(false);
+                }
             }
 
             await db.LockAsync(target.Calendar.Id, ct).ConfigureAwait(false); // the UID check of event creation takes the same lock

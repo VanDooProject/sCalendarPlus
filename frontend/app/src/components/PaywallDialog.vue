@@ -118,6 +118,9 @@ function notNow() {
         numbers-testid="paywall-numbers"
       />
       <p data-testid="paywall-plan">{{ planSentence }}</p>
+      <p v-if="limitKey === 'editors'" data-testid="paywall-editors-hint">
+        {{ t('paywall.editorsHint') }}
+      </p>
       <p v-if="benefit" class="font-medium" data-testid="paywall-benefit">{{ benefit }}</p>
       <p v-if="otherOwner" class="text-on-surface-muted" data-testid="paywall-owner-only">
         {{

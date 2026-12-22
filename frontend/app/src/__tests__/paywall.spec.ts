@@ -203,6 +203,14 @@ describe('upgrade dialog', () => {
     expect(queryTestId('paywall-benefit')).toBeNull()
   })
 
+  it('says that readers do not count as editors', async () => {
+    await mountApp('/calendar')
+    offerUpgrade(limitError({ limit: { key: 'editors', max: 25, used: 25 }, plan: 'pro' }))
+    await settle()
+    expect(text(byTestId('paywall-numbers'))).toBe('25 of 25')
+    expect(text(byTestId('paywall-editors-hint'))).toContain('invite them as viewers')
+  })
+
   it('words paid Pro, self-hosted limits and missing features', async () => {
     await mountApp('/calendar')
     offerUpgrade(
