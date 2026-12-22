@@ -50,7 +50,7 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
         await _host.DisposeAsync();
     }
 
-    public static TheoryData<string> Writes => ["update", "delete", "create", "overrides"];
+    public static TheoryData<string> Writes => ["update", "delete", "create", "invite", "overrides"];
 
     [Theory]
     [MemberData(nameof(Writes))]
@@ -194,6 +194,7 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
             "update" => _mia.SendJsonAsync(HttpMethod.Patch, $"/api/v1/events/{_event}", new { title = "Too late" }, ifMatch: "*"),
             "delete" => _mia.SendJsonAsync(HttpMethod.Delete, $"/api/v1/events/{_event}", ifMatch: "*"),
             "create" => _mia.SendJsonAsync(HttpMethod.Post, "/api/v1/events", EventApi.Timed(_club)),
+            "invite" => _mia.SendJsonAsync(HttpMethod.Post, $"/api/v1/events/{_event}/attendees", new { userIds = new[] { _miaId } }),
             _ => _mia.PutOverridesAsync(_event, [EventApi.Everyone("read")]),
         };
         await WaitForLockWaitsAsync(2);

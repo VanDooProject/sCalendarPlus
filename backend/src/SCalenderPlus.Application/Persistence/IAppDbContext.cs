@@ -47,6 +47,9 @@ public interface IAppDbContext
     /// <summary>Personal reminders (<c>event_reminders</c>).</summary>
     DbSet<EventReminder> EventReminders { get; }
 
+    /// <summary>Invited users and their answers (<c>event_attendees</c>).</summary>
+    DbSet<EventAttendee> EventAttendees { get; }
+
     /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
     DbSet<TelegramLink> TelegramLinks { get; }
 

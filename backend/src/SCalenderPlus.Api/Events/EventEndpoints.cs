@@ -58,6 +58,7 @@ internal static class EventEndpoints
             .WithDescription("Below manage on the event: 403; target unknown or invisible: 404; target below contribute: 403 (calendar levels). The event's overrides travel and are re-validated as if you set them in the target: those you could not set there (no floor on the event in the target, or external sharing without the right to it) are listed in 409 override_invalid_in_target (violations). The target owner's plan counts them (402). UID taken in the target: 409 uid_conflict. Frozen target: 409 calendar_frozen (moving out of a frozen calendar is allowed). Same calendar: 400. If-Match: the ETag of GET /events/{id} (or *); the response carries the event as seen in its new calendar.");
         events.MapOverrideEndpoints();
         events.MapReminderEndpoints();
+        events.MapAttendeeEndpoints();
         return events;
     }
 
