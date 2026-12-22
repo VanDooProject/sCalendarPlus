@@ -304,7 +304,7 @@ public sealed class EventOccurrenceService(
             db.EventOverrides.Add(copy);
         }
 
-        writer.AclChanged(created);
+        writer.AclChanged(created, []);
         await aclVersions.BumpCalendarAsync(created.CalendarId, cancellationToken).ConfigureAwait(false);
         await aclVersions.BumpPrincipalsAsync([.. rows.Select(r => r.Principal).Where(p => !p.IsRestrictOnly)], cancellationToken).ConfigureAwait(false);
     }

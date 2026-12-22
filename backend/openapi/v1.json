@@ -3674,6 +3674,71 @@
         ]
       }
     },
+    "/api/v1/changes": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Events that changed since a token, as I see them (incremental sync)",
+        "description": "Start without since: the answer has no items, only nextToken; then load the events with GET /events. Later pass that token as since: each event of my calendars (or only calendarIds) and shared with me that changed is listed once in its current state, as upsert with the event (series: the master) or as delete when it is gone or I can no longer see it. An event may be listed again without a visible difference (compare etag). Changes appear once all earlier transactions are finished, normally at once. 410 sync_token_invalid: my access to a calendar or group changed, an event was shared with me from a calendar I don't see, the token is older than 90 days, or calendarIds differ; start again without since. limit: log entries per answer, 1 to 1000 (default 500).",
+        "operationId": "ListEventChanges",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "calendarIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventChangesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/event-filter": {
       "get": {
         "tags": [
@@ -8588,6 +8653,7 @@
           "recurrence_invalid",
           "recurrence_not_supported",
           "service_unavailable",
+          "sync_token_invalid",
           "time_zone_invalid",
           "token_expired",
           "token_invalid",
@@ -8631,6 +8697,54 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "EventChangeResponse": {
+        "required": [
+          "id",
+          "change"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "change": {
+            "type": "string"
+          },
+          "event": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EventResponse"
+              }
+            ]
+          }
+        }
+      },
+      "EventChangesResponse": {
+        "required": [
+          "items",
+          "nextToken",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventChangeResponse"
+            }
+          },
+          "nextToken": {
+            "type": "string"
+          },
+          "hasMore": {
+            "type": "boolean"
           }
         }
       },

@@ -121,7 +121,11 @@ internal sealed class EventConfiguration :
         builder.HasKey(c => c.Seq);
         builder.Property(c => c.Seq).UseIdentityByDefaultColumn();
         builder.Property(c => c.Change).HasConversion<short>();
+        builder.Property(c => c.Xid).HasColumnType("xid8").HasDefaultValueSql("pg_current_xact_id()").ValueGeneratedOnAdd();
+        builder.Property(c => c.OverridesBefore).HasColumnType("jsonb");
         builder.HasIndex(c => new { c.CalendarId, c.Seq });
+        builder.HasIndex(c => new { c.CalendarId, c.Xid, c.Seq });
+        builder.HasIndex(c => new { c.EventId, c.Xid, c.Seq });
 
         // ETag of "Shared with me" feeds: the latest change of the events shared with a user (ical-caldav.md §1.4).
         builder.HasIndex(c => new { c.EventId, c.Seq });

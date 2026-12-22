@@ -1122,6 +1122,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/changes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Events that changed since a token, as I see them (incremental sync)
+     * @description Start without since: the answer has no items, only nextToken; then load the events with GET /events. Later pass that token as since: each event of my calendars (or only calendarIds) and shared with me that changed is listed once in its current state, as upsert with the event (series: the master) or as delete when it is gone or I can no longer see it. An event may be listed again without a visible difference (compare etag). Changes appear once all earlier transactions are finished, normally at once. 410 sync_token_invalid: my access to a calendar or group changed, an event was shared with me from a calendar I don't see, the token is older than 90 days, or calendarIds differ; start again without since. limit: log entries per answer, 1 to 1000 (default 500).
+     */
+    get: operations['ListEventChanges']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/me/event-filter': {
     parameters: {
       query?: never
@@ -2543,6 +2563,7 @@ export interface components {
       | 'recurrence_invalid'
       | 'recurrence_not_supported'
       | 'service_unavailable'
+      | 'sync_token_invalid'
       | 'time_zone_invalid'
       | 'token_expired'
       | 'token_invalid'
@@ -2559,6 +2580,17 @@ export interface components {
     }
     EventCategoriesResponse: {
       items: string[]
+    }
+    EventChangeResponse: {
+      /** Format: uuid */
+      id: string
+      change: string
+      event?: null | components['schemas']['EventResponse']
+    }
+    EventChangesResponse: {
+      items: components['schemas']['EventChangeResponse'][]
+      nextToken: string
+      hasMore: boolean
     }
     EventCreatorResponse: {
       /** Format: uuid */
@@ -5820,6 +5852,39 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListEventChanges: {
+    parameters: {
+      query?: {
+        since?: string
+        calendarIds?: string[]
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventChangesResponse']
+        }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {

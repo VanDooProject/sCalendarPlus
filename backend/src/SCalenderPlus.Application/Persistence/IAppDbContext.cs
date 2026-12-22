@@ -137,7 +137,17 @@ public interface IAppDbContext
     /// <c>Calendars.AccessFence</c>, which keeps the lock order.
     /// </summary>
     Task LockRowsAsync(LockedTable table, IReadOnlyCollection<Guid> ids, bool exclusive, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The end of the readable sync log: every <see cref="CalendarChange"/> with a smaller <see cref="CalendarChange.Xid"/>
+    /// is committed (or rolled back). <c>DatabaseId</c> tells databases of one server apart (a restored backup has
+    /// another one), since transaction numbers mean nothing across them.
+    /// </summary>
+    Task<ChangeHorizon> ChangeHorizonAsync(CancellationToken cancellationToken = default);
 }
+
+/// <inheritdoc cref="IAppDbContext.ChangeHorizonAsync"/>
+public sealed record ChangeHorizon(uint DatabaseId, ulong Xid);
 
 /// <summary>The tables whose rows fence access (<see cref="IAppDbContext.LockRowsAsync"/>).</summary>
 public enum LockedTable

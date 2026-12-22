@@ -144,6 +144,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         await Database.ExecuteSqlAsync(sql, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<ChangeHorizon> ChangeHorizonAsync(CancellationToken cancellationToken = default)
+    {
+        // As bigint: EF has no mapping for oid and xid8 columns of a raw query. Transaction numbers never get that large.
+        var row = await Database.SqlQuery<HorizonRow>(
+            $"SELECT oid::bigint AS database_id, pg_snapshot_xmin(pg_current_snapshot())::text::bigint AS xid FROM pg_database WHERE datname = current_database()")
+            .SingleAsync(cancellationToken).ConfigureAwait(false);
+        return new ChangeHorizon((uint)row.DatabaseId, (ulong)row.Xid);
+    }
+
+    private sealed record HorizonRow(long DatabaseId, long Xid);
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);

@@ -802,6 +802,7 @@
       "recurrence_invalid": "The repeat rule is not valid.",
       "recurrence_not_supported": "This repeat rule is not supported.",
       "service_unavailable": "The service is temporarily unavailable. Please try again in a moment.",
+      "sync_token_invalid": "Your calendar data is out of date. Reload the page.",
       "time_zone_invalid": "Choose a valid time zone.",
       "token_expired": "Your session has expired. Please sign in again.",
       "token_invalid": "The link is invalid, expired or was already used.",

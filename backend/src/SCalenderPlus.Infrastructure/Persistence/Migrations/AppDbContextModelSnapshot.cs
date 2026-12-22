@@ -952,6 +952,16 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("event_id");
 
+                    b.Property<string>("OverridesBefore")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("overrides_before");
+
+                    b.Property<ulong>("Xid")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("xid8")
+                        .HasColumnName("xid")
+                        .HasDefaultValueSql("pg_current_xact_id()");
+
                     b.HasKey("Seq")
                         .HasName("pk_calendar_changes");
 
@@ -960,6 +970,12 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EventId", "Seq")
                         .HasDatabaseName("ix_calendar_changes_event_id_seq");
+
+                    b.HasIndex("CalendarId", "Xid", "Seq")
+                        .HasDatabaseName("ix_calendar_changes_calendar_id_xid_seq");
+
+                    b.HasIndex("EventId", "Xid", "Seq")
+                        .HasDatabaseName("ix_calendar_changes_event_id_xid_seq");
 
                     b.ToTable("calendar_changes", (string)null);
                 });
