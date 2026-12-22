@@ -66,7 +66,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `App__LandingUrl` | api | | `https://www.example.com` |
 | `ReverseProxy__KnownNetworks` | api | | comma-separated CIDRs whose `X-Forwarded-For`/`-Proto` are trusted; compose default (`TRUSTED_PROXY_NETWORKS`): `10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7` (web and Traefik on the private Docker networks; the api has no public port). Loopback is always trusted; invalid entries fail startup |
 | `ReverseProxy__KnownProxies` | api | | comma-separated IPs of individual trusted proxies (optional) |
-| – (Data Protection keys) | api, worker | | no setting: the key ring is stored in the `data_protection_keys` table (`PersistKeysToDbContext`, application name `scalenderplus` shared by api and worker) — no volume needed. Keys are stored unencrypted (DB access = key access; the startup log warns once per new key); a key-encryption certificate is a possible later hardening |
+| `DataProtection__Certificate`, `DataProtection__PreviousCertificates` | migrate, api, worker | recommended | Base64 PFX without a password; encrypts the key ring in `data_protection_keys` (compose: `DATA_PROTECTION_CERTIFICATE`, `DATA_PROTECTION_PREVIOUS_CERTIFICATES`), see "Key ring certificate" below. Unset: the keys are stored in clear text and whoever reads the database has them |
 | `Auth__External__Google__ClientId/Secret` (Microsoft, Apple) | api | | v1 |
 | `RateLimiting__Auth__PermitLimit`, `RateLimiting__Auth__Window` | api | | `10`, `00:01:00` — per client IP: login, 2FA, email confirmation, password reset |
 | `RateLimiting__SignUp__PermitLimit`, `RateLimiting__SignUp__Window` | api | | `5`, `01:00:00` — per client IP: sign-ups |
@@ -98,6 +98,22 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 Compose-level variables (`deploy/docker-compose.yml`, see `deploy/.env.example`): `APP_URL` (→ `App__PublicBaseUrl`), `DATABASE_URL` (→ `ConnectionStrings__Default`), `POSTGRES_PASSWORD` (bundled database), `IMAGE_TAG` and `IMAGE_PREFIX` (image tags), `APP_ENVIRONMENT` (→ `PUBLIC_ENVIRONMENT`), `WEB_PORT` (host port), `TRUSTED_PROXY_NETWORKS` (→ `ReverseProxy__KnownNetworks`), `RATE_LIMIT_AUTH_PER_MINUTE`/`RATE_LIMIT_SIGN_UP_PER_HOUR` (→ `RateLimiting__Auth__PermitLimit`/`RateLimiting__SignUp__PermitLimit`, defaults 10 and 5; raised only by the fullstack e2e job), `EMAIL_ENABLED` (→ `Email__Enabled` and `PUBLIC_EMAIL_ENABLED`; default `false`: no email, accounts need no confirmation, invites are links only), `SMTP_HOST`/`SMTP_PORT`/`SMTP_SECURITY`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM` (→ `Smtp__*`; when `EMAIL_ENABLED=true`; default: the bundled Mailpit of `--profile with-mailpit`, UI on `127.0.0.1:${MAILPIT_PORT:-8025}`). `deploy/coolify/docker-compose.yml` uses `IMAGE_TAG` (default `main`), `IMAGE_PREFIX`, `DATABASE_URL` and `APP_URL` (required), `APP_ENVIRONMENT` (default `staging`), `API_UPSTREAM` (optional, default `api-${COOLIFY_RESOURCE_UUID}:8080`, §11 step 6), `EMAIL_ENABLED` (default `false` → `Email__Enabled`/`PUBLIC_EMAIL_ENABLED`), the `SMTP_*` (only with `EMAIL_ENABLED=true`), and `TRUSTED_PROXY_NETWORKS` (optional, same default).
 
 All backend options are bound to typed options classes with `ValidateDataAnnotations().ValidateOnStart()` — a misconfigured container fails fast and Coolify keeps the old version running.
+
+### Key ring certificate
+
+The key ring (`data_protection_keys`, shared by api and worker) signs login cookies and email links. A certificate encrypts it, so that a copy of the database alone doesn't contain usable keys.
+
+```bash
+openssl req -x509 -newkey rsa:3072 -nodes -days 36500 -subj "/CN=scalenderplus-key-ring" -keyout key.pem -out cert.pem
+openssl pkcs12 -export -inkey key.pem -in cert.pem -passout pass: | base64 -w0   # the value of the variable
+rm key.pem cert.pem
+```
+
+- **Turn on:** store a copy of the value outside the server (password manager), set `DATA_PROTECTION_CERTIFICATE` as a secret and deploy. `migrate` encrypts the keys that are already stored; nobody is signed out. Older backups still contain them in clear text.
+- **Change:** move the old value to `DATA_PROTECTION_PREVIOUS_CERTIFICATES` (comma-separated), set the new one and deploy. After that deployment the old one can be removed.
+- **Missing or wrong certificate:** `migrate` fails and the old containers keep running. A restore therefore needs the certificate that was in use when the backup was made.
+- **Rollback:** versions before this setting can't read encrypted keys. They would create new ones and sign everyone out.
+- **Limit:** the certificate is on the server as well. It protects copies of the database, not a server that has been taken over.
 
 ## 5. Volumes
 

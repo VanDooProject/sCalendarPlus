@@ -46,7 +46,7 @@ Everything written after the backup is lost: at most 6 hours with the schedule o
     docker run --rm --env-file backup.env ghcr.io/vandooproject/scalenderplus-backup:latest fetch > backup.dmp.age
     ```
 
-2. If the server is new: create the database and the application as in [coolify.md §12](coolify.md#12-production-on-coolify), but don't deploy the application yet.
+2. If the server is new: create the database and the application as in [coolify.md §12](coolify.md#12-production-on-coolify), but don't deploy the application yet. Set the same `DATA_PROTECTION_CERTIFICATE` as before (§5).
 3. Coolify → application → *Stop*, so nothing writes any more.
 4. Restore. The script shows the last migration, row counts and the newest audit entry of the backup, then asks for the database name. The private key is needed only for this step, so delete the file from the server afterwards:
 
@@ -81,7 +81,7 @@ Before the public beta, then every three months, and after changing the PostgreS
     IMAGE_TAG=<version in production> BACKUP_KEY_FILE=scalenderplus-backup.key deploy/backup/drill.sh backup.dmp.age
     ```
 
-    It must end with `RESTORE DRILL PASSED`. Use a backup **from the bucket** (§3 step 1) and the private key from your password manager: that also proves the off-site copy, its credentials and the key.
+    If the key ring is encrypted, also set `DATA_PROTECTION_CERTIFICATE` to the value from your password manager. It must end with `RESTORE DRILL PASSED`. Use a backup **from the bucket** (§3 step 1) and the private key from your password manager: that also proves the off-site copy, its credentials and the key.
 2. Restore into staging: §3 with staging's database, then from any machine:
 
     ```sh
@@ -107,6 +107,6 @@ CI runs both scripts on every change of the images (`e2e (fullstack)` in `ci.yml
 | S3 key of the backups | Create a new key at the provider, set `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET_KEY`, *Redeploy*, `docker exec $BACKUP backup now`, delete the old key. |
 | Backup key pair | `backup keygen`, replace `BACKUP_AGE_RECIPIENTS`, *Redeploy*. Existing backups still need the old private key: keep it until they have expired. |
 | `PRODUCTION_COOLIFY_TOKEN` | Coolify → *Keys & Tokens*: new token, replace the GitHub secret, delete the old token. |
-| Cookie and link signing keys (`data_protection_keys`) | They rotate every 90 days by themselves. If they leaked (also with a stolen backup, which contains them): stop the application, `DELETE FROM data_protection_keys;`, *Deploy*. Everyone is signed out, and confirmation and reset links that were already sent stop working. |
+| Cookie and link signing keys (`data_protection_keys`) | They rotate every 90 days by themselves and are encrypted with `DATA_PROTECTION_CERTIFICATE` if it is set ([coolify.md §4](coolify.md#key-ring-certificate)). **A restore needs the certificate that was in use when the backup was made.** If it is lost, or if the keys leaked (with a stolen database copy: if no certificate was set or it leaked too): stop the application, `DELETE FROM data_protection_keys;`, *Deploy*. Everyone is signed out, and confirmation and reset links that were already sent stop working. |
 
 A leaked backup that someone can decrypt (or a leaked plain dump) is a personal data breach: it holds every calendar, email address, password hash and the signing keys. Rotate the signing keys, and assess the duty to notify the authority within 72 hours (GDPR Art. 33).

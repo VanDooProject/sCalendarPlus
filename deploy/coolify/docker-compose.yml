@@ -32,6 +32,9 @@ x-backend-env: &backend-env
   App__PublicBaseUrl: ${APP_URL:?}
   Logging__Console__FormatterName: json
   Email__Enabled: ${EMAIL_ENABLED:-false}
+  # Encrypts the key ring in the database (docs/deployment/coolify.md §4); empty: stored in clear text.
+  DataProtection__Certificate: ${DATA_PROTECTION_CERTIFICATE:-}
+  DataProtection__PreviousCertificates: ${DATA_PROTECTION_PREVIOUS_CERTIFICATES:-}
 
 x-hardening: &hardening
   read_only: true
