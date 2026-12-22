@@ -11,7 +11,8 @@
     "icsSubscriptions",
     "minIcsSyncMinutes",
     "apiTokens",
-    "readOnlyApiTokens"
+    "readOnlyApiTokens",
+    "webhooks"
   ],
   "plans": [
     {
