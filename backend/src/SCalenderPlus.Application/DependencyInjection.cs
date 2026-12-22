@@ -98,6 +98,7 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddScoped<CalDavSyncService>();
+        services.AddScoped<CalDavConnectionService>();
 
         return services;
     }

@@ -710,6 +710,12 @@ public sealed class CalDavSyncService(
             }
 
             link.SentSeq = run.SentSeq; // null compares all events in the next run
+            if (link.UpdatedAt != run.Link.UpdatedAt)
+            {
+                // The user changed the settings meanwhile: they need a run of their own.
+                link.SentSeq = null;
+                link.NextRunAt = now;
+            }
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
