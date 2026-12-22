@@ -21,7 +21,7 @@ import {
 } from './app'
 import { useMockApi } from './msw'
 
-useMockApi()
+const server = useMockApi()
 afterEach(resetDom)
 
 const text = (id: string) => byTestId(id).textContent?.replace(/\s+/g, ' ').trim() ?? ''
@@ -176,12 +176,20 @@ describe('embedded booking page', () => {
   it('has no app around it, tells the host page and never leads into the app', async () => {
     const post = vi.fn()
     vi.spyOn(window, 'parent', 'get').mockReturnValue({ postMessage: post } as never)
+    const requests: string[] = []
+    server.events.on('request:start', ({ request }) => {
+      requests.push(new URL(request.url).pathname)
+    })
     const { router } = await mountApp('/embed/book/first-call')
     expect(queryTestId('locale-switcher')).toBeNull()
     await pickFirstTime()
     await fillIn()
     await submit('booking-form')
     expect(post).toHaveBeenCalledWith({ type: 'scal:booked' }, '*')
+    // Nothing asks who the guest is: that would be a 401 on every website with the form.
+    expect(requests.length).toBeGreaterThan(0)
+    expect(requests).not.toContain('/api/v1/me')
+    server.events.removeAllListeners()
 
     await router.push('/calendar')
     expect(router.currentRoute.value.name).toBe('embed-book')
