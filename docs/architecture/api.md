@@ -149,13 +149,21 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 
 Notifications go through `IUserNotifier` (`Application/Notifications`) to every registered `INotificationChannel`: the list in the app (always), email (confirmed addresses, type not turned off) and Telegram (linked chat, type not turned off). Each works without the others. Group invites have their own email, which also goes to addresses without an account, so the email channel skips that type. Account emails (confirm address, reset password) are not notifications and never go to Telegram.
 
-- `GET /me/notifications` → `{ telegram: { available, linked, chatName, linkedAt }, types: [{ type, telegram, email }] }` with an `ETag` of the types only. `available`: the instance has a bot token and an `https` public URL. `type`: `group_invite`, `event_reminder`; `telegram`: `on`, `silent` (no sound), `off`; `email`: `true`, `false`, or `null` when its email cannot be turned off (`group_invite`).
-- `PATCH /me/notifications { types: [{ type, telegram?, email? }] }` changes the listed types and members (`If-Match` as usual; unknown values → `400`).
+- `GET /me/notifications` → `{ telegram: { available, linked, chatName, linkedAt }, types: [{ type, telegram, email }], digest }` with an `ETag` that does not cover the chat. `available`: the instance has a bot token and an `https` public URL. `type`: `group_invite`, `event_reminder`, `event_invite`, `event_change`, `digest`; `telegram`: `on`, `silent` (no sound), `off`; `email`: `true`, `false`, or `null` when its email cannot be turned off (`group_invite`).
+- `PATCH /me/notifications { types?: [{ type, telegram?, email? }], digest? }` changes the listed types and members (`If-Match` as usual; unknown values → `400`).
 - `POST /me/telegram/link` → `{ url, groupUrl, command, botUsername, expiresAt }`: one-time deep links (15 minutes, a new one replaces the old) for the private chat or a group. Opening one sends `/start <code>` to the bot, which links the chat. No bot → `409 conflict`, Telegram unreachable → `503`. `DELETE` unlinks; so does `/stop` in the chat (in a group: for everyone who linked it), and blocking or removing the bot when the next message fails.
 - `POST /me/telegram/test` → `202`, queues a test message (`409` without a chat).
 - `POST /telegram/webhook` (anonymous, not in the OpenAPI document): called by Telegram, authenticated by the header `X-Telegram-Bot-Api-Secret-Token`, which is derived from the bot token. Wrong secret → `401`, no bot → `404`.
 
 Links in messages are plain links: the reader has to be signed in. Linking and unlinking are audited (`user.telegram_linked`, `user.telegram_unlinked`).
+
+### Digests
+
+`digest` is `off` (default), `daily` or `weekly` (Mondays), sent at 06:00 in the user's time zone. Free has weekly only: `daily` → `402 feature_not_in_plan` (`feature: daily_digest`), and after a downgrade daily ones are sent weekly.
+
+- Contents: events added, changed, cancelled or deleted since the last digest, in calendars the user sees and has not hidden, plus events shared with them. Past events and events they added themselves are left out. At most 40 are listed, the rest is counted.
+- Whether the user may read an event (`read`) is decided when the digest is built. No changes → nothing is sent.
+- Sent through `IUserNotifier` as type `digest`, by email and Telegram. The list in the app leaves it out, because access to the events it names could not be checked again when it is read.
 
 ### Notifications in the app
 
@@ -219,7 +227,7 @@ Use cases: `Application/Calendars/CalendarService`; access decisions only throug
 `POST /me/export` → `202 { status, requestedAt, completedAt, expiresAt, size }` queues the export (GDPR Art. 15 and 20); while one is pending it answers with that one, otherwise it replaces the previous export. `GET /me/export` → the same, `status` = `none` | `pending` | `ready` | `failed` (after 3 attempts). `GET /me/export/download` → the zip (`no-store`; `404` unless ready). An export is deleted 7 days after it was built. Requests and downloads are audited (`user.data_export_requested`, `user.data_export_downloaded`).
 
 - **Contents** (`Application/Accounts/DataExportBuilder`, run by the worker as `data_export.build`): `data.json` and one `calendars/{name}-{id}.ics` per calendar with `read` or above, plus `calendars/shared-with-me.ics`. `data.json` has `formatVersion`, `createdAt`, one member per registered section and `events`.
-- **Sections** (`IDataExportSection`): `account`, `activity` (audit entries by the user or about the account, without before/after snapshots), `groups` (own memberships only), `groupInvites`, `calendars` (level, personal overlay; sharing only with `manage`), `feedLinks`, `shareLinks`, `telegram` (linked chat and notification settings), `emailNotifications` (types turned off), `eventInvitations` (own invitations and answers), `reminders`, `apiTokens`, `appPasswords`, `calDavAccounts` (with their linked calendars), `icsSubscriptions` (only the host of the address), `categoryFilter`. Reminders set in calendar apps are in `events` (`myCalendarAppReminders`), because apps repeat the title in them; `notifications` leaves out those about events the user can no longer read, as the app does. Secrets and their hashes never appear. **A feature that stores personal data registers a section in the same PR.**
+- **Sections** (`IDataExportSection`): `account`, `activity` (audit entries by the user or about the account, without before/after snapshots), `groups` (own memberships only), `groupInvites`, `calendars` (level, personal overlay; sharing only with `manage`), `feedLinks`, `shareLinks`, `telegram` (linked chat and notification settings), `emailNotifications` (types turned off, digest), `eventInvitations` (own invitations and answers), `reminders`, `apiTokens`, `appPasswords`, `calDavAccounts` (with their linked calendars), `icsSubscriptions` (only the host of the address), `categoryFilter`. Reminders set in calendar apps are in `events` (`myCalendarAppReminders`), because apps repeat the title in them; `notifications` leaves out those about events the user can no longer read, as the app does, and has no links, since that of a group invite holds its secret. Secrets and their hashes never appear. **A feature that stores personal data registers a section in the same PR.**
 - **Events** go through the permission engine as the user (`EventQueryService`) and only with level `read` or above. Busy-only events of others are left out completely. Events the user created but can no longer read (e.g. after leaving a group) are listed with id and creation time only, in `createdEventsWithoutAccess`: others may have changed them since.
 
 ### My calendar prefs (implemented, M3)
@@ -294,6 +302,8 @@ Internal users only (`Application/Events/EventAttendeeService`). An invitation c
 - `POST /events/{id}/rsvp` `{ response: accepted | declined | tentative }` → the list; can be repeated, also in frozen calendars. `404` when not invited.
 
 Attendees are not part of the event representation and do not change its `ETag`. Changing the event's time keeps the answers.
+
+Notifications (`IUserNotifier`): the invited person gets `event_invite`. Everyone invited who has not declined gets `event_change` when the time, repetition or location of the event or of one date changes, or when it is cancelled or deleted. Whoever made the change gets nothing, and nothing is sent for past events, moves to another calendar or people who can no longer read the event. Changes from CalDAV clients count too, except those of single dates of a series; changes by a calendar subscription do not.
 
 ### Event representation (excerpt)
 

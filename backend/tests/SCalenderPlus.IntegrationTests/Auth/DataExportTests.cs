@@ -238,8 +238,8 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         await _host.QueryAsync(async db =>
         {
             var now = SystemClock.Instance.GetCurrentInstant();
-            db.NotificationPreferences.Add(new NotificationPreferences { UserId = _miaId, EmailOffTypes = ["event_reminder"], UpdatedAt = now });
-            db.Notifications.Add(new Notification { UserId = _miaId, Type = "event_reminder", EventId = open, Title = "Training soon", CreatedAt = now });
+            db.NotificationPreferences.Add(new NotificationPreferences { UserId = _miaId, EmailOffTypes = ["event_reminder"], Digest = DigestFrequency.Weekly, UpdatedAt = now });
+            db.Notifications.Add(new Notification { UserId = _miaId, Type = "event_reminder", EventId = open, Title = "Training soon", Link = "/invite-secret", CreatedAt = now });
             db.Notifications.Add(new Notification { UserId = _miaId, Type = "event_reminder", EventId = masked, Title = "Board meeting soon", CreatedAt = now });
             db.EventAlarms.Add(new EventAlarms { EventId = open, UserId = _miaId, Alarms = "DESCRIPTION:Training reminder", UpdatedAt = now });
             db.EventAlarms.Add(new EventAlarms { EventId = masked, UserId = _miaId, Alarms = "DESCRIPTION:Board meeting", UpdatedAt = now });
@@ -252,6 +252,8 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         var data = JsonNode.Parse(files["data.json"])!;
         Assert.Equal("Training soon", (string)Assert.Single(data["notifications"]!.AsArray())!["title"]!);
         Assert.Equal("event_reminder", (string)Assert.Single(data["emailNotifications"]!["offTypes"]!.AsArray())!);
+        Assert.Equal("weekly", (string)data["emailNotifications"]!["digest"]!);
+        Assert.DoesNotContain("invite-secret", files["data.json"], StringComparison.Ordinal);
         var ev = Assert.Single(data["events"]!.AsArray())!;
         Assert.Equal("DESCRIPTION:Training reminder", (string?)ev["myCalendarAppReminders"]);
         Assert.DoesNotContain("Board meeting", string.Concat(files.Values), StringComparison.Ordinal);

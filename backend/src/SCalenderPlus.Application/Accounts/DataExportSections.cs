@@ -4,6 +4,7 @@ using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Permissions;
 
 namespace SCalenderPlus.Application.Accounts;
@@ -304,12 +305,14 @@ internal sealed class RemindersExportSection(IAppDbContext db) : IDataExportSect
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 }
 
-/// <summary><c>emailNotifications</c>: the types of notifications the user does not want by email; null = nothing turned off.</summary>
+/// <summary><c>emailNotifications</c>: the types of notifications the user does not want by email, and the digest; null = never changed.</summary>
 internal sealed class EmailNotificationsExportSection(IAppDbContext db) : IDataExportSection
 {
     public string Name => "emailNotifications";
 
-    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken) =>
-        await db.NotificationPreferences.AsNoTracking().Where(p => p.UserId == user.UserId).Select(p => new { OffTypes = p.EmailOffTypes })
-            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var row = await db.NotificationPreferences.AsNoTracking().SingleOrDefaultAsync(p => p.UserId == user.UserId, cancellationToken).ConfigureAwait(false);
+        return row is null ? null : new { OffTypes = row.EmailOffTypes, Digest = DigestFrequencies.Format(row.Digest) };
+    }
 }

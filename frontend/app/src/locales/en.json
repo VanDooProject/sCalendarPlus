@@ -499,7 +499,7 @@
       "title": "Notifications",
       "saved": "Notifications saved.",
       "typesTitle": "Where notifications arrive",
-      "typesDescription": "The bell at the top always shows all of them.",
+      "typesDescription": "The bell at the top shows all of them, except the summary.",
       "modeLabel": "Telegram: {type}",
       "modes": {
         "on": "On",
@@ -508,7 +508,10 @@
       },
       "types": {
         "group_invite": "Group invitations",
-        "event_reminder": "Event reminders"
+        "event_reminder": "Event reminders",
+        "event_invite": "Event invitations",
+        "event_change": "Changes to events you are invited to",
+        "digest": "Summary of changes"
       },
       "telegram": {
         "title": "Telegram",
@@ -531,7 +534,16 @@
         "unavailable": "Telegram is not set up on this instance. The operator can add a bot."
       },
       "email": "Email",
-      "emailAlways": "Always by email"
+      "emailAlways": "Always by email",
+      "digest": {
+        "title": "Summary of changes",
+        "description": "New, changed and cancelled events in your calendars, at 6:00 in your time zone. It comes by email or Telegram, not in the bell. Calendars you have hidden are left out.",
+        "label": "How often",
+        "off": "Never",
+        "daily": "Every day",
+        "weekly": "Every Monday",
+        "notInPlan": "Your plan includes the weekly summary only."
+      }
     }
   },
   "auth": {

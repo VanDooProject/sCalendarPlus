@@ -54,7 +54,7 @@ Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator 
 
 ### `notification_preferences`
 
-`user_id PK FK → users (cascade), email_off_types text[], updated_at` — the types not sent by email; no row = all on. Telegram's settings are in `telegram_links`.
+`user_id PK FK → users (cascade), email_off_types text[], digest (0 off, 1 daily, 2 weekly), digest_since null, digest_next_at null, updated_at` — partial index `(digest_next_at)` where not null. `email_off_types`: the types not sent by email. `digest_since`: start of the changes the next digest covers (by `events.updated_at`, index `(calendar_id, updated_at)`). No row = all types on, no digest. Telegram's settings are in `telegram_links`.
 
 ### `organizations` (v1, Team plan)
 

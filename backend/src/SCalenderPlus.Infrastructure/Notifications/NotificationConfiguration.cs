@@ -35,6 +35,8 @@ internal sealed class NotificationPreferencesConfiguration : IEntityTypeConfigur
         builder.HasKey(p => p.UserId);
         builder.Property(p => p.UserId).ValueGeneratedNever();
 
+        builder.HasIndex(p => p.DigestNextAt).HasFilter("digest_next_at IS NOT NULL");
+
         builder.HasOne<AppUser>().WithOne().HasForeignKey<NotificationPreferences>(p => p.UserId)
             .HasConstraintName("fk_notification_preferences_users_user_id").OnDelete(DeleteBehavior.Cascade);
     }

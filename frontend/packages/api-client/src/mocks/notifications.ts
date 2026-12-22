@@ -21,7 +21,11 @@ function initialState(): MockNotificationsState {
     types: [
       { type: 'group_invite', telegram: 'on', email: null },
       { type: 'event_reminder', telegram: 'on', email: true },
+      { type: 'event_invite', telegram: 'on', email: true },
+      { type: 'event_change', telegram: 'on', email: true },
+      { type: 'digest', telegram: 'on', email: true },
     ],
+    digest: 'off',
     items: [
       {
         id: '01920000-0000-7000-8000-0000000000f2',
@@ -58,6 +62,7 @@ const etag = () => `"notifications-${mockNotifications.version}"`
 const body = (): Settings => ({
   telegram: mockNotifications.telegram,
   types: mockNotifications.types,
+  digest: mockNotifications.digest,
 })
 
 /** Stateful handlers for `/me/notifications` and `/me/telegram/*`. */
@@ -84,7 +89,8 @@ export function notificationHandlers(http: ReturnType<typeof createOpenApiHttp<p
           { status: 412 },
         )
       }
-      const { types } = await request.json()
+      const { types, digest } = await request.json()
+      mockNotifications.digest = digest ?? mockNotifications.digest
       mockNotifications.types = mockNotifications.types.map((current) => {
         const change = types?.find((t) => t.type === current.type)
         return {

@@ -15,7 +15,7 @@ using SCalenderPlus.Infrastructure.Persistence;
 namespace SCalenderPlus.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261222140356_AddDataExports")]
+    [Migration("20261222141512_AddDataExports")]
     partial class AddDataExports
     {
         /// <inheritdoc />
@@ -1129,6 +1129,9 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_events_calendar_id_uid")
                         .HasFilter("deleted_at IS NULL");
 
+                    b.HasIndex("CalendarId", "UpdatedAt")
+                        .HasDatabaseName("ix_events_calendar_id_updated_at");
+
                     b.HasIndex("IcsSubscriptionId", "Uid")
                         .IsUnique()
                         .HasDatabaseName("ix_events_ics_subscription_id_uid")
@@ -1681,6 +1684,18 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
+                    b.Property<int>("Digest")
+                        .HasColumnType("integer")
+                        .HasColumnName("digest");
+
+                    b.Property<Instant?>("DigestNextAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("digest_next_at");
+
+                    b.Property<Instant?>("DigestSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("digest_since");
+
                     b.PrimitiveCollection<List<string>>("EmailOffTypes")
                         .IsRequired()
                         .HasColumnType("text[]")
@@ -1692,6 +1707,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
 
                     b.HasKey("UserId")
                         .HasName("pk_notification_preferences");
+
+                    b.HasIndex("DigestNextAt")
+                        .HasDatabaseName("ix_notification_preferences_digest_next_at")
+                        .HasFilter("digest_next_at IS NOT NULL");
 
                     b.ToTable("notification_preferences", (string)null);
                 });

@@ -89,8 +89,9 @@ public sealed class DataExportBuilder(
         }
 
         data["events"] = await EventsAsync(userId, readable, cancellationToken).ConfigureAwait(false);
+        // Only those of readable events, like the app, since their texts name the event. No links: that of a group invite holds its secret.
         data["notifications"] = (await db.Notifications.AsNoTracking().Where(n => n.UserId == userId).OrderBy(n => n.Id).ToListAsync(cancellationToken).ConfigureAwait(false))
-            .Where(n => n.EventId is not { } id || readableIds.Contains(id)) // as in the app: their texts name the event
+            .Where(n => n.EventId is not { } id || readableIds.Contains(id))
             .Select(n => new { n.Type, n.EventId, n.Title, n.Text, CreatedAt = n.CreatedAt.ToDateTimeOffset(), ReadAt = n.ReadAt?.ToDateTimeOffset() });
         data["createdEventsWithoutAccess"] = created.Where(e => !readableIds.Contains(e.Id)).Select(e => new { e.Id, CreatedAt = e.CreatedAt.ToDateTimeOffset() });
 
