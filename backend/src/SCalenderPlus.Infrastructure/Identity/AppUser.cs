@@ -57,6 +57,9 @@ public sealed class AppUser : IdentityUser<Guid>
 
     public string? SuspensionReason { get; set; }
 
+    /// <summary>When the trial-end reminder was sent (once per account); null = not yet.</summary>
+    public Instant? TrialReminderSentAt { get; set; }
+
     public UserPreferences Preferences => new(Locale, TimeZone, WeekStart, TimeFormat);
 }
 

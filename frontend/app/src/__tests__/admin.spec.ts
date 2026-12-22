@@ -98,6 +98,23 @@ describe('plans given by hand', () => {
     expect(mockAdmin.planGrants[mockSpammer.id]?.map((g) => g.active)).toEqual([false])
   })
 
+  it('gives a reseller own branding in a custom size, apart from the plan', async () => {
+    await adminPage('/admin', 'admin-users')
+    await click(`admin-user-${mockSpammer.id}`)
+    await until(() => queryTestId('branding-grants') !== null)
+    await click('branding-grant-edit')
+    await type('branding-grant-maxBrands', '20')
+    await submit('branding-grant-form')
+    await until(() => queryTestId('branding-grant-active') !== null)
+    expect(text('branding-grant-active')).toBe(
+      'Own branding is given without an end date.Brands: 20. Booking pages per brand: as in the plan.',
+    )
+    expect(queryTestId('plan-grant-active')).toBeNull()
+    expect(mockAdmin.planGrants[mockSpammer.id]).toMatchObject([
+      { addOn: 'branding', maxBrands: 20, maxPagesPerBrand: null },
+    ])
+  })
+
   it('gives an organization Team without an end', async () => {
     await adminPage('/admin/organizations', 'admin-organizations')
     await click(`admin-organization-${mockAdminOrganization.id}`)

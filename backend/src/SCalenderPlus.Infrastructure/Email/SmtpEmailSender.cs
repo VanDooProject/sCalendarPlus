@@ -22,10 +22,15 @@ internal sealed class SmtpEmailSender(IOptions<SmtpOptions> options, IOptions<Br
             Subject = message.Subject,
             Body = new BodyBuilder { TextBody = message.TextBody, HtmlBody = message.HtmlBody }.ToMessageBody(),
         };
-        mime.From.Add(new MailboxAddress(string.IsNullOrWhiteSpace(smtp.FromName) ? brand.Value.ProductName : smtp.FromName, smtp.From));
+        mime.From.Add(new MailboxAddress(message.FromName ?? (string.IsNullOrWhiteSpace(smtp.FromName) ? brand.Value.ProductName : smtp.FromName), smtp.From));
         if (!MailboxAddress.TryParse(message.To, out var to))
         {
             throw new PermanentJobFailureException("Invalid recipient address.");
+        }
+
+        if (message.ReplyTo is not null && MailboxAddress.TryParse(message.ReplyTo, out var replyTo))
+        {
+            mime.ReplyTo.Add(replyTo);
         }
 
         to.Name = message.ToName;

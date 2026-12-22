@@ -402,6 +402,7 @@ internal sealed class SubscriptionsExportSection(IAppDbContext db) : IDataExport
     public static object State(Subscription s) => new
     {
         Plan = EntitlementErrors.PlanName(s.Plan),
+        AddOn = s.AddOn?.ToString().ToLowerInvariant(),
         Interval = s.Interval.ToString().ToLowerInvariant(),
         Status = SubscriptionStatuses.Format(s.Status),
         StartedAt = s.StartedAt.ToDateTimeOffset(),
@@ -428,6 +429,9 @@ internal sealed class PlanGrantsExportSection(IAppDbContext db) : IDataExportSec
     public static object State(PlanGrant g) => new
     {
         Plan = EntitlementErrors.PlanName(g.Plan),
+        AddOn = g.AddOn?.ToString().ToLowerInvariant(),
+        g.MaxBrands,
+        g.MaxPagesPerBrand,
         CreatedAt = g.CreatedAt.ToDateTimeOffset(),
         EndsAt = g.EndsAt?.ToDateTimeOffset(),
         RevokedAt = g.RevokedAt?.ToDateTimeOffset(),

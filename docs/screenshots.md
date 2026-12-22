@@ -66,6 +66,12 @@ Invite people by email or with a link that expires and has a usage limit; links 
 
 Guests book a free time without an account, on the public page or embedded in a website.
 
+![The same booking page in a customer's own brand: their name, logo and color, no product name](screenshots/booking-page-branded.png)
+
+![Brand dialog: name, logo, color, light or dark, transparent background, imprint and reply address, with a preview](screenshots/brand.png)
+
+With the add-on "Own branding" guests see the customer's brand instead of ours.
+
 ![Availability settings: duration, buffers before and after, notice, opening hours per weekday, special days, calendars that block times](screenshots/booking-availability.png)
 
 A time is offered only if the calendar is free, including the time set before and after the appointment.

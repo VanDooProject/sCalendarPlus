@@ -13,6 +13,9 @@ namespace SCalenderPlus.Application.Email;
 /// </summary>
 public sealed record EmailTemplate(BrandOptions Brand, string Subject, IReadOnlyList<string> Paragraphs, EmailAction? Action = null)
 {
+    /// <summary>Colors of the action's button: the background and the text on it (<c>#rrggbb</c>).</summary>
+    public (string Background, string Text) ActionColors { get; init; } = ("#2563eb", "#ffffff");
+
     /// <summary>
     /// What a notification says outside the app when messages are discreet: no title, place, calendar, group or person.
     /// Without one, <see cref="OutsideApp"/> only says that there is something new.
@@ -70,7 +73,7 @@ public sealed record EmailTemplate(BrandOptions Brand, string Subject, IReadOnly
         if (Action is { } action)
         {
             html.Append("<p style=\"margin:24px 0\"><a href=\"").Append(E(action.Url.AbsoluteUri))
-                .Append("\" style=\"background:#2563eb;color:#ffffff;padding:10px 16px;border-radius:6px;text-decoration:none\">")
+                .Append("\" style=\"background:").Append(ActionColors.Background).Append(";color:").Append(ActionColors.Text).Append(";padding:10px 16px;border-radius:6px;text-decoration:none\">")
                 .Append(E(action.Label)).Append("</a></p>");
         }
 

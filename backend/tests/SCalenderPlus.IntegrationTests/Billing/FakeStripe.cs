@@ -38,6 +38,8 @@ internal sealed class FakeStripe : HttpMessageHandler
         settings["Billing:Stripe:Prices:ProYearly"] = "price_pro_year";
         settings["Billing:Stripe:Prices:TeamMonthly"] = "price_team_month";
         settings["Billing:Stripe:Prices:TeamYearly"] = "price_team_year";
+        settings["Billing:Stripe:Prices:BrandingMonthly"] = "price_branding_month";
+        settings["Billing:Stripe:Prices:BrandingTeamMonthly"] = "price_branding_team_month";
     }
 
     public void Register(IServiceCollection services) =>
@@ -92,6 +94,11 @@ internal sealed class FakeStripe : HttpMessageHandler
             {
                 Assert.Equal("si_" + id, form["items[0][id]"]);
                 Subscriptions[id] = Subscriptions[id] with { Quantity = int.Parse(quantity, CultureInfo.InvariantCulture) };
+            }
+
+            if (form.TryGetValue("cancel_at_period_end", out var cancel))
+            {
+                Subscriptions[id] = Subscriptions[id] with { CancelAtPeriodEnd = bool.Parse(cancel) };
             }
 
             return Json(Subscriptions[id].ToJson());

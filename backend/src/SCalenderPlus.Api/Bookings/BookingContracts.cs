@@ -2,7 +2,9 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using NodaTime;
 using NodaTime.Text;
+using SCalenderPlus.Api.Branding;
 using SCalenderPlus.Application.Bookings;
+using SCalenderPlus.Application.Branding;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Core.Bookings;
 
@@ -90,6 +92,7 @@ public sealed record BookingFieldEntry(
 /// <param name="Language">Language of the texts, <c>en</c> or <c>de</c>.</param>
 /// <param name="Translations">Title, description and location by language.</param>
 /// <param name="BusyCalendarIds">Additional calendars whose events block slots.</param>
+/// <param name="BrandId">The brand guests see while the plan of the calendar's owner includes own branding.</param>
 /// <param name="RemoteOnly">Appointments are stored only in the remote calendar.</param>
 /// <param name="RemoteCalendarId">Null although remoteOnly: the calendar was disconnected and nothing can be booked.</param>
 /// <param name="Kind"><c>appointment</c> (guests pick a free time) or <c>event</c> (they register for events, see <c>…/dates</c>).</param>
@@ -129,6 +132,7 @@ public sealed record BookingPageResponse(
     string? Controller,
     string? PrivacyUrl,
     string? DefaultCountry,
+    Guid? BrandId,
     IReadOnlyList<Guid> BusyCalendarIds,
     bool RemoteOnly,
     Guid? RemoteCalendarId,
@@ -176,6 +180,7 @@ public sealed record BookingPageResponse(
             p.Controller,
             p.PrivacyUrl,
             p.DefaultCountry,
+            p.BrandId,
             view.BusyCalendarIds,
             p.RemoteOnly,
             p.RemoteLinkId,
@@ -266,6 +271,9 @@ public class SaveBookingPageRequest
     /// <summary>ISO 3166-1 alpha-2; for phone numbers without country code and preselected in addresses.</summary>
     public string? DefaultCountry { get; init; }
 
+    /// <summary>One of GET /calendars/{id}/brands; default: the product's look.</summary>
+    public Guid? BrandId { get; init; }
+
     /// <summary>Additional calendars whose events block times, as seen by whoever adds them.</summary>
     public IReadOnlyList<Guid>? BusyCalendarIds { get; init; }
 
@@ -321,6 +329,7 @@ public class SaveBookingPageRequest
         PrivacyUrl,
         RemoteOnly ?? false,
         RemoteCalendarId,
+        BrandId,
         RequiresApproval: RequiresApproval ?? false,
         MaxAttendees: MaxAttendees,
         Waitlist: Waitlist ?? false);
@@ -372,6 +381,8 @@ public sealed record UploadedBookingFileResponse(string Token, string Name, int 
 /// <param name="FirstDate">First day that can have free times (in <paramref name="TimeZone"/>).</param>
 /// <param name="LastDate">Last day that can be booked.</param>
 /// <param name="Files">Null when the form has no fields for files.</param>
+/// <param name="Brand">Show this instead of the product's name and logo; null: the product's.</param>
+/// <param name="PoweredBy">Name the product on the page.</param>
 public sealed record PublicBookingPageResponse(
     string Slug,
     string Kind,
@@ -388,12 +399,15 @@ public sealed record PublicBookingPageResponse(
     string? DefaultCountry,
     BookingPrivacyResponse Privacy,
     BookingFileLimitsResponse? Files,
-    IReadOnlyList<BookingFieldEntry> Fields)
+    IReadOnlyList<BookingFieldEntry> Fields,
+    PublicBrandResponse? Brand,
+    bool PoweredBy)
 {
-    public static PublicBookingPageResponse From(BookingPage page, BookingFiles files, int ipDays, Instant now)
+    public static PublicBookingPageResponse From(BookingPage page, BookingFiles files, PageLook look, int ipDays, Instant now)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(files);
+        ArgumentNullException.ThrowIfNull(look);
         var fields = files.Usable(page.Form).Visible().Fields;
         var zone = DateTimeZoneProviders.Tzdb[page.TimeZone];
         return new(
@@ -412,7 +426,9 @@ public sealed record PublicBookingPageResponse(
             page.DefaultCountry,
             new BookingPrivacyResponse(page.Controller, page.PrivacyUrl, page.GuestDataDays, ipDays, page.RemoteOnly || page.NameInEvent, page.RemoteOnly || page.DetailsInEvent, page.RemoteOnly),
             fields.Any(f => f.Type == BookingFieldType.File) ? BookingFileLimitsResponse.From(files.Limits) : null,
-            [.. fields.Select(BookingFieldEntry.From)]);
+            [.. fields.Select(BookingFieldEntry.From)],
+            PublicBrandResponse.From(look.Brand),
+            look.PoweredBy);
     }
 }
 
@@ -468,6 +484,8 @@ public sealed class BookingTokenRequest
 /// <param name="Name">Empty when the appointment is stored only in the host's own calendar.</param>
 /// <param name="CanCancel">Not cancelled, not started yet, and the host's calendar is still connected.</param>
 /// <param name="MayHaveChanged">The host's own calendar did not answer: time and status are as booked.</param>
+/// <param name="Brand">As in the booking page.</param>
+/// <param name="PoweredBy">As in the booking page.</param>
 public sealed record GuestBookingResponse(
     string PageSlug,
     string Title,
@@ -480,11 +498,14 @@ public sealed record GuestBookingResponse(
     string Status,
     string? Message,
     bool CanCancel,
-    bool MayHaveChanged)
+    bool MayHaveChanged,
+    PublicBrandResponse? Brand,
+    bool PoweredBy)
 {
-    public static GuestBookingResponse From(BookingView view, Instant now)
+    public static GuestBookingResponse From(BookingView view, PageLook look, Instant now)
     {
         ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(look);
         return new(
             view.Page.Slug,
             view.Page.TitleIn(view.Booking.Locale),
@@ -497,7 +518,9 @@ public sealed record GuestBookingResponse(
             BookingInput.Status(view),
             view.Booking.HostMessage,
             !view.Cancelled && view.Booking.Status != BookingStatus.Declined && view.Start > now && view.Remote != RemoteState.Disconnected,
-            !view.Cancelled && (view.Remote is RemoteState.AsBooked or RemoteState.Disconnected));
+            !view.Cancelled && (view.Remote is RemoteState.AsBooked or RemoteState.Disconnected),
+            PublicBrandResponse.From(look.Brand),
+            look.PoweredBy);
     }
 }
 

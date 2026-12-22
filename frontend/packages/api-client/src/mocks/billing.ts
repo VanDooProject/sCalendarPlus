@@ -9,6 +9,16 @@ export const mockBilling: BillingResponse = {
   checkoutAvailable: true,
   portalAvailable: false,
   grant: null,
+  branding: {
+    active: false,
+    forSale: true,
+    checkoutAvailable: false,
+    status: null,
+    currentPeriodEnd: null,
+    cancelAt: null,
+    granted: false,
+    grantEndsAt: null,
+  },
 }
 
 /**
@@ -21,6 +31,9 @@ export function billingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
     http.get('/api/v1/billing/subscription', ({ response }) => response(200).json(mockBilling)),
     http.post('/api/v1/billing/checkout-session', ({ response }) =>
       response(200).json(page('?checkout=success')),
+    ),
+    http.post('/api/v1/billing/branding/checkout-session', ({ response }) =>
+      response(200).json(page('?checkout=branding')),
     ),
     http.post('/api/v1/billing/portal-session', ({ response }) => response(200).json(page(''))),
   ]

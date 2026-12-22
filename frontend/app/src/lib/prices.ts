@@ -10,6 +10,9 @@ export const teamMinSeats = 3
 /** People who only read and are free, per seat; further ones count as one seat per this many. */
 export const readersPerSeat = 10
 
+/** Own branding per month on top of Pro, and of Team (for the whole organization). */
+export const brandingPrice = { pro: 10, team: 25 } as const
+
 export type BillingInterval = keyof typeof proPrice
 
 export function formatPrice(amount: number, locale: string): string {

@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.Branding;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Email;
@@ -60,6 +61,7 @@ public sealed class BookingService(
     IUserDirectory users,
     RegistrationSeats seats,
     BookingEmails emails,
+    PageBranding branding,
     IEmailOutbox outbox,
     IOptions<EmailOptions> emailOptions,
     IOptions<BookingPrivacyOptions> privacy,
@@ -136,7 +138,7 @@ public sealed class BookingService(
             audit.Record(BookingAuditActions.Booked, BookingAuditActions.BookingResourceType, booking.Id.ToString(), null, State(booking), await CalendarAudit.BillingSubjectAsync(db, calendar, ct).ConfigureAwait(false));
             if (booking.Email is not null && emailOptions.Value.Enabled)
             {
-                outbox.Queue(emails.Confirmation(page, booking, token));
+                outbox.Queue(emails.Confirmation(page, booking, token, (await branding.OfAsync(page, ct).ConfigureAwait(false)).Brand));
             }
 
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -220,7 +222,7 @@ public sealed class BookingService(
             audit.Record(BookingAuditActions.Booked, BookingAuditActions.BookingResourceType, booking.Id.ToString(), null, State(booking), await CalendarAudit.BillingSubjectAsync(db, calendar, ct).ConfigureAwait(false));
             if (guest.Email is not null && emailOptions.Value.Enabled)
             {
-                outbox.Queue(emails.Confirmation(page, guest, token));
+                outbox.Queue(emails.Confirmation(page, guest, token, (await branding.OfAsync(page, ct).ConfigureAwait(false)).Brand));
             }
 
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -447,11 +449,11 @@ public sealed class BookingService(
         audit.Record(BookingAuditActions.Cancelled, BookingAuditActions.BookingResourceType, booking.Id.ToString(), State(booking), new { By = by.ToString().ToLowerInvariant() }, await CalendarAudit.BillingSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false));
         if (booking.Registration)
         {
-            seats.Notify(page, booking);
+            await seats.NotifyAsync(page, booking, cancellationToken).ConfigureAwait(false);
         }
         else if (booking.Email is not null && emailOptions.Value.Enabled)
         {
-            outbox.Queue(emails.Cancellation(page, booking));
+            outbox.Queue(emails.Cancellation(page, booking, (await branding.OfAsync(page, cancellationToken).ConfigureAwait(false)).Brand));
         }
 
         try

@@ -4,14 +4,16 @@ using NodaTime;
 using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Core.Bookings;
+using SCalenderPlus.Core.Branding;
 
 namespace SCalenderPlus.Application.Bookings;
 
 /// <summary>
 /// Mails to guests (en, de) and the links of booking pages. With email turned off nothing is sent; the guest gets
-/// the appointment link on the confirmation screen either way.
+/// the appointment link on the confirmation screen either way. A page with a customer's <see cref="Brand"/> sends them in
+/// its name and color; the sender address stays the instance's, answers go to the customer.
 /// </summary>
-public sealed class BookingEmails(IOptions<AppOptions> options, IOptions<BrandOptions> brand)
+public sealed class BookingEmails(IOptions<AppOptions> options, IOptions<BrandOptions> product)
 {
     /// <summary>Web app route of the guest's appointment; the token in the query is masked in access logs.</summary>
     public const string AppointmentPath = "appointment";
@@ -25,45 +27,59 @@ public sealed class BookingEmails(IOptions<AppOptions> options, IOptions<BrandOp
 
     public Uri AppointmentLink(string token) => new(BaseUrl, $"{AppointmentPath}?token={Uri.EscapeDataString(token)}");
 
-    private BrandOptions Brand => brand.Value;
-
     private Uri BaseUrl => new(options.Value.PublicBaseUrl.TrimEnd('/') + "/");
 
-    public EmailMessage Confirmation(BookingPage page, Booking booking, string token)
+    public EmailMessage Confirmation(BookingPage page, Booking booking, string token, Brand? brand = null)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(booking);
         var german = IsGerman(booking);
+        var sender = Sender(brand);
         var title = page.TitleIn(booking.Locale);
         var location = page.LocationIn(booking.Locale);
         var where = location is null ? null : german ? $"Ort: {location}" : $"Where: {location}";
         var template = german
             ? new EmailTemplate(
-                Brand,
+                sender,
                 $"Termin bestätigt: {title}",
                 [.. new[] { $"Hallo {booking.Name},", "dein Termin ist gebucht.", $"Wann: {When(booking)}", where, "Über den folgenden Link kannst du den Termin ansehen oder absagen." }.OfType<string>()],
                 new EmailAction("Termin ansehen", AppointmentLink(token)))
             : new EmailTemplate(
-                Brand,
+                sender,
                 $"Appointment confirmed: {title}",
                 [.. new[] { $"Hi {booking.Name},", "your appointment is booked.", $"When: {When(booking)}", where, "Use the following link to view or cancel it." }.OfType<string>()],
                 new EmailAction("View appointment", AppointmentLink(token)));
-        return template.Render(booking.Email!);
+        return Render(template, booking, brand);
     }
 
-    public EmailMessage Cancellation(BookingPage page, Booking booking)
+    public EmailMessage Cancellation(BookingPage page, Booking booking, Brand? brand = null)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(booking);
+        var sender = Sender(brand);
         var title = page.TitleIn(booking.Locale);
         var template = IsGerman(booking)
-            ? new EmailTemplate(Brand, $"Termin abgesagt: {title}", [$"Hallo {booking.Name},", $"dein Termin am {When(booking)} wurde abgesagt."], new EmailAction("Neuen Termin buchen", PageLink(page.Slug)))
-            : new EmailTemplate(Brand, $"Appointment cancelled: {title}", [$"Hi {booking.Name},", $"your appointment on {When(booking)} was cancelled."], new EmailAction("Book another time", PageLink(page.Slug)));
-        return template.Render(booking.Email!);
+            ? new EmailTemplate(sender, $"Termin abgesagt: {title}", [$"Hallo {booking.Name},", $"dein Termin am {When(booking)} wurde abgesagt."], new EmailAction("Neuen Termin buchen", PageLink(page.Slug)))
+            : new EmailTemplate(sender, $"Appointment cancelled: {title}", [$"Hi {booking.Name},", $"your appointment on {When(booking)} was cancelled."], new EmailAction("Book another time", PageLink(page.Slug)));
+        return Render(template, booking, brand);
+    }
+
+    /// <summary>Name and contact address in the mail: the customer's when the page has a brand.</summary>
+    private BrandOptions Sender(Brand? brand) =>
+        brand is null ? product.Value : new BrandOptions { ProductName = brand.Name, SupportEmail = brand.ReplyTo, DiscreetMessages = product.Value.DiscreetMessages };
+
+    private static EmailMessage Render(EmailTemplate template, Booking booking, Brand? brand)
+    {
+        if (brand?.Color is { } color)
+        {
+            template = template with { ActionColors = (color, Brand.TextOn(color)) };
+        }
+
+        return template.Render(booking.Email!) with { FromName = brand?.Name, ReplyTo = brand?.ReplyTo };
     }
 
     /// <summary>Answers a registration for an event: its state now and the link where the guest can follow it.</summary>
-    public EmailMessage Registered(BookingPage page, Booking booking, string token)
+    public EmailMessage Registered(BookingPage page, Booking booking, string token, Brand? brand = null)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(booking);
@@ -83,14 +99,15 @@ public sealed class BookingEmails(IOptions<AppOptions> options, IOptions<BrandOp
             subject,
             text,
             german ? "Über den folgenden Link siehst du den aktuellen Stand und kannst dich abmelden." : "Use the following link to see the current state or to cancel.",
-            new EmailAction(german ? "Anmeldung ansehen" : "View registration", AppointmentLink(token)));
+            new EmailAction(german ? "Anmeldung ansehen" : "View registration", AppointmentLink(token)),
+            brand);
     }
 
     /// <summary>
     /// Tells a registered guest about a decision, a place from the waiting list or a cancellation. Without their link:
     /// only its hash is stored, so the mail points to the first one.
     /// </summary>
-    public EmailMessage RegistrationChanged(BookingPage page, Booking booking)
+    public EmailMessage RegistrationChanged(BookingPage page, Booking booking, Brand? brand = null)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(booking);
@@ -108,17 +125,17 @@ public sealed class BookingEmails(IOptions<AppOptions> options, IOptions<BrandOp
         var hint = !confirmed ? null
             : german ? "Mit dem Link aus unserer ersten E-Mail kannst du dich wieder abmelden."
             : "You can cancel with the link from our first email.";
-        return Registration(page, booking, subject, text, hint, new EmailAction(german ? "Zur Veranstaltung" : "View event", PageLink(page.Slug)));
+        return Registration(page, booking, subject, text, hint, new EmailAction(german ? "Zur Veranstaltung" : "View event", PageLink(page.Slug)), brand);
     }
 
-    private EmailMessage Registration(BookingPage page, Booking booking, string subject, string text, string? hint, EmailAction action)
+    private EmailMessage Registration(BookingPage page, Booking booking, string subject, string text, string? hint, EmailAction action, Brand? brand)
     {
         var german = IsGerman(booking);
         var title = page.TitleIn(booking.Locale);
         var location = page.LocationIn(booking.Locale);
         var message = booking.HostMessage;
-        return new EmailTemplate(
-            Brand,
+        var template = new EmailTemplate(
+            Sender(brand),
             $"{subject}: {title}",
             [.. new[]
             {
@@ -130,7 +147,8 @@ public sealed class BookingEmails(IOptions<AppOptions> options, IOptions<BrandOp
                 message is null ? null : german ? $"Nachricht des Veranstalters: {message}" : $"Message from the host: {message}",
                 hint,
             }.OfType<string>()],
-            action).Render(booking.Email!);
+            action);
+        return Render(template, booking, brand);
     }
 
     private static bool IsGerman(Booking booking) => string.Equals(booking.Locale, "de", StringComparison.Ordinal);

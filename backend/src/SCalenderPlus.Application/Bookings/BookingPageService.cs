@@ -30,6 +30,7 @@ namespace SCalenderPlus.Application.Bookings;
 /// <param name="Translations">The page's texts in other locales.</param>
 /// <param name="GuestDataDays">Null: the instance's default.</param>
 /// <param name="RemoteOnly">Store appointments only in the remote calendar <paramref name="RemoteLinkId"/>.</param>
+/// <param name="BrandId">Null: the product's look.</param>
 /// <param name="Kind">Counts on create only.</param>
 /// <param name="RequiresApproval">Event pages, like <paramref name="MaxAttendees"/> and <paramref name="Waitlist"/>.</param>
 public sealed record BookingPageSettings(
@@ -60,6 +61,7 @@ public sealed record BookingPageSettings(
     string? PrivacyUrl = null,
     bool RemoteOnly = false,
     Guid? RemoteLinkId = null,
+    Guid? BrandId = null,
     BookingPageKind Kind = BookingPageKind.Appointment,
     bool RequiresApproval = false,
     int? MaxAttendees = null,
@@ -128,6 +130,7 @@ public sealed class BookingPageService(
             RequireFiles(page, BookingForm.Empty);
             await RequirePlanAsync(calendar, page, BookingForm.Empty, remoteBefore: false, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
+            await ApplyBrandAsync(page, settings.BrandId, calendar, ct).ConfigureAwait(false);
             db.BookingPages.Add(page);
             db.BookingBusyCalendars.AddRange(busy);
             await RecordAsync(BookingAuditActions.PageCreated, calendar, page.Id, null, State(page, busy), ct).ConfigureAwait(false);
@@ -153,6 +156,7 @@ public sealed class BookingPageService(
             await ApplyStorageAsync(actorId, page, settings, ct).ConfigureAwait(false);
             RequireFiles(page, formBefore);
             await RequirePlanAsync(calendar, page, formBefore, remoteBefore, ct).ConfigureAwait(false);
+            await ApplyBrandAsync(page, settings.BrandId, calendar, ct).ConfigureAwait(false);
             var updated = await BusyCalendarsAsync(actorId, page, page.Kind == BookingPageKind.Event ? [] : settings.BusyCalendarIds ?? [], busy, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
             db.BookingBusyCalendars.RemoveRange(busy.Except(updated));
@@ -337,6 +341,29 @@ public sealed class BookingPageService(
             cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>A new choice must be a brand of whoever pays for the calendar; one made before stays, even if the calendar has moved.</summary>
+    private async Task ApplyBrandAsync(BookingPage page, Guid? brandId, Calendar calendar, CancellationToken cancellationToken)
+    {
+        if (brandId is not null && brandId != page.BrandId)
+        {
+            var subject = await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
+            var owner = subject.BillingOwnerId;
+            await db.LockAsync(brandId.Value, cancellationToken).ConfigureAwait(false);
+            if (!await db.Brands.AnyAsync(b => b.Id == brandId && (b.OwnerUserId == owner || b.OrganizationId == owner), cancellationToken).ConfigureAwait(false))
+            {
+                throw Validation.Failed("brandId", "Pick a brand of whoever pays for the calendar.");
+            }
+
+            var limits = (await entitlements.GetBrandingAsync(subject, cancellationToken).ConfigureAwait(false)).Limits;
+            if (limits.PagesPerBrand is { } max && await db.BookingPages.CountAsync(p => p.BrandId == brandId, cancellationToken).ConfigureAwait(false) >= max)
+            {
+                throw Validation.Failed("brandId", $"{max} booking pages use this brand already, as many as own branding includes.");
+            }
+        }
+
+        page.BrandId = brandId;
+    }
+
     private async Task RequireSlugFreeAsync(BookingPage page, CancellationToken cancellationToken)
     {
         if (await db.BookingPages.AnyAsync(p => p.Slug == page.Slug && p.Id != page.Id, cancellationToken).ConfigureAwait(false))
@@ -376,6 +403,7 @@ public sealed class BookingPageService(
         page.PrivacyUrl,
         page.RemoteOnly,
         page.RemoteLinkId,
+        page.BrandId,
         Kind = page.Kind.ToString(),
         page.RequiresApproval,
         page.MaxAttendees,

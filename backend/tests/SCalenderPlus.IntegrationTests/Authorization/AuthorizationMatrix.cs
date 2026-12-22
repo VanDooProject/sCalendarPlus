@@ -119,6 +119,10 @@ public static class AuthorizationMatrix
             "Events of the widget; the share link's level is the ceiling for every event.",
             headers: WebsiteLink,
             query: _ => "from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z"),
+        Anonymous("GET", "/api/v1/public/brand-logos/{id}/{hash}", "Logo on public booking pages; its address is in the page's answer.") with
+        {
+            RouteValues = s => new Dictionary<string, string>(StringComparer.Ordinal) { ["id"] = s.Get("brand:public"), ["hash"] = s.Get("brand-logo:public") },
+        },
     ];
 
     public static IReadOnlyList<MatrixCase> Cases { get; } =
@@ -312,6 +316,16 @@ public static class AuthorizationMatrix
             .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
             .Expect(Actors.GroupAdmin, HttpStatusCode.Forbidden)
             .Expect(Actors.GroupOwner, HttpStatusCode.NotFound),
+        .. For("POST", "/api/v1/orgs/{id}/branding/checkout-session")
+            .WithRoute(s => Route(s, "org:acme"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound),
         .. For("POST", "/api/v1/orgs/{id}/portal-session")
             .WithRoute(s => Route(s, "org:acme"))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
@@ -341,6 +355,10 @@ public static class AuthorizationMatrix
             .Expect(Actors.User, HttpStatusCode.NotFound),
         .. For("POST", "/api/v1/billing/checkout-session")
             .WithBody(_ => JsonContent.Create(new { interval = "month" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.User, HttpStatusCode.NotFound),
+        .. For("POST", "/api/v1/billing/branding/checkout-session")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
             .Expect(Actors.User, HttpStatusCode.NotFound),
@@ -1778,6 +1796,80 @@ public static class AuthorizationMatrix
             .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
             .Expect(Actors.GroupOwner, HttpStatusCode.NotFound)
             .Expect(Actors.GroupMember, HttpStatusCode.NoContent),
+        // Brands: a user's own are theirs alone (404 for everyone else), an organization's are managed by its admins and
+        // owners. A calendar's managers see those of whoever pays for it.
+        .. For("GET", "/api/v1/brands")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/brands")
+            .WithBody(_ => JsonContent.Create(new { name = "Mine" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.Created)
+            .WithBody(s => JsonContent.Create(new { name = "Acme", organizationId = s.Get("org:acme") }))
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.Created)
+            .Expect(Actors.GroupOwner, HttpStatusCode.Created),
+        .. For("GET", "/api/v1/brands/{id}")
+            .WithRoute(s => Route(s, "brand:acme"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("PUT", "/api/v1/brands/{id}")
+            .WithRoute(s => Route(s, "brand:acme"))
+            .WithBody(_ => JsonContent.Create(new { name = "Acme" }))
+            .WithHeaders(IfMatchAny)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("PUT", "/api/v1/brands/{id}/logo")
+            .WithRoute(s => Route(s, "brand:acme"))
+            .WithBody(_ => PngBody())
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("DELETE", "/api/v1/brands/{id}")
+            .WithRoute(s => Route(s, "brand:acme"))
+            .WithHeaders(IfMatchAny)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .WithRoute(s => Route(s, "brand:user"))
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .WithRoute(s => Route(s, "brand:acme-deleted-by-admin"))
+            .Expect(Actors.GroupAdmin, HttpStatusCode.NoContent)
+            .WithRoute(s => Route(s, "brand:acme-deleted-by-owner"))
+            .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
+        .. For("DELETE", "/api/v1/brands/{id}/logo")
+            .WithRoute(s => Route(s, "brand:user"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.User, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/calendars/{id}/brands")
+            .WithRoute(LionsCalendar)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
     ];
 
     // A property, not a field: Cases is initialized first (static initializers run in declaration order).
@@ -1791,6 +1883,13 @@ public static class AuthorizationMatrix
     private static IReadOnlyDictionary<string, string> LionsCalendar(MatrixScenario s) => Route(s, "calendar:lions");
 
     private static IReadOnlyDictionary<string, string> LionsEvent(MatrixScenario s) => Route(s, "event:lions");
+
+    private static ByteArrayContent PngBody()
+    {
+        var content = new ByteArrayContent(Branding.BrandTests.Png(2, 2));
+        content.Headers.ContentType = new("image/png");
+        return content;
+    }
 
     private static Dictionary<string, string> Occurrence(MatrixScenario s, string series, string recurrenceId) =>
         new(StringComparer.Ordinal) { ["id"] = s.Get(series), ["recurrenceId"] = recurrenceId };

@@ -82,7 +82,7 @@ function fold(line: string): string {
   return [...parts, current].join('\r\n ')
 }
 
-/** The appointment as an .ics file for the guest's own calendar. */
+/** The appointment as an .ics file for the guest's own calendar; names no product (customers' own brands). */
 export function appointmentIcs(
   event: { title: string; location: string | null; start: string; end: string; url?: string },
   now = new Date(),
@@ -91,9 +91,9 @@ export function appointmentIcs(
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//sCalenderPlus//Booking//EN',
+    'PRODID:-//Booking//Appointment//EN',
     'BEGIN:VEVENT',
-    `UID:${utc(event.start)}-${crypto.randomUUID()}@scalenderplus`,
+    `UID:${utc(event.start)}-${crypto.randomUUID()}`,
     `DTSTAMP:${stamp(now.toISOString())}`,
     `DTSTART:${utc(event.start)}`,
     `DTEND:${utc(event.end)}`,

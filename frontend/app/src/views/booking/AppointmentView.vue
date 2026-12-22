@@ -10,6 +10,7 @@ import AuthHeading from '@/components/AuthHeading.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import AppointmentSummary from '@/components/booking/AppointmentSummary.vue'
 import { bookingKeys } from '@/composables/booking'
+import { applyGuestLook } from '@/composables/guestLook'
 import { ApiError, call } from '@/lib/apiError'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 
@@ -30,6 +31,9 @@ const query = useQuery(
   })),
 )
 const appointment = computed(() => query.data.value)
+applyGuestLook(
+  () => appointment.value ?? (token.value !== '' && query.isPending.value ? undefined : null),
+)
 const isEvent = computed(() => appointment.value?.kind === 'event')
 const status = computed(() => appointment.value?.status ?? 'confirmed')
 const cancelled = computed(() => status.value === 'cancelled')

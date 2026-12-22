@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.Branding;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Email;
@@ -67,6 +68,7 @@ public sealed class RegistrationService(
     EventOccurrenceService occurrences,
     CalendarAccessLoader calendars,
     BookingEmails emails,
+    PageBranding branding,
     IEmailOutbox outbox,
     IOptions<EmailOptions> emailOptions,
     IAuditLog audit,
@@ -200,7 +202,7 @@ public sealed class RegistrationService(
             audit.Record(BookingAuditActions.Booked, BookingAuditActions.BookingResourceType, booking.Id.ToString(), null, BookingService.State(booking), await CalendarAudit.BillingSubjectAsync(db, calendar, ct).ConfigureAwait(false));
             if (booking.Email is not null && emailOptions.Value.Enabled)
             {
-                outbox.Queue(emails.Registered(page, booking, token));
+                outbox.Queue(emails.Registered(page, booking, token, (await branding.OfAsync(page, ct).ConfigureAwait(false)).Brand));
             }
 
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -238,7 +240,7 @@ public sealed class RegistrationService(
             booking.Status = wanted;
             booking.HostMessage = Message(message);
             (booking.StartUtc, booking.EndUtc) = (start, end);
-            seats.Notify(page, booking);
+            await seats.NotifyAsync(page, booking, ct).ConfigureAwait(false);
             await RecordAsync(approve ? BookingAuditActions.Approved : BookingAuditActions.Declined, BookingAuditActions.BookingResourceType, page, booking.Id, null, ct).ConfigureAwait(false);
             await SaveAsync(ct).ConfigureAwait(false);
             return new BookingView(booking, page, start, end, false);
@@ -272,7 +274,7 @@ public sealed class RegistrationService(
                 (booking.CancelledAt, booking.CancelledBy, booking.HostMessage) = (now, BookingCancelledBy.Host, text);
                 if (booking.Status != BookingStatus.Declined)
                 {
-                    seats.Notify(page, booking);
+                    await seats.NotifyAsync(page, booking, ct).ConfigureAwait(false);
                 }
 
                 await RecordAsync(BookingAuditActions.Cancelled, BookingAuditActions.BookingResourceType, page, booking.Id, new { By = "host" }, ct).ConfigureAwait(false);

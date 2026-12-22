@@ -106,10 +106,22 @@ describe('website links', () => {
     await type('share-link-label', 'Club "A" page')
     await submit('share-link-form')
     await until(() => queryTestId('embed-reveal') !== null)
-    const code = byTestId('embed-code').textContent!
-    const token = /data-scal-calendar="([\w-]{43})"/.exec(code)![1]
-    expect(code).toContain('data-title="Club &quot;A&quot; page"')
+    const code = byTestId('embed-script').textContent!
+    const token = /<scal-calendar calendar="([\w-]{43})"/.exec(code)![1]!
+    expect(code).toContain('title="Club &quot;A&quot; page"')
     expect(code).toContain('/embed.js"></script>')
+    expect(byTestId('embed-link').textContent).toMatch(new RegExp(`/embed/calendar#${token}$`))
+    const builder = byTestId('embed-builder') as HTMLSelectElement
+    builder.value = 'wix'
+    builder.dispatchEvent(new Event('change', { bubbles: true }))
+    await settle()
+    // Only in the fragment, so that it is never part of a request.
+    expect(byTestId('embed-wix-url').textContent).toMatch(
+      new RegExp(`/embed\\.js#calendar=${token}$`),
+    )
+    expect(byTestId('embed-wix-tag').textContent).toBe(
+      `scal-calendar-${token.slice(0, 8).toLowerCase()}`,
+    )
     expect(byTestId('embed-iframe').textContent).toContain(`/embed/calendar#${token}"`)
     await click('share-link-done')
     await until(() => byTestId('share-links-list').textContent!.includes('on a website'))
