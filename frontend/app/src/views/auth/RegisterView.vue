@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { MailCheck } from '@lucide/vue'
-import { UiButton, UiField, UiInput } from '@scalenderplus/ui'
+import { UiButton, UiCheckbox, UiField, UiInput } from '@scalenderplus/ui'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
 import ExternalLoginButtons from '@/components/auth/ExternalLoginButtons.vue'
@@ -14,6 +14,7 @@ import PasswordInput from '@/components/PasswordInput.vue'
 import TextLink from '@/components/TextLink.vue'
 import { useExternalProviders } from '@/composables/externalLogin'
 import { useForm, useValidators } from '@/composables/form'
+import { useSignUpConsent } from '@/composables/signUpConsent'
 import { call } from '@/lib/apiError'
 import { safeNext } from '@/lib/redirect'
 import { browserTimeZone } from '@/lib/timeZones'
@@ -29,13 +30,15 @@ const formRef = ref<HTMLFormElement>()
 /** The address the confirmation went to; set once the api accepted the registration. */
 const sentTo = ref<string | null>(null)
 
+const consent = useSignUpConsent()
+
 const next = computed(() => safeNext(route.query.next))
 /** Signing up from an invitation: say how joining continues after confirming. */
 const fromInvite = computed(() => next.value?.startsWith('/invite') ?? false)
 const loginLink = computed(() => ({ name: 'login', query: next.value ? { next: next.value } : {} }))
 
 const form = useForm(
-  { displayName: '', email: '', password: '', confirm: '' },
+  { displayName: '', email: '', password: '', confirm: '', consentVersion: false },
   {
     formRef,
     validate: (v) => ({
@@ -48,6 +51,7 @@ const form = useForm(
           : v.confirm !== v.password
             ? t('validation.passwordMismatch')
             : undefined,
+      consentVersion: consent.value && !v.consentVersion ? t('auth.register.consentRequired') : '',
     }),
   },
 )
@@ -63,6 +67,7 @@ async function submit() {
           password: v.password,
           locale: locale.value,
           timeZone: browserTimeZone(),
+          ...(consent.value ? { consentVersion: consent.value.version } : {}),
         },
       }),
     )
@@ -150,6 +155,14 @@ async function submit() {
           data-testid="register-confirm"
         />
       </UiField>
+      <UiCheckbox
+        v-if="consent"
+        v-model="form.values.consentVersion"
+        :label="consent.label"
+        :description="consent.description"
+        :error="form.errors('consentVersion')[0]"
+        data-testid="register-consent"
+      />
       <i18n-t
         keypath="legal.agreement"
         tag="p"

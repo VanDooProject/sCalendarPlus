@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { Info, RefreshCw } from '@lucide/vue'
-import { useBrand } from '@/config'
 import PageHeader from '@/components/PageHeader.vue'
+import { useBrand } from '@/config'
 
 /**
  * `/help/calendar-apps`: how to subscribe to a feed in Apple Calendar, Google Calendar, Outlook and
  * Thunderbird, with each app's refresh behaviour (docs/guides/calendar-apps.md has the same
- * content). The feed UI links here.
+ * content; refresh facts from docs/architecture/sync.md). The feed UI links here.
  */
 const { t } = useI18n()
 const app = useBrand().name

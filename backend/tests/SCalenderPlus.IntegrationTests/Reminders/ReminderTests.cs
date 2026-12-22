@@ -38,14 +38,14 @@ public sealed class ReminderTests(PostgresFixture postgres) : IAsyncLifetime
     private string _miaEmail = null!;
     private string _vicEmail = null!;
     private Guid _calendar;
+    private string _connection = null!;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync()
     {
-        string connection = null!;
-        _host = await ApiTestHost.StartAsync(postgres, settings => connection = settings["ConnectionStrings:Default"]!);
-        _worker = await JobTestHost.StartAsync(connection, _clock);
+        _host = await ApiTestHost.StartAsync(postgres, settings => _connection = settings["ConnectionStrings:Default"]!);
+        _worker = await JobTestHost.StartAsync(_connection, _clock);
         (_, _mia, _miaEmail) = await PersonAsync("mia", "en", "Europe/Berlin");
         (_vicId, _vic, _vicEmail) = await PersonAsync("vic", "de", "America/New_York");
         _calendar = await _mia.CreateCalendarAsync("Club");
@@ -81,6 +81,21 @@ public sealed class ReminderTests(PostgresFixture postgres) : IAsyncLifetime
         var ev = await CreateAsync(Duration.FromHours(5));
         using var response = await PutAsync(_mia, ev, minutes);
         await ProblemResponse.AssertProblemAsync(response, HttpStatusCode.BadRequest, ErrorCodes.ValidationFailed);
+    }
+
+    [Fact]
+    public async Task Discreet_reminders_name_the_event_only_in_the_app()
+    {
+        await _worker.DisposeAsync();
+        _worker = await JobTestHost.StartAsync(_connection, _clock, new Dictionary<string, string?> { ["Brand:DiscreetMessages"] = "true" });
+        await SetAsync(_mia, await CreateAsync(Duration.FromHours(5)), 60);
+
+        await PassAsync(Duration.FromHours(4));
+
+        var mail = Assert.Single(await SentAsync(_miaEmail));
+        Assert.Equal("Reminder", mail.Subject);
+        Assert.DoesNotContain("Training", mail.TextBody + mail.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("Reminder: Training", await _mia.GetStringAsync(new Uri("/api/v1/notifications", UriKind.Relative), Ct), StringComparison.Ordinal);
     }
 
     [Fact]

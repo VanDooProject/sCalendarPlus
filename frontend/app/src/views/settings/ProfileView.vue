@@ -5,9 +5,11 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { BadgeCheck, MailWarning } from '@lucide/vue'
 import { UiButton, UiField, UiInput, UiSelect, useToast } from '@scalenderplus/ui'
 import type { MeResponse } from '@scalenderplus/api-client'
+import { edition } from '@edition'
 import { api } from '@/api'
 import DataExportCard from '@/components/DataExportCard.vue'
 import FormAlert from '@/components/FormAlert.vue'
+import AccessCheckCard from '@/components/security/AccessCheckCard.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import TimeZonePicker from '@/components/TimeZonePicker.vue'
 import { useForm, useValidators } from '@/composables/form'
@@ -131,6 +133,7 @@ function discard() {
 </script>
 
 <template>
+  <AccessCheckCard v-if="edition.features.accessCheck" />
   <form ref="formRef" novalidate data-testid="profile-form" @submit.prevent="save">
     <SettingsCard
       :title="t('settings.profile.title')"

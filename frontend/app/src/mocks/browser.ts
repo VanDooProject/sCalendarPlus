@@ -2,6 +2,10 @@ import { http, HttpResponse } from 'msw'
 import { setupWorker } from 'msw/browser'
 import {
   handlers,
+  mockNewUser,
+  mockSharedCalendarBlocker,
+  mockSoleOwnerBlocker,
+  resetMockAccount,
   resetMockAdmin,
   resetMockAuth,
   resetMockCalendars,
@@ -41,6 +45,30 @@ function initialSession() {
   return {}
 }
 
+/**
+ * `localStorage['scal.mock.scenario'] = 'new-user'` starts as a brand-new account (no calendars,
+ * groups or feed links: the onboarding checklist's starting point).
+ */
+function newUserScenario() {
+  try {
+    return localStorage.getItem('scal.mock.scenario') === 'new-user'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * `localStorage['scal.mock.account'] = 'blocked'` (mocked e2e init script): the mock user owns a
+ * group alone and shares a calendar, so deleting the account is blocked.
+ */
+function accountBlocked() {
+  try {
+    return localStorage.getItem('scal.mock.account') === 'blocked'
+  } catch {
+    return false
+  }
+}
+
 export const worker = setupWorker(
   http.get('/config.json', () => HttpResponse.json(mockConfig())),
   ...handlers,
@@ -51,8 +79,12 @@ export async function startMockWorker() {
   resetMockGroups()
   resetMockCalendars()
   resetMockFeeds()
+  resetMockAccount(
+    accountBlocked() ? { blockers: [mockSoleOwnerBlocker, mockSharedCalendarBlocker] } : {},
+  )
   resetMockImports()
   resetMockAdmin()
   resetMockSubscriptions()
+  if (newUserScenario()) mockNewUser()
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true })
 }

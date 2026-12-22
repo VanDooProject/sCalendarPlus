@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Auditing;
@@ -32,6 +33,8 @@ internal sealed class ExternalLogins(
     ApiTokenService apiTokens,
     AppPasswordService appPasswords,
     IOptions<EmailOptions> emailOptions,
+    IOptions<SignUpOptions> signUp,
+    IClock clock,
     IDataProtectionProvider dataProtection)
 {
     private readonly ITimeLimitedDataProtector _tokens =
@@ -120,6 +123,12 @@ internal sealed class ExternalLogins(
     private async Task<AppUser> CreateAsync(ExternalIdentity identity, string email, bool confirmed, CompleteExternalLoginRequest request, CancellationToken cancellationToken)
     {
         await features.RequireAsync(Features.SignUp, cancellationToken).ConfigureAwait(false);
+        if (!signUp.Value.ConsentSatisfiedBy(request.ConsentVersion))
+        {
+            throw new AppException(ErrorCodes.ConsentRequired, "Creating an account here needs your explicit consent to the current consent text.");
+        }
+
+        var consentVersion = string.IsNullOrWhiteSpace(request.ConsentVersion) ? null : request.ConsentVersion;
         var user = new AppUser
         {
             Id = Guid.CreateVersion7(),
@@ -129,6 +138,8 @@ internal sealed class ExternalLogins(
             DisplayName = identity.DisplayName,
             Locale = request.Locale ?? UserPreferences.DefaultLocale,
             TimeZone = request.TimeZone ?? UserPreferences.DefaultTimeZone,
+            ConsentVersion = consentVersion,
+            ConsentedAt = consentVersion is null ? null : clock.GetCurrentInstant(),
         };
         (await users.CreateAsync(user).ConfigureAwait(false)).EnsureSucceeded();
         audit.Record(AccountAuditActions.Registered, AccountAuditActions.ResourceType, user.Id.ToString(), null, user.ToAuditState(), user.Id);

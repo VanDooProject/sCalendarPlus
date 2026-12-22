@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Api.Auth;
@@ -24,6 +25,13 @@ public sealed class RegisterRequest
 
     /// <summary>IANA time zone id (default <c>UTC</c>); the web app sends the browser's zone.</summary>
     public string? TimeZone { get; init; }
+
+    /// <summary>
+    /// Version of the consent text the user explicitly agreed to; required (and compared) on instances with
+    /// <c>SignUp:ConsentVersion</c>, stored with the time of the sign-up.
+    /// </summary>
+    [StringLength(SignUpOptions.ConsentVersionMaxLength)]
+    public string? ConsentVersion { get; init; }
 }
 
 public sealed class LoginRequest
@@ -91,6 +99,7 @@ public sealed class ResetPasswordRequest
 /// <param name="TimeFormat">Clock for times: <c>auto</c> (as usual for the locale), <c>12h</c> or <c>24h</c>.</param>
 /// <param name="HasPassword">False for an account created with Google or Microsoft, until it sets one (forgot password).</param>
 /// <param name="IsAdmin">May open the admin console (with two-factor authentication on).</param>
+/// <param name="DeletionScheduledFor">The account is scheduled for deletion and will be purged then (cancel with <c>POST /me/deletion/cancel</c>); null otherwise.</param>
 public sealed record MeResponse(
     Guid Id,
     string Email,
@@ -103,7 +112,8 @@ public sealed record MeResponse(
     bool TwoFactorEnabled,
     bool HasPassword,
     bool IsAdmin,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? DeletionScheduledFor);
 
 /// <summary>
 /// JSON Merge Patch of the profile (<c>application/merge-patch+json</c>): members that are absent or

@@ -9,9 +9,10 @@
 #   IMAGE_PREFIX    default ghcr.io/vandooproject
 #   POSTGRES_IMAGE  default postgres:17-alpine
 #   BACKUP_KEY_FILE private key for an encrypted backup (.age)
+#   DATA_PROTECTION_CERTIFICATE  value of production, if its key ring is encrypted (docs/deployment/coolify.md §4)
 set -euo pipefail
 
-[ $# -eq 1 ] || { sed -n '6,11p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[ $# -eq 1 ] || { sed -n '6,12p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd)"
 api_image="${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-api:${IMAGE_TAG:-latest}"
 name="scal-drill-$$"
@@ -41,6 +42,7 @@ app_env=(
   -e "ConnectionStrings__Default=Host=$name-db;Database=scal;Username=scal;Password=$password"
   -e App__PublicBaseUrl=https://drill.invalid
   -e Email__Enabled=false
+  -e "DataProtection__Certificate=${DATA_PROTECTION_CERTIFICATE:-}"
 )
 printf '\n==> Migrating with %s\n' "$api_image"
 docker run --rm --network "$name" "${app_env[@]}" "$api_image" migrate

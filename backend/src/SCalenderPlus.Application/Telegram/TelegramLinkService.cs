@@ -185,10 +185,14 @@ public sealed class TelegramLinkService(
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         var user = (await users.GetAsync([link.UserId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(link.UserId);
-        var name = TelegramHtml.Encode(user?.DisplayName ?? string.Empty);
-        return IsGerman(user?.Locale)
-            ? $"✅ Verknüpft mit dem {ProductHtml}-Konto von <b>{name}</b>. Benachrichtigungen kommen ab jetzt hier an. Mit /stop hebst du die Verknüpfung auf."
-            : $"✅ Linked to the {ProductHtml} account of <b>{name}</b>. Notifications arrive here from now on. Send /stop to unlink.";
+        var name = brand.Value.DiscreetMessages ? string.Empty : TelegramHtml.Encode(user?.DisplayName ?? string.Empty);
+        return (IsGerman(user?.Locale), name.Length > 0) switch
+        {
+            (true, true) => $"✅ Verknüpft mit dem {ProductHtml}-Konto von <b>{name}</b>. Benachrichtigungen kommen ab jetzt hier an. Mit /stop hebst du die Verknüpfung auf.",
+            (true, false) => $"✅ Verknüpft mit deinem {ProductHtml}-Konto. Benachrichtigungen kommen ab jetzt hier an. Mit /stop hebst du die Verknüpfung auf.",
+            (false, true) => $"✅ Linked to the {ProductHtml} account of <b>{name}</b>. Notifications arrive here from now on. Send /stop to unlink.",
+            (false, false) => $"✅ Linked to your {ProductHtml} account. Notifications arrive here from now on. Send /stop to unlink.",
+        };
     }
 
     /// <summary>Unlinks everyone who linked this chat (a group can be linked by several users).</summary>

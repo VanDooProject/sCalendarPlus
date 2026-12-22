@@ -1,4 +1,7 @@
+using System.Globalization;
 using Microsoft.Extensions.Options;
+using NodaTime;
+using NodaTime.Text;
 using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
 
@@ -23,6 +26,9 @@ public sealed class AccountEmails(IOptions<AppOptions> options, IOptions<BrandOp
     public const string ExternalLoginPath = "/login/external";
 
     public const string LoginPath = "/login";
+
+    /// <summary>Web app route with the account's danger zone (security settings): cancel a scheduled deletion there.</summary>
+    public const string AccountSettingsPath = "/settings/security";
     public const string ForgotPasswordPath = "/forgot-password";
 
     public EmailMessage EmailConfirmation(string to, string displayName, string locale, Guid userId, string token)
@@ -32,12 +38,12 @@ public sealed class AccountEmails(IOptions<AppOptions> options, IOptions<BrandOp
             ? new EmailTemplate(
                 Brand,
                 "Bestätige deine E-Mail-Adresse",
-                [$"Hallo {displayName},", $"bitte bestätige deine E-Mail-Adresse für {Brand.ProductName}. Erst danach kannst du andere einladen und Kalender teilen.", "Wenn du kein Konto angelegt hast, ignoriere diese E-Mail."],
+                [Brand.Greeting(displayName, german: true), $"bitte bestätige deine E-Mail-Adresse für {Brand.ProductName}. Erst danach kannst du andere einladen und Kalender teilen.", "Wenn du kein Konto angelegt hast, ignoriere diese E-Mail."],
                 new EmailAction("E-Mail-Adresse bestätigen", url))
             : new EmailTemplate(
                 Brand,
                 "Confirm your email address",
-                [$"Hi {displayName},", $"please confirm your email address for {Brand.ProductName}. You need a confirmed address to invite others and share calendars.", "If you did not create an account, ignore this email."],
+                [Brand.Greeting(displayName, german: false), $"please confirm your email address for {Brand.ProductName}. You need a confirmed address to invite others and share calendars.", "If you did not create an account, ignore this email."],
                 new EmailAction("Confirm email address", url));
         return template.Render(to, displayName);
     }
@@ -49,12 +55,12 @@ public sealed class AccountEmails(IOptions<AppOptions> options, IOptions<BrandOp
             ? new EmailTemplate(
                 Brand,
                 "Passwort zurücksetzen",
-                [$"Hallo {displayName},", $"jemand (hoffentlich du) möchte das Passwort deines {Brand.ProductName}-Kontos zurücksetzen. Der Link ist einen Tag gültig.", "Wenn du das nicht warst, ignoriere diese E-Mail; dein Passwort bleibt unverändert."],
+                [Brand.Greeting(displayName, german: true), $"jemand (hoffentlich du) möchte das Passwort deines {Brand.ProductName}-Kontos zurücksetzen. Der Link ist einen Tag gültig.", "Wenn du das nicht warst, ignoriere diese E-Mail; dein Passwort bleibt unverändert."],
                 new EmailAction("Neues Passwort festlegen", url))
             : new EmailTemplate(
                 Brand,
                 "Reset your password",
-                [$"Hi {displayName},", $"someone (hopefully you) asked to reset the password of your {Brand.ProductName} account. The link is valid for one day.", "If this wasn't you, ignore this email; your password stays unchanged."],
+                [Brand.Greeting(displayName, german: false), $"someone (hopefully you) asked to reset the password of your {Brand.ProductName} account. The link is valid for one day.", "If this wasn't you, ignore this email; your password stays unchanged."],
                 new EmailAction("Choose a new password", url));
         return template.Render(to, displayName);
     }
@@ -67,12 +73,12 @@ public sealed class AccountEmails(IOptions<AppOptions> options, IOptions<BrandOp
             ? new EmailTemplate(
                 Brand,
                 "Du hast bereits ein Konto",
-                [$"Hallo {displayName},", $"jemand hat versucht, mit dieser E-Mail-Adresse ein neues {Brand.ProductName}-Konto anzulegen. Du hast bereits eines – melde dich einfach an.", "Passwort vergessen? Über den Link kannst du ein neues festlegen. Wenn du das nicht warst, ignoriere diese E-Mail."],
+                [Brand.Greeting(displayName, german: true), $"jemand hat versucht, mit dieser E-Mail-Adresse ein neues {Brand.ProductName}-Konto anzulegen. Du hast bereits eines – melde dich einfach an.", "Passwort vergessen? Über den Link kannst du ein neues festlegen. Wenn du das nicht warst, ignoriere diese E-Mail."],
                 new EmailAction("Passwort zurücksetzen", url))
             : new EmailTemplate(
                 Brand,
                 "You already have an account",
-                [$"Hi {displayName},", $"someone tried to create a new {Brand.ProductName} account with this email address. You already have one, so just sign in.", "Forgot your password? Use the link to choose a new one. If this wasn't you, ignore this email."],
+                [Brand.Greeting(displayName, german: false), $"someone tried to create a new {Brand.ProductName} account with this email address. You already have one, so just sign in.", "Forgot your password? Use the link to choose a new one. If this wasn't you, ignore this email."],
                 new EmailAction("Reset password", url));
         return template.Render(to, displayName);
     }
@@ -85,15 +91,63 @@ public sealed class AccountEmails(IOptions<AppOptions> options, IOptions<BrandOp
             ? new EmailTemplate(
                 Brand,
                 $"Bestätige deine Anmeldung mit {provider}",
-                [$"Hallo {displayName},", $"jemand (hoffentlich du) meldet sich bei {Brand.ProductName} mit einem {provider}-Konto an, das diese E-Mail-Adresse angibt. Bestätige, dass sie dir gehört. Öffne den Link im selben Browser, in dem du begonnen hast; er ist eine Stunde gültig.", "Wenn du das nicht warst, ignoriere diese E-Mail."],
+                [Brand.Greeting(displayName, german: true), $"jemand (hoffentlich du) meldet sich bei {Brand.ProductName} mit einem {provider}-Konto an, das diese E-Mail-Adresse angibt. Bestätige, dass sie dir gehört. Öffne den Link im selben Browser, in dem du begonnen hast; er ist eine Stunde gültig.", "Wenn du das nicht warst, ignoriere diese E-Mail."],
                 new EmailAction("Anmeldung bestätigen", url))
             : new EmailTemplate(
                 Brand,
                 $"Confirm your {provider} login",
-                [$"Hi {displayName},", $"someone (hopefully you) is signing in to {Brand.ProductName} with a {provider} account that states this email address. Confirm that it is yours. Open the link in the same browser you started in; it is valid for one hour.", "If this wasn't you, ignore this email."],
+                [Brand.Greeting(displayName, german: false), $"someone (hopefully you) is signing in to {Brand.ProductName} with a {provider} account that states this email address. Confirm that it is yours. Open the link in the same browser you started in; it is valid for one hour.", "If this wasn't you, ignore this email."],
                 new EmailAction("Confirm login", url));
         return template.Render(to, displayName);
     }
+
+    /// <summary>Confirms a deletion request: the date the account goes (in the user's zone) and how to keep it.</summary>
+    public EmailMessage DeletionScheduled(string to, string displayName, string locale, string timeZone, Instant purgeAt)
+    {
+        var url = new Uri(BaseUrl, AccountSettingsPath.TrimStart('/'));
+        var zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(timeZone) ?? DateTimeZone.Utc;
+        var date = purgeAt.InZone(zone).Date;
+        var template = IsGerman(locale)
+            ? new EmailTemplate(
+                Brand,
+                "Dein Konto wird gelöscht",
+                [
+                    Brand.Greeting(displayName, german: true),
+                    $"du hast die Löschung deines {Brand.ProductName}-Kontos beantragt. Am {_germanDate.Format(date)} löschen wir es endgültig mit deinen persönlichen Kalendern, Feed-Links und Einstellungen. Deine Kalender-Abos liefern ab sofort keine Termine mehr, und API-Tokens und App-Passwörter funktionieren nicht mehr.",
+                    "Bis dahin kannst du die Löschung jederzeit abbrechen: melde dich an und wähle in den Kontoeinstellungen „Löschung abbrechen“.",
+                    "Wenn du das nicht warst, melde dich an, brich die Löschung ab und ändere dein Passwort.",
+                ],
+                new EmailAction("Löschung abbrechen", url))
+            : new EmailTemplate(
+                Brand,
+                "Your account will be deleted",
+                [
+                    Brand.Greeting(displayName, german: false),
+                    $"you asked us to delete your {Brand.ProductName} account. On {_englishDate.Format(date)} we delete it for good, with your personal calendars, feed links and settings. Your calendar subscriptions stop delivering events now, and API tokens and app passwords stop working.",
+                    "Until then you can cancel at any time: sign in and choose \"Cancel deletion\" in your account settings.",
+                    "If this wasn't you, sign in, cancel the deletion and change your password.",
+                ],
+                new EmailAction("Cancel deletion", url));
+        return template.Render(to, displayName);
+    }
+
+    /// <summary>The last email to the address: the account is gone.</summary>
+    public EmailMessage AccountDeleted(string to, string displayName, string locale)
+    {
+        var template = IsGerman(locale)
+            ? new EmailTemplate(
+                Brand,
+                "Dein Konto wurde gelöscht",
+                [Brand.Greeting(displayName, german: true), $"dein {Brand.ProductName}-Konto und deine persönlichen Daten wurden gelöscht. Geteilte Kalender von Gruppen bleiben für ihre Mitglieder erhalten.", "Danke, dass du dabei warst."])
+            : new EmailTemplate(
+                Brand,
+                "Your account has been deleted",
+                [Brand.Greeting(displayName, german: false), $"your {Brand.ProductName} account and your personal data have been deleted. Group calendars you shared stay with their members.", "Thank you for having been with us."]);
+        return template.Render(to, displayName);
+    }
+
+    private static readonly LocalDatePattern _germanDate = LocalDatePattern.Create("d. MMMM uuuu", CultureInfo.GetCultureInfo("de-DE"));
+    private static readonly LocalDatePattern _englishDate = LocalDatePattern.Create("MMMM d, uuuu", CultureInfo.GetCultureInfo("en-US"));
 
     private Uri BaseUrl => new(options.Value.PublicBaseUrl.TrimEnd('/') + "/");
 

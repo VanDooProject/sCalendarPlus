@@ -45,6 +45,7 @@ public sealed class DataExportBuilder(
     EventQueryService events,
     IEnumerable<IDataExportSection> sections,
     IOptions<AppOptions> app,
+    IOptions<BrandOptions> brand,
     IClock clock)
 {
     public const string DataFile = "data.json";
@@ -150,7 +151,7 @@ public sealed class DataExportBuilder(
             FeedLabelMode.None,
             NativeUids: path != SharedWithMeFile, // UIDs are unique per calendar only
             AccessProperties: false,
-            FeedTexts.ProductName,
+            brand.Value.ProductName,
             new Uri(url.EndsWith('/') ? url : url + "/", UriKind.Absolute),
             now,
             [.. views.Select(v => new FeedItem(v.Event, v.Level))]);
