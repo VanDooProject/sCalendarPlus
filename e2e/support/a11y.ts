@@ -6,6 +6,12 @@ import { expect, type Page } from '@playwright/test'
  * listing them readably. Minor/moderate findings are reported as an annotation only.
  */
 export async function expectAccessible(page: Page, name: string) {
+  // Dialogs and menus fade in: axe would measure the contrast of half-transparent text.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+  )
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()

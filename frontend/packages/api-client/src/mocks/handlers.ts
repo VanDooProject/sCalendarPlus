@@ -33,6 +33,7 @@ export {
   type MockCalendarsState,
 } from './calendars'
 export { mockConflictTitle } from './events'
+export { mockRuleDates } from './recurrence'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
   mockGroup,
