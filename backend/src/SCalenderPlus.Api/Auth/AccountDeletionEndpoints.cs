@@ -28,10 +28,10 @@ internal static class AccountDeletionEndpoints
         me.MapDelete(string.Empty, RequestAsync).WithName("DeleteMe")
             .RequireRateLimiting(RateLimitingSetup.Auth)
             .WithSummary("Schedule my account for deletion (14-day grace period; confirm with password or code)")
-            .WithDescription("Body: { password } or { code } (403 reauthentication_failed when wrong; counts towards the lockout). Refused with 409 account_deletion_blocked (+ blockers: [{ type: group|calendar, id, name, reason: sole_owner|shared, count }]) while I am the only owner of a group with other members or own calendars shared with others: hand them over, stop sharing or delete them first. Then: other sessions end, a confirmation email is sent, and after 14 days the account is purged — groups I am alone in and my personal calendars are deleted, my memberships, grants and event overrides removed (shared calendars survive), the audit trail pseudonymised, and a final email sent. Signing in stays possible until then to cancel. Already scheduled: 200 with the current state.");
+            .WithDescription("Body: { password } or { code } (403 reauthentication_failed when wrong; counts towards the lockout); an account with neither needs a login in the last ten minutes (403 recent_login_required). Refused with 409 account_deletion_blocked (+ blockers: [{ type: group|calendar, id, name, reason: sole_owner|shared, count }]) while I am the only owner of a group with other members or own calendars shared with others: hand them over, stop sharing or delete them first. Then: my iCal feeds answer 410 at once, API tokens and app passwords are refused, other sessions end, a confirmation email is sent, and after 14 days the account is purged — groups I am alone in and my personal calendars are deleted, my memberships, grants and event overrides removed (shared calendars survive), the audit trail pseudonymised, and a final email sent. Signing in stays possible until then to cancel. Already scheduled: 200 with the current state.");
         me.MapPost("/deletion/cancel", CancelAsync).WithName("CancelAccountDeletion")
             .WithSummary("Cancel the scheduled deletion of my account (idempotent)")
-            .WithDescription("Clears the schedule; the pending purge does nothing. Not scheduled: 200 unchanged.");
+            .WithDescription("Clears the schedule; the pending purge does nothing, and feeds, API tokens and app passwords work again unchanged. Not scheduled: 200 unchanged.");
         return me;
     }
 
@@ -50,7 +50,9 @@ internal static class AccountDeletionEndpoints
     private static async Task<Results<Ok<AccountDeletionResponse>, UnauthorizedHttpResult, ProblemHttpResult>> RequestAsync(
         [FromBody] ReauthenticationRequest request,
         ClaimsPrincipal principal,
+        HttpContext context,
         UserManager<AppUser> users,
+        UserSessions sessions,
         SignInManager<AppUser> signIn,
         AccountDeletionService deletion,
         IAppDbContext db,
@@ -71,7 +73,7 @@ internal static class AccountDeletionEndpoints
 
         // Blockers first: they need no confirmation to be shown (GET /me/deletion lists them too).
         await deletion.EnsureDeletableAsync(user.Id, cancellationToken).ConfigureAwait(false);
-        if (await TwoFactorEndpoints.ReauthenticateAsync(users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
+        if (await Reauthentication.ConfirmAsync(context, users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
         {
             return failure;
         }
@@ -79,15 +81,17 @@ internal static class AccountDeletionEndpoints
         var requestedAt = clock.Now();
         await db.InTransactionAsync(async ct =>
         {
+            await db.LockRowsAsync(LockedTable.Users, [user.Id], exclusive: true, ct).ConfigureAwait(false); // before the advisory lock, as the purge
             await db.LockAsync(user.Id, ct).ConfigureAwait(false);
             await deletion.EnsureDeletableAsync(user.Id, ct).ConfigureAwait(false); // under the lock: a group joined meanwhile
             user.DeletedAt = requestedAt;
-            var result = await users.UpdateSecurityStampAsync(user).ConfigureAwait(false); // saves; other sessions end within a minute
+            var result = await users.UpdateSecurityStampAsync(user).ConfigureAwait(false); // saves
             if (!result.Succeeded)
             {
                 throw new Application.Errors.AppException(Application.Errors.ErrorCodes.PreconditionFailed, "The account was changed meanwhile. Try again.");
             }
 
+            await sessions.EndAllAsync(user.Id, keep: context.SessionId(), ct).ConfigureAwait(false);
             deletion.Scheduled(new AccountRecord(user.Id, user.Email!, user.DisplayName, user.Locale, user.TimeZone, requestedAt), requestedAt);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return true;
@@ -114,6 +118,7 @@ internal static class AccountDeletionEndpoints
         {
             await db.InTransactionAsync(async ct =>
             {
+                await db.LockRowsAsync(LockedTable.Users, [user.Id], exclusive: true, ct).ConfigureAwait(false); // before the advisory lock, as the purge
                 await db.LockAsync(user.Id, ct).ConfigureAwait(false);
                 user.DeletedAt = null;
                 var result = await users.UpdateAsync(user).ConfigureAwait(false);

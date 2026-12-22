@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,7 @@ using SCalenderPlus.Infrastructure.Auditing;
 using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.IntegrationTests.Calendars;
 using SCalenderPlus.IntegrationTests.Events;
+using SCalenderPlus.IntegrationTests.Feeds;
 using SCalenderPlus.IntegrationTests.Groups;
 using SCalenderPlus.IntegrationTests.Infrastructure;
 using SCalenderPlus.IntegrationTests.Problems;
@@ -24,6 +26,8 @@ namespace SCalenderPlus.IntegrationTests.Auth;
 [Trait(PostgresFixture.Category, PostgresFixture.Docker)]
 public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifetime
 {
+    private static readonly string[] _scopes = ["account:read"];
+
     private readonly List<HttpClient> _clients = [];
     private readonly MutableClock _clock = new();
     private ApiTestHost _host = null!;
@@ -32,6 +36,7 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
     private Guid _olgaId;
     private Guid _miaId;
     private Guid _vicId;
+    private string _olgaEmail = null!;
     private string _miaEmail = null!;
     private Guid _lions;
     private Guid _club;
@@ -42,7 +47,7 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
     public async ValueTask InitializeAsync()
     {
         _host = await ApiTestHost.StartAsync(postgres, services: s => s.AddSingleton<IClock>(_clock));
-        (_olgaId, _olga, _) = await PersonAsync("olga");
+        (_olgaId, _olga, _olgaEmail) = await PersonAsync("olga");
         _lions = await _olga.CreateGroupAsync();
         (_miaId, _mia, _miaEmail) = await PersonAsync("mia");
         await _host.AddMemberAsync(_lions, _miaId, GroupRole.Member);
@@ -98,12 +103,28 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
     }
 
     [Fact]
-    public async Task Requesting_marks_the_account_and_cancelling_restores_it()
+    public async Task Requesting_marks_the_account_feeds_answer_410_and_cancelling_restores_them()
     {
+        var feed = FeedApi.PathOf(await _mia.CreateFeedTokenAsync());
+        Assert.Equal(HttpStatusCode.OK, (await _host.GetFeedAsync(feed)).StatusCode);
+        var (token, appPassword) = await CredentialsAsync(_mia);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.MultiStatus), await SignInsAsync(token, appPassword));
+
+        using var elsewhere = await _host.SignedInClientAsync(_miaEmail);
         var scheduled = await RequestDeletionAsync(_mia);
+        using (var ended = await elsewhere.GetAsync(new Uri("/api/v1/me", UriKind.Relative), Ct))
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, ended.StatusCode);
+        }
+
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), await SignInsAsync(token, appPassword));
         var purgeAt = (DateTimeOffset)scheduled["scheduled"]!["purgeAt"]!;
         Assert.Equal(TimeSpan.FromDays(14), purgeAt - (DateTimeOffset)scheduled["scheduled"]!["requestedAt"]!);
         Assert.Equal(purgeAt, (DateTimeOffset)(await GetJsonAsync(_mia, "/api/v1/me"))["deletionScheduledFor"]!); // this session stays
+        using (var gone = await _host.GetFeedAsync(feed))
+        {
+            Assert.Equal(HttpStatusCode.Gone, gone.StatusCode);
+        }
 
         var email = Assert.Single(await _host.EmailsToAsync(_miaEmail));
         Assert.Equal("Your account will be deleted", email.Subject);
@@ -125,6 +146,8 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         }
 
         Assert.Null(await DeletedAtAsync(_miaId));
+        Assert.Equal(HttpStatusCode.OK, (await _host.GetFeedAsync(feed)).StatusCode);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.MultiStatus), await SignInsAsync(token, appPassword));
         Assert.Contains(await _host.AuditEventsAsync(_miaId), a => a.Action == "user.deletion_cancelled");
 
         // The pending job finds nothing to do, even after the grace period.
@@ -137,7 +160,7 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
     public async Task The_purge_removes_personal_data_and_access_and_keeps_shared_calendars()
     {
         // Mia: a personal calendar with an event, a group she is alone in (with a calendar), a group she will be the
-        // last owner of, a group she bills with Olga as co-owner, an event in the club, overrides naming her.
+        // last owner of, a group she bills with Olga as co-owner, an event in the club, overrides naming her, a feed.
         var mine = await _mia.CreateCalendarAsync("Mine");
         await _mia.CreateEventIdAsync(EventApi.Timed(mine, "Dentist"));
         var solo = await _mia.CreateGroupAsync("Solo");
@@ -153,10 +176,17 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
             Assert.True(invite.StatusCode == HttpStatusCode.Created, await invite.Content.ReadAsStringAsync(Ct)); // her address in Olga's audit trail
         }
 
+        await _host.ExecuteSqlAsync($"INSERT INTO telegram_links (user_id, chat_id, chat_name, linked_at, silent_types, off_types, updated_at) VALUES ({_miaId}, 4711, '@mia_tg', now(), '{{}}', '{{}}', now())");
+        await CredentialsAsync(_mia);
+        await _host.ExecuteSqlAsync($"INSERT INTO caldav_connections (id, user_id, name, server_url, username, protected_password, needs_reconnect, created_at, updated_at) VALUES ({Guid.CreateVersion7()}, {_miaId}, 'Work', 'https://dav.example.test/', 'mia', 'x', false, now(), now())");
+        var feedId = (Guid)(await _mia.CreateFeedTokenAsync())["feedToken"]!["id"]!;
+        var feed = FeedApi.PathOf(await _mia.CreateFeedTokenAsync());
+
         var scheduled = await RequestDeletionAsync(_mia);
         var requestedAt = Instant.FromDateTimeOffset((DateTimeOffset)scheduled["scheduled"]!["requestedAt"]!);
         await _host.AddMemberAsync(later, _vicId, GroupRole.Member); // joined during the grace period: hand-over
 
+        Assert.Equal(HttpStatusCode.Gone, (await _host.GetFeedAsync(feed)).StatusCode);
         await Assert.ThrowsAsync<InvalidOperationException>(() => PurgeAsync(_miaId, requestedAt)); // too early
         _clock.Advance(Duration.FromDays(14));
         Assert.True(await PurgeAsync(_miaId, requestedAt));
@@ -165,7 +195,14 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         Assert.Null(await _host.QueryAsync(db => db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == _miaId, Ct)));
         Assert.False(await _host.QueryAsync(db => db.Calendars.AnyAsync(c => c.Id == mine || c.Id == soloCalendar, Ct)));
         Assert.False(await _host.QueryAsync(db => db.Groups.AnyAsync(g => g.Id == solo, Ct)));
+        Assert.False(await _host.QueryAsync(db => db.FeedTokens.AnyAsync(t => t.Id == feedId, Ct)));
         Assert.False(await _host.QueryAsync(db => db.GroupMembers.AnyAsync(m => m.UserId == _miaId, Ct)));
+        Assert.False(await _host.QueryAsync(db => db.TelegramLinks.AnyAsync(l => l.UserId == _miaId, Ct)));
+        Assert.False(await _host.QueryAsync(db => db.ApiTokens.AnyAsync(t => t.UserId == _miaId, Ct)));
+        Assert.False(await _host.QueryAsync(db => db.UserSessions.AnyAsync(x => x.UserId == _miaId, Ct)));
+        Assert.False(await _host.QueryAsync(db => db.AppPasswords.AnyAsync(p => p.UserId == _miaId, Ct)));
+        Assert.False(await _host.QueryAsync(db => db.CalDavConnections.AnyAsync(c => c.UserId == _miaId, Ct)));
+        Assert.Equal(HttpStatusCode.NotFound, (await _host.GetFeedAsync(feed)).StatusCode); // the token went with the account
 
         // Shared calendars survive; her grants and overrides are gone, others' stay.
         Assert.True(await _host.QueryAsync(db => db.Calendars.AnyAsync(c => c.Id == _club || c.Id == _olgas, Ct)));
@@ -175,7 +212,8 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         Assert.Contains(await _host.AuditEventsAsync("event", shared), a => a.Action == "event.overrides.removed_with_user");
         var tombstone = await _host.StoredEventAsync(clubEvent);
         Assert.Equal(_miaId, tombstone!.CreatorUserId); // tombstone: no account behind it, no floor
-        var (seen, _) = await _olga.GetEventAsync(clubEvent);
+        using var olga = await _host.SignedInClientAsync(_olgaEmail); // her session ended after 14 days without a request
+        var (seen, _) = await olga.GetEventAsync(clubEvent);
         Assert.Null(seen["createdBy"]?["displayName"]);
 
         // Groups: the last owner's group was handed over, billing went to the co-owner.
@@ -193,6 +231,7 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         Assert.NotEmpty(acted);
         Assert.All(acted, a => Assert.True(a.Ip is null && a.UserAgent is null));
         var all = await _host.QueryAsync(db => db.Set<AuditEvent>().AsNoTracking().ToListAsync(Ct));
+        Assert.DoesNotContain(all, a => $"{a.Before}{a.After}".Contains("Mia phone", StringComparison.Ordinal));
         Assert.DoesNotContain(all, a => $"{a.Before}{a.After}".Contains(_miaEmail, StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(all, a => $"{a.Before}{a.After}".Contains("Dentist", StringComparison.Ordinal) || $"{a.Before}{a.After}".Contains("Solo", StringComparison.Ordinal));
         Assert.Contains(all, a => a.ResourceType == "event" && a.After is not null && a.After.Contains("Training by Mia", StringComparison.Ordinal)); // the club keeps its history
@@ -204,6 +243,30 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
     }
 
     /// <summary>What the worker's <c>account.purge</c> job runs.</summary>
+    /// <summary>An API token and an app password of the user.</summary>
+    private static async Task<(string Token, string AppPassword)> CredentialsAsync(HttpClient client)
+    {
+        using var token = await client.SendJsonAsync(HttpMethod.Post, "/api/v1/api-tokens", new { name = "Mia phone", scopes = _scopes });
+        Assert.Equal(HttpStatusCode.Created, token.StatusCode);
+        using var password = await client.SendJsonAsync(HttpMethod.Post, "/api/v1/app-passwords", new { name = "Mia phone" });
+        Assert.Equal(HttpStatusCode.Created, password.StatusCode);
+        return ((string)(await token.JsonAsync())["token"]!, (string)(await password.JsonAsync())["password"]!);
+    }
+
+    /// <summary>What a request with the API token and one with the app password answer.</summary>
+    private async Task<(HttpStatusCode Api, HttpStatusCode Dav)> SignInsAsync(string token, string appPassword)
+    {
+        using var api = _host.CreateClient();
+        api.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        using var me = await api.GetAsync(new Uri("/api/v1/me", UriKind.Relative), Ct);
+        using var dav = _host.CreateClient();
+        dav.DefaultRequestHeaders.Authorization = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_miaEmail}:{appPassword}")));
+        using var request = new HttpRequestMessage(new HttpMethod("PROPFIND"), new Uri("/dav/", UriKind.Relative));
+        request.Headers.Add("Depth", "0");
+        using var root = await dav.SendAsync(request, Ct);
+        return (me.StatusCode, root.StatusCode);
+    }
+
     private async Task<bool> PurgeAsync(Guid userId, Instant requestedAt)
     {
         await using var scope = _host.Api.Services.CreateAsyncScope();

@@ -127,6 +127,7 @@ public sealed class GroupService(
     {
         await db.InTransactionAsync(async ct =>
         {
+            await calendars.LockForDeletionAsync(actorId, groupId, ct).ConfigureAwait(false);
             var (group, _) = await LoadForAsync(actorId, groupId, GroupAction.Delete, precondition, ct).ConfigureAwait(false);
             await RemoveAsync(group, ct).ConfigureAwait(false);
             await SaveAsync(ct).ConfigureAwait(false);
@@ -165,6 +166,7 @@ public sealed class GroupService(
     public Task<bool> EraseAsync(Guid groupId, CancellationToken cancellationToken = default) =>
         db.InTransactionAsync(async ct =>
         {
+            await calendars.LockForDeletionAsync(null, groupId, ct).ConfigureAwait(false);
             var group = await db.Groups.SingleOrDefaultAsync(g => g.Id == groupId, ct).ConfigureAwait(false);
             if (group is null)
             {

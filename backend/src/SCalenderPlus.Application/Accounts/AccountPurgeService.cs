@@ -18,7 +18,8 @@ namespace SCalenderPlus.Application.Accounts;
 
 /// <summary>
 /// Purges an account after its grace period (permissions.md §4.6 "User deleted", GDPR Art. 17), in one transaction
-/// serialized with cancelling (advisory lock on the user id):
+/// serialized with cancelling (advisory lock on the user id) and with event writes and access changes that touch what
+/// it removes (<see cref="AccessFence"/>):
 /// <list type="number">
 /// <item>Groups: one the account is the only member of is deleted with its calendars; otherwise the membership ends —
 /// as the last owner, the longest-standing member of the highest role becomes owner, and billing goes to an owner
@@ -39,6 +40,8 @@ public sealed class AccountPurgeService(
     IUserDirectory users,
     GroupService groups,
     CalendarService calendars,
+    AccessFence fence,
+    EventQueryService events,
     EventShareRevocation shares,
     AclVersions aclVersions,
     IAuditLog audit,
@@ -52,6 +55,7 @@ public sealed class AccountPurgeService(
     public Task<bool> PurgeAsync(Guid userId, Instant requestedAt, CancellationToken cancellationToken = default) =>
         db.InTransactionAsync(async ct =>
         {
+            await LockAccessAsync(userId, ct).ConfigureAwait(false); // rows before advisory locks (lock order)
             await db.LockAsync(userId, ct).ConfigureAwait(false);
             var account = await accounts.FindAsync(userId, ct).ConfigureAwait(false);
             if (account?.DeletedAt is not { } deletedAt || deletedAt != requestedAt)
@@ -70,11 +74,51 @@ public sealed class AccountPurgeService(
             return true;
         }, cancellationToken);
 
+    /// <summary>
+    /// Locks everything the purge changes access of. Afterwards nobody can name the account in a grant, override or
+    /// membership any more (those lock its row), so the set found again under the locks is final.
+    /// </summary>
+    private async Task LockAccessAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var (calendarIds, groupIds, userIds) = await AffectedAsync(userId, cancellationToken).ConfigureAwait(false);
+        await fence.ForChangeAsync(calendarIds, groupIds, userIds, cancellationToken).ConfigureAwait(false);
+        var (calendarsNow, groupsNow, usersNow) = await AffectedAsync(userId, cancellationToken).ConfigureAwait(false);
+        if (!calendarsNow.IsSubsetOf(calendarIds) || !groupsNow.IsSubsetOf(groupIds) || !usersNow.IsSubsetOf(userIds))
+        {
+            // Locking the additions now would break the lock order.
+            throw new InvalidOperationException($"The access of account {userId} changed while its purge started."); // retried later
+        }
+    }
+
+    private async Task<(HashSet<Guid> Calendars, HashSet<Guid> Groups, HashSet<Guid> Users)> AffectedAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var groupIds = await db.GroupMembers.AsNoTracking().Where(m => m.UserId == userId).Select(m => m.GroupId).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        // Calendars that are the account's or its groups', or name one of them in a grant or event override.
+        var calendarIds = await db.Calendars.AsNoTracking()
+            .Where(c => c.OwnerUserId == userId
+                || groupIds.Contains(c.OwnerGroupId!.Value)
+                || db.CalendarGrants.Any(g => g.CalendarId == c.Id
+                    && ((g.PrincipalType == PrincipalType.User && g.PrincipalId == userId)
+                        || (g.PrincipalType == PrincipalType.Group && groupIds.Contains(g.PrincipalId)))))
+            .Select(c => c.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var shared = await events.CalendarsWithOverridesForAsync(userId, groupIds, cancellationToken).ConfigureAwait(false);
+
+        // Where the account is the only owner, another member becomes owner.
+        var successors = await db.GroupMembers.AsNoTracking()
+            .Where(m => groupIds.Contains(m.GroupId) && !db.GroupMembers.Any(o => o.GroupId == m.GroupId && o.UserId != userId && o.Role == GroupRole.Owner))
+            .Select(m => m.UserId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return ([.. calendarIds, .. shared], [.. groupIds], [userId, .. successors]);
+    }
+
     /// <summary>Purges an account that was purged before and came back with a restored backup: no grace period, no second email.</summary>
     /// <returns>False when it does not exist.</returns>
     public Task<bool> RepeatAsync(Guid userId, CancellationToken cancellationToken = default) =>
         db.InTransactionAsync(async ct =>
         {
+            await LockAccessAsync(userId, ct).ConfigureAwait(false);
             await db.LockAsync(userId, ct).ConfigureAwait(false);
             if (await accounts.FindAsync(userId, ct).ConfigureAwait(false) is not { } account)
             {

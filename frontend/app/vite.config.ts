@@ -143,6 +143,8 @@ export default defineConfig(({ mode }) => {
           navigateFallback: '/index.html',
           navigateFallbackDenylist: networkOnlyNavigations(proxiedPaths),
           runtimeCaching: [],
+          // Shows web push notifications (public/push-sw.js).
+          importScripts: ['push-sw.js'],
           cleanupOutdatedCaches: true,
           // Hashed file names: no cache-busting query needed.
           dontCacheBustURLsMatching: /^assets\//,
@@ -154,6 +156,10 @@ export default defineConfig(({ mode }) => {
         '@edition': `${editionsDir}/${edition}/index.ts`,
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
+    },
+    build: {
+      // License texts of all bundled packages, served next to the app (most licenses require shipping them).
+      license: { fileName: 'third-party-licenses.md' },
     },
     server: {
       port: 5173,

@@ -1,4 +1,4 @@
-# sCalenderPlus
+# sCalendarPlus
 
 A shared calendar SaaS whose core idea is **different permissions for different events in the same calendar**, usable from any native calendar app via personalised iCal feeds.
 
@@ -81,4 +81,4 @@ Follow [docs/development/workflow.md](docs/development/workflow.md): Conventiona
 
 ## License
 
-To be decided (see open question 2 in [docs/roadmap.md](docs/roadmap.md) and issue #37). Until a `LICENSE` file is added, all rights are reserved.
+Proprietary, all rights reserved. See [LICENSE](LICENSE). Nobody may use, run, copy or distribute this software without written permission. Self-hosting needs a separate license, see [docs/product/plans.md](docs/product/plans.md#self-host-stance).

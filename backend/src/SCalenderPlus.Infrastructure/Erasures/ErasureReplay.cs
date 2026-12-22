@@ -9,7 +9,8 @@ using SCalenderPlus.Infrastructure.Persistence;
 namespace SCalenderPlus.Infrastructure.Erasures;
 
 /// <summary>What a replay deleted again.</summary>
-public sealed record ErasureReplayResult(int Accounts, int Groups, int Calendars, int Events)
+/// <param name="KeptBack">Accounts and groups it left alone (<c>kind id</c>), see <see cref="ErasureReplay"/>.</param>
+public sealed record ErasureReplayResult(int Accounts, int Groups, int Calendars, int Events, IReadOnlyList<string> KeptBack)
 {
     public int Total => Accounts + Groups + Calendars + Events;
 }
@@ -17,6 +18,12 @@ public sealed record ErasureReplayResult(int Accounts, int Groups, int Calendars
 /// <summary>
 /// Repeats recorded deletions whose subject exists again because a backup was restored. Runs the code of the original
 /// deletion, each subject in its own transaction, so an interrupted run continues with the next one.
+/// <para>
+/// Everything that was deleted together with an account or group has a record of its own. What such a subject still
+/// owns after those were repeated was not deleted: it belonged to someone else by then (calendar transferred, others
+/// joined the group), which the backup doesn't know. Deleting it would destroy that person's data, so the subject is
+/// kept back and reported for the operator to decide.
+/// </para>
 /// </summary>
 public sealed class ErasureReplay(IServiceScopeFactory scopes)
 {
@@ -34,15 +41,16 @@ public sealed class ErasureReplay(IServiceScopeFactory scopes)
     public async Task<ErasureReplayResult> RunAsync(CancellationToken cancellationToken = default)
     {
         var calendars = await RepeatAsync(ErasureKinds.Calendar, (s, id, ct) => s.GetRequiredService<CalendarService>().EraseAsync(id, ct), cancellationToken).ConfigureAwait(false);
-        var groups = await RepeatAsync(ErasureKinds.Group, (s, id, ct) => s.GetRequiredService<GroupService>().EraseAsync(id, ct), cancellationToken).ConfigureAwait(false);
-        var accounts = await RepeatAsync(ErasureKinds.Account, (s, id, ct) => s.GetRequiredService<AccountPurgeService>().RepeatAsync(id, ct), cancellationToken).ConfigureAwait(false);
+        var keptBack = new List<string>();
+        var groups = await RepeatAsync(ErasureKinds.Group, (s, id, ct) => s.GetRequiredService<GroupService>().EraseAsync(id, ct), cancellationToken, keptBack).ConfigureAwait(false);
+        var accounts = await RepeatAsync(ErasureKinds.Account, (s, id, ct) => s.GetRequiredService<AccountPurgeService>().RepeatAsync(id, ct), cancellationToken, keptBack).ConfigureAwait(false);
         var scope = scopes.CreateAsyncScope();
         await using (scope.ConfigureAwait(false))
         {
             var events = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlAsync(
                 $"DELETE FROM events USING erasures WHERE erasures.kind = {ErasureKinds.Event} AND erasures.subject_id = events.id",
                 cancellationToken).ConfigureAwait(false);
-            return new ErasureReplayResult(accounts, groups, calendars, events);
+            return new ErasureReplayResult(accounts, groups, calendars, events, keptBack);
         }
     }
 
@@ -58,13 +66,30 @@ public sealed class ErasureReplay(IServiceScopeFactory scopes)
         };
     }
 
-    private async Task<int> RepeatAsync(string kind, Func<IServiceProvider, Guid, CancellationToken, Task<bool>> erase, CancellationToken cancellationToken)
+    /// <summary>Recorded accounts and groups that still own something nobody deleted.</summary>
+    private static IQueryable<Guid> StillOwning(AppDbContext db, string kind) => kind == ErasureKinds.Group
+        ? Subjects(db, kind).Where(id => db.Calendars.Any(c => c.OwnerGroupId == id))
+        : Subjects(db, kind).Where(id => db.Calendars.Any(c => c.OwnerUserId == id)
+            || db.GroupMembers.Any(m => m.UserId == id && !db.GroupMembers.Any(o => o.GroupId == m.GroupId && o.UserId != id)));
+
+    private async Task<int> RepeatAsync(
+        string kind,
+        Func<IServiceProvider, Guid, CancellationToken, Task<bool>> erase,
+        CancellationToken cancellationToken,
+        List<string>? keptBack = null)
     {
         List<Guid> ids;
         var lookup = scopes.CreateAsyncScope();
         await using (lookup.ConfigureAwait(false))
         {
-            ids = await Subjects(lookup.ServiceProvider.GetRequiredService<AppDbContext>(), kind).ToListAsync(cancellationToken).ConfigureAwait(false);
+            var db = lookup.ServiceProvider.GetRequiredService<AppDbContext>();
+            ids = await Subjects(db, kind).ToListAsync(cancellationToken).ConfigureAwait(false);
+            if (keptBack is not null)
+            {
+                var owning = await StillOwning(db, kind).ToListAsync(cancellationToken).ConfigureAwait(false);
+                ids.RemoveAll(owning.Contains);
+                keptBack.AddRange(owning.Select(id => $"{kind} {id}"));
+            }
         }
 
         var count = 0;

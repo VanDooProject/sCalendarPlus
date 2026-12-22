@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
@@ -28,6 +29,10 @@ internal sealed class AccountStore(AppDbContext db) : IAccountStore
         string[] resources = [.. deletedResources.Select(r => r.ToString())];
         await events.Where(e => (e.ResourceType == AccountAuditActions.ResourceType && e.ResourceId == id)
                 || ((e.ResourceType == CalendarAuditActions.ResourceType || e.ResourceType == GroupAuditActions.ResourceType) && resources.Contains(e.ResourceId)))
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Before, (string?)null).SetProperty(e => e.After, (string?)null), cancellationToken).ConfigureAwait(false);
+
+        // Records of what only the account had (device names, the server of a connected calendar account).
+        await events.Where(e => e.ActorUserId == userId && (e.ResourceType == AppPasswordService.AuditResourceType || e.ResourceType == CalDavAuditActions.ResourceType))
             .ExecuteUpdateAsync(s => s.SetProperty(e => e.Before, (string?)null).SetProperty(e => e.After, (string?)null), cancellationToken).ConfigureAwait(false);
         await events.Where(e => e.ActorUserId == userId || (e.ResourceType == AccountAuditActions.ResourceType && e.ResourceId == id))
             .ExecuteUpdateAsync(s => s.SetProperty(e => e.Ip, (IPAddress?)null).SetProperty(e => e.UserAgent, (string?)null), cancellationToken).ConfigureAwait(false);

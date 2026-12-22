@@ -10,8 +10,23 @@ namespace SCalenderPlus.Application.Calendars;
 /// Calendar rules of the group lifecycle (issue #43, docs/architecture/permissions.md §4.6, data-model.md §2),
 /// called by the group use cases inside their transaction.
 /// </summary>
-public sealed class CalendarGroupLifecycle(IAppDbContext db, AclVersions aclVersions, IAuditLog audit, EventShareRevocation shares)
+public sealed class CalendarGroupLifecycle(IAppDbContext db, AccessFence fence, EventQueryService events, AclVersions aclVersions, IAuditLog audit, EventShareRevocation shares)
 {
+    /// <summary>
+    /// First step of deleting a group: holds off event writes and access changes that depend on it or on its members
+    /// (<see cref="AccessFence"/>) until the commit.
+    /// </summary>
+    public async Task LockForDeletionAsync(Guid? actorId, Guid groupId, CancellationToken cancellationToken = default)
+    {
+        var granted = await fence.CalendarsOfGroupAsync(groupId, cancellationToken).ConfigureAwait(false);
+        var shared = await events.CalendarsWithOverridesForAsync(groupId, cancellationToken).ConfigureAwait(false);
+        await fence.ForChangeAsync([.. granted, .. shared], [groupId], [], cancellationToken).ConfigureAwait(false);
+
+        // Joining and leaving update the group row, so the member list is stable now.
+        var members = await db.GroupMembers.AsNoTracking().Where(m => m.GroupId == groupId).Select(m => m.UserId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        await fence.ForChangeAsync([], [], actorId is { } actor ? [actor, .. members] : members, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Before a group is deleted: refuses while the group owns calendars (<c>409 group_has_calendars</c>; the
     /// <c>calendars.owner_group_id</c> FK is <c>RESTRICT</c>, so the rule also holds in the database), then removes

@@ -85,7 +85,7 @@ public sealed class ErasureTests(PostgresFixture postgres) : IAsyncLifetime
         var goneCalendar = await vic.CreateCalendarAsync("Gone", goneGroup);
         var lions = await vic.CreateGroupAsync();
         await _host.AddMemberAsync(lions, _miaId, GroupRole.Member);
-        foreach (var (kind, id) in new[] { ("account", _miaId), ("calendar", goneCalendar), ("group", goneGroup), ("event", goneEvent) })
+        foreach (var (kind, id) in new[] { ("account", _miaId), ("calendar", mias), ("calendar", goneCalendar), ("group", goneGroup), ("event", goneEvent) })
         {
             await _host.ExecuteSqlAsync($"INSERT INTO erasures (kind, subject_id, erased_at) VALUES ({kind}, {id}, now())");
         }
@@ -100,7 +100,7 @@ public sealed class ErasureTests(PostgresFixture postgres) : IAsyncLifetime
         var run = await BackendProcess.RunAsync(BackendProcess.Api, ["migrate"], environment, TimeSpan.FromSeconds(90));
 
         Assert.True(run.ExitCode == 0, run.Output);
-        Assert.Contains("1 accounts, 1 groups, 1 calendars, 1 events", run.Output, StringComparison.Ordinal);
+        Assert.Contains("1 accounts, 1 groups, 2 calendars, 1 events", run.Output, StringComparison.Ordinal);
         Assert.DoesNotContain(_miaEmail, run.Output, StringComparison.OrdinalIgnoreCase);
         Assert.False(await _host.QueryAsync(db => ErasureReplay.IsNeededAsync(db, Ct)));
         Assert.Equal([vicId], await _host.QueryAsync(db => db.Users.Select(u => u.Id).ToListAsync(Ct)));
@@ -113,6 +113,38 @@ public sealed class ErasureTests(PostgresFixture postgres) : IAsyncLifetime
         var again = await BackendProcess.RunAsync(BackendProcess.Api, ["reapply-erasures"], environment, TimeSpan.FromSeconds(90));
         Assert.True(again.ExitCode == 0, again.Output);
         Assert.Contains("0 accounts, 0 groups, 0 calendars, 0 events", again.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task What_was_handed_over_after_the_backup_is_not_deleted_with_its_former_owner()
+    {
+        // In the backup Mia owns the calendar and is alone in a group, and another group owns a calendar; none of these has a record.
+        var transferred = await _mia.CreateCalendarAsync("Transferred since");
+        var vicEmail = ApiTestHost.UniqueEmail("vic");
+        var vicId = await _host.CreateUserAsync(vicEmail);
+        using var vic = await _host.SignedInClientAsync(vicEmail);
+        await vic.CreateGroupAsync("Joined since");
+        var group = await _mia.CreateGroupAsync("Gone");
+        await _host.AddMemberAsync(group, vicId, GroupRole.Owner);
+        var groupCalendar = await _mia.CreateCalendarAsync("Moved out since", group);
+        foreach (var (kind, id) in new[] { ("account", _miaId), ("account", vicId), ("group", group) })
+        {
+            await _host.ExecuteSqlAsync($"INSERT INTO erasures (kind, subject_id, erased_at) VALUES ({kind}, {id}, now())");
+        }
+
+        var replay = _host.Api.Services.GetRequiredService<ErasureReplay>();
+        var result = await replay.RunAsync(Ct);
+
+        Assert.Equal(0, result.Total);
+        Assert.Equal(new[] { $"account {_miaId}", $"account {vicId}", $"group {group}" }.Order(StringComparer.Ordinal), result.KeptBack.Order(StringComparer.Ordinal));
+        Assert.Equal(new[] { transferred, groupCalendar }.Order(), (await _host.QueryAsync(db => db.Calendars.Select(c => c.Id).ToListAsync(Ct))).Order());
+
+        // Once they are given to their owners or deleted, the rest follows.
+        await _host.ExecuteSqlAsync($"DELETE FROM calendars");
+        var again = await replay.RunAsync(Ct);
+
+        Assert.Equal((1, 1), (again.Accounts, again.Groups));
+        Assert.Equal([$"account {vicId}"], again.KeptBack); // still alone in "Joined since"
     }
 
     [Fact]

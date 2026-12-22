@@ -17,9 +17,11 @@
 #   also proxies `//ical/…` and `/%69cal/…`.
 # - Email links carry tokens in the query string (docs/architecture/api.md §3–4: `/verify-email`,
 #   `/reset-password`, `/invite`): the value of every parameter whose name contains `token`.
+# - The answer of a Google/Microsoft login carries a one-time code in the query string (api.md §3.6).
 # Client addresses are removed: they are not stored for user actions (docs/architecture/data-model.md §11).
 # Used by the access log and by the default logger, which receives the error logs (e.g. a 502 from
 # reverse_proxy) with the full request. Caddy already omits Cookie/Authorization header values.
+# Checked by deploy/caddy/test-log-redaction.sh (CI job docker, web images).
 (redacted_json) {
 	format filter {
 		wrap json
@@ -33,11 +35,12 @@
 			request>headers>Cf-Connecting-Ip delete
 			request>headers>True-Client-Ip delete
 			request>uri multi_regexp {
-				regexp "(?i)/(?:i|%69)(?:c|%63)(?:a|%61)(?:l|%6c)(?:/|%2f).*" "/ical/[REDACTED]"
+				regexp "(?i)(/auth/external/[^/?]+/callback)\?.*" "${1}?[REDACTED]"
+				regexp "(?i)/(?:i|%69)(?:c|%63)(?:a|%61)(?:l|%6c)(?:/|%2f|%5c|\x5c).*" "/ical/[REDACTED]"
 				regexp "(?i)((?:[?&]|%3f|%26)[^=&#]*token[^=&#]*=)[^&#]*" "${1}[REDACTED]"
 			}
 			request>headers>Referer multi_regexp {
-				regexp "(?i)/(?:i|%69)(?:c|%63)(?:a|%61)(?:l|%6c)(?:/|%2f).*" "/ical/[REDACTED]"
+				regexp "(?i)/(?:i|%69)(?:c|%63)(?:a|%61)(?:l|%6c)(?:/|%2f|%5c|\x5c).*" "/ical/[REDACTED]"
 				regexp "(?i)((?:[?&]|%3f|%26)[^=&#]*token[^=&#]*=)[^&#]*" "${1}[REDACTED]"
 			}
 		}

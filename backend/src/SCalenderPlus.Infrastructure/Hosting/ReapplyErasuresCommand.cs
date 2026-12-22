@@ -9,7 +9,7 @@ namespace SCalenderPlus.Infrastructure.Hosting;
 
 /// <summary>
 /// <c>reapply-erasures</c>: repeats recorded deletions after a backup was restored (docs/deployment/coolify.md §8).
-/// Repeatable; logs counts only; exits 0 when nothing is left, 1 on failure. <c>migrate</c> runs it when needed.
+/// Repeatable; logs counts and the ids of kept-back subjects (<see cref="ErasureReplay"/>); exits 0, or 1 on failure. <c>migrate</c> runs it when needed.
 /// </summary>
 public static partial class ReapplyErasuresCommand
 {
@@ -31,6 +31,11 @@ public static partial class ReapplyErasuresCommand
             host.Services.GetRequiredService<IStartupValidator>().Validate();
             var result = await host.Services.GetRequiredService<ErasureReplay>().RunAsync(cancellationToken).ConfigureAwait(false);
             LogDone(logger, result.Accounts, result.Groups, result.Calendars, result.Events);
+            if (result.KeptBack.Count > 0)
+            {
+                LogKeptBack(logger, string.Join(", ", result.KeptBack));
+            }
+
             return HostRunner.Success;
         }
 #pragma warning disable CA1031 // A CLI entry point reports every failure as a non-zero exit code.
@@ -44,6 +49,9 @@ public static partial class ReapplyErasuresCommand
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Deletions repeated: {Accounts} accounts, {Groups} groups, {Calendars} calendars, {Events} events")]
     private static partial void LogDone(ILogger logger, int accounts, int groups, int calendars, int events);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Not deleted, because they own calendars or groups in this backup that were not deleted: {Subjects}. See docs/deployment/runbook.md, Restore")]
+    private static partial void LogKeptBack(ILogger logger, string subjects);
 
     [LoggerMessage(Level = LogLevel.Critical, Message = "Repeating deletions failed")]
     private static partial void LogFailed(ILogger logger, Exception exception);

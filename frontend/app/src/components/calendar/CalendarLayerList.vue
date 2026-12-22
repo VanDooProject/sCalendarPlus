@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Check, Palette, Settings } from '@lucide/vue'
+import { CalendarPlus, Check, Palette, Settings } from '@lucide/vue'
 import { UiMenu, UiMenuItem, UiMenuSeparator } from '@scalenderplus/ui'
 import {
   useCalendarLayers,
@@ -9,6 +10,8 @@ import {
   useUpdateCalendarPrefs,
   type CalendarLayer,
 } from '@/composables/calendars'
+import { useLoadState } from '@/composables/loadState'
+import SubscribeCalendarDialog from '@/components/feeds/SubscribeCalendarDialog.vue'
 import { calendarPalette, sharedColor } from '@/lib/calendarColors'
 
 const { t } = useI18n()
@@ -19,7 +22,16 @@ function openSettings(layer: CalendarLayer) {
   emit('navigate')
   void router.push({ name: 'calendar-settings', params: { calendarId: layer.calendar.id } })
 }
+/** "Subscribe in calendar app" of one calendar (a personal feed link). */
+const subscribeOpen = ref(false)
+const subscribeTarget = ref<{ id: string; name: string } | null>(null)
+function openSubscribe(layer: CalendarLayer) {
+  subscribeTarget.value = { id: layer.calendar.id, name: layer.calendar.name }
+  subscribeOpen.value = true
+}
+
 const { calendars, layers } = useCalendarLayers()
+const calendarsState = useLoadState(calendars)
 const update = useUpdateCalendarPrefs()
 const sharedWithMe = useSharedWithMe()
 
@@ -44,14 +56,15 @@ function setColor(layer: CalendarLayer, color: string | null) {
 </script>
 
 <template>
-  <ul v-if="calendars.isPending.value" class="flex flex-col gap-2 px-3" aria-hidden="true">
+  <ul v-if="calendarsState.loading.value" class="flex flex-col gap-2 px-3" aria-hidden="true">
     <li v-for="i in 3" :key="i" class="h-5 animate-pulse rounded bg-surface-hover" />
   </ul>
-  <p v-else-if="calendars.isError.value" class="px-3 text-sm text-on-surface-muted">
+  <p v-else-if="calendarsState.failed.value" class="px-3 text-sm text-on-surface-muted">
     {{ t('sidebar.calendarsError') }}
     <button
       type="button"
-      class="font-medium text-primary underline-offset-2 hover:underline"
+      class="font-medium text-primary underline-offset-2 hover:underline aria-busy:opacity-60"
+      :aria-busy="calendars.isFetching.value"
       @click="calendars.refetch()"
     >
       {{ t('common.retry') }}
@@ -122,6 +135,13 @@ function setColor(layer: CalendarLayer, color: string | null) {
             <Settings class="size-3" aria-hidden="true" />
             <span class="flex-1">{{ t('calendar.settings') }}</span>
           </UiMenuItem>
+          <UiMenuItem
+            :data-testid="`calendar-subscribe-${layer.calendar.id}`"
+            @select="openSubscribe(layer)"
+          >
+            <CalendarPlus class="size-3" aria-hidden="true" />
+            <span class="flex-1">{{ t('feeds.subscribe.action') }}</span>
+          </UiMenuItem>
           <UiMenuSeparator />
           <UiMenuItem @select="setColor(layer, null)">
             <svg viewBox="0 0 12 12" class="size-3" aria-hidden="true">
@@ -184,4 +204,10 @@ function setColor(layer: CalendarLayer, color: string | null) {
       </li>
     </ul>
   </template>
+  <SubscribeCalendarDialog
+    v-if="subscribeTarget"
+    v-model:open="subscribeOpen"
+    :calendar-id="subscribeTarget.id"
+    :calendar-name="subscribeTarget.name"
+  />
 </template>
