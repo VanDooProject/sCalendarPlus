@@ -114,7 +114,7 @@ All backend options are bound to typed options classes with `ValidateDataAnnotat
 ## 5. Volumes
 
 - **None for app containers** (stateless). Data protection keys live in Postgres; files uploaded in booking forms (later: attachments) go to S3-compatible storage (`Storage__S3__*`), not local volumes.
-- File storage at Hetzner: Console → *Object Storage* → create a **private** bucket (not the one for the backups), then *Security → S3 credentials* → generate keys. Set `S3_ENDPOINT=https://fsn1.your-objectstorage.com` (the bucket's location), `S3_REGION=fsn1`, `S3_BUCKET`, `S3_ACCESS_KEY` and `S3_SECRET_KEY`. Other S3-compatible services work the same way. No versioning or object lock on the bucket, or deleted files stay. The browser never talks to the bucket, so it needs no CORS rules.
+- File storage at Hetzner: Console → *Object Storage* → create a **private** bucket (not the one for the backups), then *Security → S3 credentials* → generate keys. Set `S3_ENDPOINT=https://fsn1.your-objectstorage.com` (the bucket's location), `S3_REGION=fsn1`, `S3_BUCKET`, `S3_ACCESS_KEY` and `S3_SECRET_KEY`. Other S3-compatible services work the same way. No versioning or object lock on the bucket, or deleted files stay. Backblaze B2 keeps old versions by default: set the bucket's lifecycle to *Keep only the last version*, and choose the region *EU Central* when creating the account (it can't be changed later). The browser never talks to the bucket, so it needs no CORS rules.
 - Files are encrypted with keys from the database and are in no database backup. After a restore, files deleted since then are shown as no longer available.
 - Postgres data volume managed by Coolify.
 - Caddy: no volume needed (TLS terminated by Traefik).
