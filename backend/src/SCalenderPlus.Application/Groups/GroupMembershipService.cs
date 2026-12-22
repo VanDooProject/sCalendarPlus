@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Groups;
@@ -25,6 +26,7 @@ public sealed class GroupMembershipService(
     IAuditLog audit,
     IUserDirectory users,
     IEnumerable<IGroupMembershipObserver> observers,
+    PlanEnforcementService enforcement,
     IClock clock)
 {
     /// <summary>Members ordered by user id; viewers get 403 when the group hides the list from them.</summary>
@@ -157,11 +159,18 @@ public sealed class GroupMembershipService(
 
         if (group.OwnerUserId != newBillingOwnerId)
         {
-            var before = new { BillingOwnerId = group.OwnerUserId };
+            var previousOwnerId = group.OwnerUserId;
+            var before = new { BillingOwnerId = previousOwnerId };
             group.OwnerUserId = newBillingOwnerId;
             Touch(group);
             audit.Record(GroupAuditActions.BillingOwnerTransferred, GroupAuditActions.ResourceType, groupId.ToString(), before, new { BillingOwnerId = newBillingOwnerId }, newBillingOwnerId);
             await SaveAsync(cancellationToken).ConfigureAwait(false);
+
+            // The group and its calendars count against another plan now, and make room in the previous one.
+            await enforcement.EnforceAsync(newBillingOwnerId, cancellationToken).ConfigureAwait(false);
+            await enforcement.EnforceAsync(previousOwnerId, cancellationToken).ConfigureAwait(false);
+            db.ClearTracked();
+            group = await db.Groups.AsNoTracking().SingleAsync(g => g.Id == groupId, cancellationToken).ConfigureAwait(false);
         }
 
         var count = await db.GroupMembers.CountAsync(m => m.GroupId == groupId, cancellationToken).ConfigureAwait(false);

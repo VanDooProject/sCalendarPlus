@@ -75,6 +75,18 @@ public static class AuthorizationMatrix
             .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
 
+        // What stays active over the limits: only what one bills (DowngradeTests cover the rest).
+        .. For("PUT", "/api/v1/me/active-calendars")
+            .WithBody(_ => JsonContent.Create(new { calendarIds = Array.Empty<Guid>() }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.NoContent)
+            .Expect(Actors.User, HttpStatusCode.NoContent),
+        .. For("PUT", "/api/v1/me/active-groups")
+            .WithBody(_ => JsonContent.Create(new { groupIds = Array.Empty<Guid>() }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.NoContent)
+            .Expect(Actors.User, HttpStatusCode.NoContent),
+
         // Billing: only one's own; the scenario runs without a billing provider, where it does not exist (BillingTests
         // cover the rest).
         .. For("GET", "/api/v1/billing/subscription")

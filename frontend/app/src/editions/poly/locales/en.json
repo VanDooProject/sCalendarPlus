@@ -147,7 +147,10 @@
   "settings": {
     "billing": {
       "planDescription": "It governs your calendars and the constellations you are billing owner of.",
-      "upgradeText": "More calendars, larger constellations and unlimited events with custom permissions."
+      "upgradeText": "More calendars, larger constellations and unlimited events with custom permissions.",
+      "choose": {
+        "groups": "Which constellations stay active?"
+      }
     }
   }
 }

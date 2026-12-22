@@ -71,6 +71,7 @@ public sealed class CalendarService(
     EventShareRevocation shares,
     IAuditLog audit,
     IEntitlementService entitlements,
+    PlanEnforcementService enforcement,
     IClock clock)
 {
     public async Task<CalendarView> CreateAsync(Guid actorId, NewCalendar request, CancellationToken cancellationToken = default)
@@ -240,7 +241,7 @@ public sealed class CalendarService(
     /// </summary>
     public async Task DeleteAsync(Guid actorId, Guid calendarId, Action<CalendarView>? precondition = null, CancellationToken cancellationToken = default)
     {
-        await db.InTransactionAsync(async ct =>
+        var billingOwnerId = await db.InTransactionAsync(async ct =>
         {
             var loaded = await access.RequireAsync(actorId, calendarId, CalendarAction.Delete, forUpdate: true, ct).ConfigureAwait(false);
             precondition?.Invoke(new CalendarView(loaded.Calendar, loaded.Level));
@@ -248,18 +249,22 @@ public sealed class CalendarService(
             // Everyone whose calendars or "Shared with me" lose something: grantees, the owner, people its events name.
             var overridePrincipals = await events.OverridePrincipalsAsync(calendarId, ct).ConfigureAwait(false);
             await aclVersions.BumpPrincipalsAsync([.. loaded.Grants.Select(g => g.Principal), loaded.Calendar.Owner, .. overridePrincipals], ct).ConfigureAwait(false);
+            var subject = await BillingSubjectAsync(loaded.Calendar, ct).ConfigureAwait(false);
             audit.Record(
                 CalendarAuditActions.Deleted,
                 CalendarAuditActions.ResourceType,
                 calendarId.ToString(),
                 CalendarAudit.State(loaded.Calendar) with { GrantCount = loaded.Grants.Count },
                 null,
-                await BillingSubjectAsync(loaded.Calendar, ct).ConfigureAwait(false));
+                subject);
             db.CalendarGrants.RemoveRange(loaded.Grants);
             db.Calendars.Remove(loaded.Calendar);
             await SaveAsync(ct).ConfigureAwait(false);
-            return true;
+            return subject;
         }, cancellationToken).ConfigureAwait(false);
+
+        // There may be room for a frozen calendar now. After the commit: the locks are taken in another order there.
+        await enforcement.EnforceAsync(billingOwnerId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Calendars whose plan subject is <paramref name="billingOwnerId"/>: their own and those of groups they bill.</summary>

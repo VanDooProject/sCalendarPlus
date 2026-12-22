@@ -23,7 +23,7 @@ internal static class SubscriptionQueries
 /// changed: the current state is always read from the provider, so late, repeated and reordered events cannot bring
 /// back an old state. Syncs of one subject are serialized (advisory lock on the subject id).
 /// </summary>
-public sealed partial class SubscriptionSync(IAppDbContext db, IBillingProvider provider, IAuditLog audit, IClock clock, ILogger<SubscriptionSync> logger)
+public sealed partial class SubscriptionSync(IAppDbContext db, IBillingProvider provider, PlanEnforcementService enforcement, IAuditLog audit, IClock clock, ILogger<SubscriptionSync> logger)
 {
     public const string AuditResourceType = "subscription";
     public const string AuditChanged = "subscription.changed";
@@ -113,6 +113,10 @@ public sealed partial class SubscriptionSync(IAppDbContext db, IBillingProvider 
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        if (customer.SubjectType == BillingSubjectType.User)
+        {
+            await enforcement.EnforceAsync(customer.SubjectId, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private void Apply(Subscription local, ProviderSubscription remote, Plan plan, SubscriptionState? before, Instant now)

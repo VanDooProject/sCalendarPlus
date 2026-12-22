@@ -147,7 +147,10 @@
   "settings": {
     "billing": {
       "planDescription": "Er gilt für deine Kalender und für die Konstellationen, deren Rechnungsinhaber du bist.",
-      "upgradeText": "Mehr Kalender, größere Konstellationen und unbegrenzt viele Termine mit eigenen Berechtigungen."
+      "upgradeText": "Mehr Kalender, größere Konstellationen und unbegrenzt viele Termine mit eigenen Berechtigungen.",
+      "choose": {
+        "groups": "Welche Konstellationen bleiben aktiv?"
+      }
     }
   }
 }

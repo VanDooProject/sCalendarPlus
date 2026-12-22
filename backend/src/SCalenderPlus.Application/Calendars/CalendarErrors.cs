@@ -49,6 +49,8 @@ public static class CalendarAuditActions
     public const string Created = "calendar.created";
     public const string Updated = "calendar.updated";
     public const string Deleted = "calendar.deleted";
+    public const string Frozen = "calendar.frozen";
+    public const string Unfrozen = "calendar.unfrozen";
     public const string GrantCreated = "calendar.grant.created";
     public const string GrantUpdated = "calendar.grant.updated";
     public const string GrantRemoved = "calendar.grant.removed";

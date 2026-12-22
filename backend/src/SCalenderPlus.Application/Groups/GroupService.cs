@@ -28,6 +28,7 @@ public sealed class GroupService(
     IAuditLog audit,
     IUserDirectory users,
     IEntitlementService entitlements,
+    PlanEnforcementService enforcement,
     IEnumerable<IGroupMembershipObserver> observers,
     CalendarGroupLifecycle calendars,
     IClock clock)
@@ -123,7 +124,7 @@ public sealed class GroupService(
     /// </summary>
     public async Task DeleteAsync(Guid actorId, Guid groupId, Action<GroupView>? precondition = null, CancellationToken cancellationToken = default)
     {
-        await db.InTransactionAsync(async ct =>
+        var billingOwnerId = await db.InTransactionAsync(async ct =>
         {
             var (group, _) = await LoadForAsync(actorId, groupId, GroupAction.Delete, precondition, ct).ConfigureAwait(false);
             await calendars.OnGroupDeletingAsync(groupId, ct).ConfigureAwait(false);
@@ -145,8 +146,9 @@ public sealed class GroupService(
             db.GroupMembers.RemoveRange(members);
             db.Groups.Remove(group);
             await SaveAsync(ct).ConfigureAwait(false);
-            return true;
+            return group.OwnerUserId;
         }, cancellationToken).ConfigureAwait(false);
+        await enforcement.EnforceAsync(billingOwnerId, cancellationToken).ConfigureAwait(false); // there may be room for a frozen group now
     }
 
     private async Task<(Group Group, GroupRole Role)> LoadForAsync(Guid actorId, Guid groupId, GroupAction action, Action<GroupView>? precondition, CancellationToken cancellationToken)

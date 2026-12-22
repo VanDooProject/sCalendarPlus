@@ -506,7 +506,16 @@
       "usageDescription": "What counts towards the limits of your plan.",
       "byCreator": "By person",
       "membersOf": "Members: {name}",
-      "formerMember": "Former member"
+      "formerMember": "Former member",
+      "overLimit": "More than your plan allows: the surplus is read-only until you upgrade or delete some. Nothing is lost.",
+      "choose": {
+        "open": "Choose what stays active",
+        "calendars": "Which calendars stay active?",
+        "groups": "Which groups stay active?",
+        "description": "The others stay visible but become read-only. You can change this at any time.",
+        "count": "{count} of {max} chosen",
+        "saved": "Choice saved."
+      }
     }
   },
   "auth": {

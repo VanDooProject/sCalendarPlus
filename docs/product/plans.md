@@ -88,8 +88,8 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 
 | Situation | Behaviour |
 |---|---|
-| Over calendar limit | Excess (newest first) become **frozen**: visible, feeds keep working; no create/edit/move-in, deletes and override *removal* allowed (so owners can clean up). Owner chooses which to keep active. |
-| Over group limit | Excess groups frozen: membership unchanged, no invites/role changes; their calendars follow the calendar rule. |
+| Over calendar limit | Excess (newest first) become **frozen**: visible, feeds keep working; no create/edit/move-in, deletes and override *removal* allowed (so owners can clean up). The owner chooses which to keep active (`PUT /me/active-calendars`, billing page); the choice lasts, and room that appears goes to the oldest frozen one. |
+| Over group limit | Excess groups frozen: membership unchanged, no invites/role changes; their calendars follow the calendar rule. Same choice (`PUT /me/active-groups`). |
 | Overrides over limit (count or entries/event) | Existing overrides remain **enforced and editable only to remove**; no new overrides. |
 | Members / editors over limit | Existing stay; no new invites or editor grants. |
 | Import sources | Over-limit sources paused; schedule clamped to plan minimum; auto-publish → review. |
@@ -98,7 +98,9 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 | Audit/history | Retention job trims to new retention after 30-day grace. |
 | Payment failed | Stripe dunning (3 retries over 14 days) → then downgrade as above. |
 | Ownership transfer to a lower-plan subject | Same rules, applied immediately; UI warns before the transfer. |
-| Reverse trial ended | A downgrade from Pro limits to Free: same rules, applied at `trialEndsAt` without a job (entitlements are computed from `created_at`). *Planned:* reminder email and in-app banner 7 days before. |
+| Reverse trial ended | A downgrade from Pro limits to Free: same rules. Entitlements are computed from `created_at`, so the limits apply at `trialEndsAt`; the daily job freezes what is over them. *Planned:* reminder email and in-app banner 7 days before. |
+
+Freezing is done by `PlanEnforcementService` whenever a subscription changes, a calendar or group is deleted or a group's billing is transferred, and daily at 02:30 UTC (`plans.enforce`) for everyone else. So after the end of a trial, creating is refused at once and freezing follows within a day. It never deletes anything, and upgrading unfreezes.
 
 **Shared-quota note:** on a Free group calendar every contributor's overrides count against the billing owner's 10. A single member can exhaust it; the usage meter shows usage per creator and managers can remove overrides. Accepted for MVP; revisit with beta data.
 

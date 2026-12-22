@@ -5,11 +5,14 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { useRoute, useRouter } from 'vue-router'
 import { CircleCheck, ExternalLink, Info, TriangleAlert } from '@lucide/vue'
 import { UiAlert, UiButton, UiSpinner } from '@scalenderplus/ui'
+import ChooseActiveDialog from '@/components/ChooseActiveDialog.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import UsageMeter from '@/components/UsageMeter.vue'
 import { billingQueryKey, useBilling, useBillingPortal, useCheckout } from '@/composables/billing'
+import { useCalendars } from '@/composables/calendars'
 import { entitlementsQueryKey, useEntitlements } from '@/composables/entitlements'
-import { useEmailVerified } from '@/composables/session'
+import { useGroups } from '@/composables/groups'
+import { useEmailVerified, useSession } from '@/composables/session'
 import { errorMessage } from '@/lib/errorMessages'
 import { planKind } from '@/lib/planLimits'
 import { formatPrice, proPrice } from '@/lib/prices'
@@ -23,6 +26,7 @@ const { t, n, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const queryClient = useQueryClient()
+const { user } = useSession()
 const verified = useEmailVerified()
 const { query: entitlementsQuery, entitlements } = useEntitlements()
 const { query: billingQuery, billing, active } = useBilling()
@@ -143,6 +147,31 @@ const meters = computed(() => {
 })
 const creators = computed(() => entitlements.value?.usage.eventsWithOverridesByCreator ?? [])
 const groups = computed(() => entitlements.value?.usage.membersPerGroup ?? [])
+
+/** What my plan governs, to choose from when it is over the limit. */
+const calendarList = useCalendars()
+const groupList = useGroups()
+const billedGroupIds = computed(() => new Set(groups.value.map((group) => group.groupId)))
+const billedItems = computed(() => ({
+  owned_calendars: (calendarList.data.value ?? []).filter((calendar) =>
+    calendar.owner.type === 'user'
+      ? calendar.owner.id === user.value?.id
+      : billedGroupIds.value.has(calendar.owner.id),
+  ),
+  owned_groups: (groupList.data.value ?? []).filter((group) => billedGroupIds.value.has(group.id)),
+}))
+const overLimit = (meter: (typeof meters.value)[number]) =>
+  meter.key !== 'events_with_overrides' && meter.max !== null && meter.used > meter.max
+const choosing = ref<'owned_calendars' | 'owned_groups'>('owned_calendars')
+const chooseOpen = ref(false)
+const chooseMax = computed(
+  () => meters.value.find((meter) => meter.key === choosing.value)?.max ?? 0,
+)
+
+function choose(key: 'owned_calendars' | 'owned_groups') {
+  choosing.value = key
+  chooseOpen.value = true
+}
 </script>
 
 <template>
@@ -275,6 +304,21 @@ const groups = computed(() => entitlements.value?.usage.membersPerGroup ?? [])
                 <span class="tabular-nums">{{ n(creator.count) }}</span>
               </li>
             </ul>
+            <div
+              v-else-if="overLimit(meter)"
+              class="flex flex-col items-start gap-2"
+              :data-testid="`over-${meter.key}`"
+            >
+              <p class="text-on-surface-muted">{{ t('settings.billing.overLimit') }}</p>
+              <UiButton
+                variant="secondary"
+                size="sm"
+                :data-testid="`choose-${meter.key}`"
+                @click="choose(meter.key as 'owned_calendars' | 'owned_groups')"
+              >
+                {{ t('settings.billing.choose.open') }}
+              </UiButton>
+            </div>
           </UsageMeter>
           <UsageMeter
             v-for="group in groups"
@@ -286,6 +330,12 @@ const groups = computed(() => entitlements.value?.usage.membersPerGroup ?? [])
           />
         </div>
       </SettingsCard>
+      <ChooseActiveDialog
+        v-model:open="chooseOpen"
+        :kind="choosing === 'owned_calendars' ? 'calendars' : 'groups'"
+        :items="billedItems[choosing]"
+        :max="chooseMax"
+      />
     </template>
   </div>
 </template>

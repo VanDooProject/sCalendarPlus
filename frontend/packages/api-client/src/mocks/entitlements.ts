@@ -37,5 +37,7 @@ export const mockEntitlements: EntitlementsResponse = {
 export function entitlementHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) {
   return [
     http.get('/api/v1/me/entitlements', ({ response }) => response(200).json(mockEntitlements)),
+    http.put('/api/v1/me/active-calendars', ({ response }) => response(204).empty()),
+    http.put('/api/v1/me/active-groups', ({ response }) => response(204).empty()),
   ]
 }
