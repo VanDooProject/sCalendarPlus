@@ -8,6 +8,7 @@ using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Email;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Push;
@@ -19,6 +20,7 @@ using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Infrastructure.Administration;
 using SCalenderPlus.Infrastructure.Auditing;
 using SCalenderPlus.Infrastructure.Email;
+using SCalenderPlus.Infrastructure.Erasures;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.Infrastructure.Net;
@@ -56,6 +58,8 @@ public static class DependencyInjection
         services.AddSingleton<ICredentialProtector, CredentialProtector>();
         services.AddSingleton<IWebhookSender, WebhookSender>();
         services.AddSingleton<IWebhookSecretProtector, WebhookSecretProtector>();
+        services.AddScoped<IErasureLog, ErasureLog>();
+        services.AddSingleton<ErasureReplay>();
         services.TryAddScoped<IActorContext, SystemActorContext>(); // the api registers the HTTP request's actor
 
         return services;

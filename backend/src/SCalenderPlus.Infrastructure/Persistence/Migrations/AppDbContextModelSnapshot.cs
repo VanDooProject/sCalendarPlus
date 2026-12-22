@@ -2938,6 +2938,30 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.ToTable("audit_events", (string)null);
                 });
 
+            modelBuilder.Entity("SCalenderPlus.Infrastructure.Erasures.Erasure", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<Instant>("ErasedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("erased_at");
+
+                    b.HasKey("Kind", "SubjectId")
+                        .HasName("pk_erasures");
+
+                    b.HasIndex("ErasedAt")
+                        .HasDatabaseName("ix_erasures_erased_at");
+
+                    b.ToTable("erasures", (string)null);
+                });
+
             modelBuilder.Entity("SCalenderPlus.Infrastructure.Identity.AppUser", b =>
                 {
                     b.Property<Guid>("Id")

@@ -48,4 +48,7 @@ public static class ImportAuditActions
 
     /// <summary>A group was deleted and with it its approver entry.</summary>
     public const string ApproverRemovedWithGroup = "web_import.approver.removed_with_group";
+
+    /// <summary>An approver's account was deleted.</summary>
+    public const string ApproverRemovedWithUser = "web_import.approver.removed_with_user";
 }

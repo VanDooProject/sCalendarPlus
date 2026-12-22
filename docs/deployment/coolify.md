@@ -96,7 +96,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `Telegram__BotToken` | api, worker | | token from @BotFather (secret); empty = no Telegram. Independent of email. See [Telegram bot](#telegram-bot) |
 | `WebPush__VapidPublicKey`, `WebPush__VapidPrivateKey` | api, worker | | VAPID key pair (the private one is secret); empty = no web push. See [Web push](#web-push) |
 | `Jobs__Concurrency`, `Jobs__PollInterval`, `Jobs__LeaseDuration`, `Jobs__LeaseRenewalInterval`, `Jobs__BaseRetryDelay`, `Jobs__MaxRetryDelay` | worker | | `4`, `00:00:01`, `00:05:00`, `00:00:30`, `00:00:30`, `01:00:00` (job queue tuning; defaults suit production) |
-| `Retention__AuditUserAgentDays`, `Retention__AuditContentDays`, `Retention__DeletedEventDays`, `Retention__InviteDays`, `Retention__FailedJobDays` | worker | | `90`, `90`, `90`, `30`, `14` — days until the daily cleanup removes the data (data-model.md §11); `0` = keep. Compose: `RETENTION_AUDIT_USER_AGENT_DAYS`, … |
+| `Retention__AuditUserAgentDays`, `Retention__AuditContentDays`, `Retention__DeletedEventDays`, `Retention__InviteDays`, `Retention__FailedJobDays`, `Retention__ErasureDays` | worker | | `90`, `90`, `90`, `30`, `14`, `210` — days until the daily cleanup removes the data (data-model.md §11); `0` = keep. Compose: `RETENTION_AUDIT_USER_AGENT_DAYS`, … |
 | `Billing__Provider` | api, worker | | `stripe` (SaaS; until billing lands every account is on plan Free) / `none` (self-host, default: plan `selfhost`) |
 | `Billing__Stripe__SecretKey`, `__WebhookSecret`, `__Prices__ProMonthly` … | api, worker | if stripe | |
 | `Llm__Provider` | worker | | `Anthropic` / `OpenAiCompatible` / `None` (default: only pages with embedded schema.org events can be imported) |
@@ -192,7 +192,7 @@ Health responses contain no secrets: only the overall status and each check's na
 - **Losing the private key means losing all backups.** Keep it in two places that are not the server. `BACKUP_AGE_RECIPIENTS` takes several public keys, separated by spaces; each private key alone can restore.
 - Additionally WAL archiving / PITR (e.g. via `pgBackRest` sidecar) once paying customers exist (target RPO 15 min, RTO 2 h).
 - Restore and drill: [runbook.md §3–4](runbook.md#3-restore) with [`deploy/backup/restore.sh`](../../deploy/backup/restore.sh) (restore next to the live database, check, swap) and [`deploy/backup/drill.sh`](../../deploy/backup/drill.sh) (throwaway restore + migrate + api start). **Drill before the public beta**, then quarterly. CI runs both scripts against the compose stack.
-- GDPR: data deleted for good stays in the backups until they expire, at most `BACKUP_KEEP_DAYS` plus the time the bucket keeps old versions (§15 step 2). The privacy policy must state that period. A restore carries the list of final deletions (table `erasures`) over, so that the deleted data is removed again; `RETENTION_ERASURE_DAYS` (default 210) must stay longer than the oldest backup.
+- GDPR: data deleted for good stays in the backups until they expire, at most `BACKUP_KEEP_DAYS` plus the time the bucket keeps old versions (§15 step 2). The privacy policy must state that period. A restore carries the list of final deletions (table `erasures`) over, and `migrate` removes the deleted data again (data-model.md §11); `RETENTION_ERASURE_DAYS` (default 210) must stay longer than the oldest backup.
 
 ## 9. Operations
 

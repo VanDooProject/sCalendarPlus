@@ -73,7 +73,7 @@ An appointment is an ordinary event of the calendar plus a `bookings` row. The e
 - The network address limits bookings to `Booking__MaxPerIpPerDay` (20) within 24 hours on all pages together (`429 rate_limited`). It is not shown to managers.
 - **Privacy notice**: above the button the form says who is responsible (`controller`), what the data is for, who sees it, how long it and the address are kept, and links the host's policy (`privacyUrl`). For remote-only pages (§6) it says that the entries are in the host's calendar on another server. Without `controller` it only says that the host is responsible, so hosts should fill it in.
 
-Not covered here: copies guests' data has already reached, such as calendar apps that loaded the event, sent mails and backups.
+Not covered here: copies guests' data has already reached, such as calendar apps that loaded the event, sent mails and backups. If a backup is restored, deletions made since on request are repeated ([data-model.md §11](data-model.md#11-retention)).
 
 ## 6. Appointments only in a remote calendar
 

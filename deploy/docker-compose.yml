@@ -128,6 +128,8 @@ services:
       Retention__DeletedEventDays: ${RETENTION_DELETED_EVENT_DAYS:-90}
       Retention__InviteDays: ${RETENTION_INVITE_DAYS:-30}
       Retention__FailedJobDays: ${RETENTION_FAILED_JOB_DAYS:-14}
+      # Record of deletions, repeated after a restore: longer than the oldest backup is kept.
+      Retention__ErasureDays: ${RETENTION_ERASURE_DAYS:-210}
     depends_on:
       migrate:
         condition: service_completed_successfully

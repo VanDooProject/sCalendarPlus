@@ -341,7 +341,18 @@ The worker's daily job `retention.trim` (02:30 UTC, `Infrastructure/Retention/Re
 | `user_sessions` | deleted 14 days after the last request, when the cookie has expired too | – |
 | `notifications` | deleted after 90 days, by the worker every 6 hours (`NotificationTrimService`) | – (fixed) |
 | `push_subscriptions` | deleted when the push service reports the browser as gone (`404`/`410`, also after sign-out), or when notifications are turned off there | – |
+| `erasures` | deleted; must be longer than the oldest backup | `ErasureDays` (210, for 6 months of backups) |
 
 **IP addresses** of users' actions are not stored, neither in the database nor in the logs; rate limiting keeps them in memory only. A feature that needs them for a purpose of its own (e.g. against spam from anonymous visitors) stores them with its own data and its own period.
 
 Events are never deleted because of their age. Each statement handles 1,000 rows and commits on its own, so an interrupted run continues with the next one. A new table with personal data needs a rule here or a reason why it has none; a new kind of `event.*` or `user.*` audit entry is cleared by default.
+
+### `erasures` (repeating deletions after a restore)
+
+`kind (account|group|calendar|event|booking), subject_id uuid, erased_at` — PK `(kind, subject_id)`, index `(erased_at)`. Ids only, no names or addresses. Written in the transaction of every final deletion: accounts by the purge, groups and calendars when they are deleted, events by `retention.trim` (an event deleted by its user is only marked until then), bookings when the host deletes a guest's data or the booking page (deletion by age repeats itself). Events that go with their calendar get no row of their own.
+
+A restored backup can bring deleted subjects back. The restore copies the newer `erasures` rows into the restored database; `migrate`, which runs before api and worker start, then repeats those deletions with the code of the original deletion (`ErasureReplay`; no second goodbye email). The same step alone: api command `reapply-erasures` (repeatable, logs counts and ids only, exit code 1 on failure). A failure fails the deployment.
+
+What was deleted together with an account or group has a record of its own. If such a subject still owns a calendar or is the only member of a group after those were repeated, that calendar or group was handed over after the backup, and deleting it would destroy someone else's data. The subject is then kept and logged as a warning on every `migrate`, until the operator has decided ([runbook.md §3](../deployment/runbook.md#3-restore)).
+
+Everything else with personal data needs no kind of its own: sessions, passkeys, linked logins, tokens, app passwords, connected accounts, notifications, push subscriptions, reminders and exports go with the account; the sync log, share links, abuse reports, attendees, older versions, subscriptions, booking pages and web page imports with the calendar or event; webhooks with their owner. A new table without such a foreign key needs a kind here. Single rows a user removed after the backup (e.g. a session or a feed link) do come back with it.

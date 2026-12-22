@@ -33,6 +33,8 @@ public sealed class Program
                 return await MigrateCommand.RunAsync(migrateArgs).ConfigureAwait(false);
             case [AdminCommand.Name, .. var adminArgs]:
                 return await AdminCommand.RunAsync(adminArgs).ConfigureAwait(false);
+            case [ReapplyErasuresCommand.Name, .. var erasureArgs]:
+                return await ReapplyErasuresCommand.RunAsync(erasureArgs).ConfigureAwait(false);
         }
 
         var builder = WebApplication.CreateBuilder(args);

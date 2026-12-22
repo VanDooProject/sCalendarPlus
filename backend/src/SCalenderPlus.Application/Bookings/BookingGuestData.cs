@@ -4,6 +4,7 @@ using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
@@ -24,6 +25,7 @@ public sealed class BookingGuestData(
     BookingEvents bookingEvents,
     RemoteBookings remote,
     EventQueryService events,
+    IErasureLog erasures,
     IOptions<BookingPrivacyOptions> options,
     IAuditLog audit,
     IClock clock)
@@ -79,8 +81,26 @@ public sealed class BookingGuestData(
             foreach (var each in removed)
             {
                 audit.Record(BookingAuditActions.GuestDataDeleted, BookingAuditActions.BookingResourceType, each.Id.ToString(), null, null, subject);
+                await erasures.RecordAsync(ErasureKinds.Booking, each.Id, ct).ConfigureAwait(false);
             }
 
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
+
+    /// <summary>
+    /// Removes the data of a guest that was deleted before and came back with a restored backup. An event in a remote
+    /// calendar is not touched: the backup did not bring it back. False when the booking does not exist.
+    /// </summary>
+    public Task<bool> EraseAsync(Guid bookingId, CancellationToken cancellationToken = default) =>
+        db.InTransactionAsync(async ct =>
+        {
+            if (await db.Bookings.SingleOrDefaultAsync(b => b.Id == bookingId, ct).ConfigureAwait(false) is not { } booking)
+            {
+                return false;
+            }
+
+            await RemoveAsync([booking], ct).ConfigureAwait(false);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return true;
         }, cancellationToken);

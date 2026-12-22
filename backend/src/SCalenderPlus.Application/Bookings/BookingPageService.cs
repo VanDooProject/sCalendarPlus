@@ -7,6 +7,7 @@ using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Persistence;
@@ -71,6 +72,7 @@ public sealed class BookingPageService(
     BookingEvents bookingEvents,
     IOptions<BookingPrivacyOptions> privacy,
     IAuditLog audit,
+    IErasureLog erasures,
     IClock clock)
 {
     /// <summary>The pages of the calendars the actor manages, by creation.</summary>
@@ -155,6 +157,11 @@ public sealed class BookingPageService(
             foreach (var ev in await events.WithExceptionsForLifecycleAsync(bookings.Keys, ct).ConfigureAwait(false))
             {
                 await bookingEvents.RemoveGuestAsync(ev, bookings[ev.Id], ct).ConfigureAwait(false);
+            }
+
+            foreach (var bookingId in await db.Bookings.Where(b => b.PageId == pageId).Select(b => b.Id).ToListAsync(ct).ConfigureAwait(false))
+            {
+                await erasures.RecordAsync(ErasureKinds.Booking, bookingId, ct).ConfigureAwait(false);
             }
 
             db.BookingPages.Remove(page);

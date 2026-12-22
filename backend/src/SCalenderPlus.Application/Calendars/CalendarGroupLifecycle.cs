@@ -17,7 +17,7 @@ public sealed class CalendarGroupLifecycle(IAppDbContext db, AccessFence fence, 
     /// First step of deleting a group: holds off event writes and access changes that depend on it or on its members
     /// (<see cref="AccessFence"/>) until the commit.
     /// </summary>
-    public async Task LockForDeletionAsync(Guid actorId, Guid groupId, CancellationToken cancellationToken = default)
+    public async Task LockForDeletionAsync(Guid? actorId, Guid groupId, CancellationToken cancellationToken = default)
     {
         var granted = await fence.CalendarsOfGroupAsync(groupId, cancellationToken).ConfigureAwait(false);
         var shared = await events.CalendarsWithOverridesForAsync(groupId, cancellationToken).ConfigureAwait(false);
@@ -25,7 +25,7 @@ public sealed class CalendarGroupLifecycle(IAppDbContext db, AccessFence fence, 
 
         // Joining and leaving update the group row, so the member list is stable now.
         var members = await db.GroupMembers.AsNoTracking().Where(m => m.GroupId == groupId).Select(m => m.UserId).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await fence.ForChangeAsync([], [], [actorId, .. members], cancellationToken).ConfigureAwait(false);
+        await fence.ForChangeAsync([], [], actorId is { } actor ? [actor, .. members] : members, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
