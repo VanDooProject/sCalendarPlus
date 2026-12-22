@@ -1,10 +1,14 @@
 import { createOpenApiHttp } from 'openapi-msw'
 import type { paths } from '../schema'
 import { apiTokenHandlers } from './apiTokens'
+import { attendeeHandlers } from './attendees'
 import { authHandlers, sessionGuard } from './auth'
 import { calendarHandlers } from './calendars'
 import { eventHandlers } from './events'
+import { feedHandlers } from './feeds'
 import { groupHandlers } from './groups'
+import { importHandlers } from './imports'
+import { subscriptionHandlers } from './subscriptions'
 import { notificationHandlers } from './notifications'
 import { overrideHandlers } from './overrides'
 
@@ -35,12 +39,23 @@ export {
   resetMockCalendars,
   type MockCalendarsState,
 } from './calendars'
+export { mockAttendees, resetMockAttendees } from './attendees'
 export {
   mockNotifications,
   resetMockNotifications,
   type MockNotificationsState,
 } from './notifications'
 export { mockConflictTitle } from './events'
+export {
+  mockFeedToken,
+  mockFeeds,
+  mockResetFeedToken,
+  mockShareLink,
+  resetMockFeeds,
+  type MockFeedsState,
+} from './feeds'
+export { mockIcsReport, mockImports, resetMockImports } from './imports'
+export { mockSubscription, mockSubscriptions, resetMockSubscriptions } from './subscriptions'
 export { mockRuleDates } from './recurrence'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
@@ -79,6 +94,14 @@ export const handlers = [
   ...eventHandlers(http),
 
   ...overrideHandlers(http),
+
+  ...feedHandlers(http),
+
+  ...importHandlers(http),
+
+  ...subscriptionHandlers(http),
+
+  ...attendeeHandlers(http),
 
   ...notificationHandlers(http),
 ]

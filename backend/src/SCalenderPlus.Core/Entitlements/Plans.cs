@@ -31,6 +31,9 @@ public enum PlanLimit
 
     /// <summary>Usable personal API tokens of the user.</summary>
     ApiTokens,
+
+    /// <summary>Subscriptions to external calendars, per calendar plan subject.</summary>
+    IcsSubscriptions,
 }
 
 /// <summary>The limits of one plan; <c>null</c> = unlimited.</summary>
@@ -40,6 +43,14 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
 
     /// <summary>API tokens may only have read scopes.</summary>
     public bool ReadOnlyApiTokens { get; init; }
+
+    /// <summary>Shortest default sync interval: keeps the load on external servers reasonable whatever the plan.</summary>
+    public const int DefaultMinIcsSyncMinutes = 15;
+
+    public int? IcsSubscriptions { get; init; }
+
+    /// <summary>Shortest interval at which subscribed calendars sync, in minutes.</summary>
+    public int MinIcsSyncMinutes { get; init; } = DefaultMinIcsSyncMinutes;
 
     public static PlanLimitValues Unlimited { get; } = new(null, null, null, null, null);
 
@@ -51,6 +62,7 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
         PlanLimit.EventsWithOverrides => EventsWithOverrides,
         PlanLimit.OverridesPerEvent => OverridesPerEvent,
         PlanLimit.ApiTokens => ApiTokens,
+        PlanLimit.IcsSubscriptions => IcsSubscriptions,
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };
 }
@@ -76,7 +88,7 @@ public sealed record OverrideUsage(int ActiveEventsWithOverrides, bool EventIsAc
 public static class PlanLimits
 {
     public static IReadOnlyList<PlanLimit> All { get; } =
-        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.ApiTokens];
+        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.IcsSubscriptions, PlanLimit.ApiTokens];
 
     /// <summary>The stable API key of a limit (snake case, e.g. <c>events_with_overrides</c>).</summary>
     public static string Key(PlanLimit limit) => limit switch
@@ -87,6 +99,7 @@ public static class PlanLimits
         PlanLimit.EventsWithOverrides => "events_with_overrides",
         PlanLimit.OverridesPerEvent => "overrides_per_event",
         PlanLimit.ApiTokens => "api_tokens",
+        PlanLimit.IcsSubscriptions => "ics_subscriptions",
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };
 

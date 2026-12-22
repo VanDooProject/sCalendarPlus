@@ -39,8 +39,14 @@ internal static class CalendarEndpoints
             .WithDescription("Absent or null members stay unchanged; an empty description removes it. Below manage: 403. Role defaults never above the caller's level; a change that would take away the caller's own manage level is 409 permission_self_lockout. Lowering role defaults revokes the individual event shares (user overrides above the new level) of the members who lose level, unless revokeEventShares=false. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /calendars/{id} (or *).");
         calendars.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteCalendar").RequireScope(ApiScopes.CalendarsWrite)
             .WithSummary("Delete the calendar with its grants (owners only, requires If-Match)");
+        calendars.MapPost("/{id:guid}/transfer", TransferAsync).WithName("TransferCalendar")
+            .WithSummary("Hand the calendar to a group I administer, or take a group's calendar over (owners only, requires If-Match)")
+            .WithDescription("groupId: a group where the caller is admin or owner (below: 403, not a member: 404); null or absent: the caller becomes the owner. Events, their permission overrides and the grants stay. keepGroupAccess (default true) turns the former group's role defaults into grants; false takes its members' access and their individual event shares away. The new owner's plan applies at once: without a free calendar slot 409 transfer_would_freeze (limit, plan) unless acceptFreeze is true, then the calendar is frozen; a frozen calendar thaws when there is room. The current owner again: 400.");
         calendars.MapGrantEndpoints();
         calendars.MapPrefsEndpoints(v1);
+        calendars.MapShareLinkEndpoints(v1);
+        calendars.MapIcsUploadEndpoints();
+        calendars.MapIcsSubscriptionEndpoints(v1);
 
         return calendars;
     }
@@ -111,6 +117,26 @@ internal static class CalendarEndpoints
             changes,
             current => ETags.Require(ifMatch, ETags.Of(CalendarResponse.From(current)), ETagSource),
             revokeEventShares ?? true,
+            cancellationToken).ConfigureAwait(false);
+        var calendar = CalendarResponse.From(view);
+        response.Headers.ETag = ETags.Of(calendar);
+        return TypedResults.Ok(calendar);
+    }
+
+    private static async Task<Ok<CalendarResponse>> TransferAsync(
+        Guid id,
+        TransferCalendarRequest request,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        ClaimsPrincipal principal,
+        CalendarTransferService transfers,
+        HttpResponse response,
+        CancellationToken cancellationToken)
+    {
+        var view = await transfers.TransferAsync(
+            principal.UserId(),
+            id,
+            new CalendarTransfer(request.GroupId, request.GroupRoleDefaults?.Parse(), request.KeepGroupAccess ?? true, request.AcceptFreeze ?? false),
+            current => ETags.Require(ifMatch, ETags.Of(CalendarResponse.From(current)), ETagSource),
             cancellationToken).ConfigureAwait(false);
         var calendar = CalendarResponse.From(view);
         response.Headers.ETag = ETags.Of(calendar);

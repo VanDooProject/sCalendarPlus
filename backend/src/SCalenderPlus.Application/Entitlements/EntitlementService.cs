@@ -54,6 +54,12 @@ internal sealed class EntitlementService(IAppDbContext db, IOptions<BillingOptio
         Throw(entitlements, PlanLimits.CheckOverrideChange(entitlements.Limits, usage));
     }
 
+    public async Task EnsureCanAddIcsSubscriptionAsync(Guid billingOwnerId, int subscriptions, CancellationToken cancellationToken = default)
+    {
+        var entitlements = await GetAsync(billingOwnerId, cancellationToken).ConfigureAwait(false);
+        Throw(entitlements, PlanLimits.CheckAdd(PlanLimit.IcsSubscriptions, entitlements.Limits.IcsSubscriptions, subscriptions));
+    }
+
     private static void Throw(PlanEntitlements entitlements, PlanLimitExceeded? exceeded)
     {
         if (exceeded is not null)
@@ -97,6 +103,7 @@ public static class EntitlementErrors
         PlanLimit.MembersPerGroup => $"This group's plan allows {exceeded.Max} members.",
         PlanLimit.EventsWithOverrides => $"This calendar's plan allows {exceeded.Max} upcoming events with custom permissions.",
         PlanLimit.ApiTokens => $"Your plan allows {exceeded.Max} API tokens.",
+        PlanLimit.IcsSubscriptions => $"This calendar's plan allows {exceeded.Max} calendar subscriptions.",
         _ => $"This calendar's plan allows {exceeded.Max} permission entries per event.",
     };
 }
