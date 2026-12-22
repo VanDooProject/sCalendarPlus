@@ -11,6 +11,7 @@ using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.IntegrationTests.Calendars;
 using SCalenderPlus.IntegrationTests.Events;
@@ -101,6 +102,29 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         {
             Assert.DoesNotContain(absent, everything, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public async Task The_telegram_link_is_exported_without_its_pending_code()
+    {
+        var code = new byte[32];
+        Array.Fill(code, (byte)7);
+        await _host.QueryAsync(async db =>
+        {
+            var link = new TelegramLink { UserId = _miaId, SilentTypes = ["example"] };
+            link.Link(4711, "mia_chat", SystemClock.Instance.GetCurrentInstant());
+            link.CodeHash = code;
+            db.TelegramLinks.Add(link);
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var json = (await ExportAsync(_mia))["data.json"];
+
+        var telegram = JsonNode.Parse(json)!["telegram"]!;
+        Assert.Equal((4711, "mia_chat"), ((long)telegram["chatId"]!, (string)telegram["chatName"]!));
+        Assert.Equal("example", (string)Assert.Single(telegram["silentTypes"]!.AsArray())!);
+        Assert.DoesNotContain(Convert.ToBase64String(code), json, StringComparison.Ordinal);
+        Assert.Null(JsonNode.Parse((await ExportAsync(_olga))["data.json"])!["telegram"]);
     }
 
     [Fact]

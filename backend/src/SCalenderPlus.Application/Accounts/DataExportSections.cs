@@ -131,3 +131,25 @@ internal sealed class ShareLinksExportSection(IAppDbContext db) : IDataExportSec
         });
     }
 }
+
+/// <summary><c>telegram</c>: the linked chat and the notification settings, never the pending link code; null = never used.</summary>
+internal sealed class TelegramExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "telegram";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var link = await db.TelegramLinks.AsNoTracking().SingleOrDefaultAsync(l => l.UserId == user.UserId, cancellationToken).ConfigureAwait(false);
+        return link is null
+            ? null
+            : new
+            {
+                link.ChatId,
+                link.ChatName,
+                LinkedAt = link.LinkedAt?.ToDateTimeOffset(),
+                link.SilentTypes,
+                link.OffTypes,
+                UpdatedAt = link.UpdatedAt.ToDateTimeOffset(),
+            };
+    }
+}

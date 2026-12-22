@@ -102,6 +102,7 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, CalendarsExportSection>();
         services.AddScoped<IDataExportSection, FeedLinksExportSection>();
         services.AddScoped<IDataExportSection, ShareLinksExportSection>();
+        services.AddScoped<IDataExportSection, TelegramExportSection>();
 
         return services;
     }
