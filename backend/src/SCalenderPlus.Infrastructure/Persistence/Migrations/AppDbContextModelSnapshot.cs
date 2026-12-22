@@ -1327,6 +1327,37 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SCalenderPlus.Core.Events.EventReminder", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("MinutesBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("minutes_before");
+
+                    b.Property<Instant?>("NextFireAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_fire_at");
+
+                    b.HasKey("EventId", "UserId", "MinutesBefore")
+                        .HasName("pk_event_reminders");
+
+                    b.HasIndex("NextFireAt")
+                        .HasDatabaseName("ix_event_reminders_next_fire_at")
+                        .HasFilter("next_fire_at IS NOT NULL");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_event_reminders_user_id");
+
+                    b.ToTable("event_reminders", (string)null);
+                });
+
             modelBuilder.Entity("SCalenderPlus.Core.Feeds.FeedToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2241,6 +2272,23 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_event_overrides_events_event_id");
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Events.EventReminder", b =>
+                {
+                    b.HasOne("SCalenderPlus.Core.Events.Event", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_reminders_events_event_id");
+
+                    b.HasOne("SCalenderPlus.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_reminders_users_user_id");
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Feeds.FeedToken", b =>

@@ -618,6 +618,23 @@ public static class AuthorizationMatrix
             .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
             .Expect(Actors.GroupOwner, HttpStatusCode.NotFound), // sees it, but is not invited
 
+        // Reminders: everyone who reads the event sets their own (ReminderTests).
+        .. For("GET", "/api/v1/events/{id}/reminders")
+            .WithRoute(LionsEvent)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.OK),
+        .. For("PUT", "/api/v1/events/{id}/reminders")
+            .WithRoute(LionsEvent)
+            .WithBody(_ => JsonContent.Create(new { minutesBefore = new[] { 10 } }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.OK),
+
         // Move (#48): manage on the event and contribute on the target.
         .. For("POST", "/api/v1/events/{id}/move")
             .WithRoute(LionsEvent)

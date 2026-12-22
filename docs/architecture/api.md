@@ -118,12 +118,12 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 | **Calendar grants** | `GET/POST /calendars/{id}/grants`, `PATCH/DELETE /calendars/{id}/grants/{grantId}` |
 | **Share links** | `GET/POST /calendars/{id}/share-links`, `DELETE /share-links/{id}` (implemented, M4, see "Share links") |
 | **Administration** | `/admin/*` (admins of the instance), `POST /abuse-reports` (anonymous) (implemented, M8, see "Administration") |
-| **My calendar prefs** | `GET /me/calendar-prefs`, `GET/PUT /calendars/{id}/prefs` (hidden, color; implemented M3, default reminders with reminders); `GET/PUT /me/event-filter` (categories) |
+| **My calendar prefs** | `GET /me/calendar-prefs`, `GET/PUT /calendars/{id}/prefs` (hidden, color; implemented M3, default reminders later); `GET/PUT /me/event-filter` (categories) |
 | **Events** | `GET /events?from&to&calendarIds&expand=occurrences` (window), `POST /events`, `GET/PATCH/DELETE /events/{id}`, `POST /events/{id}/move` (`{targetCalendarId}`, permissions §4.6, implemented), `GET /events/search?q=&limit=` and `GET /events/categories` (only `Le ≥ read`; implemented, see "Search and categories") |
 | **Occurrences** | `PATCH /events/{id}/occurrences/{recurrenceId}` (this), `POST /events/{id}/split` (this and following), `DELETE /events/{id}/occurrences/{recurrenceId}` (implemented, see "Recurring events") |
 | **Event overrides** | `GET /events/{id}/overrides`, `PUT /events/{id}/overrides` (replace full set, atomic), `GET /events/{id}/access/explain?userId=` (implemented); `GET /events/{id}/access` (my level + capabilities, later) |
+| **Reminders** | `GET/PUT /events/{id}/reminders` (mine; implemented, see "Reminders") |
 | **Attendees/RSVP** | `GET/POST /events/{id}/attendees`, `DELETE /events/{id}/attendees/{userId}`, `POST /events/{id}/rsvp` (implemented) |
-| **Reminders** | `GET/PUT /events/{id}/reminders` (mine) |
 | **Revisions** (v1) | `GET /events/{id}/revisions`, `POST /events/{id}/revisions/{rev}/restore` |
 | **Availability** (v1) | `POST /availability` (principals + window → busy blocks, respecting permissions) |
 | **Feeds** | `GET/POST /feed-tokens`, `POST /feed-tokens/rotate-all`, `GET/PATCH/DELETE /feed-tokens/{id}`, `POST /feed-tokens/{id}/rotate` (implemented, M4); the feeds themselves are `GET /ical/v1/{token}.ics` and `GET /ical/v1/s/{token}.ics` (outside `/api/v1`, see "Feeds") |
@@ -149,13 +149,22 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 
 Notifications go through `IUserNotifier` (`Application/Notifications`) to every registered `INotificationChannel`: email (confirmed addresses) and Telegram (linked chat, type not turned off). Both work without the other. Account emails (confirm address, reset password) are not notifications and never go to Telegram.
 
-- `GET /me/notifications` → `{ telegram: { available, linked, chatName, linkedAt }, types: [{ type, telegram }] }` with an `ETag` of the types only. `available`: the instance has a bot token and an `https` public URL. `type`: `group_invite`; `telegram`: `on`, `silent` (no sound), `off`.
+- `GET /me/notifications` → `{ telegram: { available, linked, chatName, linkedAt }, types: [{ type, telegram }] }` with an `ETag` of the types only. `available`: the instance has a bot token and an `https` public URL. `type`: `group_invite`, `event_reminder`; `telegram`: `on`, `silent` (no sound), `off`.
 - `PATCH /me/notifications { types: [{ type, telegram }] }` changes the listed types (`If-Match` as usual; unknown values → `400`).
 - `POST /me/telegram/link` → `{ url, groupUrl, command, botUsername, expiresAt }`: one-time deep links (15 minutes, a new one replaces the old) for the private chat or a group. Opening one sends `/start <code>` to the bot, which links the chat. No bot → `409 conflict`, Telegram unreachable → `503`. `DELETE` unlinks; so does `/stop` in the chat (in a group: for everyone who linked it), and blocking or removing the bot when the next message fails.
 - `POST /me/telegram/test` → `202`, queues a test message (`409` without a chat).
 - `POST /telegram/webhook` (anonymous, not in the OpenAPI document): called by Telegram, authenticated by the header `X-Telegram-Bot-Api-Secret-Token`, which is derived from the bot token. Wrong secret → `401`, no bot → `404`.
 
 Links in messages are plain links: the reader has to be signed in. Linking and unlinking are audited (`user.telegram_linked`, `user.telegram_unlinked`).
+
+### Reminders
+
+`GET /events/{id}/reminders` → `{ eventId, minutesBefore: [10, 60] }`, `PUT` with `{ minutesBefore }` replaces them. They belong to the caller, need `read` on the event (`free_busy` → `403`) and are not visible to anyone else. They apply to every occurrence of a series and continue on the new series after a split.
+
+- At most 5 per event, `0` to `40320` minutes (4 weeks) before the start. All-day events start at midnight in the user's time zone and also take `-1439` to `-1`: `900` is 09:00 the day before, `-540` is 09:00 on the day. Anything else → `400`.
+- Reminders go through `IUserNotifier` as type `event_reminder`, so the notification settings decide where they arrive.
+- Access, title and times are looked up when the reminder is sent. Who cannot read the event at that moment gets nothing, but keeps the setting.
+- Several reminders of one person that are due together for the same occurrence are sent as one. After an outage, reminders of occurrences that started more than 10 minutes ago are dropped.
 
 ### Groups (implemented, M1)
 

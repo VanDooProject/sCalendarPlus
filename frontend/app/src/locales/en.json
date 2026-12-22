@@ -2,109 +2,6 @@
   "app": {
     "tagline": "Shared calendars with per-event permissions."
   },
-  "legal": {
-    "label": "Legal",
-    "imprint": "Imprint",
-    "privacy": "Privacy",
-    "terms": "Terms",
-    "support": "Support",
-    "agreement": "By creating an account you agree to the {terms} and acknowledge the {privacy}.",
-    "termsLink": "terms of use",
-    "privacyLink": "privacy policy",
-    "help": "Help",
-    "external": "The operator of {app} publishes this page on its own website:",
-    "contact": "Contact:",
-    "template": {
-      "title": "Template",
-      "text": "The operator of this {app} instance hasn't published this page yet. This is a minimal template that shows what belongs here. Operators: publish your own page and set"
-    },
-    "pages": {
-      "imprint": {
-        "title": "Imprint",
-        "variable": "PUBLIC_BRAND_IMPRINT_URL",
-        "provider": {
-          "title": "Service provider",
-          "text": "[Name of the person or company operating this service] · [Postal address]"
-        },
-        "contact": {
-          "title": "Contact",
-          "text": "[Email address] · [Phone number, if required]"
-        },
-        "register": {
-          "title": "Register entry and VAT ID",
-          "text": "[Commercial register, register number and VAT identification number, where applicable]"
-        },
-        "responsible": {
-          "title": "Responsible for the content",
-          "text": "[Name and address of the person responsible for the content]"
-        }
-      },
-      "privacy": {
-        "title": "Privacy policy",
-        "variable": "PUBLIC_BRAND_PRIVACY_URL",
-        "controller": {
-          "title": "Who is responsible",
-          "text": "[Name and contact details of the operator of {app}; data protection officer, if appointed]"
-        },
-        "data": {
-          "title": "What {app} stores",
-          "text": "Your account (email address, display name, password hash, two-factor settings, language and time zone); the calendars, events, permissions, memberships and invitations you create or that are shared with you; secret links to your personal calendar feeds; the addresses of external calendars you subscribe to; server, user name and encrypted password of calendar accounts you connect; names and times of use of your app passwords and API tokens; security records such as sign-ins and the change history of shared calendars."
-        },
-        "cookies": {
-          "title": "Cookies and browser storage",
-          "text": "One session cookie keeps you signed in. Your choice of language and theme and dismissed notices are stored in your browser. {app} uses no tracking or advertising cookies."
-        },
-        "emails": {
-          "title": "Emails and messages",
-          "text": "{app} sends emails to confirm your address, reset your password and deliver invitations you receive. If you link a Telegram chat, notifications also go there; Telegram then receives their text and your chat's id, under its own privacy policy."
-        },
-        "calendarApps": {
-          "title": "Calendar apps you connect",
-          "text": "When you subscribe to a feed in another calendar app (for example Google Calendar or Outlook), that provider receives and keeps a copy of what you may see, under its own privacy policy. When you connect a calendar account (for example iCloud or Nextcloud), {app} exchanges the events of the calendars you choose with that provider."
-        },
-        "rights": {
-          "title": "Your rights",
-          "text": "You can access, correct and export your data, delete your account, object to processing and complain to a data protection supervisory authority."
-        },
-        "operator": {
-          "title": "To be completed by the operator",
-          "text": "[Purposes and legal bases, retention periods, hosting provider and other recipients, transfers outside the EU, contact for data protection requests]"
-        }
-      },
-      "terms": {
-        "title": "Terms of use",
-        "variable": "PUBLIC_BRAND_TERMS_URL",
-        "service": {
-          "title": "The service",
-          "text": "[Who offers {app}] provides shared calendars with permissions per event, usable in the browser and through calendar feeds."
-        },
-        "account": {
-          "title": "Your account",
-          "text": "Give accurate information, keep your password and second factor safe and treat your feed links like passwords."
-        },
-        "use": {
-          "title": "Acceptable use",
-          "text": "No unlawful content, no harassment or spam, no attempts to access other people's data or to disrupt the service."
-        },
-        "content": {
-          "title": "Your content",
-          "text": "What you add stays yours and is your responsibility. You allow the operator to store it and show it to the people you share it with."
-        },
-        "plans": {
-          "title": "Plans and payment",
-          "text": "[Plans, prices, billing and cancellation, if paid plans are offered]"
-        },
-        "end": {
-          "title": "Ending your use",
-          "text": "You can delete your account at any time. [Conditions under which the operator may suspend or end accounts]"
-        },
-        "operator": {
-          "title": "To be completed by the operator",
-          "text": "[Availability, changes to these terms, liability, governing law and place of jurisdiction]"
-        }
-      }
-    }
-  },
   "environment": "Environment: {name}",
   "common": {
     "retry": "Try again",
@@ -168,7 +65,6 @@
     },
     "allDay": "All day",
     "busy": "Busy",
-    "busyCover": "{title} (busy)",
     "readOnly": "read-only",
     "sharedWithMe": "Shared with me",
     "emptyRange": "No events in this period.",
@@ -211,6 +107,7 @@
     },
     "settings": "Calendar settings",
     "settingsOf": "Settings of {name}",
+    "busyCover": "{title} (busy)",
     "filteredBy": "Only events in: {categories}"
   },
   "calendarSettings": {
@@ -600,7 +497,8 @@
         "off": "Off"
       },
       "types": {
-        "group_invite": "Group invitations"
+        "group_invite": "Group invitations",
+        "event_reminder": "Event reminders"
       },
       "telegram": {
         "title": "Telegram",
@@ -627,7 +525,6 @@
   "auth": {
     "email": "Email address",
     "password": "Password",
-    "repeatPassword": "Repeat the password",
     "currentPassword": "Current password",
     "newPassword": "New password",
     "confirmPassword": "Repeat the new password",
@@ -643,11 +540,11 @@
       "description": "Welcome back. Sign in to your calendars.",
       "forgot": "Forgot password?",
       "rememberMe": "Keep me signed in",
-      "rememberMeHint": "Also stores your next 14 days on this device, to read them offline.",
       "submit": "Sign in",
       "noAccount": "New here?",
       "register": "Create an account",
-      "secondFactorExpired": "The sign-in took too long. Please enter your password again."
+      "secondFactorExpired": "The sign-in took too long. Please enter your password again.",
+      "rememberMeHint": "Also stores your next 14 days on this device, to read them offline."
     },
     "twoFactor": {
       "title": "Two-factor authentication",
@@ -707,7 +604,8 @@
     "logout": {
       "action": "Sign out",
       "done": "You're signed out."
-    }
+    },
+    "repeatPassword": "Repeat the password"
   },
   "validation": {
     "required": "Please fill in this field.",
@@ -821,10 +719,10 @@
       "all": "All events",
       "deleteThis": "Delete this event only",
       "deleteAll": "Delete all events of the series",
-      "categoriesHint": "Categories apply to the whole series, so they can’t be changed for one event only.",
       "ruleHint": "A new repeat rule can't apply to a single event.",
       "countHint": "The new series has {n} events, counted from this one.",
-      "deleteFollowing": "Delete this and following events"
+      "deleteFollowing": "Delete this and following events",
+      "categoriesHint": "Categories apply to the whole series, so they can’t be changed for one event only."
     },
     "warnings": {
       "shifted": "{requested} does not exist on that day (clocks change); the event was saved at {resolved}.",
@@ -908,12 +806,6 @@
         "count": "Enter a whole number from 1 to 5000."
       }
     }
-  },
-  "offline": {
-    "title": "No connection",
-    "text": "Your next days as of {time}. Changes are not possible right now.",
-    "empty": "No events in the stored days.",
-    "untitled": "Untitled event"
   },
   "permissions": {
     "tabs": {
@@ -1008,6 +900,157 @@
       "unknown": "Step “{kind}”."
     },
     "busyPreview": "People with “Busy only” see “{title}” instead of the title, and no details."
+  },
+  "reminders": {
+    "title": "My reminders",
+    "private": "Only you get them.",
+    "series": "Only you get them, for every date of this event.",
+    "add": "Add a reminder",
+    "addPlaceholder": "Add a reminder",
+    "remove": "Remove: {reminder}",
+    "atStart": "When it starts",
+    "minutes": "1 minute before | {n} minutes before",
+    "hours": "1 hour before | {n} hours before",
+    "days": "1 day before | {n} days before",
+    "weeks": "1 week before | {n} weeks before",
+    "sameDay": "On the day at {time}",
+    "dayBefore": "The day before at {time}",
+    "daysBefore": "{n} days before at {time}",
+    "where": "How reminders reach you"
+  },
+  "attendees": {
+    "title": "Attendees",
+    "yourAnswer": "Your answer",
+    "answers": {
+      "accepted": "Yes",
+      "tentative": "Maybe",
+      "declined": "No"
+    },
+    "status": {
+      "needs_action": "No answer yet",
+      "accepted": "Accepted",
+      "tentative": "Maybe",
+      "declined": "Declined"
+    },
+    "optionalMark": "(optional)",
+    "remove": "Remove {name}",
+    "invite": "Invite",
+    "person": "Person",
+    "personPlaceholder": "Choose someone from your groups",
+    "hint": "They are invited to the whole event, including all repeats. If they can't see it yet, the invitation lets them view it.",
+    "optional": "Attendance is optional",
+    "errors": {
+      "cannotShare": "This person can't see the event, and you may not share it. Ask someone who manages the calendar."
+    }
+  },
+  "legal": {
+    "label": "Legal",
+    "imprint": "Imprint",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "support": "Support",
+    "agreement": "By creating an account you agree to the {terms} and acknowledge the {privacy}.",
+    "termsLink": "terms of use",
+    "privacyLink": "privacy policy",
+    "help": "Help",
+    "external": "The operator of {app} publishes this page on its own website:",
+    "contact": "Contact:",
+    "template": {
+      "title": "Template",
+      "text": "The operator of this {app} instance hasn't published this page yet. This is a minimal template that shows what belongs here. Operators: publish your own page and set"
+    },
+    "pages": {
+      "imprint": {
+        "title": "Imprint",
+        "variable": "PUBLIC_BRAND_IMPRINT_URL",
+        "provider": {
+          "title": "Service provider",
+          "text": "[Name of the person or company operating this service] · [Postal address]"
+        },
+        "contact": {
+          "title": "Contact",
+          "text": "[Email address] · [Phone number, if required]"
+        },
+        "register": {
+          "title": "Register entry and VAT ID",
+          "text": "[Commercial register, register number and VAT identification number, where applicable]"
+        },
+        "responsible": {
+          "title": "Responsible for the content",
+          "text": "[Name and address of the person responsible for the content]"
+        }
+      },
+      "privacy": {
+        "title": "Privacy policy",
+        "variable": "PUBLIC_BRAND_PRIVACY_URL",
+        "controller": {
+          "title": "Who is responsible",
+          "text": "[Name and contact details of the operator of {app}; data protection officer, if appointed]"
+        },
+        "data": {
+          "title": "What {app} stores",
+          "text": "Your account (email address, display name, password hash, two-factor settings, language and time zone); the calendars, events, permissions, memberships and invitations you create or that are shared with you; secret links to your personal calendar feeds; the addresses of external calendars you subscribe to; server, user name and encrypted password of calendar accounts you connect; names and times of use of your app passwords and API tokens; security records such as sign-ins and the change history of shared calendars."
+        },
+        "cookies": {
+          "title": "Cookies and browser storage",
+          "text": "One session cookie keeps you signed in. Your choice of language and theme and dismissed notices are stored in your browser. {app} uses no tracking or advertising cookies."
+        },
+        "emails": {
+          "title": "Emails and messages",
+          "text": "{app} sends emails to confirm your address, reset your password and deliver invitations you receive. If you link a Telegram chat, notifications also go there; Telegram then receives their text and your chat's id, under its own privacy policy."
+        },
+        "calendarApps": {
+          "title": "Calendar apps you connect",
+          "text": "When you subscribe to a feed in another calendar app (for example Google Calendar or Outlook), that provider receives and keeps a copy of what you may see, under its own privacy policy. When you connect a calendar account (for example iCloud or Nextcloud), {app} exchanges the events of the calendars you choose with that provider."
+        },
+        "rights": {
+          "title": "Your rights",
+          "text": "You can access, correct and export your data, delete your account, object to processing and complain to a data protection supervisory authority."
+        },
+        "operator": {
+          "title": "To be completed by the operator",
+          "text": "[Purposes and legal bases, retention periods, hosting provider and other recipients, transfers outside the EU, contact for data protection requests]"
+        }
+      },
+      "terms": {
+        "title": "Terms of use",
+        "variable": "PUBLIC_BRAND_TERMS_URL",
+        "service": {
+          "title": "The service",
+          "text": "[Who offers {app}] provides shared calendars with permissions per event, usable in the browser and through calendar feeds."
+        },
+        "account": {
+          "title": "Your account",
+          "text": "Give accurate information, keep your password and second factor safe and treat your feed links like passwords."
+        },
+        "use": {
+          "title": "Acceptable use",
+          "text": "No unlawful content, no harassment or spam, no attempts to access other people's data or to disrupt the service."
+        },
+        "content": {
+          "title": "Your content",
+          "text": "What you add stays yours and is your responsibility. You allow the operator to store it and show it to the people you share it with."
+        },
+        "plans": {
+          "title": "Plans and payment",
+          "text": "[Plans, prices, billing and cancellation, if paid plans are offered]"
+        },
+        "end": {
+          "title": "Ending your use",
+          "text": "You can delete your account at any time. [Conditions under which the operator may suspend or end accounts]"
+        },
+        "operator": {
+          "title": "To be completed by the operator",
+          "text": "[Availability, changes to these terms, liability, governing law and place of jurisdiction]"
+        }
+      }
+    }
+  },
+  "offline": {
+    "title": "No connection",
+    "text": "Your next days as of {time}. Changes are not possible right now.",
+    "empty": "No events in the stored days.",
+    "untitled": "Untitled event"
   },
   "trial": {
     "daysLeft": "Pro trial: {n} day left | Pro trial: {n} days left",
@@ -1507,31 +1550,6 @@
     "linkUnknown": "There is no active shared calendar with this address.",
     "doneTitle": "Report sent",
     "doneText": "Thank you. The operator will check the calendar."
-  },
-  "attendees": {
-    "title": "Attendees",
-    "yourAnswer": "Your answer",
-    "answers": {
-      "accepted": "Yes",
-      "tentative": "Maybe",
-      "declined": "No"
-    },
-    "status": {
-      "needs_action": "No answer yet",
-      "accepted": "Accepted",
-      "tentative": "Maybe",
-      "declined": "Declined"
-    },
-    "optionalMark": "(optional)",
-    "remove": "Remove {name}",
-    "invite": "Invite",
-    "person": "Person",
-    "personPlaceholder": "Choose someone from your groups",
-    "hint": "They are invited to the whole event, including all repeats. If they can't see it yet, the invitation lets them view it.",
-    "optional": "Attendance is optional",
-    "errors": {
-      "cannotShare": "This person can't see the event, and you may not share it. Ask someone who manages the calendar."
-    }
   },
   "icsSubscriptions": {
     "title": "Subscribed calendars",
