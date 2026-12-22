@@ -191,7 +191,7 @@ describe('register', () => {
       )
       await mountApp('/register')
       const checkbox = byTestId('register-consent').querySelector<HTMLElement>('[role=checkbox]')!
-      expect(byTestId('register-consent').textContent).toContain('I consent, sCalenderPlus.')
+      expect(byTestId('register-consent').textContent).toContain('I consent, sCalendarPlus.')
       expect(checkbox.getAttribute('aria-checked')).toBe('false')
 
       await type('register-name', 'Mia')
