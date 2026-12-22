@@ -117,7 +117,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45 # the tests alone take 20 to 28, depending on the runner
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
