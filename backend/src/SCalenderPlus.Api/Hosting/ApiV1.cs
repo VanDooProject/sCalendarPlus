@@ -1,3 +1,4 @@
+using SCalenderPlus.Api.Auditing;
 using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Billing;
 using SCalenderPlus.Api.Calendars;
@@ -29,6 +30,7 @@ internal static class ApiV1
         group.MapEventEndpoints();
         group.MapEntitlementEndpoints();
         group.MapBillingEndpoints();
+        group.MapAuditEndpoints();
 
         return group;
     }

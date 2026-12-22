@@ -40,7 +40,10 @@ public sealed class PlanLimitOptions
 
     public int? OverridesPerEvent { get; set; }
 
-    public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent);
+    /// <summary>Days of history (<c>GET /audit</c>); older entries are deleted by the retention job.</summary>
+    public int? HistoryDays { get; set; }
+
+    public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent) { HistoryDays = HistoryDays };
 }
 
 /// <summary>
@@ -62,11 +65,11 @@ public sealed class PlansOptions
     /// <summary>Upper bound of <see cref="TrialDays"/> (ten years): larger values overflow the trial's end and are surely typos.</summary>
     public const int MaxTrialDays = 3650;
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3 };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, HistoryDays = 7 };
 
-    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25 };
+    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, HistoryDays = 365 };
 
-    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100 };
+    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, HistoryDays = 3 * 365 };
 
     public PlanLimitOptions SelfHost { get; set; } = new();
 
@@ -94,6 +97,11 @@ internal sealed class PlansOptionsValidator : IValidateOptions<PlansOptions>
         foreach (var plan in Enum.GetValues<Plan>())
         {
             var limits = options.For(plan).ToValues();
+            if (limits.HistoryDays is < 1 or > 36500)
+            {
+                failures.Add($"{PlansOptions.SectionName}:{plan}:{nameof(PlanLimitOptions.HistoryDays)} must be empty (unlimited) or 1 … 36500.");
+            }
+
             foreach (var limit in PlanLimits.All)
             {
                 if (limits.Get(limit) is < 0)

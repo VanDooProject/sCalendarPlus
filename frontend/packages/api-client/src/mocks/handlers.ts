@@ -4,6 +4,7 @@ import { authHandlers, sessionGuard } from './auth'
 import { billingHandlers } from './billing'
 import { calendarHandlers } from './calendars'
 import { entitlementHandlers } from './entitlements'
+import { historyHandlers } from './history'
 import { eventHandlers } from './events'
 import { groupHandlers } from './groups'
 import { overrideHandlers } from './overrides'
@@ -36,6 +37,7 @@ export {
   type MockCalendarsState,
 } from './calendars'
 export { mockEntitlements } from './entitlements'
+export { mockHistory } from './history'
 export { mockConflictTitle } from './events'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
@@ -69,6 +71,8 @@ export const handlers = [
   ...entitlementHandlers(http),
 
   ...billingHandlers(http),
+
+  ...historyHandlers(http),
 
   ...groupHandlers(http),
 

@@ -687,6 +687,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/audit': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * History of a calendar, event or group
+     * @description resourceType: calendar (level manage; includes its events, deleted ones too), event (event level manage; since its last move to another calendar) or group (admins and owners). Newest first. Entries older than historyDays of the owner's plan are not returned.
+     */
+    get: operations['GetHistory']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/events': {
     parameters: {
       query?: never
@@ -1277,6 +1297,40 @@ export interface components {
         [key: string]: string
       }
     }
+    HistoryActorResponse: {
+      kind: string
+      /** Format: uuid */
+      userId: null | string
+      name: null | string
+    }
+    HistoryChangeResponse: {
+      field: string
+      before: null | string
+      after: null | string
+    }
+    HistoryEntryResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: date-time */
+      at: string
+      action: string
+      actor: components['schemas']['HistoryActorResponse']
+      resourceType: string
+      resourceId: string
+      title: null | string
+      changes: components['schemas']['HistoryChangeResponse'][]
+    }
+    HistoryResponse: {
+      items: components['schemas']['HistoryEntryResponse'][]
+      nextCursor: null | string
+      names: {
+        [key: string]: string
+      }
+      plan: string
+      /** Format: int32 */
+      historyDays: null | number
+      canUpgrade: boolean
+    }
     HostedPageResponse: {
       /** Format: uri */
       url: string
@@ -1392,6 +1446,8 @@ export interface components {
       eventsWithOverrides: null | number
       /** Format: int32 */
       overridesPerEvent: null | number
+      /** Format: int32 */
+      historyDays: null | number
     }
     PlanUsageResponse: {
       /** Format: int32 */
@@ -3089,6 +3145,40 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetHistory: {
+    parameters: {
+      query: {
+        resourceType: string
+        resourceId: string
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HistoryResponse']
+        }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {

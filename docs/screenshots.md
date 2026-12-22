@@ -42,6 +42,10 @@ Calendar sharing grants individual people or whole groups a level (free/busy, vi
 
 Group roles get default access per calendar; lowering a role offers to also revoke event shares given personally to those members, so nothing leaks through older per-event grants.
 
+![Event dialog, History tab: who changed permissions, location and start time, with old and new values](screenshots/event-history.png)
+
+Who changed what, for events, calendars and groups, as far back as the plan allows.
+
 ## Groups
 
 ![FC Lions group: members list with Owner, Admin, Member and Viewer roles](screenshots/group-members.png)

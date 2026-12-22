@@ -18,6 +18,7 @@ export const mockEntitlements: EntitlementsResponse = {
     membersPerGroup: 150,
     eventsWithOverrides: null,
     overridesPerEvent: 25,
+    historyDays: 365,
   },
   usage: {
     ownedCalendars: 4,

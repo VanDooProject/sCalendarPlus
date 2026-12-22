@@ -2267,6 +2267,77 @@
         ]
       }
     },
+    "/api/v1/audit": {
+      "get": {
+        "tags": [
+          "Audit"
+        ],
+        "summary": "History of a calendar, event or group",
+        "description": "resourceType: calendar (level manage; includes its events, deleted ones too), event (event level manage; since its last move to another calendar) or group (admins and owners). Newest first. Entries older than historyDays of the owner's plan are not returned.",
+        "operationId": "GetHistory",
+        "parameters": [
+          {
+            "name": "resourceType",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resourceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/events": {
       "get": {
         "tags": [
@@ -4603,6 +4674,148 @@
           }
         }
       },
+      "HistoryActorResponse": {
+        "required": [
+          "kind",
+          "userId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "HistoryChangeResponse": {
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "before": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "after": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "HistoryEntryResponse": {
+        "required": [
+          "id",
+          "at",
+          "action",
+          "actor",
+          "resourceType",
+          "resourceId",
+          "title",
+          "changes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "action": {
+            "type": "string"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/HistoryActorResponse"
+          },
+          "resourceType": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryChangeResponse"
+            }
+          }
+        }
+      },
+      "HistoryResponse": {
+        "required": [
+          "items",
+          "nextCursor",
+          "names",
+          "plan",
+          "historyDays",
+          "canUpgrade"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntryResponse"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "names": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "plan": {
+            "type": "string"
+          },
+          "historyDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "canUpgrade": {
+            "type": "boolean"
+          }
+        }
+      },
       "HostedPageResponse": {
         "required": [
           "url"
@@ -5004,7 +5217,8 @@
           "ownedGroups",
           "membersPerGroup",
           "eventsWithOverrides",
-          "overridesPerEvent"
+          "overridesPerEvent",
+          "historyDays"
         ],
         "type": "object",
         "properties": {
@@ -5037,6 +5251,13 @@
             "format": "int32"
           },
           "overridesPerEvent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "historyDays": {
             "type": [
               "null",
               "integer"
@@ -5861,6 +6082,9 @@
     },
     {
       "name": "Calendars"
+    },
+    {
+      "name": "Audit"
     },
     {
       "name": "Events"

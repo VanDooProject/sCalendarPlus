@@ -152,5 +152,15 @@
         "groups": "Which constellations stay active?"
       }
     }
+  },
+  "history": {
+    "groupDescription": "Who changed what in this constellation.",
+    "actions": {
+      "grantRemovedWithGroup": "Sharing ended because the constellation was deleted",
+      "overridesRemovedWithGroup": "Custom permissions removed because the constellation was deleted",
+      "groupCreated": "Constellation created",
+      "groupUpdated": "Constellation settings changed",
+      "groupDeleted": "Constellation deleted"
+    }
   }
 }

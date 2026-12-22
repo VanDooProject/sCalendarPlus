@@ -881,5 +881,109 @@
   },
   "usage": {
     "unlimited": "{used} (unbegrenzt)"
+  },
+  "history": {
+    "title": "Verlauf",
+    "calendarDescription": "Wer in diesem Kalender und seinen Terminen was geändert hat.",
+    "groupDescription": "Wer in dieser Gruppe was geändert hat.",
+    "empty": "Keine Änderungen in diesem Zeitraum.",
+    "more": "Ältere Änderungen anzeigen",
+    "before": "vorher:",
+    "after": "jetzt:",
+    "limit": "Der Verlauf reicht {days} Tage zurück.",
+    "upgrade": "Mit Pro bleibt er ein Jahr erhalten.",
+    "actor": {
+      "system": "System",
+      "anonymous": "Jemand ohne Konto",
+      "former": "Gelöschtes Konto"
+    },
+    "actions": {
+      "calendarCreated": "Kalender erstellt",
+      "calendarUpdated": "Kalendereinstellungen geändert",
+      "calendarDeleted": "Kalender gelöscht",
+      "frozen": "Schreibgeschützt (über dem Tariflimit)",
+      "unfrozen": "Wieder aktiv",
+      "grantCreated": "Kalender freigegeben",
+      "grantUpdated": "Freigabe geändert",
+      "grantRemoved": "Freigabe beendet",
+      "grantRemovedWithGroup": "Freigabe beendet, weil die Gruppe gelöscht wurde",
+      "eventCreated": "Termin erstellt",
+      "eventUpdated": "Termin geändert",
+      "eventDeleted": "Termin gelöscht",
+      "eventMoved": "Termin hierher verschoben",
+      "eventSplit": "Serie geteilt",
+      "occurrenceUpdated": "Einzelnen Termin der Serie geändert",
+      "occurrenceCancelled": "Einzelnen Termin der Serie gelöscht",
+      "overridesChanged": "Eigene Berechtigungen geändert",
+      "overridesRevoked": "Eigene Berechtigungen einer Person ohne Zugriff entfernt",
+      "overridesRemovedWithGroup": "Eigene Berechtigungen entfernt, weil die Gruppe gelöscht wurde",
+      "groupCreated": "Gruppe erstellt",
+      "groupUpdated": "Gruppeneinstellungen geändert",
+      "groupDeleted": "Gruppe gelöscht",
+      "billingOwnerTransferred": "Abrechnung übertragen",
+      "inviteCreated": "Einladung erstellt",
+      "inviteRevoked": "Einladung widerrufen",
+      "memberJoined": "Mitglied beigetreten",
+      "memberLeft": "Mitglied ausgetreten",
+      "memberRemoved": "Mitglied entfernt",
+      "memberRoleChanged": "Rolle geändert",
+      "changed": "Geändert"
+    },
+    "fields": {
+      "title": "Titel",
+      "name": "Name",
+      "description": "Beschreibung",
+      "location": "Ort",
+      "url": "Link",
+      "status": "Status",
+      "transparency": "Anzeigen als",
+      "color": "Farbe",
+      "categories": "Kategorien",
+      "recurrence": "Wiederholung",
+      "occurrence": "Termin der Serie",
+      "allDay": "Ganztägig",
+      "start": "Beginn",
+      "end": "Ende",
+      "timeZone": "Zeitzone",
+      "overrides": "Eigene Berechtigungen",
+      "owner": "Inhaber",
+      "principal": "Mit",
+      "level": "Zugriff",
+      "creatorsManage": "Ersteller verwalten eigene Termine",
+      "creatorsShare": "Ersteller dürfen nach außen teilen",
+      "defaultAdmin": "Zugriff der Admins",
+      "defaultMember": "Zugriff der Mitglieder",
+      "defaultViewer": "Zugriff der Betrachter",
+      "memberListVisibility": "Mitgliederliste sichtbar für",
+      "billingOwner": "Abrechnung über",
+      "person": "Person",
+      "role": "Rolle",
+      "inviteKind": "Eingeladen per",
+      "email": "E-Mail-Adresse",
+      "maxUses": "Erlaubte Nutzungen",
+      "expiresAt": "Gültig bis"
+    },
+    "values": {
+      "none": "nicht gesetzt",
+      "yes": "ja",
+      "no": "nein",
+      "status": {
+        "confirmed": "bestätigt",
+        "tentative": "vorläufig",
+        "cancelled": "abgesagt"
+      },
+      "transparency": {
+        "opaque": "beschäftigt",
+        "transparent": "frei"
+      },
+      "inviteKind": {
+        "email": "E-Mail",
+        "link": "Link"
+      },
+      "memberListVisibility": {
+        "all_members": "alle Mitglieder",
+        "members_and_above": "Mitglieder, Admins und Inhaber"
+      }
+    }
   }
 }

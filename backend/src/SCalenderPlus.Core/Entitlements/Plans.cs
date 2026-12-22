@@ -33,6 +33,9 @@ public enum PlanLimit
 /// <summary>The limits of one plan; <c>null</c> = unlimited.</summary>
 public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int? MembersPerGroup, int? EventsWithOverrides, int? OverridesPerEvent)
 {
+    /// <summary>How many days back the history of calendars, events and groups goes (no countable limit, so not in <see cref="PlanLimit"/>).</summary>
+    public int? HistoryDays { get; init; }
+
     public static PlanLimitValues Unlimited { get; } = new(null, null, null, null, null);
 
     public int? Get(PlanLimit limit) => limit switch

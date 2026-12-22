@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddPersistentDataProtection();
         services.AddScoped<IJobScheduler, PostgresJobScheduler>();
         services.AddScoped<IAuditLog, AuditLog>();
+        services.AddScoped<IAuditStore, AuditStore>();
         services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddHttpClient(StripeBillingProvider.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15));
         services.AddSingleton<IBillingProvider, StripeBillingProvider>();

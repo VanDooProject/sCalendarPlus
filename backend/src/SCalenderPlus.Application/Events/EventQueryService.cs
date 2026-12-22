@@ -100,6 +100,12 @@ public sealed class EventQueryService(
     }
 
     /// <summary>
+    /// Ids of all events of a calendar, deleted ones included, as a part of other queries (the calendar's history).
+    /// No level check: callers require calendar level <c>manage</c>, which sees every event.
+    /// </summary>
+    public IQueryable<Guid> IdsInCalendar(Guid calendarId) => db.Events.Where(e => e.CalendarId == calendarId).Select(e => e.Id);
+
+    /// <summary>
     /// Plan limit <c>events_with_overrides</c> (plans.md): live events with overrides that are still active at
     /// <paramref name="now"/> (<see cref="Core.Entitlements.PlanLimits.IsActive"/> of <see cref="Event.OccursUntil"/>)
     /// in calendars whose plan subject is <paramref name="billingOwnerId"/> — owned by them or by a group they are

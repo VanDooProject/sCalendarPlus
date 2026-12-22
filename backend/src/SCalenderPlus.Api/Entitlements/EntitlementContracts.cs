@@ -10,12 +10,13 @@ namespace SCalenderPlus.Api.Entitlements;
 /// <param name="MembersPerGroup">Members of one group the user bills.</param>
 /// <param name="EventsWithOverrides">Upcoming events with their own permissions, in calendars the user's plan governs.</param>
 /// <param name="OverridesPerEvent">Permission entries on one event.</param>
-public sealed record PlanLimitsResponse(int? OwnedCalendars, int? OwnedGroups, int? MembersPerGroup, int? EventsWithOverrides, int? OverridesPerEvent)
+/// <param name="HistoryDays">How many days back the history of calendars, events and groups goes.</param>
+public sealed record PlanLimitsResponse(int? OwnedCalendars, int? OwnedGroups, int? MembersPerGroup, int? EventsWithOverrides, int? OverridesPerEvent, int? HistoryDays)
 {
     public static PlanLimitsResponse From(PlanLimitValues limits)
     {
         ArgumentNullException.ThrowIfNull(limits);
-        return new(limits.OwnedCalendars, limits.OwnedGroups, limits.MembersPerGroup, limits.EventsWithOverrides, limits.OverridesPerEvent);
+        return new(limits.OwnedCalendars, limits.OwnedGroups, limits.MembersPerGroup, limits.EventsWithOverrides, limits.OverridesPerEvent, limits.HistoryDays);
     }
 }
 
