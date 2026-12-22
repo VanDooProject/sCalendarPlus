@@ -48,6 +48,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<FeedToken> FeedTokens => Set<FeedToken>();
 
+    public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
+
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)

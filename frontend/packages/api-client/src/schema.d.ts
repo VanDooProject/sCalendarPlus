@@ -671,6 +671,50 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/calendars/{id}/ics-subscriptions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * External calendars this calendar subscribes to (manage)
+     * @description Ordered by creation, with the state of the last sync. Only the host of each URL is returned (the URL is often a secret). Below manage: 403; no level: 404.
+     */
+    get: operations['ListIcsSubscriptions']
+    put?: never
+    /**
+     * Subscribe the calendar to an external .ics URL (manage)
+     * @description url: http(s) or webcal, without credentials. The first sync is queued at once, later ones every intervalMinutes (at least minIntervalMinutes of the list). Counts against ics_subscriptions of the owner's plan (402 plan_limit_reached). Frozen calendars: 409 calendar_frozen; the same URL again: 409 conflict. Needs a verified email.
+     */
+    post: operations['CreateIcsSubscription']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/calendars/{id}/ics-subscriptions/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Load an external calendar and report what subscribing would import (manage; stores nothing)
+     * @description Same report as ics-upload with dryRun=true. The URL cannot be loaded: 422 ics_fetch_failed with reason (unreachable, timeout, blocked_address, redirect, access_denied, not_found, http_error, too_large); its content: 422 ics_invalid, ics_too_many_events or ics_too_complex. Needs a verified email.
+     */
+    post: operations['PreviewIcsSubscription']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/me/calendar-prefs': {
     parameters: {
       query?: never
@@ -706,6 +750,50 @@ export interface paths {
      * @description The link's feed answers 404 at once. Allowed in frozen calendars. Unknown links and calendars without a level: 404.
      */
     delete: operations['RevokeShareLink']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/ics-subscriptions/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Unsubscribe (manage)
+     * @description Deletes the imported events too, except those edited or moved here; keepEvents=true keeps all of them.
+     */
+    delete: operations['DeleteIcsSubscription']
+    options?: never
+    head?: never
+    /**
+     * Rename, reschedule, pause or resume a subscription (manage; JSON Merge Patch)
+     * @description Absent or null members stay unchanged. Resuming (enabled: true) syncs at once and makes the caller the creator of events imported from then on.
+     */
+    patch: operations['UpdateIcsSubscription']
+    trace?: never
+  }
+  '/api/v1/ics-subscriptions/{id}/sync': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sync now (manage)
+     * @description Queues a sync and answers 202; lastRunAt changes when it is done. Paused: 409 conflict.
+     */
+    post: operations['SyncIcsSubscription']
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -1242,6 +1330,12 @@ export interface components {
       name: string
       description?: null | string
     }
+    CreateIcsSubscriptionRequest: {
+      url: string
+      name?: null | string
+      /** Format: int32 */
+      intervalMinutes?: null | number
+    }
     CreateInviteRequest: {
       email?: null | string
       role: string
@@ -1282,6 +1376,7 @@ export interface components {
       | 'feature_not_in_plan'
       | 'group_frozen'
       | 'group_has_calendars'
+      | 'ics_fetch_failed'
       | 'ics_invalid'
       | 'ics_too_complex'
       | 'ics_too_many_events'
@@ -1528,6 +1623,35 @@ export interface components {
         [key: string]: string[]
       }
     }
+    IcsSubscriptionListResponse: {
+      items: components['schemas']['IcsSubscriptionResponse'][]
+      /** Format: int32 */
+      minIntervalMinutes: number
+    }
+    IcsSubscriptionResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      calendarId: string
+      name: string
+      host: string
+      /** Format: int32 */
+      intervalMinutes: number
+      enabled: boolean
+      /** Format: date-time */
+      lastRunAt: null | string
+      /** Format: date-time */
+      lastSuccessAt: null | string
+      lastError: null | string
+      /** Format: date-time */
+      nextRunAt: null | string
+      /** Format: int32 */
+      eventCount: number
+      /** Format: uuid */
+      createdBy: string
+      /** Format: date-time */
+      createdAt: string
+    }
     IcsUploadCounts: {
       /** Format: int32 */
       total: number
@@ -1691,6 +1815,9 @@ export interface components {
       createdBy: string
       /** Format: date-time */
       createdAt: string
+    }
+    PreviewIcsSubscriptionRequest: {
+      url: string
     }
     PreviewInviteRequest: {
       token: string
@@ -1867,6 +1994,12 @@ export interface components {
       name?: null | string
       description?: null | string
       memberListVisibility?: null | string
+    }
+    UpdateIcsSubscriptionRequest: {
+      name?: null | string
+      /** Format: int32 */
+      intervalMinutes?: null | number
+      enabled?: null | boolean
     }
     UpdateNotificationSettingsRequest: {
       types: null | components['schemas']['NotificationTypeResponse'][]
@@ -3453,6 +3586,107 @@ export interface operations {
       }
     }
   }
+  ListIcsSubscriptions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IcsSubscriptionListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateIcsSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateIcsSubscriptionRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IcsSubscriptionResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  PreviewIcsSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PreviewIcsSubscriptionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IcsUploadResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   ListMyCalendarPrefs: {
     parameters: {
       query?: never
@@ -3495,6 +3729,102 @@ export interface operations {
     responses: {
       /** @description No Content */
       204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteIcsSubscription: {
+    parameters: {
+      query?: {
+        keepEvents?: boolean
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateIcsSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['UpdateIcsSubscriptionRequest']
+        'application/json': components['schemas']['UpdateIcsSubscriptionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IcsSubscriptionResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SyncIcsSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
         headers: {
           [name: string]: unknown
         }
