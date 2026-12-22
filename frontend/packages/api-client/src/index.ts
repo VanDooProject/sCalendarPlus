@@ -56,6 +56,8 @@ export const API_BASE_PATH = '/api/v1'
 /** Status of two-factor authentication (`GET /api/v1/me/two-factor`). */
 export type TwoFactorStatus = components['schemas']['TwoFactorStatusResponse']
 
+/** A personal API token (`GET /api/v1/api-tokens`); never contains the secret. */
+export type ApiTokenResponse = components['schemas']['ApiTokenResponse']
 /** Notification settings and the linked Telegram chat (`GET /api/v1/me/notifications`, with `ETag`). */
 export type NotificationSettingsResponse = components['schemas']['NotificationSettingsResponse']
 
@@ -67,6 +69,9 @@ export type InvitePreviewResponse = components['schemas']['InvitePreviewResponse
 
 /** An event, occurrence or busy block (`title: null`, times only) as the api returns it. */
 export type EventResponse = components['schemas']['EventResponse']
+
+/** My category filter (`GET /api/v1/me/event-filter`; `etag` is the `If-Match` of changing it). */
+export type EventFilterResponse = components['schemas']['EventFilterResponse']
 
 /** My personal overlay of a calendar (`hidden`, `color`; `etag` is the `If-Match` of changing it). */
 export type CalendarPrefsResponse = components['schemas']['CalendarPrefsResponse']

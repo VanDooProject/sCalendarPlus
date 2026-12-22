@@ -27,7 +27,7 @@ internal static class MeEndpoints
     {
         var me = v1.MapGroup("/me").WithTags(Tag);
 
-        me.MapGet(string.Empty, GetMeAsync).WithName("GetMe").WithSummary("The signed-in user (with ETag)");
+        me.MapGet(string.Empty, GetMeAsync).WithName("GetMe").RequireScope(ApiScopes.AccountRead).WithSummary("The signed-in user (with ETag)");
         me.MapPatch(string.Empty, UpdateMeAsync).WithName("UpdateMe")
             .Accepts<UpdateProfileRequest>(MergePatchJson, "application/json")
             .WithSummary("Update profile settings (JSON Merge Patch, requires If-Match)")
