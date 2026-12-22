@@ -18,12 +18,13 @@ export interface MockNotificationsState extends Settings {
 function initialState(): MockNotificationsState {
   return {
     telegram: { available: true, linked: false, chatName: null, linkedAt: null },
+    push: { publicKey: 'BMock' },
     types: [
-      { type: 'group_invite', telegram: 'on', email: null },
-      { type: 'event_reminder', telegram: 'on', email: true },
-      { type: 'event_invite', telegram: 'on', email: true },
-      { type: 'event_change', telegram: 'on', email: true },
-      { type: 'digest', telegram: 'on', email: true },
+      { type: 'group_invite', telegram: 'on', email: null, push: true },
+      { type: 'event_reminder', telegram: 'on', email: true, push: true },
+      { type: 'event_invite', telegram: 'on', email: true, push: true },
+      { type: 'event_change', telegram: 'on', email: true, push: true },
+      { type: 'digest', telegram: 'on', email: true, push: null },
     ],
     digest: 'off',
     items: [
@@ -61,11 +62,12 @@ export function resetMockNotifications(overrides: Partial<MockNotificationsState
 const etag = () => `"notifications-${mockNotifications.version}"`
 const body = (): Settings => ({
   telegram: mockNotifications.telegram,
+  push: mockNotifications.push,
   types: mockNotifications.types,
   digest: mockNotifications.digest,
 })
 
-/** Stateful handlers for `/me/notifications` and `/me/telegram/*`. */
+/** Stateful handlers for `/me/notifications`, `/me/push-subscriptions` and `/me/telegram/*`. */
 export function notificationHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) {
   return [
     http.get('/api/v1/me/notifications', ({ response }) => {
@@ -97,6 +99,7 @@ export function notificationHandlers(http: ReturnType<typeof createOpenApiHttp<p
           ...current,
           telegram: change?.telegram ?? current.telegram,
           email: change?.email ?? current.email,
+          push: change?.push ?? current.push,
         }
       })
       mockNotifications.version++
@@ -119,6 +122,12 @@ export function notificationHandlers(http: ReturnType<typeof createOpenApiHttp<p
       }))
       return response(204).empty()
     }),
+
+    http.put('/api/v1/me/push-subscriptions', ({ response }) =>
+      response(200).json({ id: '01920000-0000-7000-8000-0000000000e1' }),
+    ),
+
+    http.delete('/api/v1/me/push-subscriptions/{id}', ({ response }) => response(204).empty()),
 
     http.post('/api/v1/me/telegram/link', ({ response }) => {
       mockNotifications.linksAfterReads = 1

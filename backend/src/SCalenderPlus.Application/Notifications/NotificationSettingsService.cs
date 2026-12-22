@@ -5,6 +5,7 @@ using SCalenderPlus.Application.Digests;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Push;
 using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Application.Users;
@@ -13,16 +14,18 @@ using SCalenderPlus.Core.Notifications;
 namespace SCalenderPlus.Application.Notifications;
 
 /// <param name="Email">Null: not optional, this type has its own email (<see cref="EmailNotificationChannel"/>).</param>
-public sealed record NotificationTypeSetting(NotificationType Type, TelegramMode Telegram, bool? Email);
+/// <param name="Push">Null: never sent to browsers (digests).</param>
+public sealed record NotificationTypeSetting(NotificationType Type, TelegramMode Telegram, bool? Email, bool? Push);
 
 /// <summary>A change of one type; null members stay as they are.</summary>
-public sealed record NotificationTypeChange(NotificationType Type, TelegramMode? Telegram, bool? Email);
+public sealed record NotificationTypeChange(NotificationType Type, TelegramMode? Telegram, bool? Email, bool? Push);
 
+/// <param name="PushKey">What browsers subscribe with; null: the instance has no web push.</param>
 /// <param name="Digest">As chosen; on Free, daily digests are sent weekly.</param>
-public sealed record NotificationSettings(TelegramStatus Telegram, IReadOnlyList<NotificationTypeSetting> Types, DigestFrequency Digest);
+public sealed record NotificationSettings(TelegramStatus Telegram, string? PushKey, IReadOnlyList<NotificationTypeSetting> Types, DigestFrequency Digest);
 
-/// <summary>Which notification types reach the user by email and in Telegram, and how often they get a digest.</summary>
-public sealed class NotificationSettingsService(IAppDbContext db, TelegramLinkService telegram, IUserDirectory users, IEntitlementService entitlements, IClock clock)
+/// <summary>Which notification types reach the user by email, in Telegram and in their browsers, and how often they get a digest.</summary>
+public sealed class NotificationSettingsService(IAppDbContext db, TelegramLinkService telegram, PushSubscriptionService push, IUserDirectory users, IEntitlementService entitlements, IClock clock)
 {
     public async Task<NotificationSettings> GetAsync(Guid userId, CancellationToken cancellationToken = default) => ViewOf(
         await db.TelegramLinks.AsNoTracking().SingleOrDefaultAsync(l => l.UserId == userId, cancellationToken).ConfigureAwait(false),
@@ -41,6 +44,11 @@ public sealed class NotificationSettingsService(IAppDbContext db, TelegramLinkSe
         if (changes.Any(c => c.Email is not null && !EmailNotificationChannel.Covers(c.Type)))
         {
             throw Validation.Failed("types", "The email of this type cannot be turned off.");
+        }
+
+        if (changes.Any(c => c.Push is not null && !PushNotificationChannel.Covers(c.Type)))
+        {
+            throw Validation.Failed("types", "This type is not sent to browsers.");
         }
 
         return ChangeAsync(userId, changes, digest, precondition, cancellationToken);
@@ -72,7 +80,7 @@ public sealed class NotificationSettingsService(IAppDbContext db, TelegramLinkSe
             {
                 var preferences = await db.NotificationPreferences.SingleOrDefaultAsync(p => p.UserId == userId, ct).ConfigureAwait(false);
                 precondition?.Invoke(ViewOf(link, preferences));
-                if (preferences is null && (digest is not null || changes.Any(c => c.Email is not null)))
+                if (preferences is null && (digest is not null || changes.Any(c => c.Email is not null || c.Push is not null)))
                 {
                     preferences = new NotificationPreferences { UserId = userId };
                     db.NotificationPreferences.Add(preferences);
@@ -88,6 +96,12 @@ public sealed class NotificationSettingsService(IAppDbContext db, TelegramLinkSe
                     if (change.Email is { } wanted)
                     {
                         preferences!.SetEmail(change.Type, wanted);
+                        preferences.UpdatedAt = clock.Now();
+                    }
+
+                    if (change.Push is { } pushed)
+                    {
+                        preferences!.SetPush(change.Type, pushed);
                         preferences.UpdatedAt = clock.Now();
                     }
                 }
@@ -108,9 +122,11 @@ public sealed class NotificationSettingsService(IAppDbContext db, TelegramLinkSe
 
     private NotificationSettings ViewOf(TelegramLink? link, NotificationPreferences? preferences) => new(
         telegram.StatusOf(link),
+        push.PublicKey,
         [.. NotificationTypes.All.Select(t => new NotificationTypeSetting(
             t,
             link?.ModeOf(t) ?? TelegramMode.On,
-            EmailNotificationChannel.Covers(t) ? preferences?.WantsEmail(t) ?? true : null))],
+            EmailNotificationChannel.Covers(t) ? preferences?.WantsEmail(t) ?? true : null,
+            PushNotificationChannel.Covers(t) ? preferences?.WantsPush(t) ?? true : null))],
         preferences?.Digest ?? DigestFrequency.Off);
 }

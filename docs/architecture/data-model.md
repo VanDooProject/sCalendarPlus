@@ -18,7 +18,7 @@ users ─┬─< group_members >─ groups ─?─ organizations
                                │──< event_attendees
                                │──< event_revisions
                                │──< event_reminders (per user)
-users ──< feed_tokens, api_tokens, user_calendar_prefs, user_event_filters, telegram_links, notifications, notification_preferences, passkeys (Identity)
+users ──< feed_tokens, api_tokens, user_calendar_prefs, user_event_filters, telegram_links, notifications, notification_preferences, push_subscriptions, passkeys (Identity)
 subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webhook_deliveries
 ```
 
@@ -60,7 +60,11 @@ Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator 
 
 ### `notification_preferences`
 
-`user_id PK FK → users (cascade), email_off_types text[], digest (0 off, 1 daily, 2 weekly), digest_since null, digest_next_at null, updated_at` — partial index `(digest_next_at)` where not null. `email_off_types`: the types not sent by email. `digest_since`: start of the changes the next digest covers (by `events.updated_at`, index `(calendar_id, updated_at)`). No row = all types on, no digest. Telegram's settings are in `telegram_links`.
+`user_id PK FK → users (cascade), email_off_types text[], push_off_types text[], digest (0 off, 1 daily, 2 weekly), digest_since null, digest_next_at null, updated_at` — partial index `(digest_next_at)` where not null. `email_off_types`: the types not sent by email; `push_off_types`: not sent to browsers. `digest_since`: start of the changes the next digest covers (by `events.updated_at`, index `(calendar_id, updated_at)`). No row = all types on, no digest. Telegram's settings are in `telegram_links`.
+
+### `push_subscriptions`
+
+`id (UUIDv7) PK, user_id FK → users (cascade), endpoint varchar(2048) unique, p256dh bytea, auth bytea, created_at` — index `(user_id)`. A browser that gets the user's notifications. `endpoint` is a secret URL of the browser vendor's push service.
 
 ### `organizations` (v1, Team plan)
 
@@ -268,7 +272,7 @@ Tokens are 32 random bytes (base64url) and stored only as SHA-256 hashes; lookup
 ## 8. Audit and jobs
 
 - `audit_events`: `id, at, actor_kind (user|anonymous|system), actor_user_id null, subject_id null (billing subject, for retention), resource_type, resource_id (text), action (dotted verb, e.g. group.member.role_changed), before jsonb null, after jsonb null, ip inet null (unused, §11), user_agent, correlation_id (W3C trace id of the request/job)` — index `(resource_type, resource_id, at)`, `(subject_id, at)`, `(actor_user_id, at)`. Written by use cases through `IAuditLog.Record` (explicit, semantic events rather than an EF change interceptor: actions like "role changed" carry meaning a row diff doesn't, and internal tables such as `jobs` stay out of the log); the event is staged in the same unit of work and committed by the same `SaveChangesAsync`, so it exists exactly when the mutation does. Snapshots are camelCase JSON with secrets redacted (`[Sensitive]` properties and secret-like names → `"[redacted]"`). Actor, user agent and trace id come from `IActorContext` (api: the request, after trusted forwarded headers; worker: system). Monthly partitions from v1 (cheap retention trimming via `DROP PARTITION`). A deleted account's rows are pseudonymised, not deleted: own (`user`) snapshots removed, IP and user agent cleared, its email replaced in other snapshots; the user id stays as an unlinkable pseudonym (api.md "Account deletion").
-- `data_protection_keys`: `id, friendly_name, xml` — ASP.NET Core Data Protection key ring (`PersistKeysToDbContext`), shared by api and worker replicas; keys are stored unencrypted (database access implies key access).
+- `data_protection_keys`: `id, friendly_name, xml` — ASP.NET Core Data Protection key ring (`PersistKeysToDbContext`), shared by api and worker replicas; encrypted with `DataProtection__Certificate` if set, else in clear text ([coolify.md §4](../deployment/coolify.md#key-ring-certificate)).
 - `jobs`: `id, type, payload jsonb, run_at, attempts, max_attempts, locked_by, locked_until, last_error, dedupe_key null, created_at, dead_at null` — index `(run_at) WHERE dead_at IS NULL`; `dedupe_key` unique `WHERE dedupe_key IS NOT NULL AND dead_at IS NULL` (dead jobs don't block re-enqueueing). Claim: one `UPDATE … FROM (SELECT id … WHERE dead_at IS NULL AND run_at <= now AND (locked_until IS NULL OR locked_until <= now) ORDER BY run_at LIMIT 1 FOR UPDATE SKIP LOCKED)` that sets the lease (`locked_by`, `locked_until`) and increments `attempts`. Succeeded jobs are deleted; failed ones get `run_at` = now + exponential backoff (base · 2^(attempt−1), ±20 % jitter, capped); after `max_attempts` (or on a permanent failure) `dead_at` is set and the row stays as dead letter. Every update after the claim is conditional on `locked_by` + `attempts`, so a worker whose lease expired cannot overwrite the new owner's state. See `Infrastructure/Jobs/`.
 
 ### `abuse_reports`
@@ -325,6 +329,7 @@ The worker's daily job `retention.trim` (02:30 UTC, `Infrastructure/Retention/Re
 | `jobs` with `dead_at` (e.g. undeliverable email) | deleted with payload | `FailedJobDays` (14) |
 | `user_sessions` | deleted 14 days after the last request, when the cookie has expired too | – |
 | `notifications` | deleted after 90 days, by the worker every 6 hours (`NotificationTrimService`) | – (fixed) |
+| `push_subscriptions` | deleted when the push service reports the browser as gone (`404`/`410`, also after sign-out), or when notifications are turned off there | – |
 
 **IP addresses** of users' actions are not stored, neither in the database nor in the logs; rate limiting keeps them in memory only. A feature that needs them for a purpose of its own (e.g. against spam from anonymous visitors) stores them with its own data and its own period.
 

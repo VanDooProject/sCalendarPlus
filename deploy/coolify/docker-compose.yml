@@ -32,16 +32,23 @@
 #                    optional: login with Google/Microsoft (docs/deployment/coolify.md §14)
 #   TELEGRAM_BOT_TOKEN  optional: token from @BotFather, turns on Telegram notifications (also without
 #                    email). One bot per instance: a bot has a single webhook
+#   WEB_PUSH_PUBLIC_KEY, WEB_PUSH_PRIVATE_KEY  optional: VAPID key pair, turns on notifications of browsers
+#                    and installed apps (docs/deployment/coolify.md, "Web push")
 
 x-backend-env: &backend-env
   ConnectionStrings__Default: ${DATABASE_URL:?}
   App__PublicBaseUrl: ${APP_URL:?}
   Logging__Console__FormatterName: json
   Email__Enabled: ${EMAIL_ENABLED:-false}
+  # Encrypts the key ring in the database (docs/deployment/coolify.md §4); empty: stored in clear text.
+  DataProtection__Certificate: ${DATA_PROTECTION_CERTIFICATE:-}
+  DataProtection__PreviousCertificates: ${DATA_PROTECTION_PREVIOUS_CERTIFICATES:-}
   # Product name and support address in emails and other server-rendered text (Brand__*).
   Brand__ProductName: ${BRAND_PRODUCT_NAME:-sCalendarPlus}
   Brand__SupportEmail: ${BRAND_SUPPORT_EMAIL:-}
   Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
+  WebPush__VapidPublicKey: ${WEB_PUSH_PUBLIC_KEY:-}
+  WebPush__VapidPrivateKey: ${WEB_PUSH_PRIVATE_KEY:-}
 
 x-hardening: &hardening
   read_only: true
