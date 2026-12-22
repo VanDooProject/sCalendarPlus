@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
@@ -56,6 +57,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
+
+    public DbSet<AppPassword> AppPasswords => Set<AppPassword>();
+
+    public DbSet<CalDavResource> CalDavResources => Set<CalDavResource>();
+
+    public DbSet<EventAlarms> EventAlarms => Set<EventAlarms>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {

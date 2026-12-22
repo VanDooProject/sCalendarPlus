@@ -6,6 +6,7 @@ import { authHandlers, sessionGuard } from './auth'
 import { calendarHandlers } from './calendars'
 import { entitlementHandlers } from './entitlements'
 import { eventHandlers } from './events'
+import { appPasswordHandlers } from './appPasswords'
 import { feedHandlers } from './feeds'
 import { groupHandlers } from './groups'
 import { importHandlers } from './imports'
@@ -48,6 +49,7 @@ export {
   resetMockNotifications,
   type MockNotificationsState,
 } from './notifications'
+export { mockAppPassword, mockAppPasswords, resetMockAppPasswords } from './appPasswords'
 export { mockConflictTitle } from './events'
 export {
   mockFeedToken,
@@ -102,6 +104,8 @@ export const handlers = [
   ...overrideHandlers(http),
 
   ...feedHandlers(http),
+
+  ...appPasswordHandlers(http),
 
   ...importHandlers(http),
 

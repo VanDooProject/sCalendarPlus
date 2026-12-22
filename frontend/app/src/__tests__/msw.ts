@@ -4,6 +4,7 @@ import {
   handlers,
   resetMockApiTokens,
   resetMockAttendees,
+  resetMockAppPasswords,
   resetMockAuth,
   resetMockCalendars,
   resetMockFeeds,
@@ -27,6 +28,7 @@ export function useMockApi() {
     resetMockGroups()
     resetMockCalendars()
     resetMockFeeds()
+    resetMockAppPasswords()
     resetMockImports()
     resetMockSubscriptions()
     resetMockAttendees()

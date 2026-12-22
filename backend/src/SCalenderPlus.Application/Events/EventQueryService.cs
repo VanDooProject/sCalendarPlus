@@ -166,6 +166,10 @@ public sealed partial class EventQueryService(
     public Task<bool> UidTakenAsync(Guid calendarId, string uid, CancellationToken cancellationToken = default) =>
         db.Events.AnyAsync(e => e.CalendarId == calendarId && e.Uid == uid && e.DeletedAt == null, cancellationToken);
 
+    /// <summary>Whether the event is live and in <paramref name="calendarId"/> (no permission check: only to keep its resource name).</summary>
+    public Task<bool> IsLiveInAsync(Guid eventId, Guid calendarId, CancellationToken cancellationToken = default) =>
+        db.Events.AnyAsync(e => e.Id == eventId && e.CalendarId == calendarId && e.DeletedAt == null, cancellationToken);
+
     /// <summary>
     /// Which of <paramref name="uids"/> live events of <paramref name="calendarId"/> already have (ICS upload dedupe; no
     /// permission check: UIDs are per calendar and only the uploader's own file values come back).
@@ -381,6 +385,45 @@ public sealed partial class EventQueryService(
         }
 
         return views;
+    }
+
+    /// <summary>
+    /// The live events among <paramref name="ids"/> as the principal sees them (CalDAV reports; any calendar), plus the
+    /// ids of transparent events they would see if they blocked time: a busy-only viewer loses an event that turns
+    /// "free", which sync must report as gone.
+    /// </summary>
+    public async Task<(IReadOnlyList<EventView> Visible, IReadOnlySet<Guid> HiddenAsFree)> ByIdsAsync(PrincipalContext principal, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        ArgumentNullException.ThrowIfNull(ids);
+        var rows = new List<Event>(ids.Count);
+        foreach (var chunk in ids.Distinct().Chunk(1000))
+        {
+            rows.AddRange(await db.Events.AsNoTracking().Where(e => chunk.Contains(e.Id) && e.DeletedAt == null).ToListAsync(cancellationToken).ConfigureAwait(false));
+        }
+
+        var calendarIds = rows.Select(r => r.CalendarId).Distinct().ToList();
+        var byId = await db.Calendars.AsNoTracking().Where(c => calendarIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken).ConfigureAwait(false);
+        var acls = await calendars.AclsAsync(byId.Values, cancellationToken).ConfigureAwait(false);
+        await LoadExceptionsAsync(rows, cancellationToken).ConfigureAwait(false);
+        var eventOverrides = await OverridesAsync(rows, cancellationToken).ConfigureAwait(false);
+        var views = new List<EventView>(rows.Count);
+        var free = new HashSet<Guid>();
+        foreach (var ev in rows.Where(r => byId.ContainsKey(r.CalendarId)))
+        {
+            var acl = acls[ev.CalendarId];
+            var level = PermissionEngine.ResolveLevel(principal, acl, ev.ToAcl(eventOverrides.GetValueOrDefault(ev.Id)));
+            if (EventVisibility.Effective(level, ev.Transparency) is var effective and not EventLevel.None)
+            {
+                views.Add(new EventView(ev, byId[ev.CalendarId], acl, effective, PermissionEngine.ResolveCalendarLevel(principal, acl) == CalendarLevel.None, null));
+            }
+            else if (level != EventLevel.None)
+            {
+                free.Add(ev.Id);
+            }
+        }
+
+        return (views, free);
     }
 
     /// <summary>

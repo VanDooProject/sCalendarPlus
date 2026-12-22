@@ -138,53 +138,51 @@ Built in `frontend/app` (`components/feeds`, `views/settings/FeedsView.vue`, `co
   - **Privacy**: the URL is often a secret. The api returns only its host, and it is not logged, traced or audited. It is stored in clear text, since the worker needs it. Links of this app itself are refused (they would import in circles).
   - **Removing** a subscription deletes its events, except those changed locally; `keepEvents=true` keeps all as ordinary events.
 
-## 3. CalDAV (later, M8)
+## 3. CalDAV server
 
 ### 3.1 Scope
 
-Implement a **minimal, interoperable subset** of RFC 4791/6578/3744 ourselves inside the API (`/dav/`). No mature, maintained .NET CalDAV server library exists; the subset is well understood and our storage already mirrors iCalendar.
+A minimal, interoperable subset of RFC 4918 (WebDAV), 4791 (CalDAV) and 6578 (sync) in the API under `/dav/` (`Api/CalDav` for HTTP and XML, `Application/CalDav/CalDavService` for everything else). No maintained .NET CalDAV server library exists; the subset is small and our storage already mirrors iCalendar.
 
-| Feature | Phase 2a (read-only) | Phase 2b (read/write) |
-|---|---|---|
-| Discovery: `/.well-known/caldav`, `current-user-principal`, `calendar-home-set` | ✓ | ✓ |
-| `PROPFIND` (calendars, props, `getctag`, `getetag`, `current-user-privilege-set`) | ✓ | ✓ |
-| `REPORT calendar-query` (time-range), `calendar-multiget` | ✓ | ✓ |
-| `REPORT sync-collection` (RFC 6578) via `calendar_changes` | ✓ | ✓ |
-| `GET` single resource | ✓ | ✓ |
-| `PUT` (create/update) with `If-Match` / `If-None-Match: *` | – | ✓ |
-| `DELETE` | – | ✓ |
-| `MKCALENDAR`, `ACL` method, scheduling (RFC 6638), VTODO | ✗ | ✗ |
+| Feature | |
+|---|---|
+| Discovery: `/.well-known/caldav` (301 to `/dav/`), `current-user-principal`, `calendar-home-set` | ✓ |
+| `PROPFIND` (depth `infinity` is answered like `1`), `getctag`, `getetag`, `current-user-privilege-set` | ✓ |
+| `REPORT calendar-query` | `VEVENT` with a time range and/or a UID; other filters `403 supported-filter`. `expand` is ignored: the client gets the series |
+| `REPORT calendar-multiget`, `sync-collection` | ✓ (`limit` smaller than the result: `403 number-of-matches-within-limits`) |
+| `GET`, `HEAD`, `PUT`, `DELETE` with `If-Match` / `If-None-Match: *`, `MOVE` between calendars | ✓ |
+| `PROPPATCH` | answered, every property refused: names and colors are managed in the web app |
+| `MKCALENDAR`, `ACL`, `LOCK`, scheduling (RFC 6638), VTODO, attachments | ✗ |
 
-Authentication: HTTP Basic over TLS with **app passwords** (separate per-device credentials, scoped `caldav`, revocable) — native clients don't support OAuth broadly. Passkey/2FA users must use app passwords.
+**Sign-in:** HTTP Basic with the account's email address and an **app password** (`app_passwords`, [api.md](api.md#app-passwords)): 24 random characters, stored as a SHA-256 hash, one per device. The scheme is bound to `/dav`: the session cookie and the account password don't work there, an app password works nowhere else. A password reset revokes all of them. Requests are limited per client IP (`RateLimiting__CalDav__*`, default 1200 per minute).
 
 ### 3.2 Resource mapping
 
-- One CalDAV collection per calendar with `Lc ≥ free_busy`, plus a "Shared with me" collection.
-- One resource per event: `/dav/calendars/{userId}/{calendarId}/{eventId}.ics` containing master + exceptions.
-- Resource content = **the same projection as feeds** (busy-stripping, labels optional per app password, default `description_only` because CalDAV clients expose write ability natively).
-- `getetag` = hash(event row version, effective level, label settings) → an ACL change produces a new ETag and clients re-fetch.
+- `/dav/calendars/{userId}/{calendarId}/` per calendar the user sees and hasn't hidden, plus `…/shared/` ("Shared with me", only while it has events). Paths of other users are `404`.
+- One resource per event with its exceptions. The name is `{eventId}.ics`, or what the client chose on `PUT` (`caldav_resources`).
+- The content is **the feeds' projection** (`FeedRenderer.RenderObject`): busy events without details, a "read-only" footer in the description of events the user can't edit. Events they can edit carry no marker, because clients send the text back when they save.
+- `getetag` is the hash of that content, so a permission change gives a new ETag and the client fetches again. `PUT` returns no ETag: what we store isn't byte for byte what was sent (RFC 4791 §5.3.4).
+- `sync-collection` reads `calendar_changes`. The token carries the last sequence number, its time and a hash of the user's access; if the access changed, everything visible is reported again and everything that may have been visible as removed. Tokens expire after 60 days (`403 valid-sync-token`: the client starts over). The last two minutes are always repeated, because sequence numbers of concurrent transactions don't commit in order. "Shared with me" has no `sync-collection`, only a ctag.
 
-### 3.3 Per-event permission enforcement
+### 3.3 Writing
 
 | Request | Rule | Response |
 |---|---|---|
-| Listing/REPORT | Events with level `none` are never listed. | – |
-| `current-user-privilege-set` on calendar | `read` (+ `bind` if `Lc ≥ contribute`, + `write-content` if `Lc ≥ edit`). | |
-| `current-user-privilege-set` on event resource | `read` always; `write-content` + `unbind` if `Le ≥ edit`. Clients that honour it (Apple, DAVx⁵, Thunderbird partly) show the event as read-only. | |
-| `PUT` new resource | Requires `Lc ≥ contribute`. Creator becomes the user. | `201` / `403` |
-| `PUT` existing, `Le < edit` | Reject. | `403` + `DAV:need-privileges` body |
-| `PUT` existing on `free_busy` event | Reject even if client sends unchanged busy data. | `403` |
-| `PUT` changing ACL-related X-properties | Ignored (ACLs are only changed via API/UI). | |
-| `PUT` with stale `If-Match` | Reject. | `412` |
-| `DELETE` with `Le < edit` | Reject. | `403` |
-| Moving an event between collections | Requires `manage` on event and `contribute` on target. | |
-| Event becomes `none` for the user | Appears as deleted in next `sync-collection`. | |
+| Listing, `REPORT` | Events with level `none` are never listed; `GET` is `404`. | |
+| `current-user-privilege-set` of a calendar | `read`; from `contribute` also `write-content`, `bind`, `unbind`; from `edit` also `write` | |
+| `current-user-privilege-set` of an event | `read`; `write-content` and `unbind` if the user may edit it | |
+| `PUT` of a new event | needs `contribute`; the user becomes its creator | `201` / `403 need-privileges` |
+| `PUT`, `DELETE` of an event without `edit` | refused, also if unchanged | `403 need-privileges` |
+| Stale `If-Match`, or `If-None-Match: *` on an existing name | refused | `412` |
+| A UID the calendar already has, under another name | refused | `403 no-uid-conflict` |
+| Not one usable `VEVENT` series, or over the limits (1 MB) | refused | `403 valid-calendar-object-resource` / `max-resource-size` |
+| `MOVE` | the rules of moving an event in the web app | `201` |
+| Calendar of an owner on the Free plan | read-only ([plans.md](../product/plans.md)) | `403 need-privileges` |
 
-**Client-behaviour caveat:** some clients (notably Google-backed or older Outlook connectors) ignore privileges and let the user edit locally; our `403` causes them to revert on the next sync or to show a sync error. Mitigation: label footer explains, documentation per client, and monitoring of 403 rates per user agent.
+`PUT` changes only what differs, so event permissions, categories of the web app and other data CalDAV doesn't know stay. Reminders (`VALARM`) belong to the user who set them (`event_alarms`); others never see them. Attendees are not stored: invitations are managed in the web app only.
 
-Plan gate: CalDAV read-only on Free; write requires Pro/Team (checked on `PUT`/`DELETE` → `403` with explanatory `DAV:error` + problem text).
+Some clients ignore privileges and let the user edit locally; our `403` makes them revert or show a sync error.
 
 ### 3.4 Testing
 
-- Protocol tests with recorded request/response fixtures from Apple Calendar (macOS/iOS), Thunderbird, DAVx⁵.
-- `caldav-tester`-style smoke suite in CI against the full-stack docker compose.
+`CalDavServerTests` covers discovery, sign-in, writes, permissions and sync over HTTP. Checked by hand with the Python `caldav` library (3.7). **Not yet checked with Apple Calendar, Thunderbird and DAVx⁵ on real devices.**

@@ -4716,6 +4716,128 @@
         ]
       }
     },
+    "/api/v1/app-passwords": {
+      "get": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "My app passwords for calendar apps (without secrets), and the CalDAV server address",
+        "operationId": "ListAppPasswords",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppPasswordListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Create an app password for a calendar app (shown once)",
+        "description": "For CalDAV only: sign in to the app with the account's email address and this password. It does not work for the web app or this api. At most 25 active ones (409 conflict). A password reset revokes all of them.",
+        "operationId": "CreateAppPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAppPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedAppPasswordResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app-passwords/{id}": {
+      "delete": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Revoke an app password",
+        "description": "The app using it can no longer sign in; what it already synced stays on the device.",
+        "operationId": "RevokeAppPassword",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/ical/v1/{token}.ics": {
       "get": {
         "tags": [
@@ -4936,6 +5058,54 @@
           },
           "disabled": {
             "type": "boolean"
+          }
+        }
+      },
+      "AppPasswordListResponse": {
+        "required": [
+          "items",
+          "serverUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppPasswordResponse"
+            }
+          },
+          "serverUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "AppPasswordResponse": {
+        "required": [
+          "id",
+          "name",
+          "lastUsedAt",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -5190,6 +5360,17 @@
             "$ref": "#/components/schemas/ApiTokenResponse"
           },
           "token": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateAppPasswordRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
             "type": "string"
           }
         }
@@ -7058,6 +7239,21 @@
           }
         }
       },
+      "IssuedAppPasswordResponse": {
+        "required": [
+          "appPassword",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "appPassword": {
+            "$ref": "#/components/schemas/AppPasswordResponse"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
       "IssuedFeedTokenListResponse": {
         "required": [
           "items"
@@ -8510,6 +8706,9 @@
     },
     {
       "name": "Notifications"
+    },
+    {
+      "name": "CalDAV"
     }
   ]
 }

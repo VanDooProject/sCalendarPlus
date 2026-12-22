@@ -674,6 +674,23 @@ public static class AuthorizationMatrix
             .WithRoute(s => Route(s, "event:lions-split-by-owner"))
             .Expect(Actors.GroupOwner, HttpStatusCode.Created),
 
+        // App passwords for CalDAV: every user manages only their own; others' are 404.
+        .. For("GET", "/api/v1/app-passwords")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/app-passwords")
+            .WithBody(_ => JsonContent.Create(new { name = "Phone" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.Created),
+        .. For("DELETE", "/api/v1/app-passwords/{id}")
+            .WithRoute(s => Route(s, "app-password:user"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.User, HttpStatusCode.NoContent),
+
         // Feed links (M4): every user manages only their own; others' are 404.
         .. For("GET", "/api/v1/feed-tokens")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)

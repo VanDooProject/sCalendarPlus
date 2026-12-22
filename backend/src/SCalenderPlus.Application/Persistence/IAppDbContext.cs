@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
@@ -66,6 +67,15 @@ public interface IAppDbContext
 
     /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
     DbSet<TelegramLink> TelegramLinks { get; }
+
+    /// <summary>Per-device credentials of CalDAV clients (<c>app_passwords</c>).</summary>
+    DbSet<AppPassword> AppPasswords { get; }
+
+    /// <summary>Resource names chosen by CalDAV clients (<c>caldav_resources</c>).</summary>
+    DbSet<CalDavResource> CalDavResources { get; }
+
+    /// <summary>Personal reminders set in CalDAV clients (<c>event_alarms</c>).</summary>
+    DbSet<EventAlarms> EventAlarms { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

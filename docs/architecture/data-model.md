@@ -213,7 +213,16 @@ FK `event_id → events` (cascade; events are soft-deleted, their overrides stay
 
 `seq bigint identity PK, calendar_id FK → calendars (cascade), event_id (no FK), change smallint (0 upsert, 1 delete, 2 acl), at` — indexes `(calendar_id, seq)` and `(event_id, seq)` (the ETag of "Shared with me" feeds: the latest change of the events shared with a user). Appended by `EventWriter` in the transaction of every event change; `acl` = the event's overrides changed: clients re-resolve it, and where it now resolves to `none` for them it counts as a delete (per-user feeds key on `users.acl_version`, bumped for the named users). Powers CalDAV `sync-collection`, webhooks and incremental client sync (`/changes?since=`). Trimmed after 90 days (clients older than that do full resync).
 
+### `caldav_resources`, `event_alarms` (CalDAV server)
+
+- `caldav_resources`: `event_id PK FK → events (cascade), calendar_id FK → calendars (cascade), name ≤ 255` — unique `(calendar_id, name)`. Only events whose name a CalDAV client chose; all others are `{eventId}.ics`.
+- `event_alarms`: `event_id FK → events (cascade), user_id FK → users (cascade), alarms ≤ 16384 (VALARM text), updated_at` — PK `(event_id, user_id)`. The reminders a user set in a calendar app, returned only to them.
+
 ## 5. Feeds, tokens, integrations
+
+### `app_passwords`
+
+`id, user_id FK → users (cascade), name ≤ 100, secret_hash bytea unique (SHA-256), created_at, last_used_at null (15 min resolution), revoked_at null` — see [api.md](api.md#app-passwords).
 
 - `feed_tokens` (built, M4): `id, user_id FK → users (cascade), scope smallint (0 calendar, 1 aggregate, 2 shared_with_me), calendar_id null FK → calendars (cascade; set exactly for scope calendar, CHECK ck_feed_tokens_scope), name ≤ 100 null, token_hash bytea unique, label_mode smallint (0 prefix_emoji, 1 prefix_emoji_both, 2 suffix_text, 3 description_only, 4 none), include_past_days int (0–365, default 90, CHECK), needs_new_link bool (secret replaced unseen by a password reset), last_used_at null (written at most every 15 minutes), rotated_at null, revoked_at null, created_at, updated_at` — indexes `(user_id)`, `(calendar_id)`. No row version: polls write `last_used_at`, settings changes are last-write-wins behind the representation's `If-Match`. Later: `label_texts jsonb` (Pro custom texts), `include_reminders bool` (with reminders).
 - `api_tokens`: `id, user_id, name, token_prefix (the first 13 characters, for display), token_hash bytea unique, scopes text[], created_at, expires_at, last_used_at, revoked_at`.

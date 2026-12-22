@@ -585,7 +585,7 @@
     },
     "reset": {
       "title": "Choose a new password",
-      "description": "Your new password signs you out on all other devices.",
+      "description": "Your new password signs you out on all other devices and revokes the app passwords of your calendar apps.",
       "submit": "Set new password",
       "doneTitle": "Password changed",
       "doneText": "You can now sign in with your new password.",
@@ -1278,6 +1278,16 @@
         "recall": "Removing someone's access stops future updates, but copies a calendar app has already downloaded stay there until its next refresh. Nobody can recall them sooner.",
         "busy": "Busy-only events appear as “Busy” in calendar apps too; hidden events don't appear at all.",
         "rate": "Links that are refreshed very often are slowed down; once every 15 minutes is enough."
+      },
+      "caldav": {
+        "title": "Two-way sync with CalDAV",
+        "intro": "To change events in a calendar app as well, connect it with an app password instead of a feed link. Create one under Settings → Calendar feeds; you get the server address, your user name and the password.",
+        "mac": "On a Mac: Calendar → Settings → Accounts → + → Other CalDAV Account, account type Manual.",
+        "ios": "On iPhone or iPad: Settings → Calendar (iOS 18: Settings → Apps → Calendar) → Calendar Accounts → Add Account → Other → Add CalDAV Account.",
+        "thunderbird": "Thunderbird: create a new calendar, choose On the Network, enter the user name and server address and click Find Calendars.",
+        "android": "Android has no built-in CalDAV support. Install an app such as DAVx⁵, add an account with the server address and user name, and select the calendars.",
+        "unsupported": "Google Calendar and Outlook can't connect this way. Use a feed link there.",
+        "limits": "Permissions are the same as in {app}: hidden events don't appear, busy-only events show as “Busy”, and changes to events you may not edit are refused. Invitations, colors and new calendars are managed in {app} only."
       }
     }
   },
@@ -1405,5 +1415,39 @@
     "none": "No events found for “{query}”.",
     "truncated": "Only the first {n} results are shown. Add a word to narrow the search.",
     "error": "The search failed."
+  },
+  "caldav": {
+    "title": "Two-way sync (CalDAV)",
+    "description": "Connect a calendar app that supports CalDAV, such as Apple Calendar, Thunderbird or DAVx⁵ on Android. Changes you make there are saved in {app}, as far as you may edit the event.",
+    "server": "Server address",
+    "user": "User name",
+    "password": "App password",
+    "listTitle": "App passwords",
+    "empty": "No app is connected yet.",
+    "lastUsed": "Last used {when}",
+    "neverUsed": "Not used yet",
+    "created": "created {when}",
+    "help": "How to connect your calendar app",
+    "create": {
+      "action": "New app password",
+      "title": "New app password",
+      "description": "Use one password per device, so you can disconnect each on its own.",
+      "name": "Device or app",
+      "namePlaceholder": "e.g. iPhone",
+      "submit": "Create password"
+    },
+    "reveal": {
+      "title": "Connect {name}",
+      "text": "Enter these three values in your calendar app.",
+      "once": "Copy the password now: it is shown only this once. It works for calendar sync only, not for signing in to {app}.",
+      "done": "Done"
+    },
+    "revoke": {
+      "action": "Revoke",
+      "actionFor": "Revoke {name}",
+      "title": "Revoke {name}?",
+      "text": "The app can no longer sync. Events it has already downloaded stay on the device.",
+      "done": "{name} revoked."
+    }
   }
 }

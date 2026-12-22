@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
@@ -111,6 +112,9 @@ public static class DependencyInjection
         services.AddSingleton<FeedCache>();
         services.AddScoped<FeedTokenService>();
         services.AddScoped<FeedService>();
+        services.AddScoped<EventIcsService>();
+        services.AddScoped<AppPasswordService>();
+        services.AddScoped<CalDavService>();
 
         return services;
     }

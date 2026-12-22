@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.ResponseCompression;
 using SCalenderPlus.Api.Auth;
+using SCalenderPlus.Api.CalDav;
 using SCalenderPlus.Api.Feeds;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Api.OpenApi;
@@ -94,6 +95,7 @@ public sealed class Program
         app.MapApiDocument();
         app.MapApiV1();
         app.MapFeedEndpoints();
+        app.MapCalDavEndpoints();
 
         return await HostRunner.RunAsync(app).ConfigureAwait(false);
     }
