@@ -112,12 +112,12 @@ internal static class TwoFactorEndpoints
             return ApiProblems.Create(ErrorCodes.Conflict, "Set up the authenticator first (POST /api/v1/me/two-factor/setup).");
         }
 
-        if (await ConfirmIdentityAsync(users, audit, db, user, request.Password, code: null, cancellationToken).ConfigureAwait(false) is { } failure)
+        if (await Reauthentication.ConfirmIdentityAsync(users, audit, db, user, request.Password, code: null, cancellationToken).ConfigureAwait(false) is { } failure)
         {
             return failure;
         }
 
-        if (!await VerifyAuthenticatorCodeAsync(users, user, request.Code).ConfigureAwait(false))
+        if (!await Reauthentication.VerifyAuthenticatorCodeAsync(users, user, request.Code).ConfigureAwait(false))
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
             {
@@ -156,7 +156,7 @@ internal static class TwoFactorEndpoints
             return TypedResults.Unauthorized();
         }
 
-        if (await ReauthenticateAsync(users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
+        if (await Reauthentication.ConfirmAsync(users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
         {
             return failure;
         }
@@ -195,7 +195,7 @@ internal static class TwoFactorEndpoints
             return TypedResults.Unauthorized();
         }
 
-        if (await ReauthenticateAsync(users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
+        if (await Reauthentication.ConfirmAsync(users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
         {
             return failure;
         }
@@ -214,73 +214,6 @@ internal static class TwoFactorEndpoints
         }, cancellationToken).ConfigureAwait(false);
 
         return TypedResults.Ok(new RecoveryCodesResponse(codes));
-    }
-
-    internal static Task<bool> VerifyAuthenticatorCodeAsync(UserManager<AppUser> users, AppUser user, string? code)
-    {
-        var normalized = (code ?? string.Empty).Replace(" ", string.Empty, StringComparison.Ordinal).Replace("-", string.Empty, StringComparison.Ordinal);
-        return normalized.Length == 0
-            ? Task.FromResult(false)
-            : users.VerifyTwoFactorTokenAsync(user, users.Options.Tokens.AuthenticatorTokenProvider, normalized);
-    }
-
-    /// <summary>Null when the password or the authenticator code is correct; otherwise the problem to return.</summary>
-    private static Task<ProblemHttpResult?> ReauthenticateAsync(
-        UserManager<AppUser> users,
-        IAuditLog audit,
-        IAppDbContext db,
-        AppUser user,
-        ReauthenticationRequest request,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrEmpty(request.Password) == string.IsNullOrEmpty(request.Code))
-        {
-            return Task.FromResult<ProblemHttpResult?>(ApiProblems.Create(
-                ErrorCodes.ValidationFailed,
-                "Send either the current password or a current authenticator code.",
-                ProfileValidation.Errors("password", "Send either the current password or a current authenticator code.")));
-        }
-
-        return ConfirmIdentityAsync(users, audit, db, user, request.Password, request.Code, cancellationToken);
-    }
-
-    /// <summary>
-    /// Checks the password (when given) or else the authenticator code like a login does: a locked-out account is
-    /// refused, a wrong value counts towards the lockout (so a stolen session cannot guess the password or codes
-    /// beyond the rate limit), a correct one resets the failure count.
-    /// </summary>
-    private static async Task<ProblemHttpResult?> ConfirmIdentityAsync(
-        UserManager<AppUser> users,
-        IAuditLog audit,
-        IAppDbContext db,
-        AppUser user,
-        string? password,
-        string? code,
-        CancellationToken cancellationToken)
-    {
-        var failed = ApiProblems.Create(ErrorCodes.ReauthenticationFailed, "The password or code is not correct.");
-        if (await users.IsLockedOutAsync(user).ConfigureAwait(false))
-        {
-            return failed;
-        }
-
-        var valid = !string.IsNullOrEmpty(password)
-            ? await users.CheckPasswordAsync(user, password).ConfigureAwait(false)
-            : user.TwoFactorEnabled && await VerifyAuthenticatorCodeAsync(users, user, code).ConfigureAwait(false);
-        if (valid)
-        {
-            await users.ResetAccessFailedCountAsync(user).ConfigureAwait(false);
-            return null;
-        }
-
-        await users.AccessFailedAsync(user).ConfigureAwait(false);
-        if (await users.IsLockedOutAsync(user).ConfigureAwait(false))
-        {
-            audit.Record(AccountAuditActions.LockedOut, AccountAuditActions.ResourceType, user.Id.ToString(), null, new { user.LockoutEnd, Reason = "reauthentication" }, user.Id);
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        return failed;
     }
 }
 

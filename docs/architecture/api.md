@@ -78,7 +78,7 @@ Unverified accounts can sign in and use their own calendars, but cannot accept e
 
 **Instances without email** (`Email__Enabled=false` in api and worker, `PUBLIC_EMAIL_ENABLED=false` in web; compose: `EMAIL_ENABLED`, which defaults to `false` in the compose files for now; the app itself defaults to `true`) are for demos and tests without SMTP: nothing is queued, the worker needs no `Smtp__*`, every signed-in account passes `verified-email` (and may accept invites), email invites and `POST /auth/forgot-password` answer `409 email_disabled`. `email_confirmed` is not written, so switching email on later asks unconfirmed accounts to confirm. The SPA hides the confirmation banner, the email invite form and the password-reset link.
 
-Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answer `{ "twoFactorRequired": true }`), `login/2fa`, `logout`, `passkeys/options` + `passkeys/login` (v1), `confirm-email`, `forgot-password`, `reset-password`, `external/{provider}` (v1), `sessions` (list/revoke, v1). The signed-in user is `GET /api/v1/me` (§4).
+Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answer `{ "twoFactorRequired": true }`), `login/2fa`, `logout`, `passkeys/options` + `passkeys/login`, `confirm-email`, `forgot-password`, `reset-password`, `external/{provider}` (v1), `sessions` (list/revoke). The signed-in user is `GET /api/v1/me` (§4).
 
 ### 3.1 Cookie sessions (implemented, M1)
 
@@ -105,6 +105,14 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 - `DELETE /auth/sessions/{id}` ends one (`404` for unknown ids and other users' sessions; the current one: like logout), `POST /auth/sessions/revoke-others` ends all but the current one. A password reset ends all sessions, a 2FA change all others.
 - Audit: `user.sessions_revoked` (`after.count`).
 - Not yet: rotating feed tokens together with "sign out everywhere" (needs the iCal feeds, M4).
+
+### 3.4 Passkeys (implemented, M7)
+
+- .NET 10 Identity's WebAuthn support, stored in `user_passkeys`. The relying party id is the host of `App__PublicBaseUrl` and only that origin is accepted: **changing the domain makes existing passkeys unusable**. User verification (PIN, biometrics) and a discoverable credential are required, so a passkey counts as both factors and the login asks for neither email address nor TOTP code.
+- **Login**: `POST /auth/passkeys/options` → `{ options }` (WebAuthn JSON for `PublicKeyCredential.parseRequestOptionsFromJSON()`, the same for everyone, so no enumeration), then `POST /auth/passkeys/login { credential, rememberMe }` with the credential's `toJSON()` → session cookie as after a password login. Failures are `401 invalid_credentials`. The challenge lives in `__Host-scal-2fa` (5 minutes, one use). The password lockout does not block passkeys, which cannot be guessed.
+- **Management** (`/me/passkeys`): `GET` → `{ items: [{ id, name, synced, createdAt }] }`; `POST /options { password | code }` → `{ options }` (`403 reauthentication_failed`: a stolen session alone must not add a way in; needs a verified email), then `POST { credential, name }` → `201`; `DELETE /{id}` → `204`. At most 20 per account (`409`).
+- A password reset that confirms the email address for the first time removes the account's passkeys: they were added by someone who had not proven to own the address.
+- Audit: `user.passkey_added`, `user.passkey_removed`; logins with `after.method = passkey`.
 
 ## 4. Resource overview
 

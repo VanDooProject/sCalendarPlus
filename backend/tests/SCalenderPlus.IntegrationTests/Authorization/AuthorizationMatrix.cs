@@ -40,6 +40,14 @@ public static class AuthorizationMatrix
             _ => JsonContent.Create(new { userId = Guid.CreateVersion7(), token = "invalid", newPassword = "new password 123" }),
             HttpStatusCode.BadRequest),
 
+        Anonymous("POST", "/api/v1/auth/passkeys/options", "Passkey login challenge; the same for everyone."),
+        Anonymous(
+            "POST",
+            "/api/v1/auth/passkeys/login",
+            "Passkey login; the signed challenge is the credential.",
+            _ => JsonContent.Create(new { credential = "invalid" }),
+            HttpStatusCode.BadRequest),
+
         // Group invites (#55): the invite page shows what a token leads to before signing in; the token is the
         // credential (group name, inviter name, role and expiry only; per-IP rate limit).
         Anonymous(
@@ -127,6 +135,29 @@ public static class AuthorizationMatrix
             .Expect(Actors.TwoFactorUser, HttpStatusCode.OK)
             .Expect(Actors.UnverifiedUser, HttpStatusCode.Conflict)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+
+        // Passkeys: every user manages their own; another user's passkey does not exist for them.
+        .. For("GET", "/api/v1/me/passkeys")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/me/passkeys/options")
+            .WithBody(_ => JsonContent.Create(new { password = MatrixScenario.Password }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherUser, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/me/passkeys")
+            .WithBody(_ => JsonContent.Create(new { credential = new { }, name = "Key" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.FreshSession, HttpStatusCode.BadRequest, "validation_failed") // no ceremony started
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("DELETE", "/api/v1/me/passkeys/{id}")
+            .WithRoute(s => Route(s, "passkey:fresh-session"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.FreshSession, HttpStatusCode.NoContent),
 
         // Groups (#34): members see the group, admins change it, owners delete it; non-members get 404.
         .. For("GET", "/api/v1/groups")

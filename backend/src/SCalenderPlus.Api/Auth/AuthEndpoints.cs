@@ -57,6 +57,7 @@ internal static partial class AuthEndpoints
         auth.MapPost("/reset-password", ResetPasswordAsync).WithName("ResetPassword").AllowAnonymous().RequireRateLimiting(RateLimitingSetup.Auth)
             .WithSummary("Set a new password with the token from the reset link")
             .WithDescription("Also confirms the email address (the link proved ownership), lifts a lockout and ends all sessions.");
+        auth.MapPasskeyLoginEndpoints();
         auth.MapSessionEndpoints();
 
         return auth;
@@ -390,6 +391,15 @@ internal static partial class AuthEndpoints
             // The link proved control of the mailbox; a lockout from someone guessing the old password ends.
             var wasConfirmed = user.EmailConfirmed;
             user.EmailConfirmed = true;
+            if (!wasConfirmed)
+            {
+                // Whoever registered the address may not have been its owner: nothing of theirs opens the account now.
+                foreach (var passkey in await users.GetPasskeysAsync(user).ConfigureAwait(false))
+                {
+                    await users.RemovePasskeyAsync(user, passkey.CredentialId).ConfigureAwait(false);
+                }
+            }
+
             await users.SetLockoutEndDateAsync(user, null).ConfigureAwait(false);
             await users.ResetAccessFailedCountAsync(user).ConfigureAwait(false);
             await sessions.EndAllAsync(user.Id, cancellationToken: ct).ConfigureAwait(false);

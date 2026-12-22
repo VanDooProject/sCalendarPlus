@@ -59,6 +59,9 @@ export type TwoFactorStatus = components['schemas']['TwoFactorStatusResponse']
 /** A signed-in browser of the user (`GET /api/v1/auth/sessions`). */
 export type SessionResponse = components['schemas']['SessionResponse']
 
+/** A passkey of the user (`GET /api/v1/me/passkeys`). */
+export type PasskeyResponse = components['schemas']['PasskeyResponse']
+
 /** A calendar visible to the signed-in user (`GET /api/v1/calendars`). */
 export type CalendarResponse = components['schemas']['CalendarResponse']
 

@@ -8,6 +8,7 @@ import type { SessionResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
+import { useDeviceName } from '@/composables/device'
 import { useSession } from '@/composables/session'
 import { call } from '@/lib/apiError'
 import { errorMessage } from '@/lib/errorMessages'
@@ -19,6 +20,7 @@ const { t, locale } = useI18n()
 const toast = useToast()
 const queryClient = useQueryClient()
 const { user } = useSession()
+const deviceName = useDeviceName()
 
 const sessions = useQuery({
   queryKey: sessionsKey,
@@ -38,14 +40,10 @@ const dateTime = computed(
 const rows = computed(
   () =>
     sessions.data.value?.map((session) => {
-      const device = describeUserAgent(session.userAgent)
       return {
         session,
-        mobile: device.mobile,
-        name:
-          device.browser && device.os
-            ? t('settings.sessions.device', { browser: device.browser, os: device.os })
-            : (device.browser ?? device.os ?? t('settings.sessions.unknownDevice')),
+        mobile: describeUserAgent(session.userAgent).mobile,
+        name: deviceName(session.userAgent),
         details: [
           session.ipAddress,
           t('settings.sessions.signedIn', {
