@@ -34,4 +34,7 @@ public interface IEntitlementService
 
     /// <summary>Before an event's overrides are replaced; <paramref name="billingOwnerId"/> is the calendar's plan subject: <see cref="PlanLimit.OverridesPerEvent"/> and <see cref="PlanLimit.EventsWithOverrides"/>.</summary>
     Task EnsureCanChangeEventOverridesAsync(Guid billingOwnerId, OverrideUsage usage, CancellationToken cancellationToken = default);
+
+    /// <summary>Before one more calendar of <paramref name="billingOwnerId"/> gets a website link, <paramref name="embeddedCalendars"/> have one now: <see cref="PlanLimit.EmbeddedCalendars"/>.</summary>
+    Task EnsureCanEmbedCalendarAsync(Guid billingOwnerId, int embeddedCalendars, CancellationToken cancellationToken = default);
 }

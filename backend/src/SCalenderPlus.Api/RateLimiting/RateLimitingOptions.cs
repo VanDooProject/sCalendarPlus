@@ -49,6 +49,14 @@ public sealed class RateLimitingOptions
     [Required]
     public WindowLimit FeedPerClient { get; set; } = new() { PermitLimit = 600, Window = TimeSpan.FromHours(1) };
 
+    /// <summary>Per client IP: reading embedded calendars (fixed window; each month a visitor opens is one request).</summary>
+    [Required]
+    public WindowLimit EmbedRead { get; set; } = new() { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) };
+
+    /// <summary>Per client IP: abuse reports about embedded calendars (fixed window).</summary>
+    [Required]
+    public WindowLimit AbuseReport { get; set; } = new() { PermitLimit = 5, Window = TimeSpan.FromHours(1) };
+
     /// <summary>Per API token and minute, by plan (plans.md "API rate limit"); applied once API tokens exist (v1).</summary>
     [Required]
     public PlanLimits TokenPlans { get; set; } = new();

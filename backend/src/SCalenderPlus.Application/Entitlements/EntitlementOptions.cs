@@ -34,7 +34,9 @@ public sealed class PlanLimitOptions
 
     public int? OverridesPerEvent { get; set; }
 
-    public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent);
+    public int? EmbeddedCalendars { get; set; }
+
+    public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent, EmbeddedCalendars);
 }
 
 /// <summary>
@@ -46,7 +48,7 @@ public sealed class PlansOptions
 {
     public const string SectionName = "Plans";
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3 };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, EmbeddedCalendars = 1 };
 
     public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25 };
 

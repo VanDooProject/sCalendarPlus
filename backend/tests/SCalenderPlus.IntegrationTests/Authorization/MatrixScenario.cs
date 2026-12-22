@@ -159,6 +159,8 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         {
             await SeedShareLinkAsync(name, "lions");
         }
+
+        await SeedShareLinkAsync("lions-website", "lions", embed: true);
     }
 
     /// <summary>An aggregate feed link of <paramref name="actor"/>: resources <c>feed-token:{name}</c> and <c>feed-secret:{name}</c>.</summary>
@@ -172,11 +174,11 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
     }
 
     /// <summary>A read share link of the calendar, created by the group admin: resources <c>share-link:{name}</c> and <c>share-secret:{name}</c>.</summary>
-    private async Task SeedShareLinkAsync(string name, string calendar)
+    private async Task SeedShareLinkAsync(string name, string calendar, bool embed = false)
     {
         await using var scope = Api.Services.CreateAsyncScope();
         var issued = await scope.ServiceProvider.GetRequiredService<ShareLinkService>()
-            .CreateAsync(Guid.Parse(Get("user:" + Actors.GroupAdmin.Name)), Guid.Parse(Get("calendar:" + calendar)), CalendarLevel.Read, name, null);
+            .CreateAsync(Guid.Parse(Get("user:" + Actors.GroupAdmin.Name)), Guid.Parse(Get("calendar:" + calendar)), CalendarLevel.Read, name, null, embed);
         Set("share-link:" + name, issued.Link.Id.ToString());
         Set("share-secret:" + name, issued.Secret);
     }

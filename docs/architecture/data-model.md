@@ -107,7 +107,11 @@ Unique `(calendar_id, principal_type, principal_id, min_role)` `NULLS NOT DISTIN
 
 ### `share_links`
 
-`id, calendar_id FK → calendars (cascade), token_hash bytea unique (SHA-256 of the 32-byte secret), level smallint (CalendarLevel 1 free_busy | 2 read, CHECK ck_share_links_level), label ≤ 100 null, expires_at null, revoked_at null, created_by (no FK, tombstone), created_at, last_used_at null` — index `(calendar_id)`. The level is a ceiling for link holders (permissions §3); the feed is `/ical/v1/s/{token}.ics` ([ical-caldav.md §1](ical-caldav.md#1-ical-subscription-feeds-mvp)). Revoked rows stay (audit), revoked and expired links answer 404. Creating and revoking bumps `calendars.acl_version`. No passwords: iCal clients cannot send them.
+`id, calendar_id FK → calendars (cascade), token_hash bytea unique (SHA-256 of the 32-byte secret), level smallint (CalendarLevel 1 free_busy | 2 read, CHECK ck_share_links_level), label ≤ 100 null, embed bool (made for a website: also opens in the widget, [embed.md](embed.md)), expires_at null, revoked_at null, created_by (no FK, tombstone), created_at, last_used_at null` — index `(calendar_id)`. The level is a ceiling for link holders (permissions §3); the feed is `/ical/v1/s/{token}.ics` ([ical-caldav.md §1](ical-caldav.md#1-ical-subscription-feeds-mvp)). Revoked rows stay (audit), revoked and expired links answer 404. Creating and revoking bumps `calendars.acl_version`. No passwords: iCal clients cannot send them.
+
+### `abuse_reports`
+
+`id, share_link_id, calendar_id, reason smallint (0 spam | 1 phishing | 2 illegal | 3 other, CHECK ck_abuse_reports_reason), message ≤ 2000 null, contact_email ≤ 254 null, created_at, resolved_at null` — index `(share_link_id)`. Visitors' reports about embedded calendars, for the operator only. No foreign keys: a report outlives the link and the calendar.
 
 ### `user_calendar_prefs`
 

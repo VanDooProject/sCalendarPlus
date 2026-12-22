@@ -1,0 +1,31 @@
+# Embedded calendars
+
+Status: **built** (M7). A read-only calendar inside another website, for visitors without an account.
+
+## 1. Link
+
+- A manager creates a share link **for a website** (`POST /calendars/{id}/share-links { level, embed: true }`, settings → share links → "For a website"). Only such links open in the widget, so publishing a calendar on a page is a decision of its own. Label, expiry and revoking are those of every share link; the same secret also works as an iCal feed.
+- The code contains the secret and is shown once. On a public page the secret is public: whoever reads the page's source can read what the page shows, no more. The link's level is the ceiling ([permissions.md §3](permissions.md)).
+- Plan limit `embedded_calendars`: calendars with at least one active website link per plan subject (Free: 1). Several links of one calendar count once. After a downgrade existing widgets keep working; only new ones are refused.
+
+## 2. Page and script
+
+```html
+<div data-scal-calendar="SECRET" data-title="Club calendar" data-lang="de" data-theme="light" data-view="agenda"></div>
+<script async src="https://calendar.example.com/embed.js"></script>
+```
+
+- `embed.js` puts an iframe with `/embed/calendar#SECRET` into the element and follows its height (`scal:height` messages, checked against origin and window). `data-lang` (`en`, `de`), `data-theme` (`light`, `dark`) and `data-view` (`month`, `agenda`) are optional; without a view narrow frames start with the agenda.
+- Without a script: the iframe itself, with a fixed height.
+- **The secret never is in a request URL**: it is the page's fragment, which browsers do not send, and the page passes it to the api in the header `X-Share-Token`. Access logs, traces and `Referer` stay clean without redaction.
+- `web.Caddyfile`: only `/embed/*` may be framed (`frame-ancestors *`), everything else keeps `'none'`. The session cookie is `SameSite=Lax`, so a page framed by another site is never signed in, and the router never leaves `/embed/*`.
+- Times are in the calendar's time zone; the widget says so when the visitor's differs. Event details and the report form replace the calendar, because a dialog could open outside the visible part of a tall frame.
+- "Powered by" appears while the calendar's plan subject is on Free.
+
+## 3. Api
+
+Anonymous, `X-Share-Token` required ([api.md](api.md) "Embedded calendars"). The link is looked up on every request, so a revoked one stops at once.
+
+## 4. Abuse reports
+
+Every widget has a "Report" button. Reports go to the table `abuse_reports` and, with `Abuse__NotifyEmail`, by email to the operator; the calendar's managers are not told. Handling: [coolify.md](../deployment/coolify.md) "Abuse reports".

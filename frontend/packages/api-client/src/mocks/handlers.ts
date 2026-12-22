@@ -2,6 +2,7 @@ import { createOpenApiHttp } from 'openapi-msw'
 import type { paths } from '../schema'
 import { authHandlers, sessionGuard } from './auth'
 import { calendarHandlers } from './calendars'
+import { embedHandlers } from './embed'
 import { eventHandlers } from './events'
 import { feedHandlers } from './feeds'
 import { groupHandlers } from './groups'
@@ -34,6 +35,7 @@ export {
   resetMockCalendars,
   type MockCalendarsState,
 } from './calendars'
+export { mockEmbedTokens, mockReports, resetMockEmbed } from './embed'
 export { mockConflictTitle } from './events'
 export {
   mockFeedToken,
@@ -83,4 +85,6 @@ export const handlers = [
   ...feedHandlers(http),
 
   ...importHandlers(http),
+
+  ...embedHandlers(http),
 ]

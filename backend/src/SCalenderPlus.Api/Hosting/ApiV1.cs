@@ -1,5 +1,6 @@
 using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Calendars;
+using SCalenderPlus.Api.Embed;
 using SCalenderPlus.Api.Events;
 using SCalenderPlus.Api.Feeds;
 using SCalenderPlus.Api.Groups;
@@ -26,6 +27,7 @@ internal static class ApiV1
         group.MapInviteEndpoints();
         group.MapCalendarEndpoints();
         group.MapEventEndpoints();
+        group.MapEmbedEndpoints();
         group.MapFeedTokenEndpoints();
 
         return group;

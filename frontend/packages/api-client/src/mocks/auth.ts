@@ -128,8 +128,13 @@ function knownTimeZone(zone: string): boolean {
  */
 export const sessionGuard = mswHttp.all('*/api/v1/*', ({ request }) => {
   const path = new URL(request.url).pathname
-  // Anonymous endpoints: the auth flows and the invite preview (the token is the credential).
-  if (mockAuth.signedIn || path.startsWith('/api/v1/auth/') || path === '/api/v1/invites/preview') {
+  // Anonymous endpoints: the auth flows and the invite preview and embedded calendars (the token is the credential).
+  if (
+    mockAuth.signedIn ||
+    path.startsWith('/api/v1/auth/') ||
+    path.startsWith('/api/v1/embed/') ||
+    path === '/api/v1/invites/preview'
+  ) {
     return undefined
   }
   return HttpResponse.json(

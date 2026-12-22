@@ -28,12 +28,15 @@ public enum PlanLimit
 
     /// <summary>Override entries on one event.</summary>
     OverridesPerEvent,
+
+    /// <summary>Calendars with at least one active website link (<see cref="Calendars.ShareLink.Embed"/>), per calendar plan subject.</summary>
+    EmbeddedCalendars,
 }
 
 /// <summary>The limits of one plan; <c>null</c> = unlimited.</summary>
-public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int? MembersPerGroup, int? EventsWithOverrides, int? OverridesPerEvent)
+public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int? MembersPerGroup, int? EventsWithOverrides, int? OverridesPerEvent, int? EmbeddedCalendars)
 {
-    public static PlanLimitValues Unlimited { get; } = new(null, null, null, null, null);
+    public static PlanLimitValues Unlimited { get; } = new(null, null, null, null, null, null);
 
     public int? Get(PlanLimit limit) => limit switch
     {
@@ -42,6 +45,7 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
         PlanLimit.MembersPerGroup => MembersPerGroup,
         PlanLimit.EventsWithOverrides => EventsWithOverrides,
         PlanLimit.OverridesPerEvent => OverridesPerEvent,
+        PlanLimit.EmbeddedCalendars => EmbeddedCalendars,
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };
 }
@@ -67,7 +71,7 @@ public sealed record OverrideUsage(int ActiveEventsWithOverrides, bool EventIsAc
 public static class PlanLimits
 {
     public static IReadOnlyList<PlanLimit> All { get; } =
-        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent];
+        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.EmbeddedCalendars];
 
     /// <summary>The stable API key of a limit (snake case, e.g. <c>events_with_overrides</c>).</summary>
     public static string Key(PlanLimit limit) => limit switch
@@ -77,6 +81,7 @@ public static class PlanLimits
         PlanLimit.MembersPerGroup => "members_per_group",
         PlanLimit.EventsWithOverrides => "events_with_overrides",
         PlanLimit.OverridesPerEvent => "overrides_per_event",
+        PlanLimit.EmbeddedCalendars => "embedded_calendars",
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };
 

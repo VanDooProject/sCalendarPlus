@@ -43,6 +43,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
 
+    public DbSet<AbuseReport> AbuseReports => Set<AbuseReport>();
+
     public DbSet<FeedToken> FeedTokens => Set<FeedToken>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)

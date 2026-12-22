@@ -177,10 +177,18 @@ The personal overlay (`user_calendar_prefs`, `Application/Calendars/CalendarPref
 
 Anonymous links to a calendar (permissions.md §3, `Application/Calendars/ShareLinkService`); their holders see it through the feed `/ical/v1/s/{token}.ics` as the `anonymous` principal with the link's level as ceiling ([ical-caldav.md §1](ical-caldav.md#1-ical-subscription-feeds-mvp)). Calendar `manage` required (below → `403`, none → `404`).
 
-- `GET /calendars/{id}/share-links` → `{ items: [{ id, calendarId, level, label, expiresAt, createdBy, createdAt, lastUsedAt }] }`: links that are not revoked (expired ones too), by creation — never the secret.
-- `POST /calendars/{id}/share-links { level, label?, expiresInDays? }` → `201 { shareLink, token, url, webcalUrl }`: `level` `free_busy` or `read` (`AccessPolicy.CanCreateShareLink`, else `400 validation_failed`), `label` ≤ 100, `expiresInDays` 1–3650 (absent = never). The secret (32 random bytes, base64url) and its URLs are returned only now; only the SHA-256 is stored. Needs a verified email (`403 email_not_verified`); frozen calendars `409 calendar_frozen`; at most 20 active links per calendar (`409 conflict`).
+- `GET /calendars/{id}/share-links` → `{ items: [{ id, calendarId, level, label, embed, expiresAt, createdBy, createdAt, lastUsedAt }] }`: links that are not revoked (expired ones too), by creation — never the secret.
+- `POST /calendars/{id}/share-links { level, label?, expiresInDays?, embed? }` → `201 { shareLink, token, url, webcalUrl }`: `level` `free_busy` or `read` (`AccessPolicy.CanCreateShareLink`, else `400 validation_failed`), `label` ≤ 100, `expiresInDays` 1–3650 (absent = never). The secret (32 random bytes, base64url) and its URLs are returned only now; only the SHA-256 is stored. Needs a verified email (`403 email_not_verified`); frozen calendars `409 calendar_frozen`; at most 20 active links per calendar (`409 conflict`).
 - `DELETE /share-links/{id}` → `204`: revokes (idempotent; also in frozen calendars). The feed answers `404` at once. Unknown links and calendars without a level: `404`.
 - Effects: `calendars.acl_version` bumped; audit on the calendar (`calendar.share_link.created`, `calendar.share_link.revoked`, before/after `{ shareLinkId, level, label, expiresAt }`, never the secret).
+
+### Embedded calendars (implemented, M7)
+
+The widget on other websites ([embed.md](embed.md), `Application/Calendars/EmbeddedCalendarService`). Anonymous; the secret of a share link created with `embed: true` goes into the header `X-Share-Token` (never a URL). Unknown, revoked and expired links and links without `embed`: `404`. Creating such a link: the calendar's first one counts against `embedded_calendars` (`402 plan_limit_reached`). Per client IP: 120 reads/min, 5 reports/h.
+
+- `GET /embed/calendar` → `{ name, color, timeZone, level, poweredBy }`.
+- `GET /embed/calendar/events?from&to&timeZone?` → `{ items: [{ id, title, description, location, url, status, color, start, end, allDay }], truncated }`: occurrences, at most 62 days, as the `anonymous` principal sees them with the link's level as ceiling; `title: null` = busy, then only times are sent.
+- `POST /embed/calendar/report { reason: spam|phishing|illegal|other, message?, contactEmail? }` → `204`: stored in `abuse_reports`, emailed to `Abuse__NotifyEmail`.
 
 ### Events (implemented, M2)
 

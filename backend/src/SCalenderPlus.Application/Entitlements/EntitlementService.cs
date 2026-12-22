@@ -54,6 +54,12 @@ internal sealed class EntitlementService(IAppDbContext db, IOptions<BillingOptio
         Throw(entitlements, PlanLimits.CheckOverrideChange(entitlements.Limits, usage));
     }
 
+    public async Task EnsureCanEmbedCalendarAsync(Guid billingOwnerId, int embeddedCalendars, CancellationToken cancellationToken = default)
+    {
+        var entitlements = await GetAsync(billingOwnerId, cancellationToken).ConfigureAwait(false);
+        Throw(entitlements, PlanLimits.CheckAdd(PlanLimit.EmbeddedCalendars, entitlements.Limits.EmbeddedCalendars, embeddedCalendars));
+    }
+
     private static void Throw(PlanEntitlements entitlements, PlanLimitExceeded? exceeded)
     {
         if (exceeded is not null)
@@ -95,6 +101,7 @@ public static class EntitlementErrors
         PlanLimit.OwnedCalendars => $"Your plan allows {exceeded.Max} calendars.",
         PlanLimit.OwnedGroups => $"Your plan allows {exceeded.Max} own groups.",
         PlanLimit.MembersPerGroup => $"This group's plan allows {exceeded.Max} members.",
+        PlanLimit.EmbeddedCalendars => $"Your plan allows {exceeded.Max} calendars on websites.",
         PlanLimit.EventsWithOverrides => $"This calendar's plan allows {exceeded.Max} upcoming events with custom permissions.",
         _ => $"This calendar's plan allows {exceeded.Max} permission entries per event.",
     };

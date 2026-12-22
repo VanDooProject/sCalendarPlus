@@ -23,6 +23,7 @@ namespace SCalenderPlus.Api.RateLimiting;
 /// personal and share-link feeds), token bucket (60/h, burst 10); and, as part of the global limiter, per client
 /// IP over all feed requests (<see cref="RateLimitingOptions.FeedPerClient"/>, 600/h), which also throttles
 /// requests for unknown tokens.</item>
+/// <item><see cref="EmbedRead"/> and <see cref="AbuseReport"/> policies: per client IP on the public endpoints of embedded calendars.</item>
 /// <item>Global limiter: per signed-in user for cookie sessions (generous sliding window); per API token by
 /// plan once tokens exist (<see cref="ApiTokenAuthenticationType"/>); anonymous requests are only limited by
 /// the endpoint policies.</item>
@@ -37,6 +38,8 @@ public static class RateLimitingSetup
     public const string InviteAccept = "invite-accept";
     public const string InvitePreview = "invite-preview";
     public const string Feed = "feed";
+    public const string EmbedRead = "embed-read";
+    public const string AbuseReport = "abuse-report";
 
     /// <summary>
     /// <see cref="ClaimsIdentity.AuthenticationType"/> the API token handler (v1) will give its identities; it
@@ -52,7 +55,7 @@ public static class RateLimitingSetup
             .Bind(configuration.GetSection(RateLimitingOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(
-                o => Valid(o.Auth) && Valid(o.SignUp) && Valid(o.Session) && Valid(o.InviteCreate) && Valid(o.InviteAccept) && Valid(o.InvitePreview) && Valid(o.FeedPerClient)
+                o => Valid(o.Auth) && Valid(o.SignUp) && Valid(o.Session) && Valid(o.InviteCreate) && Valid(o.InviteAccept) && Valid(o.InvitePreview) && Valid(o.FeedPerClient) && Valid(o.EmbedRead) && Valid(o.AbuseReport)
                     && o.Feed is { TokenLimit: >= 1, TokensPerPeriod: >= 1 } && o.Feed.ReplenishmentPeriod >= TimeSpan.FromSeconds(1) && o.Feed.ReplenishmentPeriod <= TimeSpan.FromDays(1),
                 "RateLimiting: every PermitLimit/TokenLimit must be ≥ 1 and every Window/ReplenishmentPeriod between 1 second and 1 day.")
             .ValidateOnStart();
@@ -68,6 +71,8 @@ public static class RateLimitingSetup
             options.AddPolicy(InviteCreate, context => FixedWindowPerUser(context, InviteCreate, settings.InviteCreate));
             options.AddPolicy(InviteAccept, context => FixedWindowPerUser(context, InviteAccept, settings.InviteAccept));
             options.AddPolicy(InvitePreview, context => FixedWindowPerClient(context, InvitePreview, settings.InvitePreview));
+            options.AddPolicy(EmbedRead, context => FixedWindowPerClient(context, EmbedRead, settings.EmbedRead));
+            options.AddPolicy(AbuseReport, context => FixedWindowPerClient(context, AbuseReport, settings.AbuseReport));
             options.AddPolicy(Feed, context => BucketPerFeed(context, settings.Feed));
             options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
                 PartitionedRateLimiter.Create<HttpContext, string>(context => GlobalPartition(context.User, settings)),

@@ -16,6 +16,8 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     /** Signed-in users are sent on (`next` or the calendar), e.g. login and register. */
     guestOnly?: boolean
+    /** May be framed by other websites (deploy/caddy/web.Caddyfile): never leads to other pages. */
+    embed?: boolean
   }
 }
 
@@ -174,6 +176,25 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
         ],
       },
       {
+        path: '/embed',
+        component: () => import('./layouts/EmbedLayout.vue'),
+        meta: { embed: true },
+        children: [
+          {
+            path: 'calendar',
+            name: 'embed-calendar',
+            component: () => import('./views/embed/EmbedCalendarView.vue'),
+            meta: { title: 'calendar.title' },
+          },
+          {
+            path: ':pathMatch(.*)*',
+            name: 'embed-not-found',
+            component: () => import('./views/embed/EmbedNotFoundView.vue'),
+            meta: { title: 'notFound.title' },
+          },
+        ],
+      },
+      {
         path: '/:pathMatch(.*)*',
         name: 'not-found',
         component: () => import('./views/NotFoundView.vue'),
@@ -182,7 +203,9 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
     ],
   })
 
-  router.beforeEach(async (to: RouteLocationNormalized) => {
+  router.beforeEach(async (to: RouteLocationNormalized, from: RouteLocationNormalized) => {
+    // A framed document stays an embed page: the rest of the app must not run inside other websites.
+    if (from.meta.embed && !to.meta.embed) return false
     if (!to.meta.requiresAuth && !to.meta.guestOnly) return true
     let signedIn: boolean
     try {

@@ -61,6 +61,17 @@ public static class AuthorizationMatrix
             "/ical/v1/s/{token}.ics",
             "Anonymous share-link feed; the link's level is the ceiling for every event.",
             routeValues: s => Route(s, "share-secret:lions", "token")),
+
+        // Calendar widget on other websites: visitors have no account; the secret of a share link made for a website
+        // is the credential (in a header) and its level the ceiling.
+        Anonymous("GET", "/api/v1/embed/calendar", "Widget of a calendar; the share link's token is the credential.", headers: WebsiteLink),
+        Anonymous(
+            "GET",
+            "/api/v1/embed/calendar/events",
+            "Events of the widget; the share link's level is the ceiling for every event.",
+            headers: WebsiteLink,
+            query: "from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z"),
+        Anonymous("POST", "/api/v1/embed/calendar/report", "Visitors report a widget to the operator.", _ => JsonContent.Create(new { reason = "spam" }), headers: WebsiteLink),
     ];
 
     public static IReadOnlyList<MatrixCase> Cases { get; } =
@@ -700,8 +711,13 @@ public static class AuthorizationMatrix
         string reason,
         Func<MatrixScenario, HttpContent?>? body = null,
         HttpStatusCode? expected = null,
-        Func<MatrixScenario, IReadOnlyDictionary<string, string>>? routeValues = null) =>
-        new(new ApiOperation(method, path), reason, body, expected, routeValues);
+        Func<MatrixScenario, IReadOnlyDictionary<string, string>>? routeValues = null,
+        Func<MatrixScenario, IReadOnlyDictionary<string, string>>? headers = null,
+        string? query = null) =>
+        new(new ApiOperation(method, path), reason, body, expected, routeValues, headers, query);
+
+    private static Dictionary<string, string> WebsiteLink(MatrixScenario s) =>
+        new(StringComparer.Ordinal) { ["X-Share-Token"] = s.Get("share-secret:lions-website") };
 
     /// <summary>Starts the cases of one operation: <c>.. For("GET", "/api/v1/groups/{id}").Expect(...)</c>.</summary>
     internal static OperationCases For(string method, string path) => new(new ApiOperation(method, path));

@@ -5,7 +5,9 @@ import App from './App.vue'
 import { createAppContext } from './appContext'
 import { useTheme } from './composables/theme'
 import { configKey, loadConfig } from './config'
+import { isSupportedLocale } from './composables/locale'
 import { detectLocale } from './i18n'
+import { embedOption } from './lib/embed'
 import './style.css'
 
 /** Mock mode (`vite --mode mock`): start MSW before the first request. Tree-shaken from builds. */
@@ -20,7 +22,8 @@ async function bootstrap() {
   const config = await loadConfig()
   useTheme().apply()
 
-  const locale = detectLocale()
+  const embedLocale = embedOption('lang')
+  const locale = isSupportedLocale(embedLocale) ? embedLocale : detectLocale()
   // index.html says `en`; announce the detected locale to assistive technology from the start.
   document.documentElement.lang = locale
   const { i18n, t, toast, queryClient, router } = createAppContext({ locale })
