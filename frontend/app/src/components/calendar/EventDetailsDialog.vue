@@ -19,6 +19,7 @@ import EventAttendees from '@/components/calendar/EventAttendees.vue'
 import EventPermissions from '@/components/calendar/EventPermissions.vue'
 import { levelAtLeast } from '@/lib/calendarLevels'
 import { isEditable } from '@/lib/calendarView'
+import { originalStart } from '@/lib/eventForm'
 import { describeRule } from '@/lib/recurrenceText'
 
 /** Details of an event; `edit` opens the event dialog when the user may change it. */
@@ -176,7 +177,11 @@ function onTabKey(event: KeyboardEvent) {
             >
               <Repeat class="size-3.5" aria-hidden="true" />{{
                 event.recurrence.rrule
-                  ? describeRule(t, event.recurrence.rrule)
+                  ? describeRule(t, event.recurrence.rrule, {
+                      locale,
+                      timeZone: event.start.timeZone,
+                      startTime: event.allDay ? undefined : originalStart(event).slice(11, 16),
+                    })
                   : t('calendar.details.recurring')
               }}
             </span>
