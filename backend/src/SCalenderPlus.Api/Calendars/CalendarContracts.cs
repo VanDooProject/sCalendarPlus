@@ -144,3 +144,18 @@ public sealed class UpdateCalendarRequest
     /// <summary>Group calendars only; never above the caller's own level.</summary>
     public RoleDefaultsRequest? GroupRoleDefaults { get; init; }
 }
+
+public sealed class TransferCalendarRequest
+{
+    /// <summary>The group that gets the calendar; absent or null: the caller does.</summary>
+    public Guid? GroupId { get; init; }
+
+    /// <summary>With <c>groupId</c> only; default <c>admin → manage, member → contribute, viewer → read</c>.</summary>
+    public RoleDefaultsRequest? GroupRoleDefaults { get; init; }
+
+    /// <summary>Group calendars: the former group's roles keep their level through grants (default true).</summary>
+    public bool? KeepGroupAccess { get; init; }
+
+    /// <summary>Transfer even when the calendar gets frozen because the new owner's plan has no room (default false).</summary>
+    public bool? AcceptFreeze { get; init; }
+}

@@ -20,6 +20,8 @@ const signedOutPages = [
   ['booking page', `/book/${booking.slug}`, 'First call'],
   ['embedded booking page', `/embed/book/${booking.slug}`, 'First call'],
   ['appointment', `/appointment?token=${booking.token}`, 'First call'],
+  ['imprint', '/legal/imprint', 'Imprint'],
+  ['privacy policy', '/legal/privacy', 'Privacy policy'],
 ] as const
 
 const signedInPages = [
@@ -30,6 +32,7 @@ const signedInPages = [
   ['profile', '/settings/profile', 'Settings'],
   ['security', '/settings/security', 'Settings'],
   ['calendar feeds', '/settings/feeds', 'Settings'],
+  ['notifications', '/settings/notifications', 'Settings'],
   ['group members', `/groups/${groups.lions}/members`, 'FC Lions'],
   ['group invites', `/groups/${groups.lions}/invites`, 'FC Lions'],
   ['group settings', `/groups/${groups.lions}/settings`, 'FC Lions'],

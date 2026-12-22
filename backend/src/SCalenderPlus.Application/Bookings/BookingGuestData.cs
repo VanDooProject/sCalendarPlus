@@ -36,6 +36,7 @@ public sealed class BookingGuestData(
     public Task SetCustomerAsync(Guid actorId, Guid pageId, Guid bookingId, bool customer, CancellationToken cancellationToken = default) =>
         db.InTransactionAsync(async ct =>
         {
+            await pages.FenceAsync(actorId, pageId, ct).ConfigureAwait(false);
             var (page, _, calendar) = await pages.LoadAsync(actorId, pageId, forUpdate: false, ct).ConfigureAwait(false);
             var booking = await FindAsync(pageId, bookingId, ct).ConfigureAwait(false);
             foreach (var each in await SameGuestAsync(page.CalendarId, booking, ct).ConfigureAwait(false))
@@ -63,6 +64,7 @@ public sealed class BookingGuestData(
     public Task DeleteAsync(Guid actorId, Guid pageId, Guid bookingId, bool allOfGuest, CancellationToken cancellationToken = default) =>
         db.InTransactionAsync(async ct =>
         {
+            await pages.FenceAsync(actorId, pageId, ct).ConfigureAwait(false);
             var (page, _, calendar) = await pages.LoadAsync(actorId, pageId, forUpdate: false, ct).ConfigureAwait(false);
             var booking = await FindAsync(pageId, bookingId, ct).ConfigureAwait(false);
             var removed = allOfGuest ? await SameGuestAsync(page.CalendarId, booking, ct).ConfigureAwait(false) : [booking];

@@ -11,6 +11,7 @@ import {
   UiSelect,
   UiSpinner,
 } from '@scalenderplus/ui'
+import { useBrand } from '@/config'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import {
@@ -31,7 +32,7 @@ const emit = defineEmits<{ linked: [name: string, live: boolean] }>()
 
 const newCalendar = 'new'
 const { t } = useI18n()
-const app = t('app.name')
+const app = useBrand().name
 const queryClient = useQueryClient()
 const calendars = useCalendars()
 const { user } = useSession()

@@ -1,3 +1,4 @@
+import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   mockCalendar,
@@ -10,7 +11,7 @@ import {
 import { byTestId, click, mountApp, queryTestId, resetDom, type, until } from './app'
 import { useMockApi } from './msw'
 
-useMockApi()
+const server = useMockApi()
 afterEach(resetDom)
 
 const text = (testId: string) => queryTestId(testId)?.textContent?.replace(/\s+/g, ' ') ?? ''
@@ -59,6 +60,30 @@ describe('ICS subscriptions', () => {
     await click('ics-subscription-submit')
     await until(() => text('ics-subscription-dialog').includes('There is no calendar at this'))
     expect(mockSubscriptions.items).toHaveLength(1)
+  })
+
+  it('offers the upgrade when the plan allows no more subscriptions', async () => {
+    server.use(
+      http.post('*/api/v1/calendars/:id/ics-subscriptions', () =>
+        HttpResponse.json(
+          {
+            status: 402,
+            code: 'plan_limit_reached',
+            limit: { key: 'ics_subscriptions', max: 1, used: 1 },
+            plan: 'free',
+            trialEndsAt: null,
+          },
+          { status: 402, headers: { 'content-type': 'application/problem+json' } },
+        ),
+      ),
+    )
+    await settings()
+    await openForm('https://example.org/a.ics')
+    await until(() => queryTestId('ics-subscription-preview') !== null)
+    await click('ics-subscription-submit')
+    await until(() => queryTestId('paywall-dialog') !== null)
+    expect(text('paywall-dialog')).toContain('Limit for subscribed calendars reached')
+    expect(text('ics-subscription-dialog')).toContain("doesn't allow more subscribed calendars")
   })
 
   it('shows the last failure, updates now, pauses and resumes', async () => {

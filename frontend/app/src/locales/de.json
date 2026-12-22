@@ -1,7 +1,109 @@
 {
   "app": {
-    "name": "sCalenderPlus",
     "tagline": "Geteilte Kalender mit Berechtigungen pro Termin."
+  },
+  "legal": {
+    "label": "Rechtliches",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz",
+    "terms": "Nutzungsbedingungen",
+    "support": "Support",
+    "agreement": "Mit dem Erstellen eines Kontos stimmst du den {terms} zu und nimmst die {privacy} zur Kenntnis.",
+    "termsLink": "Nutzungsbedingungen",
+    "privacyLink": "Datenschutzerklärung",
+    "help": "Hilfe",
+    "external": "Der Betreiber von {app} veröffentlicht diese Seite auf seiner eigenen Website:",
+    "contact": "Kontakt:",
+    "template": {
+      "title": "Vorlage",
+      "text": "Der Betreiber dieser {app}-Instanz hat diese Seite noch nicht veröffentlicht. Dies ist eine minimale Vorlage, die zeigt, was hierher gehört. Betreiber: Veröffentlicht eure eigene Seite und setzt"
+    },
+    "pages": {
+      "imprint": {
+        "title": "Impressum",
+        "variable": "PUBLIC_BRAND_IMPRINT_URL",
+        "provider": {
+          "title": "Anbieter",
+          "text": "[Name der Person oder des Unternehmens, die diesen Dienst betreiben] · [Postanschrift]"
+        },
+        "contact": {
+          "title": "Kontakt",
+          "text": "[E-Mail-Adresse] · [Telefonnummer, falls erforderlich]"
+        },
+        "register": {
+          "title": "Registereintrag und USt-IdNr.",
+          "text": "[Handelsregister, Registernummer und Umsatzsteuer-Identifikationsnummer, soweit vorhanden]"
+        },
+        "responsible": {
+          "title": "Verantwortlich für den Inhalt",
+          "text": "[Name und Anschrift der für den Inhalt verantwortlichen Person]"
+        }
+      },
+      "privacy": {
+        "title": "Datenschutzerklärung",
+        "variable": "PUBLIC_BRAND_PRIVACY_URL",
+        "controller": {
+          "title": "Verantwortlicher",
+          "text": "[Name und Kontaktdaten des Betreibers von {app}; Datenschutzbeauftragte, falls benannt]"
+        },
+        "data": {
+          "title": "Was {app} speichert",
+          "text": "Dein Konto (E-Mail-Adresse, Anzeigename, Passwort-Hash, Einstellungen der Zwei-Faktor-Anmeldung, Sprache und Zeitzone); die Kalender, Termine, Berechtigungen, Mitgliedschaften und Einladungen, die du anlegst oder die mit dir geteilt werden; geheime Links zu deinen persönlichen Kalender-Feeds; die Adressen externer Kalender, die du abonnierst; Server, Benutzername und verschlüsseltes Passwort verbundener Kalender-Konten; Namen und Nutzungszeiten deiner App-Passwörter und API-Tokens; Sicherheitsaufzeichnungen wie Anmeldungen und den Änderungsverlauf geteilter Kalender."
+        },
+        "cookies": {
+          "title": "Cookies und Browser-Speicher",
+          "text": "Ein Sitzungs-Cookie hält dich angemeldet. Deine Wahl von Sprache und Design sowie ausgeblendete Hinweise werden in deinem Browser gespeichert. {app} verwendet keine Tracking- oder Werbe-Cookies."
+        },
+        "emails": {
+          "title": "E-Mails und Nachrichten",
+          "text": "{app} sendet E-Mails, um deine Adresse zu bestätigen, dein Passwort zurückzusetzen und dir Einladungen zuzustellen. Wenn du einen Telegram-Chat verknüpfst, gehen Benachrichtigungen auch dorthin; Telegram erhält dann ihren Text und die Kennung deines Chats, es gilt die Datenschutzerklärung von Telegram."
+        },
+        "calendarApps": {
+          "title": "Verbundene Kalender-Apps",
+          "text": "Wenn du einen Feed in einer anderen Kalender-App abonnierst (zum Beispiel Google Kalender oder Outlook), erhält und speichert dieser Anbieter eine Kopie dessen, was du sehen darfst, nach seiner eigenen Datenschutzerklärung. Wenn du ein Kalender-Konto verbindest (zum Beispiel iCloud oder Nextcloud), tauscht {app} die Termine der gewählten Kalender mit diesem Anbieter aus."
+        },
+        "rights": {
+          "title": "Deine Rechte",
+          "text": "Du kannst deine Daten einsehen, berichtigen und exportieren, dein Konto löschen, der Verarbeitung widersprechen und dich bei einer Datenschutz-Aufsichtsbehörde beschweren."
+        },
+        "operator": {
+          "title": "Vom Betreiber zu ergänzen",
+          "text": "[Zwecke und Rechtsgrundlagen, Speicherdauer, Hosting-Anbieter und weitere Empfänger, Übermittlungen außerhalb der EU, Kontakt für Datenschutzanfragen]"
+        }
+      },
+      "terms": {
+        "title": "Nutzungsbedingungen",
+        "variable": "PUBLIC_BRAND_TERMS_URL",
+        "service": {
+          "title": "Der Dienst",
+          "text": "[Anbieter von {app}] stellt geteilte Kalender mit Berechtigungen pro Termin bereit, nutzbar im Browser und über Kalender-Feeds."
+        },
+        "account": {
+          "title": "Dein Konto",
+          "text": "Mache zutreffende Angaben, schütze dein Passwort und deinen zweiten Faktor und behandle deine Feed-Links wie Passwörter."
+        },
+        "use": {
+          "title": "Zulässige Nutzung",
+          "text": "Keine rechtswidrigen Inhalte, keine Belästigung oder Spam, keine Versuche, auf Daten anderer zuzugreifen oder den Dienst zu stören."
+        },
+        "content": {
+          "title": "Deine Inhalte",
+          "text": "Was du einträgst, bleibt deins und liegt in deiner Verantwortung. Du erlaubst dem Betreiber, es zu speichern und den Personen zu zeigen, mit denen du es teilst."
+        },
+        "plans": {
+          "title": "Tarife und Zahlung",
+          "text": "[Tarife, Preise, Abrechnung und Kündigung, falls kostenpflichtige Tarife angeboten werden]"
+        },
+        "end": {
+          "title": "Ende der Nutzung",
+          "text": "Du kannst dein Konto jederzeit löschen. [Bedingungen, unter denen der Betreiber Konten sperren oder beenden darf]"
+        },
+        "operator": {
+          "title": "Vom Betreiber zu ergänzen",
+          "text": "[Verfügbarkeit, Änderungen dieser Bedingungen, Haftung, anwendbares Recht und Gerichtsstand]"
+        }
+      }
+    }
   },
   "environment": "Umgebung: {name}",
   "common": {
@@ -24,12 +126,12 @@
     "openMenu": "Navigation öffnen",
     "closeMenu": "Navigation schließen",
     "calendar": "Kalender",
-    "booking": "Terminbuchung",
     "groups": "Gruppen",
     "settings": "Einstellungen",
     "language": "Sprache",
     "languageLabel": "Sprache: {current}",
-    "userMenu": "Kontomenü von {name}"
+    "userMenu": "Kontomenü von {name}",
+    "booking": "Terminbuchung"
   },
   "theme": {
     "title": "Darstellung",
@@ -45,7 +147,8 @@
     "groups": "Meine Gruppen",
     "noGroups": "Noch keine Gruppen.",
     "groupsError": "Gruppen konnten nicht geladen werden.",
-    "newCalendar": "Neuer Kalender"
+    "newCalendar": "Neuer Kalender",
+    "categories": "Kategorien"
   },
   "verifyBanner": {
     "text": "Bitte bestätige deine E-Mail-Adresse {email}, um andere einzuladen und Einladungen anzunehmen.",
@@ -66,6 +169,7 @@
     },
     "allDay": "Ganztägig",
     "busy": "Belegt",
+    "busyCover": "{title} (belegt)",
     "readOnly": "nur lesen",
     "sharedWithMe": "Mit mir geteilt",
     "emptyRange": "Keine Termine in diesem Zeitraum.",
@@ -102,10 +206,13 @@
       "createdByName": "Erstellt von {name}",
       "access": "Dein Zugriff",
       "description": "Beschreibung",
-      "recurring": "Wiederholt sich"
+      "recurring": "Wiederholt sich",
+      "categories": "Kategorien",
+      "coverTitle": "Wer nur belegte Zeiten sieht, sieht: {coverTitle}"
     },
     "settings": "Kalendereinstellungen",
-    "settingsOf": "Einstellungen von {name}"
+    "settingsOf": "Einstellungen von {name}",
+    "filteredBy": "Nur Termine in: {categories}"
   },
   "calendarSettings": {
     "title": "{name}: Einstellungen",
@@ -229,6 +336,22 @@
       "changed": "Jemand anderes hat diesen Kalender geändert. Die aktuelle Version wurde geladen; deine Eingaben bleiben erhalten, bitte prüfen und erneut speichern.",
       "forbidden": "Das darfst du in diesem Kalender nicht.",
       "grantExists": "Diese Person oder Gruppe hat bereits Zugriff. Ändere die Stufe stattdessen in der Liste."
+    },
+    "transfer": {
+      "title": "Übertragen",
+      "description": "Gib den Kalender an eine Gruppe, die du verwaltest, oder übernimm ihn von seiner Gruppe. Termine und Freigaben bleiben erhalten.",
+      "open": "Kalender übertragen",
+      "noTargets": "Du kannst Kalender an Gruppen übertragen, in denen du Admin oder Inhaber bist.",
+      "dialogTitle": "{name} übertragen",
+      "dialogDescription": "Der neue Eigentümer entscheidet über den Kalender, und er zählt zu dessen Tarif.",
+      "to": "Neuer Eigentümer",
+      "me": "Ich (persönlicher Kalender)",
+      "keepAccess": "Mitglieder von {group} behalten ihren Zugriff",
+      "keepAccessHint": "Abwählen, um ihnen den Zugriff zu entziehen, auch auf persönlich freigegebene Termine.",
+      "wouldFreeze": "Im Tarif des neuen Eigentümers ist kein Platz für einen weiteren Kalender. Der Kalender würde eingefroren: Alle können ihn weiter sehen, aber niemand kann Termine hinzufügen oder ändern, bis der Tarif erweitert oder ein anderer Kalender entfernt wird.",
+      "submit": "Übertragen",
+      "submitFreeze": "Übertragen und einfrieren",
+      "done": "Kalender {name} übertragen."
     }
   },
   "groups": {
@@ -417,7 +540,7 @@
     "loadError": "Die Einladung konnte nicht geladen werden."
   },
   "settings": {
-    "description": "Verwalte dein Profil und wie du dich anmeldest.",
+    "description": "Verwalte dein Profil, deine Anmeldung und deine Benachrichtigungen.",
     "profile": {
       "title": "Profil",
       "description": "Wie andere dich sehen und wie dir Datum und Uhrzeit angezeigt werden.",
@@ -459,12 +582,47 @@
       "recoveryLeft": "Keine Wiederherstellungscodes übrig | Ein Wiederherstellungscode übrig | {n} Wiederherstellungscodes übrig",
       "recoveryLow": "Deine Wiederherstellungscodes gehen zur Neige. Erstelle neue, damit du dich nicht aussperrst.",
       "recoveryCodes": "Wiederherstellungscodes",
-      "recoveryFileHeader": "sCalenderPlus-Wiederherstellungscodes. Jeder Code funktioniert einmal. Bewahre sie sicher auf.",
+      "recoveryFileHeader": "{app}-Wiederherstellungscodes. Jeder Code funktioniert einmal. Bewahre sie sicher auf.",
       "codesTitle": "Speichere deine Wiederherstellungscodes",
       "codesText": "Falls du dein Handy verlierst, kannst du dich mit jedem dieser Codes einmal anmelden. Sie werden nur jetzt angezeigt.",
       "codesSaved": "Ich habe die Codes gespeichert",
       "useCodeInstead": "Stattdessen einen Authenticator-Code verwenden",
       "usePasswordInstead": "Stattdessen das Passwort verwenden"
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "saved": "Benachrichtigungen gespeichert.",
+      "typesTitle": "Was Telegram sendet",
+      "typesDescription": "E-Mails sind davon nicht betroffen.",
+      "modeLabel": "Telegram: {type}",
+      "modes": {
+        "on": "An",
+        "silent": "Ohne Ton",
+        "off": "Aus"
+      },
+      "types": {
+        "group_invite": "Einladungen in Gruppen"
+      },
+      "telegram": {
+        "title": "Telegram",
+        "description": "Erhalte Benachrichtigungen zusätzlich zur E-Mail in einem Telegram-Chat.",
+        "link": "Telegram verknüpfen",
+        "qrLabel": "QR-Code, der den Bot in Telegram öffnet",
+        "steps": "Öffne den Bot in Telegram (oder scanne den Code mit dem Handy) und tippe auf Start.",
+        "open": "Chat mit dem Bot öffnen",
+        "openGroup": "Stattdessen eine Gruppe verwenden (alle Mitglieder sehen deine Benachrichtigungen)",
+        "manual": "Der Link öffnet Telegram nicht? Sende das an {bot}:",
+        "waiting": "Warte auf Telegram. Der Link gilt 15 Minuten.",
+        "expired": "Der Link ist abgelaufen. Erstelle einen neuen.",
+        "linkedTo": "Verknüpft mit {chat}",
+        "since": "Seit {date}",
+        "linkedToast": "Telegram ist verknüpft.",
+        "test": "Testnachricht senden",
+        "testToast": "Die Testnachricht ist unterwegs.",
+        "unlink": "Verknüpfung aufheben",
+        "unlinkedToast": "Die Verknüpfung mit Telegram ist aufgehoben.",
+        "unavailable": "Telegram ist auf dieser Instanz nicht eingerichtet. Der Betreiber kann einen Bot hinterlegen."
+      }
     }
   },
   "auth": {
@@ -555,7 +713,8 @@
     "email": "Gib eine gültige E-Mail-Adresse ein.",
     "passwordLength": "Verwende mindestens {min} Zeichen.",
     "passwordMismatch": "Die Passwörter stimmen nicht überein.",
-    "code": "Gib den 6-stelligen Code ein."
+    "code": "Gib den 6-stelligen Code ein.",
+    "maxLength": "Höchstens {max} Zeichen."
   },
   "errors": {
     "unexpected": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
@@ -563,7 +722,7 @@
     "checkFields": "Bitte prüfe die markierten Felder.",
     "rateLimitedRetry": "Zu viele Versuche. Bitte versuche es in {wait} erneut.",
     "apiUnavailableTitle": "Der Server ist nicht erreichbar",
-    "apiUnavailable": "sCalenderPlus ist vorübergehend nicht verfügbar. Bitte versuche es gleich noch einmal.",
+    "apiUnavailable": "{app} ist vorübergehend nicht verfügbar. Bitte versuche es gleich noch einmal.",
     "code": {
       "bad_request": "Die Anfrage konnte nicht verarbeitet werden.",
       "billing_owner_must_be_owner": "Die Rechnungsverantwortung muss bei einem Gruppeninhaber liegen.",
@@ -608,6 +767,7 @@
       "ics_invalid": "Die Datei ist keine gültige Kalenderdatei (.ics).",
       "ics_too_complex": "Die Datei ist zu aufwendig zu verarbeiten. Teile sie in kleinere Dateien auf (zum Beispiel nach Jahren).",
       "ics_too_many_events": "Die Datei enthält mehr als 5.000 Termine. Teile sie in kleinere Dateien auf.",
+      "transfer_would_freeze": "Im Tarif des neuen Eigentümers ist kein Platz für diesen Kalender; er würde eingefroren.",
       "ics_fetch_failed": "Der Kalender konnte von dieser Adresse nicht geladen werden.",
       "caldav_failed": "Der andere Kalenderserver konnte nicht verwendet werden."
     }
@@ -645,7 +805,11 @@
       "more": "Weitere Optionen",
       "timeZone": "Zeitzone",
       "timeZoneHint": "Der Termin behält die Uhrzeit dieser Zone.",
-      "endBeforeStart": "Das Ende muss nach dem Beginn liegen."
+      "endBeforeStart": "Das Ende muss nach dem Beginn liegen.",
+      "categories": "Kategorien",
+      "categoriesHint": "Mehrere mit Enter oder Komma trennen.",
+      "coverTitle": "Ersatztitel",
+      "coverTitleHint": "Optional. Wird allen statt „Belegt“ angezeigt, die nur sehen dürfen, dass du belegt bist."
     },
     "scope": {
       "label": "Änderung anwenden auf",
@@ -653,11 +817,16 @@
       "following": "Diesen und alle folgenden Termine",
       "all": "Alle Termine",
       "deleteThis": "Nur diesen Termin löschen",
-      "deleteAll": "Alle Termine der Serie löschen"
+      "deleteAll": "Alle Termine der Serie löschen",
+      "categoriesHint": "Kategorien gelten für die ganze Serie und können nicht für einen einzelnen Termin geändert werden.",
+      "ruleHint": "Eine neue Wiederholungsregel kann nicht für einen einzelnen Termin gelten.",
+      "countHint": "Die neue Serie hat {n} Termine, ab diesem gezählt.",
+      "deleteFollowing": "Diesen und alle folgenden Termine löschen"
     },
     "warnings": {
       "shifted": "{requested} gibt es an diesem Tag nicht (Zeitumstellung); der Termin wurde auf {resolved} gelegt.",
-      "ambiguous": "{requested} gibt es an diesem Tag zweimal (Zeitumstellung); die erste wurde verwendet."
+      "ambiguous": "{requested} gibt es an diesem Tag zweimal (Zeitumstellung); die erste wurde verwendet.",
+      "dropped": "Einzelne Änderungen oder Absagen an diesen Tagen wurden verworfen, weil sie nicht mehr zur Serie passen: {dates}."
     },
     "rule": {
       "daily": "Täglich",
@@ -671,7 +840,20 @@
         "yearly": "Alle {n} Jahre"
       },
       "count": "{rule}, {n}-mal",
-      "until": "{rule}, bis {date}"
+      "until": "{rule}, bis {date}",
+      "weekdays": "Jeden Werktag (Mo–Fr)",
+      "onDays": "{rule} am {days}",
+      "onDay": "{rule} am {day}.",
+      "onNth": "{rule} am {nth} {day}",
+      "onLastDay": "{rule} am letzten Tag",
+      "nth": {
+        "first": "ersten",
+        "second": "zweiten",
+        "third": "dritten",
+        "fourth": "vierten",
+        "last": "letzten"
+      },
+      "once": "{rule}, einmal"
     },
     "noWritableCalendar": "Du hast keinen Kalender, in dem du Termine anlegen kannst.",
     "move": {
@@ -684,6 +866,44 @@
       "open": "Verschieben",
       "blocked": "Diese eigenen Berechtigungen können nicht in diesen Kalender mitziehen. Entferne sie zuerst oder frag einen Verwalter des Zielkalenders.",
       "changed": "Der Termin wurde inzwischen geändert. Prüfe ihn und versuche es erneut."
+    },
+    "repeat": {
+      "label": "Wiederholen",
+      "none": "Keine Wiederholung",
+      "yearlyOn": "Jährlich am {date}",
+      "custom": "Benutzerdefiniert…",
+      "keep": "Aktuelle Regel: {rule}",
+      "rawHint": "Diese Regel stammt aus einer anderen App und bleibt unverändert. Wähle eine andere Option, um sie zu ersetzen.",
+      "interval": "Wiederholen alle",
+      "unit": "Einheit",
+      "units": {
+        "daily": "Tage",
+        "weekly": "Wochen",
+        "monthly": "Monate",
+        "yearly": "Jahre"
+      },
+      "weekdays": "Wiederholen am",
+      "weekdaysHint": "Der Wochentag des Startdatums ist immer dabei.",
+      "monthly": "Im Monat",
+      "monthlyModes": {
+        "day": "Am {day}.",
+        "nth": "Am {nth} {weekday}",
+        "last": "Am letzten {weekday}",
+        "lastDay": "Am letzten Tag"
+      },
+      "end": "Endet",
+      "ends": {
+        "never": "Nie",
+        "until": "An einem Datum",
+        "count": "Nach einer Anzahl"
+      },
+      "until": "Letzter Tag",
+      "count": "Anzahl der Termine",
+      "errors": {
+        "interval": "Gib eine ganze Zahl von 1 bis 1000 ein.",
+        "until": "Wähle ein Datum ab dem Beginn.",
+        "count": "Gib eine ganze Zahl von 1 bis 5000 ein."
+      }
     }
   },
   "permissions": {
@@ -754,7 +974,8 @@
       "result": "{name}: {level}",
       "resultMe": "Dein Zugriff: {level}",
       "hiddenAsTransparent": "{name}: Verborgen (der Termin ist als frei markiert, darum sehen ihn „Nur belegt“-Leser nicht)",
-      "decisive": "Entscheidet"
+      "decisive": "Entscheidet",
+      "busySees": "Sieht „{title}“ statt des Titels und keine Details."
     },
     "steps": {
       "share_link": "Zugriff über einen Freigabelink: {calendarLevel}.",
@@ -776,345 +997,67 @@
       "link_ceiling": "Ein Freigabelink gibt höchstens, was der Link erlaubt: {level}.",
       "result": "Ergebnis: {level}.",
       "unknown": "Schritt „{kind}“."
-    }
+    },
+    "busyPreview": "Wer „Nur belegt“ hat, sieht „{title}“ statt des Titels und keine Details."
   },
-  "booking": {
-    "title": "Termin buchen",
-    "optional": "optional",
-    "choose": "Bitte wählen",
-    "name": "Name",
-    "submit": "Termin buchen",
-    "minutes": "{count} Min.",
-    "pickDay": "Tag wählen",
-    "pickTime": "Uhrzeit wählen",
-    "previousMonth": "Voriger Monat",
-    "nextMonth": "Nächster Monat",
-    "timeZone": "Zeitzone",
-    "noTimes": "In diesem Monat gibt es keine freien Zeiten.",
-    "changeTime": "Andere Zeit wählen",
-    "taken": "Diese Zeit wurde gerade vergeben. Bitte wähle eine andere; deine Angaben bleiben erhalten.",
-    "formChanged": "Das Formular wurde inzwischen geändert. Bitte lade die Seite neu und versuche es noch einmal.",
-    "phoneHint": "Mit Ländervorwahl, z. B. +43 …",
-    "loadError": "Diese Seite konnte nicht geladen werden",
-    "notFoundTitle": "Diese Buchungsseite ist nicht verfügbar",
-    "notFoundText": "Die Adresse stimmt nicht oder hier können keine Termine mehr gebucht werden.",
-    "doneTitle": "Dein Termin ist gebucht",
-    "doneEmail": "Wir haben dir eine Bestätigung per E-Mail geschickt. Über den Link darin kannst du den Termin ansehen oder absagen.",
-    "doneKeepLink": "Bitte bewahre den Link zu deinem Termin auf: Nur damit kannst du ihn später ansehen oder absagen.",
-    "openAppointment": "Termin ansehen",
-    "addToCalendar": "Zum Kalender hinzufügen",
-    "address": {
-      "name": "Vollständiger Name",
-      "company": "Firma",
-      "street": "Straße und Hausnummer",
-      "line2": "Adresszusatz",
-      "postalCode": "Postleitzahl",
-      "city": "Ort",
-      "country": "Land",
-      "region": "Bundesland oder Region",
-      "vatId": "USt-IdNr.",
-      "vatIdHint": "Mit Länderkürzel, z. B. ATU12345678",
-      "copy": "Von „{label}“ übernehmen"
-    },
-    "errors": {
-      "required": "Dieses Feld ist erforderlich.",
-      "email": "Gib eine gültige E-Mail-Adresse ein.",
-      "phone": "Gib eine gültige Telefonnummer ein.",
-      "phoneCountry": "Gib die Nummer mit Ländervorwahl ein, z. B. +43 …",
-      "url": "Gib eine vollständige Adresse ein, die mit https:// beginnt.",
-      "date": "Gib ein gültiges Datum ein.",
-      "number": "Gib eine Zahl im erlaubten Bereich ein.",
-      "min": "Die Zahl muss mindestens {min} sein.",
-      "max": "Die Zahl darf höchstens {max} sein.",
-      "minLength": "Verwende mindestens {min} Zeichen.",
-      "maxLength": "Verwende höchstens {max} Zeichen.",
-      "postalCode": "Das ist keine gültige Postleitzahl für das Land.",
-      "vatId": "Das ist keine gültige USt-IdNr.",
-      "nameOrCompany": "Gib einen Namen oder eine Firma ein.",
-      "consent": "Bitte setze hier ein Häkchen, um fortzufahren.",
-      "invalid": "Bitte prüfe diese Angabe."
-    },
-    "appointment": {
-      "title": "Dein Termin",
-      "confirmed": "Dieser Termin ist bestätigt.",
-      "cancelled": "Dieser Termin ist abgesagt.",
-      "cancel": "Termin absagen",
-      "cancelTitle": "Diesen Termin absagen?",
-      "cancelText": "Die Zeit wird für andere frei. Das lässt sich nicht rückgängig machen.",
-      "keep": "Termin behalten",
-      "started": "Der Termin hat bereits begonnen und kann nicht mehr abgesagt werden.",
-      "bookAgain": "Neuen Termin buchen",
-      "invalidTitle": "Termin nicht gefunden",
-      "invalidText": "Der Link ist unvollständig oder den Termin gibt es nicht mehr.",
-      "mayHaveChanged": "Der Kalender des Gastgebers ist gerade nicht erreichbar. Das ist der Termin, wie er gebucht wurde; er kann seitdem geändert worden sein.",
-      "disconnected": "Er kann nicht online abgesagt werden. Bitte wende dich an den Gastgeber."
-    },
-    "unavailable": "Der Kalender ist gerade nicht erreichbar, daher können keine freien Zeiten angezeigt werden. Bitte versuche es später noch einmal.",
-    "notBooked": "Der Kalender ist gerade nicht erreichbar. Es wurde nichts gebucht. Deine Angaben bleiben erhalten, bitte versuche es später noch einmal.",
-    "privacy": {
-      "title": "Datenschutz",
-      "purpose": "Deine Angaben werden für diesen Termin verwendet.",
-      "controller": "Verantwortlich: {name}.",
-      "host": "Verantwortlich ist, wer diese Seite anbietet.",
-      "seenName": "Alle, die den Kalender des Gastgebers lesen können, sehen deinen Namen.",
-      "seenAnswers": "Alle, die den Kalender des Gastgebers lesen können, sehen deine Antworten.",
-      "seenBoth": "Alle, die den Kalender des Gastgebers lesen können, sehen deinen Namen und deine Antworten.",
-      "deleted": "Sie werden {count} Tag nach dem Termin gelöscht, bei aktuellen Kunden später. Du kannst den Gastgeber bitten, sie früher zu löschen. | Sie werden {count} Tage nach dem Termin gelöscht, bei aktuellen Kunden später. Du kannst den Gastgeber bitten, sie früher zu löschen.",
-      "ip": "Zum Schutz vor Spam wird deine IP-Adresse {count} Tag gespeichert. | Zum Schutz vor Spam wird deine IP-Adresse {count} Tage gespeichert.",
-      "policy": "Datenschutzerklärung",
-      "remote": "Dein Name und deine Antworten werden nur im Kalender des Gastgebers auf einem anderen Server gespeichert. Alle, die diesen Kalender lesen können, sehen sie, und der Gastgeber löscht sie dort.",
-      "deletedRemote": "Diese Website speichert nur die Zeit des Termins, bis {count} Tag danach. | Diese Website speichert nur die Zeit des Termins, bis {count} Tage danach."
-    },
-    "tooMany": "Von deiner Verbindung wurden heute zu viele Termine gebucht. Bitte versuche es morgen noch einmal oder wende dich an den Gastgeber."
+  "trial": {
+    "daysLeft": "Pro-Testphase: noch {n} Tag | Pro-Testphase: noch {n} Tage",
+    "until": "Dein Konto hat bis {date} die Limits des Pro-Plans, danach die des Free-Plans.",
+    "dismiss": "Hinweis zur Testphase ausblenden"
   },
-  "bookingPages": {
-    "intro": "Öffentliche Seiten, auf denen andere Termine in deinen Kalendern buchen.",
-    "new": "Neue Buchungsseite",
-    "create": "Buchungsseite erstellen",
-    "created": "Buchungsseite erstellt.",
-    "saved": "Buchungsseite gespeichert.",
-    "back": "Alle Buchungsseiten",
-    "open": "Seite öffnen",
-    "inactive": "Inaktiv",
-    "emptyTitle": "Noch keine Buchungsseiten",
-    "emptyText": "Erstelle eine, um einen Link zu teilen oder sie in deine Website einzubetten. Angeboten werden nur freie Zeiten deines Kalenders.",
-    "loadError": "Die Buchungsseiten konnten nicht geladen werden.",
-    "notFoundTitle": "Buchungsseite nicht gefunden",
-    "notFoundText": "Es gibt sie nicht oder du verwaltest ihren Kalender nicht.",
-    "verifyFirst": "Bestätige zuerst deine E-Mail-Adresse; danach kannst du Buchungsseiten veröffentlichen.",
-    "tabs": {
-      "label": "Buchungsseite",
-      "appointments": "Termine",
-      "form": "Formular",
-      "settings": "Einstellungen",
-      "share": "Link und Website"
+  "paywall": {
+    "title": {
+      "owned_calendars": "Kalender-Limit erreicht",
+      "owned_groups": "Gruppen-Limit erreicht",
+      "members_per_group": "Diese Gruppe ist voll",
+      "events_with_overrides": "Limit für eigene Berechtigungen erreicht",
+      "overrides_per_event": "Zu viele eigene Berechtigungen für diesen Termin",
+      "ics_subscriptions": "Limit für abonnierte Kalender erreicht",
+      "unknown": "Limit des Tarifs erreicht",
+      "feature": "Nicht in diesem Tarif enthalten"
     },
-    "general": {
-      "title": "Allgemein",
-      "description": "Was Gäste oben auf der Seite sehen.",
-      "calendar": "Kalender",
-      "calendarHint": "Hier werden die Termine eingetragen. Seine Ereignisse blockieren Zeiten.",
-      "name": "Titel",
-      "nameHint": "Auch der Titel des Ereignisses.",
-      "slug": "Adresse",
-      "slugHint": "Kleinbuchstaben, Ziffern und Bindestriche. Leer lassen, um sie aus dem Titel zu bilden.",
-      "text": "Beschreibung",
-      "location": "Ort",
-      "locationHint": "Ein Ort, eine Telefonnummer oder ein Videolink. Wird in das Ereignis übernommen.",
-      "active": "Termine können gebucht werden",
-      "activeHint": "Ausgeschaltet ist die Seite nicht verfügbar. Bestehende Termine bleiben."
+    "label": {
+      "owned_calendars": "Kalender",
+      "owned_groups": "Gruppen in deinem Besitz",
+      "members_per_group": "Mitglieder dieser Gruppe",
+      "events_with_overrides": "Anstehende Termine mit eigenen Berechtigungen",
+      "overrides_per_event": "Einträge mit eigenen Berechtigungen für diesen Termin",
+      "ics_subscriptions": "Abonnierte Kalender",
+      "unknown": "Genutzt"
     },
-    "availability": {
-      "title": "Verfügbarkeit",
-      "description": "Freie Zeiten sind die Öffnungszeiten ohne alles, was schon im Kalender steht.",
-      "duration": "Dauer (Minuten)",
-      "durationHint": "Länge eines Termins.",
-      "interval": "Beginn alle … Minuten",
-      "intervalHint": "Leer lassen, um die Dauer zu verwenden.",
-      "bufferBefore": "Frei davor (Minuten)",
-      "bufferBeforeHint": "Eine Zeit wird nur angeboten, wenn auch so lange davor frei ist.",
-      "bufferAfter": "Frei danach (Minuten)",
-      "bufferAfterHint": "Eine Zeit wird nur angeboten, wenn auch so lange danach frei ist.",
-      "noticeHours": "Mindestvorlauf (Stunden)",
-      "noticeHoursHint": "Wie lange im Voraus Gäste buchen müssen.",
-      "maxDaysAhead": "Buchbare Tage im Voraus",
-      "maxDaysAheadHint": "Wie weit in die Zukunft Gäste buchen können.",
-      "maxPerDay": "Termine pro Tag",
-      "maxPerDayHint": "Leer lassen für keine Grenze.",
-      "timeZone": "Zeitzone der Öffnungszeiten",
-      "allDay": "Ganztägige Ereignisse blockieren den Tag",
-      "allDayHint": "Als frei markierte Ereignisse blockieren nie.",
-      "busy": "Weitere Kalender, die Zeiten blockieren",
-      "busyHint": "Gäste erfahren nur, dass eine Zeit nicht frei ist.",
-      "hiddenCalendar": "Kalender einer anderen verwaltenden Person"
+    "used": "{used} von {max}",
+    "max": "Limit: {max}",
+    "plan": {
+      "free": "Das ist das Limit des Free-Tarifs.",
+      "trial": "Das ist das Limit von Pro, das während der Testphase bis {date} gilt.",
+      "pro": "Das ist das Limit des Pro-Tarifs.",
+      "team": "Das ist das Limit des Team-Tarifs.",
+      "selfhost": "Der Betreiber dieses Servers hat dieses Limit festgelegt.",
+      "unknown": "Das ist das Limit des aktuellen Tarifs."
     },
-    "hours": {
-      "weekly": "Öffnungszeiten",
-      "closed": "Geschlossen",
-      "from": "{day}: von",
-      "to": "{day}: bis",
-      "add": "{day}: Zeiten hinzufügen",
-      "addShort": "Zeiten hinzufügen",
-      "remove": "{day}: Zeiten entfernen",
-      "dates": "Besondere Tage",
-      "datesHint": "Ersetzen die Öffnungszeiten einzelner Tage, z. B. an Feiertagen. Ohne Zeiten ist der Tag geschlossen.",
-      "date": "Datum",
-      "addDate": "Besonderen Tag hinzufügen",
-      "removeDate": "Besonderen Tag {date} entfernen"
+    "feature": "Diese Funktion ist nicht Teil des Tarifs {plan}.",
+    "featureUnknownPlan": "Diese Funktion ist nicht Teil des aktuellen Tarifs.",
+    "planNames": {
+      "free": "Free",
+      "pro": "Pro",
+      "team": "Team",
+      "selfhost": "Selbst gehostet"
     },
-    "fields": {
-      "title": "Formular",
-      "description": "Was Gäste gefragt werden. Jede Antwort wird passend zu ihrem Typ geprüft.",
-      "nameAlways": "Der Name wird immer abgefragt.",
-      "label": "Bezeichnung",
-      "type": "Typ",
-      "help": "Hilfetext",
-      "required": "Erforderlich",
-      "mustTick": "Muss angehakt werden",
-      "options": "Auswahlmöglichkeiten",
-      "optionsHint": "Jede Antwort kann zu eigenen Feldern führen. Mehrere eingefügte Zeilen ergeben mehrere Optionen.",
-      "minLength": "Mindestens … Zeichen",
-      "maxLength": "Höchstens … Zeichen",
-      "min": "Kleinste Zahl",
-      "max": "Größte Zahl",
-      "up": "{name} nach oben",
-      "remove": "{name} entfernen",
-      "add": "Feld hinzufügen",
-      "country": "Standardland",
-      "countryHint": "Für Telefonnummern ohne Ländervorwahl und als Vorauswahl in Adressen.",
-      "noCountry": "Keines",
-      "inEvent": "Antworten in das Ereignis übernehmen",
-      "inEventHint": "Dann sehen sie alle, die das Ereignis lesen können. Sonst nur Personen, die den Kalender verwalten, in der Terminliste.",
-      "types": {
-        "text": "Text",
-        "textarea": "Langer Text",
-        "email": "E-Mail-Adresse",
-        "phone": "Telefonnummer",
-        "address": "Adresse",
-        "billing_address": "Rechnungsadresse",
-        "number": "Zahl",
-        "date": "Datum",
-        "url": "Webadresse",
-        "select": "Auswahl",
-        "checkbox": "Kontrollkästchen"
-      },
-      "optionNumber": "Option {number}",
-      "addOption": "Option hinzufügen",
-      "addForOption": "Feld für diese Antwort",
-      "addForOptionName": "Feld hinzufügen, das nur nach „{name}“ gefragt wird",
-      "thenAsks": "Danach gefragt:",
-      "always": "Immer",
-      "dependsOn": "Nur nach bestimmten Antworten auf „{name}“",
-      "when": "Dieses Feld fragen",
-      "whenOptions": "Antworten auf „{name}“",
-      "onlyIf": "Nur bei {name}: {options}",
-      "drag": "{name} verschieben",
-      "dragHint": "Ziehen oder die Pfeiltasten nach oben und unten drücken.",
-      "moved": "{name} ist jetzt an Position {position} von {count}.",
-      "hidden": "Ausgeblendet",
-      "unreachable": "Wird nicht gefragt: hängt von einem ausgeblendeten Feld ab",
-      "hide": "{name} für Gäste ausblenden",
-      "show": "{name} für Gäste einblenden",
-      "hideShort": "Für Gäste ausblenden",
-      "showShort": "Für Gäste einblenden",
-      "more": "Mehr zu {name}",
-      "upShort": "Nach oben",
-      "downShort": "Nach unten",
-      "removeShort": "Entfernen",
-      "wrong": "Bitte prüfen",
-      "unnamed": "{type} ohne Beschriftung",
-      "unfoldAll": "Alle aufklappen",
-      "foldAll": "Alle zuklappen"
+    "benefit": {
+      "owned_calendars": "Pro bietet Platz für viel mehr Kalender.",
+      "owned_groups": "Mehrere Gruppen? Mit Pro kannst du mehr davon besitzen.",
+      "members_per_group": "Deine Gruppe wächst. Pro bietet Platz für viel mehr Mitglieder pro Gruppe.",
+      "events_with_overrides": "Private und gesperrte Einträge sind die Stärke von Pro: unbegrenzt mit Pro.",
+      "overrides_per_event": "Pro erlaubt viel mehr Einträge mit eigenen Berechtigungen pro Termin.",
+      "ics_subscriptions": "Mit Pro können deine Kalender viel mehr andere Kalender abonnieren, stündlich aktualisiert.",
+      "unknown": "Pro hebt dieses Limit an.",
+      "feature": "Pro enthält sie.",
+      "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro."
     },
-    "errors": {
-      "required": "Dieses Feld ist erforderlich.",
-      "range": "Verwende {min} bis {max}.",
-      "slug": "Verwende 3 bis 60 Kleinbuchstaben, Ziffern und einzelne Bindestriche.",
-      "slugTaken": "Diese Adresse ist vergeben oder nicht erlaubt.",
-      "hours": "Jeder Zeitraum muss nach seinem Beginn enden.",
-      "date": "Wähle ein Datum.",
-      "duplicateDate": "Dieses Datum ist schon eingetragen.",
-      "options": "Gib 1 bis 50 verschiedene Möglichkeiten an.",
-      "maxBelowMin": "Das darf nicht kleiner als der Mindestwert sein.",
-      "conditionGone": "Die Auswahl, von der dieses Feld abhing, gibt es nicht mehr. Wähle eine andere oder „Immer“.",
-      "conditionOrder": "Dieses Feld muss nach der Auswahl kommen, von der es abhängt.",
-      "conditionOptions": "Wähle mindestens eine Antwort.",
-      "url": "Gib eine vollständige Adresse ein, die mit https:// beginnt."
-    },
-    "share": {
-      "link": "Link",
-      "linkHint": "Zum Teilen in E-Mails, Nachrichten oder auf deiner Website.",
-      "script": "In eine Website einbetten",
-      "scriptHint": "Füge das dort ein, wo die Buchungsseite erscheinen soll. Die Höhe passt sich dem Inhalt an.",
-      "iframe": "Ohne Skript einbetten",
-      "iframeHint": "Für Website-Baukästen, die nur iframes erlauben. Die Höhe ist fest.",
-      "inactive": "Diese Seite ist ausgeschaltet: Der Link und die eingebettete Seite zeigen, dass sie nicht verfügbar ist."
-    },
-    "appointments": {
-      "emptyTitle": "Noch keine Termine",
-      "emptyText": "Hier erscheinen die auf dieser Seite gebuchten Termine mit den Antworten.",
-      "confirmed": "Bestätigt",
-      "cancelled": {
-        "guest": "Vom Gast abgesagt",
-        "host": "Von dir oder einer anderen verwaltenden Person abgesagt",
-        "event": "Abgesagt: Das Ereignis wurde gelöscht"
-      },
-      "bookedOn": "gebucht am {date}",
-      "yes": "Ja",
-      "no": "Nein",
-      "cancelOf": "Termin von {name} absagen",
-      "cancelText": "Das Ereignis wird aus dem Kalender entfernt. Der Gast wird per E-Mail informiert, wenn diese Instanz E-Mails verschickt und eine Adresse angegeben wurde; sonst gib bitte selbst Bescheid.",
-      "done": "Termin abgesagt.",
-      "more": "Mehr anzeigen"
-    },
-    "danger": {
-      "title": "Buchungsseite löschen",
-      "description": "Löscht die Seite und die Daten der Gäste. Die Ereignisse bleiben ohne Namen und Antworten im Kalender, die Links der Gäste funktionieren nicht mehr. Ereignisse in einem externen Kalender werden nicht geändert.",
-      "delete": "Buchungsseite löschen",
-      "deleted": "Buchungsseite gelöscht.",
-      "confirmTitle": "Diese Buchungsseite löschen?"
-    },
-    "languages": {
-      "label": "Sprache der Texte",
-      "main": "Hauptsprache",
-      "missing": "{count} fehlen",
-      "hint": "Leere Texte erscheinen auf {language}.",
-      "pageLanguage": "Hauptsprache",
-      "pageLanguageHint": "Für deinen Kalender, die Terminliste und Gäste ohne Übersetzung."
-    },
-    "preview": {
-      "title": "Vorschau",
-      "edit": "Bearbeiten",
-      "hint": "Probier es aus: Auswahlen blenden Felder ein und aus wie bei Gästen. Es wird nichts gesendet.",
-      "check": "Antworten prüfen",
-      "ok": "Diese Antworten würden angenommen.",
-      "reset": "Leeren"
-    },
-    "storage": {
-      "label": "Termine speichern",
-      "here": "Hier, im Kalender dieser Seite",
-      "hereHint": "Das Ereignis, der Name des Gastes und die Antworten werden hier gespeichert.",
-      "remote": "Nur in „{calendar}“ ({account})",
-      "remoteHint": "Name und Antworten kommen direkt in das Ereignis dort und sind für alle sichtbar, die diesen Kalender lesen können. Hier werden nur die Zeit, die Adresse des Ereignisses und vorübergehend die IP-Adresse des Gastes gespeichert. Ist der Kalender nicht erreichbar, kann nichts gebucht werden. Bestehende Termine bleiben, wo sie sind.",
-      "disconnected": "Nur in einem externen Kalender (getrennt)",
-      "disconnectedText": "Der externe Kalender wurde getrennt, daher kann nichts gebucht werden. Wähle einen anderen Ort für neue Termine.",
-      "reconnect": "Der externe Server lehnt die Anmeldung ab, daher kann nichts gebucht werden. Verbinde das Konto neu.",
-      "answers": "Antworten werden immer in das Ereignis geschrieben, weil diese Seite Termine nur in einem externen Kalender speichert.",
-      "list": "Namen, Antworten und spätere Änderungen der Zeit stehen nur im externen Kalender. Die Zeiten unten sind die gebuchten.",
-      "guest": "Termin im externen Kalender",
-      "cancelText": "Das Ereignis wird aus dem externen Kalender entfernt. Der Gast wird nicht informiert, weil die Adresse hier nicht gespeichert ist. Sieh vorher dort nach, wenn du Bescheid geben möchtest.",
-      "cannotCancel": "Der externe Kalender ist nicht mehr verbunden. Sage den Termin dort ab.",
-      "connectHint": "Termine können auch nur in einem Kalender auf einem anderen Server gespeichert werden. Füge ihn dort mit „{mode}“ hinzu.",
-      "connect": "Kalender verbinden",
-      "daysHint": "Ab dem Termin gezählt: der Eintrag hier. Das Ereignis mit Name und Antworten bleibt im externen Kalender, bis du es dort löschst. Leer: Standard dieser Instanz.",
-      "removedOn": "Dieser Eintrag wird am {date} entfernt. Das Ereignis bleibt im externen Kalender.",
-      "deleteTitle": "Daten dieses Termins löschen?",
-      "deleteText": "Das Ereignis mit Name und Antworten wird aus dem externen Kalender gelöscht, ebenso dieser Eintrag. Der Link des Gastes funktioniert dann nicht mehr, und der Gast wird nicht informiert. Ist der Kalender nicht mehr verbunden, lösche das Ereignis dort selbst."
-    },
-    "privacy": {
-      "title": "Daten der Gäste",
-      "description": "Wie lange sie gespeichert werden und was Gäste vor dem Buchen darüber lesen.",
-      "days": "Löschen nach … Tagen",
-      "daysHint": "Ab dem Termin: Name, E-Mail-Adresse und Antworten. Nicht für Gäste, die du als aktuelle Kunden markierst. Leer: die Vorgabe dieser Instanz.",
-      "controller": "Verantwortlich für die Daten",
-      "controllerHint": "Dein Name oder deine Firma mit Anschrift oder E-Mail-Adresse. Gäste müssen erfahren, wer ihre Daten verarbeitet.",
-      "url": "Deine Datenschutzerklärung",
-      "urlHint": "Link für die Gäste. Optional.",
-      "name": "Namen des Gastes in den Titel des Ereignisses schreiben",
-      "nameHint": "Dann sehen ihn alle, die das Ereignis lesen können, auch in Kalender-Feeds und Freigabelinks. Sonst nur Personen, die den Kalender verwalten, in der Liste der Termine."
-    },
-    "guest": {
-      "customer": "Aktueller Kunde",
-      "deletedOn": "Daten werden am {date} gelöscht.",
-      "kept": "Daten bleiben, bis du diese Markierung entfernst.",
-      "delete": "Daten löschen",
-      "deleteOf": "Daten von {name} löschen",
-      "confirmTitle": "Daten von {name} löschen?",
-      "confirmText": "Name, E-Mail-Adresse und Antworten werden endgültig gelöscht, auch im Ereignis. Das Ereignis bleibt, der Link des Gastes funktioniert nicht mehr.",
-      "upcoming": "Dieser Termin hat noch nicht stattgefunden. Sage ihn zuerst ab, wenn er nicht stattfinden soll.",
-      "all": "Auch alle anderen Termine von {email} in diesem Kalender",
-      "deleted": "Daten gelöscht."
-    }
+    "ownerOnly": "Dieses Limit kommt aus dem Tarif des Besitzers, daher kann nur der Besitzer upgraden.",
+    "comingSoon": "Upgrades kommen bald: In der Beta gibt es noch keinen Bezahlvorgang.",
+    "notNow": "Nicht jetzt",
+    "ok": "OK"
   },
   "icsImport": {
     "cardTitle": "Termine importieren",
@@ -1174,6 +1117,47 @@
       "orphan_occurrence": "1 geänderter Termin hat keine Terminserie in der Datei; er wird einzeln importiert. | {n} geänderte Termine haben keine Terminserie in der Datei; sie werden einzeln importiert.",
       "unsupported_components": "Die Datei enthält auch Aufgaben oder Notizen; importiert werden nur Termine. | Die Datei enthält auch Aufgaben oder Notizen; importiert werden nur Termine."
     }
+  },
+  "apiTokens": {
+    "title": "API-Tokens",
+    "description": "Lass Skripte und andere Tools die API in deinem Namen nutzen. Ein Token hat nie mehr Zugriff als du selbst.",
+    "create": "Neuer Token",
+    "createTitle": "Neuer API-Token",
+    "name": "Name",
+    "nameHint": "Wofür der Token ist, z. B. „Backup-Skript“.",
+    "expiry": "Läuft ab nach",
+    "expiryDays": "{n} Tagen",
+    "expiryNever": "Nie",
+    "access": "Zugriff",
+    "accessHint": "Gib dem Token nur, was er braucht.",
+    "accessRequired": "Wähle für mindestens einen Bereich Zugriff.",
+    "areas": {
+      "calendars": "Kalender und Freigaben",
+      "events": "Termine",
+      "groups": "Gruppen und Mitglieder",
+      "account": "Dein Profil"
+    },
+    "levels": {
+      "none": "Kein Zugriff",
+      "read": "Lesen",
+      "write": "Lesen und ändern"
+    },
+    "none": "Du hast keine API-Tokens.",
+    "createdOn": "Erstellt am {date}",
+    "expiresOn": "Läuft ab am {date}",
+    "noExpiry": "Läuft nicht ab",
+    "lastUsed": "Zuletzt verwendet am {date}",
+    "neverUsed": "Nie verwendet",
+    "disabled": "Deaktiviert: Dein Tarif erlaubt weniger Tokens. Widerrufe ältere oder wechsle den Tarif.",
+    "revoke": "Widerrufen",
+    "revokeOf": "{name} widerrufen",
+    "revokeTitle": "„{name}“ widerrufen?",
+    "revokeText": "Tools mit diesem Token verlieren sofort den Zugriff. Das kann nicht rückgängig gemacht werden.",
+    "revoked": "Token widerrufen.",
+    "secretTitle": "Kopiere deinen Token",
+    "secretText": "Der Token wird nur jetzt angezeigt. Bewahre ihn wie ein Passwort auf.",
+    "secretLabel": "API-Token",
+    "secretDone": "Ich habe ihn gespeichert"
   },
   "feeds": {
     "title": "Kalender-Feeds",
@@ -1405,38 +1389,29 @@
       }
     }
   },
-  "caldav": {
-    "title": "Synchronisation in beide Richtungen (CalDAV)",
-    "description": "Verbinde eine Kalender-App, die CalDAV unterstützt, zum Beispiel Apple Kalender, Thunderbird oder DAVx⁵ auf Android. Änderungen dort werden in {app} gespeichert, soweit du den Termin bearbeiten darfst.",
-    "server": "Serveradresse",
-    "user": "Benutzername",
-    "password": "App-Passwort",
-    "listTitle": "App-Passwörter",
-    "empty": "Noch keine App verbunden.",
-    "lastUsed": "Zuletzt verwendet {when}",
-    "neverUsed": "Noch nicht verwendet",
-    "created": "erstellt {when}",
-    "help": "So verbindest du deine Kalender-App",
-    "create": {
-      "action": "Neues App-Passwort",
-      "title": "Neues App-Passwort",
-      "description": "Verwende ein Passwort pro Gerät, dann kannst du jedes einzeln trennen.",
-      "name": "Gerät oder App",
-      "namePlaceholder": "z. B. iPhone",
-      "submit": "Passwort erstellen"
+  "attendees": {
+    "title": "Teilnehmende",
+    "yourAnswer": "Deine Antwort",
+    "answers": {
+      "accepted": "Ja",
+      "tentative": "Vielleicht",
+      "declined": "Nein"
     },
-    "reveal": {
-      "title": "{name} verbinden",
-      "text": "Gib diese drei Werte in deiner Kalender-App ein.",
-      "once": "Kopiere das Passwort jetzt: Es wird nur dieses eine Mal angezeigt. Es gilt nur für die Kalendersynchronisation, nicht für die Anmeldung bei {app}.",
-      "done": "Fertig"
+    "status": {
+      "needs_action": "Noch keine Antwort",
+      "accepted": "Zugesagt",
+      "tentative": "Vielleicht",
+      "declined": "Abgesagt"
     },
-    "revoke": {
-      "action": "Widerrufen",
-      "actionFor": "{name} widerrufen",
-      "title": "{name} widerrufen?",
-      "text": "Die App kann nicht mehr synchronisieren. Bereits geladene Termine bleiben auf dem Gerät.",
-      "done": "{name} widerrufen."
+    "optionalMark": "(optional)",
+    "remove": "{name} entfernen",
+    "invite": "Einladen",
+    "person": "Person",
+    "personPlaceholder": "Person aus deinen Gruppen wählen",
+    "hint": "Die Einladung gilt für den ganzen Termin mit allen Wiederholungen. Wer ihn noch nicht sieht, darf ihn dadurch ansehen.",
+    "optional": "Teilnahme ist optional",
+    "errors": {
+      "cannotShare": "Diese Person sieht den Termin nicht, und du darfst ihn nicht freigeben. Frag jemanden, der den Kalender verwaltet."
     }
   },
   "icsSubscriptions": {
@@ -1519,6 +1494,58 @@
       "calendar_frozen": "Dieser Kalender ist eingefroren.",
       "creator_lost_access": "Wer ihn hinzugefügt hat, kann diesen Kalender nicht mehr verwalten. Setze ihn fort, um ihn zu übernehmen.",
       "unknown": "Unbekannter Grund."
+    }
+  },
+  "categories": {
+    "clear": "Filter entfernen",
+    "add": "Kategorie hinzufügen",
+    "remove": "{name} entfernen",
+    "changed": "Dein Filter wurde anderswo geändert. Wir haben den aktuellen Stand geladen; bitte versuche es erneut.",
+    "loadError": "Kategorien konnten nicht geladen werden."
+  },
+  "search": {
+    "open": "Termine suchen",
+    "title": "Termine suchen",
+    "label": "Suche",
+    "placeholder": "Titel, Beschreibung oder Ort",
+    "hint": "Gib mindestens zwei Zeichen ein.",
+    "results": "{n} Termin | {n} Termine",
+    "none": "Keine Termine für „{query}“ gefunden.",
+    "truncated": "Nur die ersten {n} Treffer werden angezeigt. Ergänze ein Wort, um die Suche einzugrenzen.",
+    "error": "Die Suche ist fehlgeschlagen."
+  },
+  "caldav": {
+    "title": "Synchronisation in beide Richtungen (CalDAV)",
+    "description": "Verbinde eine Kalender-App, die CalDAV unterstützt, zum Beispiel Apple Kalender, Thunderbird oder DAVx⁵ auf Android. Änderungen dort werden in {app} gespeichert, soweit du den Termin bearbeiten darfst.",
+    "server": "Serveradresse",
+    "user": "Benutzername",
+    "password": "App-Passwort",
+    "listTitle": "App-Passwörter",
+    "empty": "Noch keine App verbunden.",
+    "lastUsed": "Zuletzt verwendet {when}",
+    "neverUsed": "Noch nicht verwendet",
+    "created": "erstellt {when}",
+    "help": "So verbindest du deine Kalender-App",
+    "create": {
+      "action": "Neues App-Passwort",
+      "title": "Neues App-Passwort",
+      "description": "Verwende ein Passwort pro Gerät, dann kannst du jedes einzeln trennen.",
+      "name": "Gerät oder App",
+      "namePlaceholder": "z. B. iPhone",
+      "submit": "Passwort erstellen"
+    },
+    "reveal": {
+      "title": "{name} verbinden",
+      "text": "Gib diese drei Werte in deiner Kalender-App ein.",
+      "once": "Kopiere das Passwort jetzt: Es wird nur dieses eine Mal angezeigt. Es gilt nur für die Kalendersynchronisation, nicht für die Anmeldung bei {app}.",
+      "done": "Fertig"
+    },
+    "revoke": {
+      "action": "Widerrufen",
+      "actionFor": "{name} widerrufen",
+      "title": "{name} widerrufen?",
+      "text": "Die App kann nicht mehr synchronisieren. Bereits geladene Termine bleiben auf dem Gerät.",
+      "done": "{name} widerrufen."
     }
   },
   "caldavAccounts": {
@@ -1652,6 +1679,349 @@
       "text": "Buchungsseiten können diesen Kalender dann nicht mehr verwenden. Seine Termine bleiben auf dem anderen Server.",
       "confirm": "Entfernen",
       "done": "{name} wurde entfernt."
+    }
+  },
+  "pwa": {
+    "updateAvailable": "Eine neue Version ist verfügbar.",
+    "reload": "Neu laden",
+    "later": "Später"
+  },
+  "booking": {
+    "title": "Termin buchen",
+    "optional": "optional",
+    "choose": "Bitte wählen",
+    "name": "Name",
+    "submit": "Termin buchen",
+    "minutes": "{count} Min.",
+    "pickDay": "Tag wählen",
+    "pickTime": "Uhrzeit wählen",
+    "previousMonth": "Voriger Monat",
+    "nextMonth": "Nächster Monat",
+    "timeZone": "Zeitzone",
+    "noTimes": "In diesem Monat gibt es keine freien Zeiten.",
+    "changeTime": "Andere Zeit wählen",
+    "taken": "Diese Zeit wurde gerade vergeben. Bitte wähle eine andere; deine Angaben bleiben erhalten.",
+    "formChanged": "Das Formular wurde inzwischen geändert. Bitte lade die Seite neu und versuche es noch einmal.",
+    "phoneHint": "Mit Ländervorwahl, z. B. +43 …",
+    "loadError": "Diese Seite konnte nicht geladen werden",
+    "notFoundTitle": "Diese Buchungsseite ist nicht verfügbar",
+    "notFoundText": "Die Adresse stimmt nicht oder hier können keine Termine mehr gebucht werden.",
+    "doneTitle": "Dein Termin ist gebucht",
+    "doneEmail": "Wir haben dir eine Bestätigung per E-Mail geschickt. Über den Link darin kannst du den Termin ansehen oder absagen.",
+    "doneKeepLink": "Bitte bewahre den Link zu deinem Termin auf: Nur damit kannst du ihn später ansehen oder absagen.",
+    "openAppointment": "Termin ansehen",
+    "addToCalendar": "Zum Kalender hinzufügen",
+    "address": {
+      "name": "Vollständiger Name",
+      "company": "Firma",
+      "street": "Straße und Hausnummer",
+      "line2": "Adresszusatz",
+      "postalCode": "Postleitzahl",
+      "city": "Ort",
+      "country": "Land",
+      "region": "Bundesland oder Region",
+      "vatId": "USt-IdNr.",
+      "vatIdHint": "Mit Länderkürzel, z. B. ATU12345678",
+      "copy": "Von „{label}“ übernehmen"
+    },
+    "errors": {
+      "required": "Dieses Feld ist erforderlich.",
+      "email": "Gib eine gültige E-Mail-Adresse ein.",
+      "phone": "Gib eine gültige Telefonnummer ein.",
+      "phoneCountry": "Gib die Nummer mit Ländervorwahl ein, z. B. +43 …",
+      "url": "Gib eine vollständige Adresse ein, die mit https:// beginnt.",
+      "date": "Gib ein gültiges Datum ein.",
+      "number": "Gib eine Zahl im erlaubten Bereich ein.",
+      "min": "Die Zahl muss mindestens {min} sein.",
+      "max": "Die Zahl darf höchstens {max} sein.",
+      "minLength": "Verwende mindestens {min} Zeichen.",
+      "maxLength": "Verwende höchstens {max} Zeichen.",
+      "postalCode": "Das ist keine gültige Postleitzahl für das Land.",
+      "vatId": "Das ist keine gültige USt-IdNr.",
+      "nameOrCompany": "Gib einen Namen oder eine Firma ein.",
+      "consent": "Bitte setze hier ein Häkchen, um fortzufahren.",
+      "invalid": "Bitte prüfe diese Angabe."
+    },
+    "appointment": {
+      "title": "Dein Termin",
+      "confirmed": "Dieser Termin ist bestätigt.",
+      "cancelled": "Dieser Termin ist abgesagt.",
+      "cancel": "Termin absagen",
+      "cancelTitle": "Diesen Termin absagen?",
+      "cancelText": "Die Zeit wird für andere frei. Das lässt sich nicht rückgängig machen.",
+      "keep": "Termin behalten",
+      "started": "Der Termin hat bereits begonnen und kann nicht mehr abgesagt werden.",
+      "bookAgain": "Neuen Termin buchen",
+      "invalidTitle": "Termin nicht gefunden",
+      "invalidText": "Der Link ist unvollständig oder den Termin gibt es nicht mehr.",
+      "mayHaveChanged": "Der Kalender des Gastgebers ist gerade nicht erreichbar. Das ist der Termin, wie er gebucht wurde; er kann seitdem geändert worden sein.",
+      "disconnected": "Er kann nicht online abgesagt werden. Bitte wende dich an den Gastgeber."
+    },
+    "privacy": {
+      "title": "Datenschutz",
+      "purpose": "Deine Angaben werden für diesen Termin verwendet.",
+      "controller": "Verantwortlich: {name}.",
+      "host": "Verantwortlich ist, wer diese Seite anbietet.",
+      "seenName": "Alle, die den Kalender des Gastgebers lesen können, sehen deinen Namen.",
+      "seenAnswers": "Alle, die den Kalender des Gastgebers lesen können, sehen deine Antworten.",
+      "seenBoth": "Alle, die den Kalender des Gastgebers lesen können, sehen deinen Namen und deine Antworten.",
+      "deleted": "Sie werden {count} Tag nach dem Termin gelöscht, bei aktuellen Kunden später. Du kannst den Gastgeber bitten, sie früher zu löschen. | Sie werden {count} Tage nach dem Termin gelöscht, bei aktuellen Kunden später. Du kannst den Gastgeber bitten, sie früher zu löschen.",
+      "ip": "Zum Schutz vor Spam wird deine IP-Adresse {count} Tag gespeichert. | Zum Schutz vor Spam wird deine IP-Adresse {count} Tage gespeichert.",
+      "policy": "Datenschutzerklärung",
+      "remote": "Dein Name und deine Antworten werden nur im Kalender des Gastgebers auf einem anderen Server gespeichert. Alle, die diesen Kalender lesen können, sehen sie, und der Gastgeber löscht sie dort.",
+      "deletedRemote": "Diese Website speichert nur die Zeit des Termins, bis {count} Tag danach. | Diese Website speichert nur die Zeit des Termins, bis {count} Tage danach."
+    },
+    "tooMany": "Von deiner Verbindung wurden heute zu viele Termine gebucht. Bitte versuche es morgen noch einmal oder wende dich an den Gastgeber.",
+    "unavailable": "Der Kalender ist gerade nicht erreichbar, daher können keine freien Zeiten angezeigt werden. Bitte versuche es später noch einmal.",
+    "notBooked": "Der Kalender ist gerade nicht erreichbar. Es wurde nichts gebucht. Deine Angaben bleiben erhalten, bitte versuche es später noch einmal."
+  },
+  "bookingPages": {
+    "intro": "Öffentliche Seiten, auf denen andere Termine in deinen Kalendern buchen.",
+    "new": "Neue Buchungsseite",
+    "create": "Buchungsseite erstellen",
+    "created": "Buchungsseite erstellt.",
+    "saved": "Buchungsseite gespeichert.",
+    "back": "Alle Buchungsseiten",
+    "open": "Seite öffnen",
+    "inactive": "Inaktiv",
+    "emptyTitle": "Noch keine Buchungsseiten",
+    "emptyText": "Erstelle eine, um einen Link zu teilen oder sie in deine Website einzubetten. Angeboten werden nur freie Zeiten deines Kalenders.",
+    "loadError": "Die Buchungsseiten konnten nicht geladen werden.",
+    "notFoundTitle": "Buchungsseite nicht gefunden",
+    "notFoundText": "Es gibt sie nicht oder du verwaltest ihren Kalender nicht.",
+    "verifyFirst": "Bestätige zuerst deine E-Mail-Adresse; danach kannst du Buchungsseiten veröffentlichen.",
+    "tabs": {
+      "label": "Buchungsseite",
+      "appointments": "Termine",
+      "form": "Formular",
+      "settings": "Einstellungen",
+      "share": "Link und Website"
+    },
+    "general": {
+      "title": "Allgemein",
+      "description": "Was Gäste oben auf der Seite sehen.",
+      "calendar": "Kalender",
+      "calendarHint": "Hier werden die Termine eingetragen. Seine Ereignisse blockieren Zeiten.",
+      "name": "Titel",
+      "nameHint": "Auch der Titel des Ereignisses.",
+      "slug": "Adresse",
+      "slugHint": "Kleinbuchstaben, Ziffern und Bindestriche. Leer lassen, um sie aus dem Titel zu bilden.",
+      "text": "Beschreibung",
+      "location": "Ort",
+      "locationHint": "Ein Ort, eine Telefonnummer oder ein Videolink. Wird in das Ereignis übernommen.",
+      "active": "Termine können gebucht werden",
+      "activeHint": "Ausgeschaltet ist die Seite nicht verfügbar. Bestehende Termine bleiben."
+    },
+    "availability": {
+      "title": "Verfügbarkeit",
+      "description": "Freie Zeiten sind die Öffnungszeiten ohne alles, was schon im Kalender steht.",
+      "duration": "Dauer (Minuten)",
+      "durationHint": "Länge eines Termins.",
+      "interval": "Beginn alle … Minuten",
+      "intervalHint": "Leer lassen, um die Dauer zu verwenden.",
+      "bufferBefore": "Frei davor (Minuten)",
+      "bufferBeforeHint": "Eine Zeit wird nur angeboten, wenn auch so lange davor frei ist.",
+      "bufferAfter": "Frei danach (Minuten)",
+      "bufferAfterHint": "Eine Zeit wird nur angeboten, wenn auch so lange danach frei ist.",
+      "noticeHours": "Mindestvorlauf (Stunden)",
+      "noticeHoursHint": "Wie lange im Voraus Gäste buchen müssen.",
+      "maxDaysAhead": "Buchbare Tage im Voraus",
+      "maxDaysAheadHint": "Wie weit in die Zukunft Gäste buchen können.",
+      "maxPerDay": "Termine pro Tag",
+      "maxPerDayHint": "Leer lassen für keine Grenze.",
+      "timeZone": "Zeitzone der Öffnungszeiten",
+      "allDay": "Ganztägige Ereignisse blockieren den Tag",
+      "allDayHint": "Als frei markierte Ereignisse blockieren nie.",
+      "busy": "Weitere Kalender, die Zeiten blockieren",
+      "busyHint": "Gäste erfahren nur, dass eine Zeit nicht frei ist.",
+      "hiddenCalendar": "Kalender einer anderen verwaltenden Person"
+    },
+    "hours": {
+      "weekly": "Öffnungszeiten",
+      "closed": "Geschlossen",
+      "from": "{day}: von",
+      "to": "{day}: bis",
+      "add": "{day}: Zeiten hinzufügen",
+      "addShort": "Zeiten hinzufügen",
+      "remove": "{day}: Zeiten entfernen",
+      "dates": "Besondere Tage",
+      "datesHint": "Ersetzen die Öffnungszeiten einzelner Tage, z. B. an Feiertagen. Ohne Zeiten ist der Tag geschlossen.",
+      "date": "Datum",
+      "addDate": "Besonderen Tag hinzufügen",
+      "removeDate": "Besonderen Tag {date} entfernen"
+    },
+    "fields": {
+      "title": "Formular",
+      "description": "Was Gäste gefragt werden. Jede Antwort wird passend zu ihrem Typ geprüft.",
+      "nameAlways": "Der Name wird immer abgefragt.",
+      "label": "Bezeichnung",
+      "type": "Typ",
+      "help": "Hilfetext",
+      "required": "Erforderlich",
+      "mustTick": "Muss angehakt werden",
+      "options": "Auswahlmöglichkeiten",
+      "optionsHint": "Jede Antwort kann zu eigenen Feldern führen. Mehrere eingefügte Zeilen ergeben mehrere Optionen.",
+      "minLength": "Mindestens … Zeichen",
+      "maxLength": "Höchstens … Zeichen",
+      "min": "Kleinste Zahl",
+      "max": "Größte Zahl",
+      "up": "{name} nach oben",
+      "remove": "{name} entfernen",
+      "add": "Feld hinzufügen",
+      "country": "Standardland",
+      "countryHint": "Für Telefonnummern ohne Ländervorwahl und als Vorauswahl in Adressen.",
+      "noCountry": "Keines",
+      "inEvent": "Antworten in das Ereignis übernehmen",
+      "inEventHint": "Dann sehen sie alle, die das Ereignis lesen können. Sonst nur Personen, die den Kalender verwalten, in der Terminliste.",
+      "types": {
+        "text": "Text",
+        "textarea": "Langer Text",
+        "email": "E-Mail-Adresse",
+        "phone": "Telefonnummer",
+        "address": "Adresse",
+        "billing_address": "Rechnungsadresse",
+        "number": "Zahl",
+        "date": "Datum",
+        "url": "Webadresse",
+        "select": "Auswahl",
+        "checkbox": "Kontrollkästchen"
+      },
+      "optionNumber": "Option {number}",
+      "addOption": "Option hinzufügen",
+      "addForOption": "Feld für diese Antwort",
+      "addForOptionName": "Feld hinzufügen, das nur nach „{name}“ gefragt wird",
+      "thenAsks": "Danach gefragt:",
+      "always": "Immer",
+      "dependsOn": "Nur nach bestimmten Antworten auf „{name}“",
+      "when": "Dieses Feld fragen",
+      "whenOptions": "Antworten auf „{name}“",
+      "onlyIf": "Nur bei {name}: {options}",
+      "drag": "{name} verschieben",
+      "dragHint": "Ziehen oder die Pfeiltasten nach oben und unten drücken.",
+      "moved": "{name} ist jetzt an Position {position} von {count}.",
+      "hidden": "Ausgeblendet",
+      "unreachable": "Wird nicht gefragt: hängt von einem ausgeblendeten Feld ab",
+      "hide": "{name} für Gäste ausblenden",
+      "show": "{name} für Gäste einblenden",
+      "hideShort": "Für Gäste ausblenden",
+      "showShort": "Für Gäste einblenden",
+      "more": "Mehr zu {name}",
+      "upShort": "Nach oben",
+      "downShort": "Nach unten",
+      "removeShort": "Entfernen",
+      "wrong": "Bitte prüfen",
+      "unnamed": "{type} ohne Beschriftung",
+      "unfoldAll": "Alle aufklappen",
+      "foldAll": "Alle zuklappen"
+    },
+    "errors": {
+      "required": "Dieses Feld ist erforderlich.",
+      "range": "Verwende {min} bis {max}.",
+      "slug": "Verwende 3 bis 60 Kleinbuchstaben, Ziffern und einzelne Bindestriche.",
+      "slugTaken": "Diese Adresse ist vergeben oder nicht erlaubt.",
+      "hours": "Jeder Zeitraum muss nach seinem Beginn enden.",
+      "date": "Wähle ein Datum.",
+      "duplicateDate": "Dieses Datum ist schon eingetragen.",
+      "options": "Gib 1 bis 50 verschiedene Möglichkeiten an.",
+      "maxBelowMin": "Das darf nicht kleiner als der Mindestwert sein.",
+      "conditionGone": "Die Auswahl, von der dieses Feld abhing, gibt es nicht mehr. Wähle eine andere oder „Immer“.",
+      "conditionOrder": "Dieses Feld muss nach der Auswahl kommen, von der es abhängt.",
+      "conditionOptions": "Wähle mindestens eine Antwort.",
+      "url": "Gib eine vollständige Adresse ein, die mit https:// beginnt."
+    },
+    "share": {
+      "link": "Link",
+      "linkHint": "Zum Teilen in E-Mails, Nachrichten oder auf deiner Website.",
+      "script": "In eine Website einbetten",
+      "scriptHint": "Füge das dort ein, wo die Buchungsseite erscheinen soll. Die Höhe passt sich dem Inhalt an.",
+      "iframe": "Ohne Skript einbetten",
+      "iframeHint": "Für Website-Baukästen, die nur iframes erlauben. Die Höhe ist fest.",
+      "inactive": "Diese Seite ist ausgeschaltet: Der Link und die eingebettete Seite zeigen, dass sie nicht verfügbar ist."
+    },
+    "appointments": {
+      "emptyTitle": "Noch keine Termine",
+      "emptyText": "Hier erscheinen die auf dieser Seite gebuchten Termine mit den Antworten.",
+      "confirmed": "Bestätigt",
+      "cancelled": {
+        "guest": "Vom Gast abgesagt",
+        "host": "Von dir oder einer anderen verwaltenden Person abgesagt",
+        "event": "Abgesagt: Das Ereignis wurde gelöscht"
+      },
+      "bookedOn": "gebucht am {date}",
+      "yes": "Ja",
+      "no": "Nein",
+      "cancelOf": "Termin von {name} absagen",
+      "cancelText": "Das Ereignis wird aus dem Kalender entfernt. Der Gast wird per E-Mail informiert, wenn diese Instanz E-Mails verschickt und eine Adresse angegeben wurde; sonst gib bitte selbst Bescheid.",
+      "done": "Termin abgesagt.",
+      "more": "Mehr anzeigen"
+    },
+    "danger": {
+      "title": "Buchungsseite löschen",
+      "description": "Löscht die Seite und die Daten der Gäste. Die Ereignisse bleiben ohne Namen und Antworten im Kalender, die Links der Gäste funktionieren nicht mehr. Ereignisse in einem externen Kalender werden nicht geändert.",
+      "delete": "Buchungsseite löschen",
+      "deleted": "Buchungsseite gelöscht.",
+      "confirmTitle": "Diese Buchungsseite löschen?"
+    },
+    "languages": {
+      "label": "Sprache der Texte",
+      "main": "Hauptsprache",
+      "missing": "{count} fehlen",
+      "hint": "Leere Texte erscheinen auf {language}.",
+      "pageLanguage": "Hauptsprache",
+      "pageLanguageHint": "Für deinen Kalender, die Terminliste und Gäste ohne Übersetzung."
+    },
+    "preview": {
+      "title": "Vorschau",
+      "edit": "Bearbeiten",
+      "hint": "Probier es aus: Auswahlen blenden Felder ein und aus wie bei Gästen. Es wird nichts gesendet.",
+      "check": "Antworten prüfen",
+      "ok": "Diese Antworten würden angenommen.",
+      "reset": "Leeren"
+    },
+    "privacy": {
+      "title": "Daten der Gäste",
+      "description": "Wie lange sie gespeichert werden und was Gäste vor dem Buchen darüber lesen.",
+      "days": "Löschen nach … Tagen",
+      "daysHint": "Ab dem Termin: Name, E-Mail-Adresse und Antworten. Nicht für Gäste, die du als aktuelle Kunden markierst. Leer: die Vorgabe dieser Instanz.",
+      "controller": "Verantwortlich für die Daten",
+      "controllerHint": "Dein Name oder deine Firma mit Anschrift oder E-Mail-Adresse. Gäste müssen erfahren, wer ihre Daten verarbeitet.",
+      "url": "Deine Datenschutzerklärung",
+      "urlHint": "Link für die Gäste. Optional.",
+      "name": "Namen des Gastes in den Titel des Ereignisses schreiben",
+      "nameHint": "Dann sehen ihn alle, die das Ereignis lesen können, auch in Kalender-Feeds und Freigabelinks. Sonst nur Personen, die den Kalender verwalten, in der Liste der Termine."
+    },
+    "guest": {
+      "customer": "Aktueller Kunde",
+      "deletedOn": "Daten werden am {date} gelöscht.",
+      "kept": "Daten bleiben, bis du diese Markierung entfernst.",
+      "delete": "Daten löschen",
+      "deleteOf": "Daten von {name} löschen",
+      "confirmTitle": "Daten von {name} löschen?",
+      "confirmText": "Name, E-Mail-Adresse und Antworten werden endgültig gelöscht, auch im Ereignis. Das Ereignis bleibt, der Link des Gastes funktioniert nicht mehr.",
+      "upcoming": "Dieser Termin hat noch nicht stattgefunden. Sage ihn zuerst ab, wenn er nicht stattfinden soll.",
+      "all": "Auch alle anderen Termine von {email} in diesem Kalender",
+      "deleted": "Daten gelöscht."
+    },
+    "storage": {
+      "label": "Termine speichern",
+      "here": "Hier, im Kalender dieser Seite",
+      "hereHint": "Das Ereignis, der Name des Gastes und die Antworten werden hier gespeichert.",
+      "remote": "Nur in „{calendar}“ ({account})",
+      "remoteHint": "Name und Antworten kommen direkt in das Ereignis dort und sind für alle sichtbar, die diesen Kalender lesen können. Hier werden nur die Zeit, die Adresse des Ereignisses und vorübergehend die IP-Adresse des Gastes gespeichert. Ist der Kalender nicht erreichbar, kann nichts gebucht werden. Bestehende Termine bleiben, wo sie sind.",
+      "disconnected": "Nur in einem externen Kalender (getrennt)",
+      "disconnectedText": "Der externe Kalender wurde getrennt, daher kann nichts gebucht werden. Wähle einen anderen Ort für neue Termine.",
+      "reconnect": "Der externe Server lehnt die Anmeldung ab, daher kann nichts gebucht werden. Verbinde das Konto neu.",
+      "answers": "Antworten werden immer in das Ereignis geschrieben, weil diese Seite Termine nur in einem externen Kalender speichert.",
+      "list": "Namen, Antworten und spätere Änderungen der Zeit stehen nur im externen Kalender. Die Zeiten unten sind die gebuchten.",
+      "guest": "Termin im externen Kalender",
+      "cancelText": "Das Ereignis wird aus dem externen Kalender entfernt. Der Gast wird nicht informiert, weil die Adresse hier nicht gespeichert ist. Sieh vorher dort nach, wenn du Bescheid geben möchtest.",
+      "cannotCancel": "Der externe Kalender ist nicht mehr verbunden. Sage den Termin dort ab.",
+      "connectHint": "Termine können auch nur in einem Kalender auf einem anderen Server gespeichert werden. Füge ihn dort mit „{mode}“ hinzu.",
+      "connect": "Kalender verbinden",
+      "daysHint": "Ab dem Termin gezählt: der Eintrag hier. Das Ereignis mit Name und Antworten bleibt im externen Kalender, bis du es dort löschst. Leer: Standard dieser Instanz.",
+      "removedOn": "Dieser Eintrag wird am {date} entfernt. Das Ereignis bleibt im externen Kalender.",
+      "deleteTitle": "Daten dieses Termins löschen?",
+      "deleteText": "Das Ereignis mit Name und Antworten wird aus dem externen Kalender gelöscht, ebenso dieser Eintrag. Der Link des Gastes funktioniert dann nicht mehr, und der Gast wird nicht informiert. Ist der Kalender nicht mehr verbunden, lösche das Ereignis dort selbst."
     }
   }
 }
