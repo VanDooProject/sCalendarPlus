@@ -55,8 +55,8 @@
           "text": "One session cookie keeps you signed in. Your choice of language and theme and dismissed notices are stored in your browser. {app} uses no tracking or advertising cookies."
         },
         "emails": {
-          "title": "Emails",
-          "text": "{app} sends emails to confirm your address, reset your password and deliver invitations you receive."
+          "title": "Emails and messages",
+          "text": "{app} sends emails to confirm your address, reset your password and deliver invitations you receive. If you link a Telegram chat, notifications also go there; Telegram then receives their text and your chat's id, under its own privacy policy."
         },
         "calendarApps": {
           "title": "Calendar apps you connect",
@@ -668,7 +668,10 @@
       "doneText": "You can now sign in with your new password.",
       "toLogin": "Sign in",
       "invalidText": "The reset link is invalid, expired or was already used. Request a new one.",
-      "requestNew": "Request a new link"
+      "requestNew": "Request a new link",
+      "rotateFeeds": "Also rotate my calendar feed links",
+      "rotateFeedsHint": "Gives every feed link a new secret address, in case someone else has one. Afterwards, get the new addresses under Settings → Calendar feeds.",
+      "feedsRotated": "Your feed links got new addresses. After signing in, get them under Settings → Calendar feeds and update your calendar apps."
     },
     "verify": {
       "title": "Confirm email address",
@@ -740,7 +743,10 @@
       "uid_conflict": "An event with this identifier already exists.",
       "unauthenticated": "Please sign in to continue.",
       "unsupported_media_type": "This file type is not supported.",
-      "validation_failed": "Please check your input."
+      "validation_failed": "Please check your input.",
+      "ics_invalid": "The file is not a valid calendar (.ics) file.",
+      "ics_too_complex": "The file takes too long to process. Split it into smaller files (for example by year).",
+      "ics_too_many_events": "The file has more than 5,000 events. Split it into smaller files."
     }
   },
   "notFound": {
@@ -1028,5 +1034,309 @@
     "comingSoon": "Upgrades are coming soon: there is no checkout during the beta.",
     "notNow": "Not now",
     "ok": "OK"
+  },
+  "icsImport": {
+    "cardTitle": "Import events",
+    "cardDescription": "Bring your events from Google Calendar, Outlook or Apple Calendar: export them as an .ics file and upload it here. You see what will be added before anything changes.",
+    "open": "Import .ics file",
+    "frozen": "Importing is paused while the calendar is frozen.",
+    "title": "Import into {name}",
+    "description": "Recurring events keep their rules, changed and cancelled dates. Events this calendar already has are left out, so importing the same file again adds nothing.",
+    "noFile": "No file chosen",
+    "choose": "Choose file",
+    "chooseAnother": "Choose another file",
+    "hint": "An .ics file of up to 5 MB and 5,000 events. In Google Calendar: Settings → Import & export → Export. In Outlook: save the calendar as an iCalendar file.",
+    "tooLarge": "The file is larger than 5 MB. Export a shorter period or split the calendar.",
+    "counts": {
+      "created": "Nothing new | 1 new event | {n} new events",
+      "duplicates": "None already here | 1 already here | {n} already here",
+      "skipped": "None skipped | 1 can't be imported | {n} can't be imported",
+      "series": "{series} with {modified} and {cancelled}.",
+      "seriesCount": "No recurring events | 1 recurring event | {n} recurring events"
+    },
+    "recurring": "Recurring",
+    "modified": "no changed dates | 1 changed date | {n} changed dates",
+    "cancelled": "no cancelled dates | 1 cancelled date | {n} cancelled dates",
+    "listLabel": "Events in the file",
+    "more": "and {n} more",
+    "nothing": "There is nothing new to import: every event of this file is already in the calendar or can't be imported.",
+    "submit": "Import | Import 1 event | Import {n} events",
+    "done": "Nothing imported | 1 event imported | {n} events imported",
+    "actions": {
+      "create": "New",
+      "duplicate": "Already here",
+      "skip": "Skipped"
+    },
+    "reasons": {
+      "exists": "already in this calendar",
+      "duplicate_in_file": "appears twice in the file",
+      "start_missing": "has no start",
+      "time_invalid": "its time can't be read",
+      "recurrence_not_supported": "this kind of repetition isn't supported (e.g. hourly)",
+      "recurrence_invalid": "its repeat rule is invalid",
+      "cancelled": "cancelled"
+    },
+    "warnings": {
+      "time_zone_unknown": "1 event has an unknown time zone: its times were read in the calendar's time zone. | {n} events have an unknown time zone: their times were read in the calendar's time zone.",
+      "floating_time": "1 event has no time zone: its times were read in the calendar's time zone. | {n} events have no time zone: their times were read in the calendar's time zone.",
+      "title_missing": "1 event has no title and is imported as \"(No title)\". | {n} events have no title and are imported as \"(No title)\".",
+      "truncated": "1 event has texts that are too long; they are shortened. | {n} events have texts that are too long; they are shortened.",
+      "url_invalid": "1 event has an invalid link, which is left out. | {n} events have an invalid link, which is left out.",
+      "private_event": "1 event is marked private in the file. Everyone who sees this calendar will see it – restrict it after the import if needed. | {n} events are marked private in the file. Everyone who sees this calendar will see them – restrict them after the import if needed.",
+      "end_before_start": "1 event ends before it starts; it gets no duration. | {n} events end before they start; they get no duration.",
+      "time_adjusted_dst": "1 event starts at a time that doesn't exist (clock change); it is moved forward. | {n} events start at a time that doesn't exist (clock change); they are moved forward.",
+      "uid_generated": "1 event has no usable ID; it gets one, so importing the file again still adds nothing. | {n} events have no usable ID; they get one, so importing the file again still adds nothing.",
+      "dates_capped": "1 recurring event has too many extra or excluded dates; only the first are kept. | {n} recurring events have too many extra or excluded dates; only the first are kept.",
+      "rdate_period_ignored": "1 recurring event has extra dates given as periods; they are left out. | {n} recurring events have extra dates given as periods; they are left out.",
+      "occurrence_not_found": "1 recurring event has changes for dates it doesn't have; they are left out. | {n} recurring events have changes for dates they don't have; they are left out.",
+      "occurrence_ignored": "1 event has changes of single dates that can't be imported; they are left out. | {n} events have changes of single dates that can't be imported; they are left out.",
+      "orphan_occurrence": "1 changed date has no recurring event in the file; it is imported on its own. | {n} changed dates have no recurring event in the file; they are imported on their own.",
+      "unsupported_components": "The file also contains tasks or notes; only events are imported. | The file also contains tasks or notes; only events are imported."
+    }
+  },
+  "feeds": {
+    "title": "Calendar feeds",
+    "description": "Personal links that show your calendars in Apple Calendar, Google Calendar, Outlook and other apps, exactly as you may see them in {app}. Treat each link like a password.",
+    "help": "How to subscribe in your calendar app",
+    "latency": "Revoking a link or giving it a new address stops the old address at once; calendar apps notice at their next refresh.",
+    "scope": {
+      "aggregate": "All my calendars",
+      "calendarNamed": "Calendar: {name}",
+      "calendarGone": "A calendar you no longer see",
+      "shared_with_me": "Shared with me"
+    },
+    "labelModes": {
+      "prefix_emoji": {
+        "label": "🔒 before read-only events (recommended)",
+        "example": "Read-only: “🔒 Board meeting”; events you can edit stay unmarked."
+      },
+      "prefix_emoji_both": {
+        "label": "🔒 read-only and ✏️ editable",
+        "example": "“🔒 Board meeting”, “✏️ Training”."
+      },
+      "suffix_text": {
+        "label": "A word after the title",
+        "example": "“Board meeting [read-only]”, “Training [editable]”."
+      },
+      "description_only": {
+        "label": "Only in the description",
+        "example": "Titles stay unchanged; the description says whether you can edit the event."
+      },
+      "none": {
+        "label": "No marks",
+        "example": "Titles and descriptions stay unchanged."
+      }
+    },
+    "list": {
+      "emptyTitle": "No feed links yet",
+      "emptyText": "Create one link for all your calendars and add it to your calendar app.",
+      "empty": "No feed links.",
+      "lastUsed": "Last used {when}",
+      "neverUsed": "Not used yet",
+      "created": "created {when}",
+      "pastDays": "Upcoming events only | Includes the past day | Includes the past {n} days"
+    },
+    "needsNew": {
+      "title": "A feed link stopped working | {n} feed links stopped working",
+      "text": "Your password reset gave them new secret addresses. Get a new address for each and update the subscription in your calendar app.",
+      "badge": "Needs a new address",
+      "action": "Get new address"
+    },
+    "create": {
+      "action": "New link",
+      "title": "New feed link",
+      "description": "Choose what the link shows. You'll see its address once.",
+      "scope": "Shows",
+      "scopes": {
+        "aggregate": "All my calendars (recommended)",
+        "calendar": "One calendar",
+        "shared_with_me": "Only events shared with me"
+      },
+      "scopeHints": {
+        "aggregate": "Every calendar you see and haven't hidden, plus events shared with you: one subscription for everything.",
+        "calendar": "The events of one calendar, as you see them.",
+        "shared_with_me": "Events people shared with you personally, from calendars you don't see otherwise."
+      },
+      "calendar": "Calendar",
+      "calendarPlaceholder": "Choose a calendar",
+      "pickCalendar": "Choose a calendar first.",
+      "labelMode": "Mark events by what you may do",
+      "name": "Name",
+      "nameHint": "Optional, e.g. the device you use it on.",
+      "pastDays": "Past events",
+      "pastDaysOption": "Upcoming only | The past day too | The past {n} days too",
+      "submit": "Create link"
+    },
+    "reveal": {
+      "title": "Your feed link",
+      "newTitle": "New address",
+      "once": "Copy the address now: it is shown only this once. Anyone who has it sees what the link shows, so keep it private.",
+      "address": "Feed address",
+      "copyFailed": "Copying didn't work: select the address and copy it yourself.",
+      "openApp": "Open in calendar app",
+      "qrLabel": "QR code of the feed address",
+      "qrHint": "Scan with your phone's camera to subscribe.",
+      "done": "Done"
+    },
+    "rotate": {
+      "action": "New address",
+      "actionFor": "New address for {name}",
+      "title": "New address for {name}?",
+      "text": "The current address stops working at once. Update the subscription in your calendar apps with the new one."
+    },
+    "revoke": {
+      "action": "Revoke",
+      "actionFor": "Revoke {name}",
+      "title": "Revoke {name}?",
+      "text": "The address stops working at once and calendar apps stop receiving updates.",
+      "done": "{name} revoked."
+    },
+    "rotateAll": {
+      "title": "New addresses for all links",
+      "description": "If a link may have got into the wrong hands, replace every address at once. Each new address is shown once.",
+      "action": "Replace all addresses",
+      "confirmTitle": "Replace all feed addresses?",
+      "confirmText": "Every current address stops working at once. Update each subscription in your calendar apps afterwards.",
+      "revealTitle": "New addresses"
+    },
+    "subscribe": {
+      "action": "Subscribe in calendar app",
+      "title": "Subscribe to {name}",
+      "text": "Get a personal address for {name} and add it to your calendar app. It shows the calendar exactly as you see it here.",
+      "existing": "You already have a link for this calendar (last used: {when}). Its address was shown only when it was created.",
+      "notYet": "not yet",
+      "existingBroken": "Your link for this calendar stopped working after a password reset. Get a new address for it.",
+      "existingChoices": "Give that link a new address (the old one stops working), or create another link, e.g. for a second device.",
+      "another": "Create another link",
+      "renew": "New address",
+      "create": "Create link",
+      "aggregateTip": "Tip: one link can show all your calendars at once.",
+      "allLinks": "All feed links",
+      "cardTitle": "Calendar apps",
+      "cardDescription": "See this calendar in Apple Calendar, Google Calendar, Outlook or another app."
+    },
+    "errors": {
+      "limit": "You have reached the maximum number of feed links. Revoke one you no longer use."
+    }
+  },
+  "shareLinks": {
+    "title": "Share links",
+    "description": "Anyone with such a link can subscribe to this calendar in a calendar app, without an account.",
+    "empty": "No share links.",
+    "verifyFirst": "Confirm your email address to create share links.",
+    "frozenHint": "Frozen: share links can be revoked, not created.",
+    "levels": {
+      "free_busy": {
+        "label": "Busy times only",
+        "hint": "Shows when the calendar is busy, no titles or details."
+      },
+      "read": {
+        "label": "Events with details",
+        "hint": "Shows events with their titles and details, except events whose own permissions hide them from people with the link."
+      }
+    },
+    "list": {
+      "expires": "expires {when}",
+      "expired": "expired {when}",
+      "noExpiry": "never expires"
+    },
+    "create": {
+      "action": "New share link",
+      "title": "New share link",
+      "description": "The link works without signing in. You'll see its address once.",
+      "level": "Shows",
+      "label": "Label",
+      "labelHint": "Optional, e.g. where you publish it.",
+      "expiry": "Expires",
+      "never": "Never",
+      "days": "After one day | After {n} days",
+      "submit": "Create link",
+      "createdTitle": "Your share link"
+    },
+    "revoke": {
+      "action": "Revoke",
+      "actionFor": "Revoke {name}",
+      "title": "Revoke {name}?",
+      "text": "The address stops working at once.",
+      "done": "{name} revoked."
+    },
+    "errors": {
+      "limit": "This calendar has the maximum number of share links. Revoke one first."
+    }
+  },
+  "eventLink": {
+    "title": "Event",
+    "opening": "Opening the event…",
+    "goneTitle": "Event not available",
+    "goneText": "It may have been deleted, or you no longer have access to it.",
+    "toCalendar": "Go to the calendar"
+  },
+  "help": {
+    "calendarApps": {
+      "title": "Calendar apps",
+      "intro": "Subscribe to your calendars from {app} in Apple Calendar, Google Calendar, Outlook or Thunderbird.",
+      "before": {
+        "title": "Before you start",
+        "link": "Each feed link is personal: it shows exactly what you may see in {app}, with busy-only and hidden events applied. A link starting with webcal:// opens a calendar app directly on devices that have one.",
+        "private": "Treat the link like a password: anyone who has it sees what you see. If it leaks, replace it with a new one; the old link stops working.",
+        "readOnly": "Subscribed calendars are read-only. Make changes in {app}; calendar apps pick them up when they next refresh."
+      },
+      "apple": {
+        "title": "Apple Calendar (Mac, iPhone, iPad)",
+        "mac": "On a Mac: in Calendar choose File → New Calendar Subscription, paste the link and click Subscribe. Choose iCloud as the location to see it on your other Apple devices as well.",
+        "ios": "On iPhone or iPad: tap a webcal:// link, or go to Settings → Calendar (iOS 18: Settings → Apps → Calendar) → Calendar Accounts → Add Account → Other → Add Subscribed Calendar and paste the link.",
+        "refresh": "Refresh: as often as you set it (Mac: Auto-refresh in the calendar's info, every 5 or 15 minutes is fine; iPhone and iPad: Fetch New Data in the calendar accounts settings)."
+      },
+      "google": {
+        "title": "Google Calendar",
+        "web": "On a computer, open Google Calendar in the browser. Next to “Other calendars” click + → From URL, paste the link and click Add calendar. If the link starts with webcal://, replace that part with https://.",
+        "mobile": "Calendars can't be added by link in the Google Calendar app, but once added on the web they show up there too (on Android, turn on Sync for the calendar in the app's settings).",
+        "refresh": "Refresh: Google decides, usually every few hours and sometimes only once a day. Neither you nor {app} can change this."
+      },
+      "outlook": {
+        "title": "Outlook",
+        "web": "Outlook on the web, Outlook.com and the new Outlook for Windows: in the calendar choose Add calendar → Subscribe from web, paste the link, give it a name and click Import.",
+        "classic": "Classic Outlook for Windows: in the calendar choose Add Calendar → From Internet, paste the link and confirm.",
+        "mobile": "Calendars subscribed in Outlook on the web also appear in Outlook for iPhone and Android.",
+        "refresh": "Refresh: Outlook decides, usually every few hours; a change can take up to a day to appear."
+      },
+      "thunderbird": {
+        "title": "Thunderbird",
+        "steps": "In the calendar, create a new calendar, choose On the Network, paste the link as its location and finish the wizard. Keep it read-only.",
+        "refresh": "Refresh: as often as you set it under Refresh calendar in the calendar's properties (every 15 or 30 minutes is plenty)."
+      },
+      "caveats": {
+        "title": "Good to know",
+        "delay": "Changes reach a calendar app only when it refreshes; {app} itself always shows the current state.",
+        "recall": "Removing someone's access stops future updates, but copies a calendar app has already downloaded stay there until its next refresh. Nobody can recall them sooner.",
+        "busy": "Busy-only events appear as “Busy” in calendar apps too; hidden events don't appear at all.",
+        "rate": "Links that are refreshed very often are slowed down; once every 15 minutes is enough."
+      }
+    }
+  },
+  "attendees": {
+    "title": "Attendees",
+    "yourAnswer": "Your answer",
+    "answers": {
+      "accepted": "Yes",
+      "tentative": "Maybe",
+      "declined": "No"
+    },
+    "status": {
+      "needs_action": "No answer yet",
+      "accepted": "Accepted",
+      "tentative": "Maybe",
+      "declined": "Declined"
+    },
+    "optionalMark": "(optional)",
+    "remove": "Remove {name}",
+    "invite": "Invite",
+    "person": "Person",
+    "personPlaceholder": "Choose someone from your groups",
+    "hint": "They are invited to the whole event, including all repeats. If they can't see it yet, the invitation lets them view it.",
+    "optional": "Attendance is optional",
+    "errors": {
+      "cannotShare": "This person can't see the event, and you may not share it. Ask someone who manages the calendar."
+    }
   }
 }

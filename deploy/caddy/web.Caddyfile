@@ -19,16 +19,17 @@
 #   `/reset-password`, `/invite`): the value of every parameter whose name contains `token`.
 # Used by the access log and by the default logger, which receives the error logs (e.g. a 502 from
 # reverse_proxy) with the full request. Caddy already omits Cookie/Authorization header values.
+# Checked by deploy/caddy/test-log-redaction.sh (CI job docker, web images).
 (redacted_json) {
 	format filter {
 		wrap json
 		fields {
 			request>uri multi_regexp {
-				regexp "(?i)/(?:i|%69)(?:c|%63)(?:a|%61)(?:l|%6c)(?:/|%2f).*" "/ical/[REDACTED]"
+				regexp "(?i)/(?:i|%69)(?:c|%63)(?:a|%61)(?:l|%6c)(?:/|%2f|%5c|\x5c).*" "/ical/[REDACTED]"
 				regexp "(?i)((?:[?&]|%3f|%26)[^=&#]*token[^=&#]*=)[^&#]*" "${1}[REDACTED]"
 			}
 			request>headers>Referer multi_regexp {
-				regexp "(?i)/(?:i|%69)(?:c|%63)(?:a|%61)(?:l|%6c)(?:/|%2f).*" "/ical/[REDACTED]"
+				regexp "(?i)/(?:i|%69)(?:c|%63)(?:a|%61)(?:l|%6c)(?:/|%2f|%5c|\x5c).*" "/ical/[REDACTED]"
 				regexp "(?i)((?:[?&]|%3f|%26)[^=&#]*token[^=&#]*=)[^&#]*" "${1}[REDACTED]"
 			}
 		}
