@@ -306,6 +306,19 @@ Credentials of calendar apps that connect over CalDAV (`Application/CalDav/AppPa
 - `POST /auth/reset-password` revokes all of them.
 - Audit (resource `app_password`, subject = the owner): `app_password.created`, `app_password.revoked`.
 
+## Connected CalDAV accounts
+
+Accounts on external CalDAV servers and the calendars linked from them (`Application/CalDav/CalDavConnectionService`, [ical-caldav.md §4](ical-caldav.md#4-caldav-client)). Every user manages only their own (others' are `404`). Everything except `GET /caldav-connections` and the `DELETE`s needs a verified email; requests that ask the other server are limited (`RateLimiting__ExternalFetch__*`).
+
+- `GET /caldav-connections` → `{ items: [{ id, name, serverUrl, username, needsReconnect, links, createdAt }] }`; a link is `{ id, url, name, mode, calendarId, sendRestricted, lastRunAt, lastSuccessAt, lastError, pendingDeletions, eventCount, skippedCount }`.
+- `POST /caldav-connections { name?, serverUrl, username, password }` → `201`, after a successful sign-in. Otherwise `422 caldav_failed` with `reason`: `access_denied`, `not_caldav`, `unreachable`, `timeout`, `blocked_address`, `redirect`, `http_error`, `too_large`. Same account again: `409`.
+- `PATCH /caldav-connections/{id} { name?, password? }`; `DELETE /caldav-connections/{id}` → `204`, events stay on both sides.
+- `GET /caldav-connections/{id}/calendars` → `{ items: [{ url, name, readOnly }] }`, asked from the server.
+- `POST /caldav-connections/{id}/links { url, mode, calendarId?, sendRestricted? }` → `201`: `two_way`, `pull_only` (both with a calendar the user manages) or `live_only` (without). `two_way` on the Free plan: `402 plan_limit_reached`; already linked: `409 conflict`; frozen: `409 calendar_frozen`.
+- `PATCH /caldav-links/{id} { mode?, sendRestricted? }`; `DELETE /caldav-links/{id}` → `204`.
+- `POST /caldav-links/{id}/sync?confirmDeletions=` → `202`, queued. `lastError` tells what went wrong: the reasons above, `forbidden`, `calendar_gone`, `calendar_frozen`, `lost_access`, `plan_read_only`, `many_deletions`.
+- Audit (resource `caldav_connection`, subject = the user, host only): `created`, `updated`, `password_changed`, `deleted`, `calendar_linked`, `link_updated`, `calendar_unlinked`.
+
 ## 5. OpenAPI generation
 
 - Generated at build time by `Microsoft.AspNetCore.OpenApi` (OpenAPI 3.1) from endpoint metadata (`.WithName`, `.Produces<T>`, `.ProducesProblem`, typed results `Results<Ok<T>, NotFound, ProblemHttpResult>`).
