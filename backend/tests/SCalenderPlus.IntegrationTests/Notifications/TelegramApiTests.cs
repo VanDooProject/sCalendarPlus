@@ -1,9 +1,11 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Notifications;
@@ -61,7 +63,7 @@ public sealed class TelegramApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("sendMessage", (string?)reply!["method"]);
         Assert.Equal(4711, (long)reply["chat_id"]!);
         Assert.Equal("HTML", (string?)reply["parse_mode"]);
-        Assert.Contains("Linked to the sCalenderPlus account of <b>Mia &lt;3</b>", (string?)reply["text"], StringComparison.Ordinal);
+        Assert.Contains("Linked to the sCalendarPlus account of <b>Mia &lt;3</b>", (string?)reply["text"], StringComparison.Ordinal);
 
         var (linked, sameEtag) = await GetSettingsAsync(client);
         Assert.True((bool)linked["telegram"]!["linked"]!);
@@ -205,7 +207,7 @@ public sealed class TelegramApiTests(PostgresFixture postgres) : IAsyncLifetime
             await scope.ServiceProvider.GetRequiredService<IUserNotifier>().QueueAsync(
                 [mia, max, una, max],
                 NotificationType.EventReminder,
-                user => new EmailTemplate("For " + user.DisplayName, ["Text"]),
+                user => new EmailTemplate(new BrandOptions(), "For " + user.DisplayName, ["Text"]),
                 cancellationToken: Ct);
             Assert.Empty(await QueuedAsync()); // nothing before the unit of work is saved
             await scope.ServiceProvider.GetRequiredService<IAppDbContext>().SaveChangesAsync(Ct);
@@ -216,6 +218,24 @@ public sealed class TelegramApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Empty(await _host.EmailsToAsync(unverifiedEmail));
         Assert.Equal(2, await _host.QueryAsync(db => db.Set<Job>().CountAsync(j => j.Type == "email.send", Ct)));
         Assert.Equal([mia, max, una], await _host.QueryAsync(db => db.Notifications.OrderBy(n => n.UserId).Select(n => n.UserId).ToListAsync(Ct)));
+    }
+
+    [Fact]
+    public async Task Bot_replies_use_the_configured_product_name_encoded()
+    {
+        await using var host = await ApiTestHost.StartAsync(postgres, settings =>
+        {
+            _telegram.Configure(settings);
+            settings["Brand:ProductName"] = "Us & Them";
+        });
+        using var client = host.CreateClient(csrfHeader: false);
+        client.DefaultRequestHeaders.Add("X-Telegram-Bot-Api-Secret-Token", Secret);
+
+        using var response = await client.SendJsonAsync(HttpMethod.Post, Webhook, new { message = new { chat = new { id = 1 }, text = "/start" } });
+
+        var text = (string?)(await response.Content.ReadFromJsonAsync<JsonObject>(Ct))!["text"];
+        Assert.Contains("This is the bot of Us &amp; Them.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("sCalendarPlus", text, StringComparison.Ordinal);
     }
 
     [Fact]

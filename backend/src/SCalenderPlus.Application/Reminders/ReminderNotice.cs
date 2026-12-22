@@ -12,11 +12,13 @@ namespace SCalenderPlus.Application.Reminders;
 /// Texts about events in notifications (en, de). Dates are formatted here: the container images have no ICU, so
 /// .NET knows no cultures there.
 /// </summary>
-public sealed class ReminderNotice(IOptions<AppOptions> options)
+public sealed class ReminderNotice(IOptions<AppOptions> options, IOptions<BrandOptions> brand)
 {
     private static readonly string[] _weekdaysEn = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     private static readonly string[] _weekdaysDe = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
     private static readonly string[] _monthsEn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    public BrandOptions Brand => brand.Value;
 
     public EmailTemplate Render(UserSummary user, DueReminder due)
     {
@@ -32,6 +34,7 @@ public sealed class ReminderNotice(IOptions<AppOptions> options)
 
         var day = due.Times.StartDate ?? due.StartUtc.InZone(zone).Date;
         return new EmailTemplate(
+            Brand,
             (german ? "Erinnerung: " : "Reminder: ") + due.Title,
             paragraphs,
             new EmailAction(german ? "Im Kalender ansehen" : "Open in calendar", DayLink(day)));

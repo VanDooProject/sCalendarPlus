@@ -1,4 +1,7 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
+using NodaTime;
+using SCalenderPlus.Application.Events;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.IntegrationTests.Auth;
 using SCalenderPlus.IntegrationTests.Calendars;
@@ -103,6 +106,22 @@ public sealed class AttendeeNotificationTests(PostgresFixture postgres) : IAsync
         }
 
         Assert.Equal(["Changed: Later", "Cancelled: Training", "Changed: Training", "Invitation: Training"], await TitlesAsync(_vic));
+    }
+
+    [Fact]
+    public async Task Changes_from_calendar_apps_are_announced()
+    {
+        var ev = await CreateAsync();
+        await InviteAsync(ev, _vicId);
+
+        await using (var scope = _host.Api.Services.CreateAsyncScope())
+        {
+            const string Ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//t//EN\r\nBEGIN:VEVENT\r\nUID:x\r\nDTSTAMP:20390101T000000Z\r\nDTSTART;VALUE=DATE:20400109\r\nSUMMARY:Training\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+            var ics = scope.ServiceProvider.GetRequiredService<EventIcsService>();
+            Assert.True(await ics.ReplaceAsync(_miaId, ev, ics.Read(Ics, DateTimeZone.Utc, _calendar, _miaId), cancellationToken: Ct));
+        }
+
+        Assert.Equal(["Changed: Training", "Invitation: Training"], await TitlesAsync(_vic));
     }
 
     private Task<Guid> CreateAsync(string title = "Training") => _mia.CreateEventIdAsync(EventApi.AllDay(_calendar, title, "2040-01-02", "2040-01-03"));

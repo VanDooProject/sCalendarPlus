@@ -26,8 +26,19 @@ public sealed class EventWriter(IAppDbContext db, IJobScheduler jobs, IClock clo
         Log(ev.CalendarId, ev.Id, CalendarChangeKind.Upsert);
     }
 
-    /// <summary>Logs a change of a (tracked) event: <c>upsert</c>, or <c>delete</c> once it is soft-deleted.</summary>
+    /// <summary>
+    /// Logs a change of a (tracked) event by a user: <c>upsert</c>, or <c>delete</c> once it is soft-deleted. An
+    /// imported event stops following its subscription.
+    /// </summary>
     public void Changed(Event ev)
+    {
+        ArgumentNullException.ThrowIfNull(ev);
+        MarkLocallyModified(ev);
+        Synced(ev);
+    }
+
+    /// <summary>Like <see cref="Changed"/>, for changes by the sync of the event's subscription: the event keeps following it.</summary>
+    public void Synced(Event ev)
     {
         ArgumentNullException.ThrowIfNull(ev);
         Log(ev, ev.IsDeleted ? CalendarChangeKind.Delete : CalendarChangeKind.Upsert);
@@ -47,6 +58,7 @@ public sealed class EventWriter(IAppDbContext db, IJobScheduler jobs, IClock clo
     public void Moved(Event ev, Guid sourceCalendarId)
     {
         ArgumentNullException.ThrowIfNull(ev);
+        MarkLocallyModified(ev);
         Log(sourceCalendarId, ev.Id, CalendarChangeKind.Delete);
         Log(ev, CalendarChangeKind.Upsert);
     }
@@ -88,6 +100,14 @@ public sealed class EventWriter(IAppDbContext db, IJobScheduler jobs, IClock clo
         if (change != CalendarChangeKind.Acl)
         {
             jobs.Enqueue(ProcessRemindersJob.Type, new ProcessRemindersJob(ev.Id));
+        }
+    }
+
+    private void MarkLocallyModified(Event ev)
+    {
+        if (ev.IcsSubscriptionId is not null)
+        {
+            ev.LocallyModifiedAt = clock.Now();
         }
     }
 

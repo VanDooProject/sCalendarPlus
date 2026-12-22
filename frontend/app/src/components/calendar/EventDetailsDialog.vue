@@ -3,12 +3,14 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   Clock,
+  EyeOff,
   Lock,
   MapPin,
   Pencil,
   Repeat,
   FolderInput,
   Share2,
+  Tag,
   ShieldCheck,
   UserRound,
 } from '@lucide/vue'
@@ -111,7 +113,7 @@ function onTabKey(event: KeyboardEvent) {
 <template>
   <UiDialog
     v-model:open="open"
-    :title="event?.title ?? ''"
+    :title="event ? (event.title ?? (event.coverTitle || t('calendar.busy'))) : ''"
     :close-label="t('common.close')"
     :size="tab === 'details' ? 'md' : 'lg'"
     testid="event-details"
@@ -215,10 +217,29 @@ function onTabKey(event: KeyboardEvent) {
           <MapPin class="mt-0.5 size-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
           <dd>{{ event.location }}</dd>
         </div>
+        <div v-if="event.categories?.length" class="flex items-start gap-3">
+          <dt class="sr-only">{{ t('calendar.details.categories') }}</dt>
+          <Tag class="mt-0.5 size-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
+          <dd class="flex flex-wrap gap-1.5" data-testid="event-details-categories">
+            <span
+              v-for="category in event.categories"
+              :key="category"
+              class="rounded-md bg-surface-hover px-2 py-0.5 text-xs font-medium"
+              >{{ category }}</span
+            >
+          </dd>
+        </div>
         <div v-if="event.createdBy?.displayName" class="flex items-start gap-3">
           <dt class="sr-only">{{ t('calendar.details.createdBy') }}</dt>
           <UserRound class="mt-0.5 size-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
           <dd>{{ t('calendar.details.createdByName', { name: event.createdBy.displayName }) }}</dd>
+        </div>
+        <div v-if="event.title !== null && event.coverTitle" class="flex items-start gap-3">
+          <dt class="sr-only">{{ t('event.form.coverTitle') }}</dt>
+          <EyeOff class="mt-0.5 size-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
+          <dd class="text-on-surface-muted" data-testid="event-details-cover-title">
+            {{ t('calendar.details.coverTitle', { coverTitle: event.coverTitle }) }}
+          </dd>
         </div>
         <div class="flex items-start gap-3">
           <dt class="sr-only">{{ t('calendar.details.access') }}</dt>

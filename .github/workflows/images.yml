@@ -1,5 +1,5 @@
 # Images and staging deployment, see docs/development/workflow.md §4–5 and docs/deployment/coolify.md §11.
-# After `ci` succeeded for a push to main, publish ghcr.io/vandooproject/scalenderplus-{api,worker,web}
+# After `ci` succeeded for a push to main, publish ghcr.io/vandooproject/scalenderplus-{api,worker,web,poly-web}
 # as `main-<sha>` (immutable, used to pin staging) and `main` (moving), then deploy them to staging.
 # Release images (X.Y.Z, X.Y, latest) are published by release-please.yml.
 name: images
@@ -55,7 +55,8 @@ jobs:
         type=raw,value=${{ needs.meta.outputs.tag }}
         type=raw,value=main
 
-  # Staging on Coolify (docs/deployment/coolify.md §11). Secrets COOLIFY_WEBHOOK_URL and COOLIFY_TOKEN
+  # Staging on Coolify (docs/deployment/coolify.md §11), for resources that use
+  # deploy/coolify/docker-compose.images.yml; leave the secrets unset when Coolify builds on the server. Secrets COOLIFY_WEBHOOK_URL and COOLIFY_TOKEN
   # (repository or `staging` environment), variable STAGING_URL (host name, e.g. staging.example.com).
   # Each part is skipped with a notice when its secret/variable is not configured.
   deploy-staging:

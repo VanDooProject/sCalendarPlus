@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { ref } from 'vue'
-import { CalendarDays, Plus, Settings, Users } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { CalendarDays, Plus, Settings, ShieldCheck, Users } from '@lucide/vue'
 import { useGroups } from '@/composables/groups'
+import { useLoadState } from '@/composables/loadState'
+import { useSession } from '@/composables/session'
 import BrandMark from './BrandMark.vue'
 import CalendarLayerList from './calendar/CalendarLayerList.vue'
+import CategoryFilter from './calendar/CategoryFilter.vue'
 import CreateCalendarDialog from './calendar/CreateCalendarDialog.vue'
 
 defineEmits<{ navigate: [] }>()
@@ -14,17 +17,26 @@ const { t } = useI18n()
 const createOpen = ref(false)
 const route = useRoute()
 
-const nav = [
+const sections = [
   { to: { name: 'calendar' }, prefix: '/calendar', label: 'nav.calendar', icon: CalendarDays },
   { to: { name: 'groups' }, prefix: '/groups', label: 'nav.groups', icon: Users },
   { to: { name: 'settings-profile' }, prefix: '/settings', label: 'nav.settings', icon: Settings },
 ] as const
+const admin = {
+  to: { name: 'admin-users' },
+  prefix: '/admin',
+  label: 'admin.title',
+  icon: ShieldCheck,
+} as const
+const { user } = useSession()
+const nav = computed(() => (user.value?.isAdmin ? [...sections, admin] : sections))
 
 /** A section is current on its own pages and below (`/settings/security` → Settings). */
 const isCurrent = (prefix: string) => route.path === prefix || route.path.startsWith(`${prefix}/`)
 
 /** The user's groups (links to their pages). */
 const groups = useGroups()
+const groupsState = useLoadState(groups)
 const isCurrentGroup = (id: string) => route.path.startsWith(`/groups/${id}`)
 </script>
 
@@ -88,6 +100,8 @@ const isCurrentGroup = (id: string) => route.path.startsWith(`/groups/${id}`)
         <CreateCalendarDialog v-model:open="createOpen" />
       </section>
 
+      <CategoryFilter />
+
       <section aria-labelledby="sidebar-groups">
         <h2
           id="sidebar-groups"
@@ -95,14 +109,15 @@ const isCurrentGroup = (id: string) => route.path.startsWith(`/groups/${id}`)
         >
           {{ t('sidebar.groups') }}
         </h2>
-        <ul v-if="groups.isPending.value" class="flex flex-col gap-2 px-3" aria-hidden="true">
+        <ul v-if="groupsState.loading.value" class="flex flex-col gap-2 px-3" aria-hidden="true">
           <li v-for="i in 2" :key="i" class="h-5 animate-pulse rounded bg-surface-hover" />
         </ul>
-        <p v-else-if="groups.isError.value" class="px-3 text-sm text-on-surface-muted">
+        <p v-else-if="groupsState.failed.value" class="px-3 text-sm text-on-surface-muted">
           {{ t('sidebar.groupsError') }}
           <button
             type="button"
-            class="font-medium text-primary underline-offset-2 hover:underline"
+            class="font-medium text-primary underline-offset-2 hover:underline aria-busy:opacity-60"
+            :aria-busy="groups.isFetching.value"
             @click="groups.refetch()"
           >
             {{ t('common.retry') }}

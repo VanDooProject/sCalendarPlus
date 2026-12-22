@@ -122,6 +122,6 @@ public sealed class AttendeeNotifier(IAppDbContext db, EventQueryService queries
         }
 
         var day = subject.Times.StartDate ?? subject.Times.StartUtc.InZone(zone).Date;
-        return new EmailTemplate(prefix + subject.Title, paragraphs, new EmailAction(german ? "Im Kalender ansehen" : "Open in calendar", notice.DayLink(day)));
+        return new EmailTemplate(notice.Brand, prefix + subject.Title, paragraphs, new EmailAction(german ? "Im Kalender ansehen" : "Open in calendar", notice.DayLink(day)));
     }
 }

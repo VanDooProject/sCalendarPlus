@@ -1,3 +1,4 @@
+using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Telegram;
 
@@ -9,13 +10,13 @@ public sealed class TelegramHtmlTests
     public void Renders_title_paragraphs_and_link_with_encoded_values() =>
         Assert.Equal(
             "<b>Löwen &amp; Co</b>\n\nOlga &lt;b&gt;\n\n<a href=\"https://app.example.test/x?a=1&amp;b=2\">Open</a>".Replace("ö", "&#246;", StringComparison.Ordinal),
-            TelegramHtml.Render(new EmailTemplate("Löwen & Co", ["Olga <b>"], new EmailAction("Open", new Uri("https://app.example.test/x?a=1&b=2")))));
+            TelegramHtml.Render(new EmailTemplate(new BrandOptions(), "Löwen & Co", ["Olga <b>"], new EmailAction("Open", new Uri("https://app.example.test/x?a=1&b=2")))));
 
     [Fact]
     public void Long_text_is_cut_without_splitting_an_emoji_and_keeps_the_link()
     {
         // The cut would fall between the two halves of an emoji.
-        var html = TelegramHtml.Render(new EmailTemplate("T", [string.Concat(Enumerable.Repeat("🦁", 3000)), "dropped"], new EmailAction("Open", new Uri("https://app.example.test/"))));
+        var html = TelegramHtml.Render(new EmailTemplate(new BrandOptions(), "T", [string.Concat(Enumerable.Repeat("🦁", 3000)), "dropped"], new EmailAction("Open", new Uri("https://app.example.test/"))));
 
         var text = System.Net.WebUtility.HtmlDecode(html);
         Assert.InRange(text.Length, 3000, 4096);
