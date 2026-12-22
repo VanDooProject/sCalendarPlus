@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CalendarPlus, KeyRound, Plus, RefreshCw, Trash2, TriangleAlert } from '@lucide/vue'
 import { UiAlert, UiButton, UiDialog, UiSpinner, useToast } from '@scalenderplus/ui'
+import { useBrand } from '@/config'
 import { api } from '@/api'
 import ConnectAccountDialog from '@/components/caldav/ConnectAccountDialog.vue'
 import LinkCalendarDialog from '@/components/caldav/LinkCalendarDialog.vue'
@@ -23,7 +24,7 @@ import { errorMessage } from '@/lib/errorMessages'
 /** Accounts on other calendar servers (Zoho, iCloud, …) and the calendars synced with them. */
 const { t } = useI18n()
 const toast = useToast()
-const app = t('app.name')
+const app = useBrand().name
 const verified = useEmailVerified()
 const calendars = useCalendars()
 const { formatDateTime } = useFeedLabels()
