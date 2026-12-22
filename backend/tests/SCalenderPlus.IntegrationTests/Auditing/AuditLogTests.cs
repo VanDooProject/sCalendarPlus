@@ -27,7 +27,7 @@ public sealed class AuditLogTests(PostgresFixture postgres)
     [Fact]
     public async Task Sample_mutation_produces_an_audit_row_with_before_and_after()
     {
-        await using var host = await JobTestHost.StartAsync(await postgres.CreateDatabaseAsync(), SystemClock.Instance);
+        await using var host = await JobTestHost.StartAsync(await postgres.CreateMigratedDatabaseAsync(), SystemClock.Instance);
         var groupId = Guid.CreateVersion7().ToString();
 
         await using (var scope = host.Services.CreateAsyncScope())
@@ -55,7 +55,7 @@ public sealed class AuditLogTests(PostgresFixture postgres)
     [Fact]
     public async Task Audit_event_is_not_written_when_the_mutation_fails()
     {
-        await using var host = await JobTestHost.StartAsync(await postgres.CreateDatabaseAsync(), SystemClock.Instance);
+        await using var host = await JobTestHost.StartAsync(await postgres.CreateMigratedDatabaseAsync(), SystemClock.Instance);
         var existing = await host.EnqueueAsync("test.job", new { });
 
         await using (var scope = host.Services.CreateAsyncScope())

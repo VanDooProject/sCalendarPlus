@@ -132,10 +132,10 @@ public static class AuthorizationMatrix
             .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
         .. For("DELETE", "/api/v1/auth/sessions/{id}")
-            .WithRoute(s => Route(s, "session:fresh-session"))
+            .WithRoute(s => Route(s, "session:session-owner"))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
-            .Expect(Actors.FreshSession, HttpStatusCode.NoContent),
+            .Expect(Actors.SessionOwner, HttpStatusCode.NoContent),
         .. For("POST", "/api/v1/auth/sessions/revoke-others")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.UnverifiedUser, HttpStatusCode.NoContent)

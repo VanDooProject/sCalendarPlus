@@ -54,6 +54,12 @@ public static class Actors
     /// <summary>A verified user signed in anew for every case: for operations that end or replace the session (logout).</summary>
     public static readonly MatrixActor FreshSession = new("fresh-session", scenario => scenario.NewSessionClientAsync("fresh-session"));
 
+    /// <summary>
+    /// Has a second seeded session to revoke. Not <see cref="FreshSession"/>: its cases remove a passkey and a login,
+    /// which ends the user's other sessions, and the cases run in any order.
+    /// </summary>
+    public static readonly MatrixActor SessionOwner = new("session-owner", scenario => scenario.NewSessionClientAsync("session-owner"));
+
     /// <summary>A verified user in no group who schedules the deletion of their account (<c>DELETE /me</c>): kept apart so no other case sees it.</summary>
     public static readonly MatrixActor Leaver = new("leaver", scenario => Task.FromResult(scenario.SessionClient("leaver")));
 

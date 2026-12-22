@@ -139,7 +139,8 @@ const options = computed<CalendarOptions>(() => ({
     if (info.event.extendedProps.busy) {
       info.el.removeAttribute('tabindex')
       info.el.removeAttribute('href')
-      info.el.setAttribute('aria-label', t('calendar.busy'))
+      // Named by what it shows: the time and "Busy".
+      info.el.removeAttribute('aria-label')
     }
     info.el.setAttribute(
       'data-testid',

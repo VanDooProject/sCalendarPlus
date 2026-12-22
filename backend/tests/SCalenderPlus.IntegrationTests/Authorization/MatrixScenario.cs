@@ -91,7 +91,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _api = new HostFactory<ApiProgram>(TestSettings.For(await postgres.CreateDatabaseAsync(), autoMigrate: true));
+        _api = new HostFactory<ApiProgram>(TestSettings.For(await postgres.CreateMigratedDatabaseAsync(), autoMigrate: true));
         using var _ = _api.CreateClient(); // start the host: migrations run before it serves
         await SeedAsync();
     }
@@ -104,7 +104,8 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedUserAsync(Actors.OtherUser.Name, emailConfirmed: true);
         await SeedUserAsync(Actors.FreshSession.Name, emailConfirmed: true, signIn: false);
         await SeedUserAsync(Actors.Leaver.Name, emailConfirmed: true);
-        await SeedSessionAsync(Actors.FreshSession.Name);
+        await SeedUserAsync(Actors.SessionOwner.Name, emailConfirmed: true, signIn: false);
+        await SeedSessionAsync(Actors.SessionOwner.Name);
         await SeedPasskeyAsync(Actors.FreshSession.Name);
         await SeedExternalLoginAsync(Actors.FreshSession.Name);
         await SeedUserAsync(Actors.TwoFactorUser.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);

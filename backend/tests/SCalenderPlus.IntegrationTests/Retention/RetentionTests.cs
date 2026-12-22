@@ -162,7 +162,7 @@ public sealed class RetentionTests(PostgresFixture postgres)
     }
 
     private async Task<Host> StartAsync(Dictionary<string, string?>? settings = null) =>
-        new(await JobTestHost.StartAsync(await postgres.CreateDatabaseAsync(), new MutableClock(), settings));
+        new(await JobTestHost.StartAsync(await postgres.CreateMigratedDatabaseAsync(), new MutableClock(), settings));
 
     private sealed class Host(JobTestHost jobs) : IAsyncDisposable
     {
