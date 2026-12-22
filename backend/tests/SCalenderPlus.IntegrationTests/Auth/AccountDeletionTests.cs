@@ -233,6 +233,10 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         var all = await _host.QueryAsync(db => db.Set<AuditEvent>().AsNoTracking().ToListAsync(Ct));
         Assert.DoesNotContain(all, a => $"{a.Before}{a.After}".Contains("Mia phone", StringComparison.Ordinal));
         Assert.DoesNotContain(all, a => $"{a.Before}{a.After}".Contains(_miaEmail, StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(all, a => $"{a.Before}{a.After}".Contains("Dentist", StringComparison.Ordinal) || $"{a.Before}{a.After}".Contains("Solo", StringComparison.Ordinal));
+        Assert.Contains(all, a => a.ResourceType == "event" && a.After is not null && a.After.Contains("Training by Mia", StringComparison.Ordinal)); // the club keeps its history
+        Assert.All(own.Where(a => a.Action != "user.deleted"), a => Assert.Null(a.UserAgent)); // also what was recorded before signing in
+        Assert.False(await _host.QueryAsync(db => db.GroupInvites.AnyAsync(i => i.Email == _miaEmail, Ct)));
         Assert.Contains(all, a => a.Action == "group.invite.created" && a.After!.Contains("\"[deleted]\"", StringComparison.Ordinal));
 
         Assert.False(await PurgeAsync(_miaId, requestedAt)); // idempotent

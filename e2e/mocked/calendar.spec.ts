@@ -61,7 +61,7 @@ test('opens the read-only details of an event', async ({ page }) => {
 
   // Keyboard: events are focusable and open with Enter; read-only ones say so.
   const bookClub = event(page, 'Book club')
-  await expect(bookClub).toHaveAttribute('aria-label', /read-only/)
+  await expect(bookClub).toHaveAccessibleName(/read-only/)
   await bookClub.focus()
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('event-details-level')).toHaveText('You can view this event')

@@ -45,8 +45,11 @@ public sealed partial class AuditHistoryService(
     IEntitlementService entitlements,
     IClock clock)
 {
+    /// <summary>A restored event's snapshot has the event below this path, next to the number of its revision.</summary>
+    private const string RestoredEvent = "event.";
+
     /// <summary>Say nothing to a reader, or only repeat the action.</summary>
-    private static readonly HashSet<string> _internalFields = new(StringComparer.Ordinal) { "uid", "calendarId", "grantId", "inviteId", "id", "replacedBy", "revokedAt", "seriesId", "newEventId", "frozen" };
+    private static readonly HashSet<string> _internalFields = new(StringComparer.Ordinal) { "uid", "calendarId", "grantId", "inviteId", "id", "replacedBy", "revokedAt", "seriesId", "newEventId", "frozen", "revision" };
 
     /// <summary>Whom or what a change is about: listed even though it stays the same.</summary>
     private static readonly HashSet<string> _subjectFields = new(StringComparer.Ordinal) { "userId", "principal", "recurrenceId" };
@@ -165,6 +168,16 @@ public sealed partial class AuditHistoryService(
 
         var before = Flatten(entry.Before);
         var after = Flatten(entry.After);
+        if (entry.Action == EventAuditActions.Restored)
+        {
+            if (before.Count == 0)
+            {
+                return []; // it was deleted: the whole event is back
+            }
+
+            after = after.ToDictionary(f => f.Key.StartsWith(RestoredEvent, StringComparison.Ordinal) ? f.Key[RestoredEvent.Length..] : f.Key, f => f.Value, StringComparer.Ordinal);
+        }
+
         return [.. after.Keys.Concat(before.Keys).Distinct(StringComparer.Ordinal)
             .Where(field => !_internalFields.Contains(field))
             .Select(field => new FieldChange(field, before.GetValueOrDefault(field), after.GetValueOrDefault(field)))

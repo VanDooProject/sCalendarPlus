@@ -2,14 +2,18 @@ using SCalenderPlus.Api.Administration;
 using SCalenderPlus.Api.Auditing;
 using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Billing;
+using SCalenderPlus.Api.Bookings;
 using SCalenderPlus.Api.CalDav;
 using SCalenderPlus.Api.Calendars;
+using SCalenderPlus.Api.Embed;
 using SCalenderPlus.Api.Entitlements;
 using SCalenderPlus.Api.Events;
 using SCalenderPlus.Api.Feeds;
 using SCalenderPlus.Api.Groups;
 using SCalenderPlus.Api.Notifications;
 using SCalenderPlus.Api.Organizations;
+using SCalenderPlus.Api.Webhooks;
+using SCalenderPlus.Api.WebImport;
 
 namespace SCalenderPlus.Api.Hosting;
 
@@ -35,12 +39,18 @@ internal static class ApiV1
         group.MapInviteEndpoints();
         group.MapCalendarEndpoints();
         group.MapEventEndpoints();
+        group.MapBookingEndpoints();
+        group.MapChangeEndpoints();
+        group.MapAvailabilityEndpoints();
         group.MapEventFilterEndpoints();
         group.MapEntitlementEndpoints();
+        group.MapWebhookEndpoints();
+        group.MapEmbedEndpoints();
         group.MapBillingEndpoints();
         group.MapFeedTokenEndpoints();
         group.MapAdminEndpoints();
         group.MapNotificationEndpoints();
+        group.MapWebImportEndpoints();
         group.MapAppPasswordEndpoints();
         group.MapCalDavConnectionEndpoints();
         group.MapAuditEndpoints();

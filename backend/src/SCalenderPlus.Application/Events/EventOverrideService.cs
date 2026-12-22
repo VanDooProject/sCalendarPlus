@@ -77,7 +77,7 @@ public sealed class EventOverrideService(
             var (namedGroups, namedUsers) = AccessFence.IdsOf(rows.Select(r => r.Principal).Concat(proposed.Select(p => p.Principal)));
             await fence.ForChangeAsync([], namedGroups, [actorId, .. namedUsers], ct).ConfigureAwait(false);
 
-            var view = await queries.GetAsync(actorId, eventId, forUpdate: true, ct).ConfigureAwait(false);
+            var view = await queries.GetAsync(actorId, eventId, forUpdate: true, cancellationToken: ct).ConfigureAwait(false);
             RequireRights(view);
             precondition?.Invoke(new EventOverridesView(view, await ViewsAsync(rows, ct).ConfigureAwait(false)));
 
@@ -117,7 +117,7 @@ public sealed class EventOverrideService(
             }
 
             ev.HasOverrides = proposed.Count > 0;
-            writer.AclChanged(ev);
+            writer.AclChanged(ev, current);
             await aclVersions.BumpCalendarAsync(ev.CalendarId, ct).ConfigureAwait(false);
             await aclVersions.BumpPrincipalsAsync([.. changed.Where(p => !p.IsRestrictOnly)], ct).ConfigureAwait(false);
             audit.Record(EventAuditActions.OverridesChanged, EventAuditActions.ResourceType, ev.Id.ToString(), OverrideAudit.State(current), OverrideAudit.State(proposed), subject);

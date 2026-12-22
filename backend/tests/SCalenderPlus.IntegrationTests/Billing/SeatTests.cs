@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
@@ -146,6 +147,31 @@ public sealed class SeatTests(PostgresFixture postgres) : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_deleted_event_does_not_bring_back_an_editor_too_many()
+    {
+        await StartAsync(trialDays: 30); // restoring needs Pro
+        var (olga, lions, _) = await FullGroupAsync();
+        var (veraId, _) = await PersonAsync("Vera");
+        await Host.AddMemberAsync(lions, veraId, GroupRole.Viewer);
+        var calendar = await olga.CreateCalendarAsync("Club", lions, _readOnlyMembers);
+        var ev = await olga.CreateEventIdAsync(EventApi.Timed(calendar, start: "2099-01-01T10:00:00", end: "2099-01-01T11:00:00"));
+        await olga.SetOverridesAsync(ev, EventApi.User(veraId, "edit")); // Olga and Vera
+        using (var deleted = await olga.SendJsonAsync(HttpMethod.Delete, $"/api/v1/events/{ev}", ifMatch: "*"))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        }
+
+        await Host.AddMemberAsync(lions, (await PersonAsync("Adam")).Id, GroupRole.Admin); // took the place
+        await AssertEditorsLimitAsync(await RestoreAsync());
+
+        await Host.ExecuteSqlAsync($"DELETE FROM group_members WHERE group_id = {lions} AND role = {(int)GroupRole.Admin}");
+        using var restored = await RestoreAsync();
+        Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+
+        Task<HttpResponseMessage> RestoreAsync() => olga.SendJsonAsync(HttpMethod.Post, $"/api/v1/events/{ev}/revisions/1/restore", null, "*");
+    }
+
+    [Fact]
     public async Task Team_is_charged_for_the_editors_in_its_groups()
     {
         await StartAsync();
@@ -203,14 +229,14 @@ public sealed class SeatTests(PostgresFixture postgres) : IAsyncDisposable
         Assert.Equal(7, _stripe.Subscriptions["sub_1"].Quantity);
     }
 
-    private async Task StartAsync() =>
+    private async Task StartAsync(int trialDays = 0) =>
         _host = await ApiTestHost.StartAsync(
             postgres,
             s =>
             {
                 FakeStripe.Configure(s);
-                s["Plans:TrialDays"] = "0";
-                s["Plans:Free:Editors"] = "2";
+                s["Plans:TrialDays"] = trialDays.ToString(CultureInfo.InvariantCulture);
+                s["Plans:Free:Editors"] = s["Plans:Pro:Editors"] = "2";
             },
             _stripe.Register);
 

@@ -67,9 +67,9 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Attendees/invitations with RSVP (internal users) | v1 | Expected for team use; inviting someone who can't read the event creates a read override → needs override rights (permissions §4.4). |
 | ★ iTIP email invitations for external attendees | later | Spam/abuse vector (calendar-invite spam); needs reputation controls. |
 | ★ Reminders (per-user, email + web push) | v1 | Retention driver; per-user so they don't need edit rights; only for events with `Le ≥ read`. |
-| ★ Conflict detection (warn on overlap in selected calendars) | later (M8) | Cheap, high perceived value for teams. |
+| ★ Conflict detection (warn on overlap in my own calendars and the event's calendar) | v1 | Cheap, high perceived value for teams. For a series only the chosen date is checked. |
 | ★ Event history view (from audit log) | v1 | Shared editing needs "who changed what"; retention is a plan gate. |
-| ★ Event restore (revisions) | later (M8) | Undo; Pro gate once shipped. |
+| ★ Event restore (revisions) | later (M8) | Undo; Pro gate. API done, no web UI yet. |
 | ★ Attachments (files) | later | Storage costs; links cover most needs initially. |
 | ★ Event comments | later | Nice for clubs, but not core. |
 | ★ Per-occurrence permission overrides | later | MVP: exceptions inherit series ACL (keeps engine simple). |
@@ -85,7 +85,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Keyboard shortcuts, quick-add | v1 | Power users. |
 | ★ Onboarding checklist (first calendar, invite a group, subscribe a feed; optional: an event with a cover title) | v1 | New users reach the "shared and in my calendar app" moment in under two minutes. |
 | ★ Search (title, description, location; within permissions) | v1 | Grows essential with imports; Postgres full-text search. |
-| ★ Free/busy availability view across members/groups | later (M8) | "When does the team have time?" — natural next step of free/busy level. |
+| ★ Free/busy availability view across members/groups | v1 | "When does the team have time?" — natural next step of free/busy level. |
 | ★ i18n (English, German at launch) | MVP | Primary market DACH; adding later is costly. |
 | ★ Accessibility (WCAG 2.2 AA) | MVP | Legal relevance in EU (European Accessibility Act); calendar grids are notoriously inaccessible. |
 | ★ Dark mode / system theme | MVP | Cheap with design tokens from the start. |
@@ -132,10 +132,10 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ In-app notifications (invited, event changed in calendars I follow, import review pending) | v1 | Shared calendars need change awareness. |
 | ★ Email digests (daily/weekly changes) | v1 | Club members don't open the app daily. |
 | ★ Telegram notifications (private chat or group, per type on/silent/off) | v1 | Reaches people who don't read email; works on instances without email. |
-| ★ Webhooks (event created/updated/deleted, signed HMAC, retries) | v1 | Integrators; plan gate. |
+| ★ Webhooks (event created/updated/deleted, signed HMAC, retries) | v1 (implemented) | Integrators; plan gate. |
 | ★ Audit log (who changed what, permissions changes) | MVP (record) / v1 (UI) | Must record from day one; can't backfill history. Retention is a plan gate. |
 | ★ Slack/Teams/Matrix notifications | later | Via webhooks first. |
-| ★ Booking pages / availability slots | later | Not core; possible Pro add-on. |
+| Booking pages: free times with buffers, custom forms, website embed (implemented) | v1 | Requested; see [booking.md](../architecture/booking.md). Possible Pro add-on, not gated yet. |
 
 ## 9. Billing and plans
 

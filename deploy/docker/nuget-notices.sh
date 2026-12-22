@@ -6,7 +6,8 @@
 #   nuget-notices.sh <publish-dir> <license-texts-dir> > THIRD-PARTY-NOTICES.txt
 #
 # Fails on a license without a text in <license-texts-dir>: check that it allows closed distribution
-# (no GPL/AGPL), then add its SPDX text there as <SPDX-id>.txt.
+# (no GPL/AGPL), then add its SPDX text there as <SPDX-id>.txt. A package that ships a license file instead of
+# an SPDX id needs a copy of that file as packages/<package id>.txt, so a changed license fails here too.
 set -euo pipefail
 
 publish_dir="$1"
@@ -29,11 +30,19 @@ for package in "${packages[@]}"; do
   nuspec="$(find "$dir" -maxdepth 1 -iname '*.nuspec' -print -quit)"
   [ -n "$nuspec" ] || { echo "No nuspec for $package in $dir" >&2; exit 1; }
   license="$(field license "$nuspec")"
-  if [ -z "$license" ] || [ ! -f "$texts_dir/$license.txt" ]; then
+  if grep -q '<license type="file">' "$nuspec"; then
+    reviewed="$texts_dir/packages/${package%%/*}.txt"
+    if ! cmp -s "$dir/$license" "$reviewed"; then
+      echo "$package: its license file '$license' differs from $reviewed or that is missing (see the header of $0)" >&2
+      exit 1
+    fi
+    license="see $license below" # printed with the files the package ships
+  elif [ -z "$license" ] || [ ! -f "$texts_dir/$license.txt" ]; then
     echo "$package: license '$license' has no text in $texts_dir (see the header of $0)" >&2
     exit 1
+  else
+    used+=("$license")
   fi
-  used+=("$license")
 
   copyright="$(field copyright "$nuspec")"
   url="$(field projectUrl "$nuspec")"

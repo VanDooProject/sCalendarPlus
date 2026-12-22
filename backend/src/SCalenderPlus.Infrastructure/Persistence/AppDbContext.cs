@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Administration;
 using SCalenderPlus.Core.Billing;
+using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
@@ -12,6 +13,8 @@ using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Core.Users;
+using SCalenderPlus.Core.Webhooks;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -49,6 +52,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<CalendarChange> CalendarChanges => Set<CalendarChange>();
 
+    public DbSet<EventRevision> EventRevisions => Set<EventRevision>();
+
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
 
     public DbSet<EventReminder> EventReminders => Set<EventReminder>();
@@ -56,6 +61,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<EventAttendee> EventAttendees => Set<EventAttendee>();
 
     public DbSet<EventExceptionEntry> EventExceptions => Set<EventExceptionEntry>();
+
+    public DbSet<BookingPage> BookingPages => Set<BookingPage>();
+
+    public DbSet<BookingBusyCalendar> BookingBusyCalendars => Set<BookingBusyCalendar>();
+
+    public DbSet<Booking> Bookings => Set<Booking>();
 
     public DbSet<Organization> Organizations => Set<Organization>();
 
@@ -69,6 +80,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
 
+
     public DbSet<FeedToken> FeedTokens => Set<FeedToken>();
 
     public DbSet<AbuseReport> AbuseReports => Set<AbuseReport>();
@@ -78,6 +90,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
+
+    public DbSet<WebImportSource> WebImportSources => Set<WebImportSource>();
+
+    public DbSet<ImportApprover> ImportApprovers => Set<ImportApprover>();
+
+    public DbSet<ImportRun> ImportRuns => Set<ImportRun>();
+
+    public DbSet<ImportItem> ImportItems => Set<ImportItem>();
+
+    public DbSet<ImportCandidate> ImportCandidates => Set<ImportCandidate>();
 
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
 
@@ -100,6 +122,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<CalDavLinkedEvent> CalDavLinkedEvents => Set<CalDavLinkedEvent>();
 
     public void StopTracking() => ChangeTracker.Clear();
+
+    public DbSet<Webhook> Webhooks => Set<Webhook>();
+
+    public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {
@@ -151,10 +177,22 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             (LockedTable.Groups, true) => $"SELECT 1 FROM groups WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
             (LockedTable.Users, false) => $"SELECT 1 FROM users WHERE id = ANY({idList}) ORDER BY id FOR SHARE",
             (LockedTable.Users, true) => $"SELECT 1 FROM users WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
+            (LockedTable.Events, true) => $"SELECT 1 FROM events WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
             _ => throw new ArgumentOutOfRangeException(nameof(table), table, "Unknown table."),
         };
         await Database.ExecuteSqlAsync(sql, cancellationToken).ConfigureAwait(false);
     }
+
+    public async Task<ChangeHorizon> ChangeHorizonAsync(CancellationToken cancellationToken = default)
+    {
+        // As bigint: EF has no mapping for oid and xid8 columns of a raw query. Transaction numbers never get that large.
+        var row = await Database.SqlQuery<HorizonRow>(
+            $"SELECT oid::bigint AS database_id, pg_snapshot_xmin(pg_current_snapshot())::text::bigint AS xid FROM pg_database WHERE datname = current_database()")
+            .SingleAsync(cancellationToken).ConfigureAwait(false);
+        return new ChangeHorizon((uint)row.DatabaseId, (ulong)row.Xid);
+    }
+
+    private sealed record HorizonRow(long DatabaseId, long Xid);
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -57,7 +57,7 @@ describe('home page', () => {
       'Unlimited',
       'Unlimited',
     ])
-    expect(page.findAll('[data-testid^="row-"]')).toHaveLength(17)
+    expect(page.findAll('[data-testid^="row-"]')).toHaveLength(18)
   })
 
   it('renders German under /de with German links', async () => {
@@ -114,7 +114,7 @@ describe('bot page', () => {
     expect(page.get('[data-testid="bot-robots"]').text()).toBe(
       'User-agent: sCalendarPlusBot\nDisallow: /',
     )
-    expect(page.text()).toContain('one request every 10 seconds per domain')
+    expect(page.text()).toContain('at most hourly')
     expect(page.text()).toContain('robots.txt')
     expect(page.get('[data-testid="bot-contact"]').text()).toBe('[Contact address of the operator]')
   })

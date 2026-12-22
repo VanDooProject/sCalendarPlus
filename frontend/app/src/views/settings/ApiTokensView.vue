@@ -37,12 +37,18 @@ const tokens = useQuery({
 })
 
 type Level = 'none' | 'read' | 'write'
-const areas = ['events', 'calendars', 'groups', 'account'] as const
+const areas = ['events', 'calendars', 'groups', 'webhooks', 'account'] as const
 type Area = (typeof areas)[number]
 
-/** The access of an area as scopes: changing includes reading here (the api keeps them apart). */
+/** The access of an area as scopes: changing includes reading here (the api keeps them apart). Webhooks have one scope. */
 const scopesOf = (area: Area, level: Level): string[] =>
-  level === 'none' ? [] : level === 'read' ? [`${area}:read`] : [`${area}:read`, `${area}:write`]
+  level === 'none'
+    ? []
+    : level === 'read'
+      ? [`${area}:read`]
+      : area === 'webhooks'
+        ? ['webhooks:write']
+        : [`${area}:read`, `${area}:write`]
 
 const levels = computed(() =>
   (['none', 'read', 'write'] as const).map((value) => ({
@@ -51,7 +57,9 @@ const levels = computed(() =>
   })),
 )
 const levelsOf = (area: Area) =>
-  area === 'account' ? levels.value.filter((l) => l.value !== 'write') : levels.value
+  levels.value.filter(
+    (l) => l.value !== (area === 'account' ? 'write' : area === 'webhooks' ? 'read' : undefined),
+  )
 
 const expiries = computed(() => [
   ...['30', '90', '365'].map((n) => ({ value: n, label: t('apiTokens.expiryDays', { n }) })),
@@ -64,6 +72,7 @@ interface Values {
   events: Level
   calendars: Level
   groups: Level
+  webhooks: Level
   account: Level
 }
 const initial: Values = {
@@ -72,6 +81,7 @@ const initial: Values = {
   events: 'read',
   calendars: 'read',
   groups: 'none',
+  webhooks: 'none',
   account: 'none',
 }
 const createOpen = ref(false)

@@ -58,6 +58,9 @@
     "tabs": {
       "label": "Bereiche der Konstellation"
     },
+    "availability": {
+      "groupRow": "Konstellation"
+    },
     "members": {
       "hidden": "Nur Mitglieder, Admins und Inhaber sehen die Mitgliederliste dieser Konstellation.",
       "remove": "Aus der Konstellation entfernen",
@@ -240,6 +243,12 @@
   "apiTokens": {
     "areas": {
       "groups": "Konstellationen und Mitglieder"
+    }
+  },
+  "imports": {
+    "approvers": {
+      "hint": "Personen und Konstellationen, die diesen Kalender sehen. Eine Freigabe reicht. Verwaltende des Kalenders können immer freigeben; ohne Auswahl hier werden sie benachrichtigt.",
+      "add": "Person oder Konstellation hinzufügen"
     }
   },
   "admin": {

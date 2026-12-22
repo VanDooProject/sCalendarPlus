@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Entitlements;
+using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
@@ -13,13 +14,14 @@ namespace SCalenderPlus.Application.Auditing;
 
 /// <summary>
 /// Daily deletion of old audit entries (docs/architecture/data-model.md §8): the history of calendars, events and
-/// groups beyond the plan of its billing subject, everything else after <see cref="OtherEntries"/>. After a downgrade
+/// groups, and earlier versions of events, beyond the plan of its billing subject, everything else after <see cref="OtherEntries"/>. After a downgrade
 /// the history keeps the old plan's length for <see cref="DowngradeGrace"/>, so a new subscription brings it back;
 /// until then it is only hidden.
 /// </summary>
 public sealed partial class HistoryTrimJobHandler(
     IAppDbContext db,
     IAuditStore audit,
+    EventWriter events,
     IEntitlementService entitlements,
     IUserDirectory users,
     IOptions<BillingOptions> billing,
@@ -56,7 +58,10 @@ public sealed partial class HistoryTrimJobHandler(
         {
             if (await HistoryDaysAsync(subject, now, cancellationToken).ConfigureAwait(false) is { } days)
             {
-                deleted += await audit.DeleteHistoryAsync(subject, now - Duration.FromDays(days), cancellationToken).ConfigureAwait(false);
+                // Versions first: the entries are how the subject is found again if this is interrupted.
+                var before = now - Duration.FromDays(days);
+                await events.TrimHistoryAsync(subject, before, cancellationToken).ConfigureAwait(false);
+                deleted += await audit.DeleteHistoryAsync(subject, before, cancellationToken).ConfigureAwait(false);
             }
         }
 
