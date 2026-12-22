@@ -1790,8 +1790,8 @@ export interface paths {
     options?: never
     head?: never
     /**
-     * Change which notification types arrive by email and in Telegram (requires If-Match)
-     * @description Only the listed types change. telegram: on, silent (no sound) or off. email: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.
+     * Change which notification types arrive by email, in Telegram and in my browsers (requires If-Match)
+     * @description Only the listed types change. telegram: on, silent (no sound) or off. email, push: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.
      */
     patch: operations['UpdateNotificationSettings']
     trace?: never
@@ -1832,6 +1832,43 @@ export interface paths {
      */
     post: operations['SendTelegramTest']
     delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/push-subscriptions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Send my notifications to this browser (idempotent)
+     * @description Takes the members of the browser's PushSubscription, created with push.publicKey of GET /me/notifications. A browser that belonged to another account moves to mine. No VAPID keys on the instance: 409 conflict.
+     */
+    put: operations['SavePushSubscription']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/push-subscriptions/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Stop sending notifications to a browser */
+    delete: operations['DeletePushSubscription']
     options?: never
     head?: never
     patch?: never
@@ -2977,6 +3014,7 @@ export interface components {
     }
     NotificationSettingsResponse: {
       telegram: components['schemas']['TelegramStatusResponse']
+      push: components['schemas']['PushStatusResponse']
       types: components['schemas']['NotificationTypeResponse'][]
       digest: string
     }
@@ -2984,11 +3022,13 @@ export interface components {
       type: string
       telegram: string
       email: null | boolean
+      push: null | boolean
     }
     NotificationTypeUpdate: {
       type: string
       telegram?: null | string
       email?: null | boolean
+      push?: null | boolean
     }
     OverrideRequest: {
       principal: components['schemas']['PrincipalRequest']
@@ -3070,6 +3110,13 @@ export interface components {
         [key: string]: string[]
       }
     }
+    PushStatusResponse: {
+      publicKey: null | string
+    }
+    PushSubscriptionResponse: {
+      /** Format: uuid */
+      id: string
+    }
     PutCalendarPrefsRequest: {
       hidden: null | boolean
       color?: null | string
@@ -3129,6 +3176,11 @@ export interface components {
     }
     RsvpRequest: {
       response: string
+    }
+    SavePushSubscriptionRequest: {
+      endpoint: string
+      p256dh: string
+      auth: string
     }
     SessionListResponse: {
       items: components['schemas']['SessionResponse'][]
@@ -7311,6 +7363,68 @@ export interface operations {
     responses: {
       /** @description Accepted */
       202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SavePushSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SavePushSubscriptionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PushSubscriptionResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeletePushSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
         headers: {
           [name: string]: unknown
         }

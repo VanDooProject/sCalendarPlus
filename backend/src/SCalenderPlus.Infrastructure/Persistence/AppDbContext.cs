@@ -67,6 +67,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
 
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+
     public DbSet<DataExport> DataExports => Set<DataExport>();
 
     public DbSet<Notification> Notifications => Set<Notification>();

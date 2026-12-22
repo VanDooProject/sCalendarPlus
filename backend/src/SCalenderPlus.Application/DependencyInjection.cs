@@ -16,6 +16,7 @@ using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Import;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Notifications;
+using SCalenderPlus.Application.Push;
 using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Telegram;
@@ -74,9 +75,17 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddScoped<TelegramLinkService>();
 
+        services.AddOptions<WebPushOptions>()
+            .Bind(configuration.GetSection(WebPushOptions.SectionName))
+            .PostConfigure(o => o.Normalize())
+            .Validate(o => o.IsValid(), "WebPush:VapidPublicKey and WebPush:VapidPrivateKey must be a matching pair (base64url), or both empty.")
+            .ValidateOnStart();
+        services.AddScoped<PushSubscriptionService>();
+
         services.AddScoped<IUserNotifier, UserNotifier>();
         services.AddScoped<INotificationChannel, EmailNotificationChannel>();
         services.AddScoped<INotificationChannel, TelegramNotificationChannel>();
+        services.AddScoped<INotificationChannel, PushNotificationChannel>();
         services.AddScoped<INotificationChannel, InAppNotificationChannel>();
         services.AddScoped<NotificationService>();
         services.AddScoped<NotificationSettingsService>();
@@ -162,6 +171,7 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, AccountPurgeJobHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
         services.AddScoped<IJobHandler, SendTelegramJobHandler>();
+        services.AddScoped<IJobHandler, SendPushJobHandler>();
         services.AddScoped<IJobHandler, ProcessRemindersJobHandler>();
         services.AddScoped<IJobHandler, BuildDigestJobHandler>();
         services.AddScoped<IJobHandler, CalDavSyncJobHandler>();
@@ -176,6 +186,7 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, ShareLinksExportSection>();
         services.AddScoped<IDataExportSection, TelegramExportSection>();
         services.AddScoped<IDataExportSection, EmailNotificationsExportSection>();
+        services.AddScoped<IDataExportSection, PushNotificationsExportSection>();
         services.AddScoped<IDataExportSection, EventInvitationsExportSection>();
         services.AddScoped<IDataExportSection, RemindersExportSection>();
         services.AddScoped<IDataExportSection, ApiTokensExportSection>();
