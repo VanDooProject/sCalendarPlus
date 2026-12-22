@@ -6,10 +6,12 @@ import { Bell, CheckCheck, Settings } from '@lucide/vue'
 import { UiButton, UiMenu, UiMenuItem, UiMenuSeparator } from '@scalenderplus/ui'
 import type { NotificationResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
+import { useClock } from '@/composables/timeFormat'
 import { call } from '@/lib/apiError'
 
 /** The bell in the header: the newest notifications and how many are unread. */
 const { t, locale } = useI18n()
+const clock = useClock()
 const queryClient = useQueryClient()
 
 const key = ['notifications'] as const
@@ -40,7 +42,12 @@ function readAll(event: Event) {
 }
 
 const when = computed(
-  () => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }),
+  () =>
+    new Intl.DateTimeFormat(locale.value, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      ...clock.value,
+    }),
 )
 /** Only paths of this app: the API never sends anything else. */
 const target = (item: NotificationResponse) =>

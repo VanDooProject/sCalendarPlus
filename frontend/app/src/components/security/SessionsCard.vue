@@ -10,6 +10,7 @@ import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import { useDeviceName } from '@/composables/device'
 import { useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { call } from '@/lib/apiError'
 import { errorMessage } from '@/lib/errorMessages'
 import { describeUserAgent } from '@/lib/userAgent'
@@ -17,6 +18,7 @@ import { describeUserAgent } from '@/lib/userAgent'
 const sessionsKey = ['me', 'sessions'] as const
 
 const { t, locale } = useI18n()
+const clock = useClock()
 const toast = useToast()
 const queryClient = useQueryClient()
 const { user } = useSession()
@@ -34,6 +36,7 @@ const dateTime = computed(
       dateStyle: 'medium',
       timeStyle: 'short',
       timeZone: user.value?.timeZone,
+      ...clock.value,
     }),
 )
 

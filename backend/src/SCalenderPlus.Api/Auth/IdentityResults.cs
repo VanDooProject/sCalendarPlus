@@ -51,6 +51,7 @@ internal static class IdentityResults
         user.Locale,
         user.TimeZone,
         UserPreferences.FormatWeekStart(user.WeekStart),
+        user.TimeFormat,
         user.TwoFactorEnabled,
         user.PasswordHash is not null,
         user.IsAdmin,
@@ -65,6 +66,7 @@ internal static class IdentityResults
         user.Locale,
         user.TimeZone,
         WeekStart = UserPreferences.FormatWeekStart(user.WeekStart),
+        user.TimeFormat,
         user.TwoFactorEnabled,
     };
 }

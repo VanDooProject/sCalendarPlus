@@ -20,6 +20,7 @@ import EventAccessExplain from '@/components/calendar/EventAccessExplain.vue'
 import EventAttendees from '@/components/calendar/EventAttendees.vue'
 import EventPermissions from '@/components/calendar/EventPermissions.vue'
 import EventReminders from '@/components/calendar/EventReminders.vue'
+import { useClock } from '@/composables/timeFormat'
 import { levelAtLeast } from '@/lib/calendarLevels'
 import { isEditable } from '@/lib/calendarView'
 import { originalStart } from '@/lib/eventForm'
@@ -38,6 +39,7 @@ const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ edit: []; move: [] }>()
 
 const { t, locale } = useI18n()
+const clock = useClock()
 
 /** "Mon, 2 Nov · 18:00 – 20:00" in the user's zone; all-day events as dates (end exclusive). */
 const when = computed(() => {
@@ -63,6 +65,7 @@ const when = computed(() => {
     hour: 'numeric',
     minute: '2-digit',
     timeZone: props.timeZone,
+    ...clock.value,
   })
   return format.formatRange(new Date(e.start.utc), new Date(e.end.utc))
 })

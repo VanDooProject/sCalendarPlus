@@ -44,4 +44,5 @@ public sealed record FeedOwner(Guid Id, string Locale, string TimeZone, long Acl
 /// <param name="EmailVerified">The address is confirmed (<c>email_confirmed</c>).</param>
 /// <param name="TimeZone">IANA zone id of the profile.</param>
 /// <param name="Inactive">Suspended or being deleted: gets no notifications.</param>
-public sealed record UserSummary(Guid Id, string Email, string DisplayName, string Locale, bool EmailVerified, string TimeZone = "UTC", bool Inactive = false);
+/// <param name="TimeFormat"><c>auto</c>, <c>12h</c> or <c>24h</c> of the profile.</param>
+public sealed record UserSummary(Guid Id, string Email, string DisplayName, string Locale, bool EmailVerified, string TimeZone = "UTC", bool Inactive = false, string TimeFormat = "auto");

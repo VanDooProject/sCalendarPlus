@@ -17,6 +17,7 @@ import { useConfig } from '@/config'
 import { supportedLocales } from '@/i18n'
 import { call } from '@/lib/apiError'
 import { isApiError } from '@/lib/errorMessages'
+import { clockOptions, formatWallTime, timeFormats } from '@/lib/timeFormat'
 
 const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
 
@@ -30,18 +31,19 @@ const { emailEnabled } = useConfig()
 const rules = useValidators()
 const formRef = ref<HTMLFormElement>()
 
-type Profile = Pick<MeResponse, 'displayName' | 'locale' | 'timeZone' | 'weekStart'>
+type Profile = Pick<MeResponse, 'displayName' | 'locale' | 'timeZone' | 'weekStart' | 'timeFormat'>
 const fromUser = (u: MeResponse): Profile => ({
   displayName: u.displayName,
   locale: u.locale,
   timeZone: u.timeZone,
   weekStart: u.weekStart,
+  timeFormat: u.timeFormat,
 })
 
 const form = useForm<Profile>(
   user.value
     ? fromUser(user.value)
-    : { displayName: '', locale: 'en', timeZone: 'UTC', weekStart: 'monday' },
+    : { displayName: '', locale: 'en', timeZone: 'UTC', weekStart: 'monday', timeFormat: 'auto' },
   { formRef, validate: (v) => ({ displayName: rules.required(v.displayName) }) },
 )
 
@@ -71,6 +73,20 @@ const weekStartOptions = computed(() => {
     label: format.format(new Date(Date.UTC(2026, 0, 5 + i))),
   }))
 })
+
+const timeFormatOptions = computed(() =>
+  timeFormats.map((value) => ({
+    value,
+    label: t(`settings.profile.timeFormats.${value}`, {
+      // `auto` follows the language chosen in this form.
+      example: formatWallTime(
+        '14:30',
+        value === 'auto' ? form.values.locale : locale.value,
+        clockOptions(value),
+      ),
+    }),
+  })),
+)
 
 /** The ETag for `If-Match`; a session from a login response has none yet. */
 async function currentEtag(): Promise<string> {
@@ -167,6 +183,13 @@ function discard() {
               v-model="form.values.weekStart"
               :options="weekStartOptions"
               testid="profile-week-start"
+            />
+          </UiField>
+          <UiField :label="t('settings.profile.timeFormat')" :errors="form.errors('timeFormat')">
+            <UiSelect
+              v-model="form.values.timeFormat"
+              :options="timeFormatOptions"
+              testid="profile-time-format"
             />
           </UiField>
         </div>

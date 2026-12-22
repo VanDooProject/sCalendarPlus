@@ -29,6 +29,9 @@ public sealed class AppUser : IdentityUser<Guid>
     /// <summary>First day of the week (<c>smallint</c>, 1 = Monday … 7 = Sunday).</summary>
     public IsoDayOfWeek WeekStart { get; set; } = IsoDayOfWeek.Monday;
 
+    /// <summary><c>auto</c>, <c>12h</c> or <c>24h</c> (<see cref="UserPreferences.SupportedTimeFormats"/>).</summary>
+    public string TimeFormat { get; set; } = UserPreferences.DefaultTimeFormat;
+
     /// <summary>Bumped on membership/role changes and overrides naming the user (permission caches, M1-C/M2).</summary>
     public long AclVersion { get; set; }
 
@@ -47,7 +50,7 @@ public sealed class AppUser : IdentityUser<Guid>
 
     public string? SuspensionReason { get; set; }
 
-    public UserPreferences Preferences => new(Locale, TimeZone, WeekStart);
+    public UserPreferences Preferences => new(Locale, TimeZone, WeekStart, TimeFormat);
 }
 
 internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
@@ -61,6 +64,9 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.Property(u => u.TimeZone).HasMaxLength(64);
         builder.Property(u => u.SuspensionReason).HasMaxLength(AdminService.ReasonMaxLength);
         builder.Property(u => u.WeekStart).HasConversion<short>();
+
+        // A database default, so that api replicas of the previous release can still insert users.
+        builder.Property(u => u.TimeFormat).HasMaxLength(10).HasDefaultValue(UserPreferences.DefaultTimeFormat);
 
         // Identity's indexes, with conventional names; one account per email (data-model.md §2).
         builder.HasIndex(u => u.NormalizedEmail).IsUnique().HasDatabaseName("ix_users_normalized_email");

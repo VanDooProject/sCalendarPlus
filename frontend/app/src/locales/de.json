@@ -460,6 +460,12 @@
       "timeZoneShowAll": "Zeitzonen anzeigen",
       "timeZoneNone": "Keine passende Zeitzone.",
       "weekStart": "Woche beginnt am",
+      "timeFormat": "Zeitformat",
+      "timeFormats": {
+        "auto": "Wie die Sprache ({example})",
+        "12h": "12 Stunden ({example})",
+        "24h": "24 Stunden ({example})"
+      },
       "saved": "Profil gespeichert."
     },
     "security": {
@@ -703,6 +709,7 @@
     "passwordLength": "Verwende mindestens {min} Zeichen.",
     "passwordMismatch": "Die Passwörter stimmen nicht überein.",
     "code": "Gib den 6-stelligen Code ein.",
+    "time": "Gib eine Uhrzeit ein, zum Beispiel {example}.",
     "maxLength": "Höchstens {max} Zeichen."
   },
   "errors": {

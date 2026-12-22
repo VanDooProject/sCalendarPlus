@@ -1,3 +1,4 @@
+import type { ClockOptions } from '@/lib/timeFormat'
 import type { IcsUploadItem, IcsUploadResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import { call } from './apiError'
@@ -68,7 +69,11 @@ export function warningKey(code: string): string | null {
  * When an item starts, as the file says it (wall clock of its zone, or the date): uploads show the
  * file's own times, not converted ones.
  */
-export function formatItemStart(item: IcsUploadItem, locale: string): string {
+export function formatItemStart(
+  item: IcsUploadItem,
+  locale: string,
+  clock: ClockOptions = {},
+): string {
   const start = item.start
   if (!start) return ''
   if (start.date) {
@@ -81,6 +86,7 @@ export function formatItemStart(item: IcsUploadItem, locale: string): string {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: 'UTC',
+    ...clock,
   }).format(new Date(`${start.dateTime}Z`))
   return start.timeZone ? `${text} (${start.timeZone.replaceAll('_', ' ')})` : text
 }

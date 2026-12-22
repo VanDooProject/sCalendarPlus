@@ -23,7 +23,7 @@ public sealed class DigestNotice(ReminderNotice notice)
         foreach (var section in listed.GroupBy(c => c.Kind).OrderBy(g => g.Key))
         {
             paragraphs.Add(Heading(section.Key, german));
-            paragraphs.AddRange(section.Select(c => $"• {c.Title}{(c.Repeats ? german ? " (Serie)" : " (series)" : string.Empty)}\n{ReminderNotice.When(c.Times, zone, german)} · {c.CalendarName}"));
+            paragraphs.AddRange(section.Select(c => $"• {c.Title}{(c.Repeats ? german ? " (Serie)" : " (series)" : string.Empty)}\n{ReminderNotice.When(c.Times, user)} · {c.CalendarName}"));
         }
 
         var more = changes.Items.Count - listed.Count;

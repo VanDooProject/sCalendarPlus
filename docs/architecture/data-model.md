@@ -35,6 +35,7 @@ subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webh
 | locale | text | `en`, `de` |
 | time_zone | text | IANA id, validated against tzdb |
 | week_start | smallint | 1=Mon … 7=Sun (NodaTime `IsoDayOfWeek`) |
+| time_format | text | `auto` (as usual for the locale, default), `12h`, `24h` |
 | acl_version | bigint | bumped on membership/role change and on grants/overrides naming the user (permission caches) |
 | created_at, updated_at | timestamptz | maintained by the user store |
 | deleted_at | timestamptz null | deletion grace period |

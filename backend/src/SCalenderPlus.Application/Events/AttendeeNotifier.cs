@@ -114,7 +114,7 @@ public sealed class AttendeeNotifier(IAppDbContext db, EventQueryService queries
             paragraphs.Add(intro);
         }
 
-        var when = ReminderNotice.When(subject.Times, zone, german);
+        var when = ReminderNotice.When(subject.Times, user);
         paragraphs.Add(subject.Rule is null ? when : german ? $"{when} (Serie, erster Termin)" : $"{when} (series, first date)");
         if (!string.IsNullOrWhiteSpace(subject.Location))
         {

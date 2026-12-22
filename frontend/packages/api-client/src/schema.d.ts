@@ -2882,6 +2882,7 @@ export interface components {
       locale: string
       timeZone: string
       weekStart: string
+      timeFormat: string
       twoFactorEnabled: boolean
       hasPassword: boolean
       isAdmin: boolean
@@ -3222,6 +3223,7 @@ export interface components {
       locale?: null | string
       timeZone?: null | string
       weekStart?: null | string
+      timeFormat?: null | string
     }
   }
   responses: never
