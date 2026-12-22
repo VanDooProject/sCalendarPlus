@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.ResponseCompression;
 using SCalenderPlus.Api.Auth;
+using SCalenderPlus.Api.Billing;
 using SCalenderPlus.Api.CalDav;
 using SCalenderPlus.Api.Feeds;
 using SCalenderPlus.Api.Hosting;
@@ -33,6 +34,8 @@ public sealed class Program
                 return await MigrateCommand.RunAsync(migrateArgs).ConfigureAwait(false);
             case [AdminCommand.Name, .. var adminArgs]:
                 return await AdminCommand.RunAsync(adminArgs).ConfigureAwait(false);
+            case [ReapplyErasuresCommand.Name, .. var erasureArgs]:
+                return await ReapplyErasuresCommand.RunAsync(erasureArgs).ConfigureAwait(false);
         }
 
         var builder = WebApplication.CreateBuilder(args);
@@ -96,6 +99,7 @@ public sealed class Program
         app.MapPlatformHealthEndpoints();
         app.MapApiDocument();
         app.MapApiV1();
+        app.MapStripeWebhook();
         app.MapFeedEndpoints();
         app.MapCalDavEndpoints();
 

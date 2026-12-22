@@ -113,6 +113,18 @@ export type AccessExplanationResponse = components['schemas']['AccessExplanation
 /** One step of the explainer (`kind` in snake case). */
 export type ExplainStepResponse = components['schemas']['ExplainStepResponse']
 
+/** A web page imported into a calendar (`GET /calendars/{id}/web-imports`; `etag` is the `If-Match`). */
+export type WebImportResponse = components['schemas']['WebImportResponse']
+
+/** Who may approve the entries of an import, besides the calendar's managers. */
+export type ImportApproverResponse = components['schemas']['ImportApproverResponse']
+
+/** An imported entry that waits for approval (`GET /approvals`; `etag` is the `If-Match` of editing it). */
+export type ApprovalResponse = components['schemas']['ApprovalResponse']
+
+/** What an imported entry says, or the event it changes. */
+export type ApprovalContentResponse = components['schemas']['ApprovalContentResponse']
+
 /** A booking page as its managers see it (`GET /booking-pages/{id}`, with `ETag`). */
 export type BookingPageResponse = components['schemas']['BookingPageResponse']
 

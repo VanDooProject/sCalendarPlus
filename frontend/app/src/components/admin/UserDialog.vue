@@ -10,12 +10,13 @@ import {
   UiSpinner,
   useToast,
 } from '@scalenderplus/ui'
+import PlanGrantSection from '@/components/admin/PlanGrantSection.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import { useAdminActions, useAdminUser, useDateTime } from '@/composables/admin'
 import { useForm, useValidators } from '@/composables/form'
 import { errorMessage } from '@/lib/errorMessages'
 
-/** An account in the admin console: what it owns (numbers only), suspend and lift the suspension. */
+/** An account in the admin console: what it owns (numbers only), suspend and lift the suspension, a plan given by hand. */
 const props = defineProps<{ userId: string }>()
 const open = defineModel<boolean>('open', { required: true })
 
@@ -81,44 +82,46 @@ const facts = computed(() => {
       :label="t('common.loading')"
     />
     <FormAlert v-else-if="!user" :message="errorMessage(t, details.error.value)" />
-    <form
-      v-else
-      id="admin-user-form"
-      ref="formRef"
-      class="flex flex-col gap-5"
-      novalidate
-      data-testid="admin-user-form"
-      @submit.prevent="submit"
-    >
-      <FormAlert :message="form.formError.value" />
+    <div v-else class="flex flex-col gap-5">
       <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm" data-testid="admin-user-facts">
         <div v-for="[label, value] in facts" :key="label">
           <dt class="text-on-surface-muted">{{ label }}</dt>
           <dd class="font-medium break-words">{{ value }}</dd>
         </div>
       </dl>
-      <UiAlert v-if="user.suspendedAt" variant="warning" data-testid="admin-user-suspended">
-        <p class="font-medium">
-          {{ t('admin.users.suspendedSince', { when: dateTime(user.suspendedAt) }) }}
-        </p>
-        <p class="break-words">{{ user.suspensionReason }}</p>
-      </UiAlert>
-      <UiAlert v-else-if="user.isAdmin">{{ t('admin.users.isAdmin') }}</UiAlert>
-      <UiField
-        v-else
-        :label="t('admin.users.reason')"
-        :hint="t('admin.users.reasonHint')"
-        :errors="form.errors('reason')"
-        required
+      <PlanGrantSection :subject="{ type: 'user', id: user.id }" />
+      <form
+        id="admin-user-form"
+        ref="formRef"
+        class="flex flex-col gap-5 border-t border-border pt-5"
+        novalidate
+        data-testid="admin-user-form"
+        @submit.prevent="submit"
       >
-        <UiInput
-          v-model="form.values.reason"
-          maxlength="500"
-          autocomplete="off"
-          data-testid="admin-suspend-reason"
-        />
-      </UiField>
-    </form>
+        <FormAlert :message="form.formError.value" />
+        <UiAlert v-if="user.suspendedAt" variant="warning" data-testid="admin-user-suspended">
+          <p class="font-medium">
+            {{ t('admin.users.suspendedSince', { when: dateTime(user.suspendedAt) }) }}
+          </p>
+          <p class="break-words">{{ user.suspensionReason }}</p>
+        </UiAlert>
+        <UiAlert v-else-if="user.isAdmin">{{ t('admin.users.isAdmin') }}</UiAlert>
+        <UiField
+          v-else
+          :label="t('admin.users.reason')"
+          :hint="t('admin.users.reasonHint')"
+          :errors="form.errors('reason')"
+          required
+        >
+          <UiInput
+            v-model="form.values.reason"
+            maxlength="500"
+            autocomplete="off"
+            data-testid="admin-suspend-reason"
+          />
+        </UiField>
+      </form>
+    </div>
     <template #footer>
       <UiButton variant="ghost" @click="open = false">{{ t('common.close') }}</UiButton>
       <UiButton

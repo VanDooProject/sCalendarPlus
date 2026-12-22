@@ -166,6 +166,7 @@
       "ownedCalendars": "Kalender",
       "ownedGroups": "Gruppen",
       "membersPerGroup": "Mitglieder pro Gruppe",
+      "editors": "Personen, die Termine anlegen oder ändern können",
       "eventsWithOverrides": "Anstehende Termine mit eigenen Berechtigungen",
       "overridesPerEvent": "Berechtigungsregeln pro Termin",
       "icsSubscriptions": "Abonnierte externe Kalender",
@@ -414,19 +415,19 @@
     "sections": {
       "what": {
         "title": "Was er abruft",
-        "text": "Nur die einzelnen Seiten, die Nutzer als Importquelle hinzugefügt haben, über http oder https, keine Links darüber hinaus. Er führt kein JavaScript aus, sendet keine Formulare ab und meldet sich nie an. Antworten sind auf 3 MB und Kalender-, HTML- und JSON-Inhalte begrenzt."
+        "text": "Nur die einzelnen Seiten, die Nutzer als Importquelle hinzugefügt haben, über http oder https, keine Links darüber hinaus. Er führt kein JavaScript aus, sendet keine Formulare ab und meldet sich nie an. Antworten sind auf 3 MB HTML oder reinen Text begrenzt."
       },
       "robots": {
         "title": "robots.txt",
-        "text": "{bot} beachtet robots.txt und speichert sie bis zu 24 Stunden zwischen. Verbietet Ihre robots.txt eine Seite für {bot} oder für alle User-Agents, schlägt der Import mit „Website verbietet automatisierten Zugriff“ fehl – Nutzer können das nicht umgehen."
+        "text": "{bot} beachtet robots.txt und speichert sie bis zu 24 Stunden zwischen. Verbietet Ihre robots.txt eine Seite für {bot} oder für alle User-Agents, schlägt der Import fehl – Nutzer können das nicht umgehen."
       },
       "rate": {
         "title": "Ratenlimits",
-        "text": "Höchstens eine Anfrage alle 10 Sekunden pro Domain, über alle Nutzer hinweg. Er beachtet Retry-After und wartet bei 429- und 503-Antworten länger. Seiten werden im Rhythmus des Imports erneut geprüft – höchstens stündlich, bei den meisten Quellen wöchentlich oder täglich – mit bedingten Anfragen (ETag, Last-Modified), sodass unveränderte Seiten Sie fast nichts kosten."
+        "text": "Jeder Import ruft seine Seite in seinem eigenen Rhythmus ab: höchstens stündlich, bei den meisten Importen wöchentlich oder täglich. Wer den Import verwaltet, kann ihn auch von Hand starten, höchstens einmal pro Minute. Die Anfragen sind bedingt (ETag, Last-Modified), sodass unveränderte Seiten Sie fast nichts kosten. Nach einem Fehler wartet der nächste Versuch jedes Mal länger, höchstens bis zum nächsten regulären Abruf; nach fünf Fehlern in Folge hält der Import an. Importieren mehrere Nutzer Seiten Ihrer Domain, stellt jeder Import eigene Anfragen."
       },
       "processing": {
         "title": "Was mit dem Inhalt passiert",
-        "text": "Der Text der Seite wird, teils mit Hilfe eines Sprachmodells, in Kalendertermine umgewandelt und dem Nutzer, der die Quelle hinzugefügt hat, zur Prüfung angezeigt. Beschreibungen werden als reiner Text mit einem Link zurück auf Ihre Seite gespeichert."
+        "text": "Der Text der Seite wird, teils mit Hilfe eines Sprachmodells, in Kalendertermine umgewandelt, die meist ein Mensch freigibt, bevor sie erscheinen. Beschreibungen werden als reiner Text mit einem Link zurück auf Ihre Seite gespeichert."
       },
       "block": {
         "title": "So sperren Sie ihn",

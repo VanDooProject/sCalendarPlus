@@ -3,6 +3,7 @@ using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Groups;
@@ -27,6 +28,8 @@ public sealed class GroupMembershipService(
     IUserDirectory users,
     AccessFence fence,
     IEnumerable<IGroupMembershipObserver> observers,
+    PlanEnforcementService enforcement,
+    AudienceService audience,
     IClock clock)
 {
     /// <summary>Members ordered by user id; viewers get 403 when the group hides the list from them.</summary>
@@ -83,6 +86,11 @@ public sealed class GroupMembershipService(
             }
 
             var oldRole = member.Role;
+            if (newRole > oldRole)
+            {
+                await audience.EnsureEditorsAsync(PlanSubject.Group(groupId, group.BillingSubjectId), rules => rules.WithMember(groupId, userId, newRole), ct).ConfigureAwait(false);
+            }
+
             member.Role = newRole;
             member.UpdatedAt = clock.Now();
             Touch(group);
@@ -94,7 +102,7 @@ public sealed class GroupMembershipService(
                 groupId.ToString(),
                 new MemberState(userId, GroupRoles.Format(oldRole)),
                 new MemberState(userId, GroupRoles.Format(newRole)),
-                group.OwnerUserId);
+                group.BillingSubjectId);
             await SaveAsync(ct).ConfigureAwait(false);
             return ToView(member, group, profiles, showEmail);
         }, cancellationToken).ConfigureAwait(false);
@@ -140,7 +148,7 @@ public sealed class GroupMembershipService(
                 groupId.ToString(),
                 new MemberState(userId, GroupRoles.Format(member.Role)),
                 new { RevokeEventShares = revokeEventShares },
-                group.OwnerUserId);
+                group.BillingSubjectId);
             await SaveAsync(ct).ConfigureAwait(false);
             return true;
         }, cancellationToken).ConfigureAwait(false);
@@ -161,11 +169,18 @@ public sealed class GroupMembershipService(
 
         if (group.OwnerUserId != newBillingOwnerId)
         {
-            var before = new { BillingOwnerId = group.OwnerUserId };
+            var previousOwnerId = group.OwnerUserId;
+            var before = new { BillingOwnerId = previousOwnerId };
             group.OwnerUserId = newBillingOwnerId;
             Touch(group);
-            audit.Record(GroupAuditActions.BillingOwnerTransferred, GroupAuditActions.ResourceType, groupId.ToString(), before, new { BillingOwnerId = newBillingOwnerId }, newBillingOwnerId);
+            audit.Record(GroupAuditActions.BillingOwnerTransferred, GroupAuditActions.ResourceType, groupId.ToString(), before, new { BillingOwnerId = newBillingOwnerId }, group.BillingSubjectId);
             await SaveAsync(cancellationToken).ConfigureAwait(false);
+
+            // The group and its calendars count against another plan now (unless an organization's), and make room in the previous one.
+            await enforcement.EnforceAsync(newBillingOwnerId, cancellationToken).ConfigureAwait(false);
+            await enforcement.EnforceAsync(previousOwnerId, cancellationToken).ConfigureAwait(false);
+            db.StopTracking();
+            group = await db.Groups.AsNoTracking().SingleAsync(g => g.Id == groupId, cancellationToken).ConfigureAwait(false);
         }
 
         var count = await db.GroupMembers.CountAsync(m => m.GroupId == groupId, cancellationToken).ConfigureAwait(false);

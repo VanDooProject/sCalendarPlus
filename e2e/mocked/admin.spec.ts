@@ -43,6 +43,22 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('admin-count-suspendedUsers')).toHaveText('2')
     })
 
+    test('an admin gives an organization its plan by hand', async ({ page }) => {
+      await startAsAdmin(page)
+      await page.goto('/admin/organizations')
+      await expect(page.getByTestId('admin-organizations')).toContainText('Lions Association')
+      await expectAccessible(page, 'admin organizations')
+      await page.getByRole('button', { name: 'Details of Lions Association' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Lions Association' })
+      await dialog.getByRole('button', { name: 'Give Team' }).click()
+      await dialog.getByLabel('Note').fill('Invoice 17')
+      await expectAccessible(page, 'giving a plan')
+      await dialog.getByRole('button', { name: 'Save' }).click()
+      await expect(dialog.getByTestId('plan-grant-active')).toContainText('Invoice 17')
+      await dialog.getByRole('button', { name: 'Take back' }).click()
+      await expect(dialog.getByRole('button', { name: 'Give Team' })).toBeVisible()
+    })
+
     test('the report form is open to everybody', async ({ page }) => {
       await startSignedOut(page)
       await page.goto('/login')

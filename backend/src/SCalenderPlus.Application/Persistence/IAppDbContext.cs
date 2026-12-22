@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Core.Administration;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
@@ -7,8 +8,10 @@ using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Core.Users;
 using SCalenderPlus.Core.Webhooks;
+using SCalenderPlus.Core.WebImport;
 
 namespace SCalenderPlus.Application.Persistence;
 
@@ -74,6 +77,22 @@ public interface IAppDbContext
     /// <summary>Files guests uploaded (<c>booking_files</c>); the content is in the object storage.</summary>
     DbSet<BookingFile> BookingFiles { get; }
 
+    DbSet<Organization> Organizations { get; }
+
+    DbSet<OrganizationMember> OrganizationMembers { get; }
+
+    /// <summary>Billing accounts at the payment provider (<c>billing_customers</c>).</summary>
+    DbSet<BillingCustomer> BillingCustomers { get; }
+
+    /// <summary>Mirrored subscriptions, written only by <c>Billing.SubscriptionSync</c>.</summary>
+    DbSet<Subscription> Subscriptions { get; }
+
+    /// <summary>Plans given by admins (<c>plan_grants</c>), written only by <c>Billing.PlanGrantService</c>.</summary>
+    DbSet<PlanGrant> PlanGrants { get; }
+
+    /// <summary>Processed webhook events of the payment provider (<c>billing_events</c>).</summary>
+    DbSet<ProcessedBillingEvent> BillingEvents { get; }
+
     /// <summary>Personal reminders (<c>event_reminders</c>).</summary>
     DbSet<EventReminder> EventReminders { get; }
 
@@ -98,6 +117,19 @@ public interface IAppDbContext
 
     /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
     DbSet<TelegramLink> TelegramLinks { get; }
+
+    /// <summary>Web pages events are imported from (<c>web_import_sources</c>).</summary>
+    DbSet<WebImportSource> WebImportSources { get; }
+
+    DbSet<ImportApprover> ImportApprovers { get; }
+
+    DbSet<ImportRun> ImportRuns { get; }
+
+    /// <summary>Which event came from which entry of a source (<c>web_import_items</c>).</summary>
+    DbSet<ImportItem> ImportItems { get; }
+
+    /// <summary>Imported entries waiting for (or decided by) an approver (<c>web_import_candidates</c>).</summary>
+    DbSet<ImportCandidate> ImportCandidates { get; }
 
     /// <summary>Browsers with notifications turned on (<c>push_subscriptions</c>).</summary>
     DbSet<PushSubscription> PushSubscriptions { get; }
@@ -156,6 +188,7 @@ public interface IAppDbContext
     /// <see cref="InTransactionAsync"/>.
     /// </summary>
     Task LockAsync(Guid key, CancellationToken cancellationToken = default);
+
 
     /// <summary>
     /// Locks the existing rows <paramref name="ids"/> of <paramref name="table"/> until the commit or rollback, in id

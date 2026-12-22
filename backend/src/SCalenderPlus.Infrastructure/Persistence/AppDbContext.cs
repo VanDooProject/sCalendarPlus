@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Administration;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
@@ -10,8 +11,10 @@ using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Core.Users;
 using SCalenderPlus.Core.Webhooks;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -68,6 +71,19 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<BookingPageEvent> BookingPageEvents => Set<BookingPageEvent>();
 
     public DbSet<BookingFile> BookingFiles => Set<BookingFile>();
+
+    public DbSet<Organization> Organizations => Set<Organization>();
+
+    public DbSet<OrganizationMember> OrganizationMembers => Set<OrganizationMember>();
+
+    public DbSet<BillingCustomer> BillingCustomers => Set<BillingCustomer>();
+
+    public DbSet<Subscription> Subscriptions => Set<Subscription>();
+
+    public DbSet<PlanGrant> PlanGrants => Set<PlanGrant>();
+
+    public DbSet<ProcessedBillingEvent> BillingEvents => Set<ProcessedBillingEvent>();
+
     public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
 
 
@@ -80,6 +96,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
+
+    public DbSet<WebImportSource> WebImportSources => Set<WebImportSource>();
+
+    public DbSet<ImportApprover> ImportApprovers => Set<ImportApprover>();
+
+    public DbSet<ImportRun> ImportRuns => Set<ImportRun>();
+
+    public DbSet<ImportItem> ImportItems => Set<ImportItem>();
+
+    public DbSet<ImportCandidate> ImportCandidates => Set<ImportCandidate>();
 
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
 

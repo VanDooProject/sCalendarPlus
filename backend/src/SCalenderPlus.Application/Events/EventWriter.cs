@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Reminders;
@@ -69,6 +70,19 @@ public sealed class EventWriter(IAppDbContext db, IActorContext actor, IJobSched
         ArgumentNullException.ThrowIfNull(ev);
         await db.LockRowsAsync(LockedTable.Events, [ev.Id], exclusive: true, cancellationToken).ConfigureAwait(false);
         await db.EventRevisions.Where(r => r.EventId == ev.Id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Deletes the revisions that were replaced by a newer one before <paramref name="before"/>, for the events in
+    /// calendars whose plan subject is <paramref name="billingOwnerId"/>. The newest revision of an event always stays.
+    /// </summary>
+    public Task<int> TrimHistoryAsync(Guid billingOwnerId, Instant before, CancellationToken cancellationToken)
+    {
+        var calendars = db.CalendarsBilledTo(billingOwnerId);
+        return db.EventRevisions
+            .Where(r => db.EventRevisions.Any(n => n.EventId == r.EventId && n.Revision > r.Revision && n.CreatedAt < before)
+                && db.Events.Any(e => e.Id == r.EventId && calendars.Any(c => c.Id == e.CalendarId)))
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     /// <summary>

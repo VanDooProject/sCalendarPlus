@@ -19,11 +19,14 @@ public sealed class Group
 
     public string? Description { get; set; }
 
-    /// <summary>Team plan (v1): the organization owning the group.</summary>
+    /// <summary>The organization the group belongs to: its plan governs instead of the billing owner's. Roles are not affected.</summary>
     public Guid? OrganizationId { get; set; }
 
     /// <summary>The billing owner: a member with role <see cref="GroupRole.Owner"/>.</summary>
     public Guid OwnerUserId { get; set; }
+
+    /// <summary>Whose plan governs the group and its calendars: the organization, else the billing owner.</summary>
+    public Guid BillingSubjectId => OrganizationId ?? OwnerUserId;
 
     /// <summary>Bumped on grants/overrides naming the group (permission caches, M2).</summary>
     public long AclVersion { get; set; }

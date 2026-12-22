@@ -100,6 +100,8 @@
 	import security_headers @embed * cross-origin
 	import security_headers @app 'none' same-origin
 	header @app X-Frame-Options "DENY"
+	# Website builders may load the script as a module, which needs CORS. It is public and the same for everyone.
+	header /embed.js Access-Control-Allow-Origin "*"
 	encode zstd gzip
 
 	# Access log, redacted like the default (error) log above.
