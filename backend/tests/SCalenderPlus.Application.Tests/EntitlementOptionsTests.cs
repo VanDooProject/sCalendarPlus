@@ -18,11 +18,47 @@ public sealed class EntitlementOptionsTests
 
         Assert.Equal(BillingProvider.None, provider.GetRequiredService<IOptions<BillingOptions>>().Value.Provider);
         var plans = provider.GetRequiredService<IOptions<PlansOptions>>().Value;
-        Assert.Equal(new PlanLimitValues(3, 1, 15, 10, 3) { IcsSubscriptions = 1, MinIcsSyncMinutes = 1440 }, plans.For(Plan.Free).ToValues());
-        Assert.Equal(new PlanLimitValues(30, 10, 150, null, 25) { IcsSubscriptions = 20, MinIcsSyncMinutes = 60 }, plans.For(Plan.Pro).ToValues());
-        Assert.Equal(new PlanLimitValues(300, null, 1000, null, 100) { IcsSubscriptions = 100 }, plans.For(Plan.Team).ToValues());
+        Assert.Equal(new PlanLimitValues(3, 1, 15, 10, 3) { IcsSubscriptions = 1, MinIcsSyncMinutes = 1440, ApiTokens = 1, ReadOnlyApiTokens = true }, plans.For(Plan.Free).ToValues());
+        Assert.Equal(new PlanLimitValues(30, 10, 150, null, 25) { IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10 }, plans.For(Plan.Pro).ToValues());
+        Assert.Equal(new PlanLimitValues(300, null, 1000, null, 100) { IcsSubscriptions = 100, ApiTokens = 100 }, plans.For(Plan.Team).ToValues());
         Assert.Equal(PlanLimitValues.Unlimited, plans.For(Plan.SelfHost).ToValues());
+        Assert.Equal(90, plans.TrialDays);
         Assert.Throws<ArgumentOutOfRangeException>(() => plans.For((Plan)99));
+    }
+
+    [Fact]
+    public void Trial_days_are_configurable_and_never_negative()
+    {
+        using (var provider = BuildProvider(new() { ["Plans:TrialDays"] = "0" }))
+        {
+            provider.GetRequiredService<IStartupValidator>().Validate();
+            Assert.Equal(0, provider.GetRequiredService<IOptions<PlansOptions>>().Value.TrialDays);
+        }
+
+        using var negative = BuildProvider(new() { ["Plans:TrialDays"] = "-1" });
+        var ex = Assert.Throws<OptionsValidationException>(() => negative.GetRequiredService<IStartupValidator>().Validate());
+        Assert.Contains("Plans:TrialDays", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("3651")]
+    [InlineData("2147483647")]
+    public void Trial_days_above_ten_years_fail_startup_validation(string days)
+    {
+        using var provider = BuildProvider(new() { ["Plans:TrialDays"] = days });
+
+        var ex = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+
+        Assert.Contains("Plans:TrialDays", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Ten_years_of_trial_are_allowed()
+    {
+        using var provider = BuildProvider(new() { ["Plans:TrialDays"] = "3650" });
+
+        provider.GetRequiredService<IStartupValidator>().Validate();
+        Assert.Equal(3650, provider.GetRequiredService<IOptions<PlansOptions>>().Value.TrialDays);
     }
 
     [Fact]
@@ -38,7 +74,7 @@ public sealed class EntitlementOptionsTests
 
         Assert.Equal(BillingProvider.Stripe, provider.GetRequiredService<IOptions<BillingOptions>>().Value.Provider);
         var plans = provider.GetRequiredService<IOptions<PlansOptions>>().Value;
-        Assert.Equal(new PlanLimitValues(3, 1, 20, 10, 3) { IcsSubscriptions = 1, MinIcsSyncMinutes = 1440 }, plans.Free.ToValues());
+        Assert.Equal(new PlanLimitValues(3, 1, 20, 10, 3) { IcsSubscriptions = 1, MinIcsSyncMinutes = 1440, ApiTokens = 1, ReadOnlyApiTokens = true }, plans.Free.ToValues());
         Assert.Equal(5, plans.SelfHost.OwnedGroups);
     }
 
@@ -70,7 +106,7 @@ public sealed class EntitlementOptionsTests
     [InlineData(PlanLimit.IcsSubscriptions)]
     public void Refusals_are_402_problems_with_the_limit(PlanLimit limit)
     {
-        var ex = EntitlementErrors.LimitReached(Plan.Free, new PlanLimitExceeded(limit, 10, 10));
+        var ex = EntitlementErrors.LimitReached(new PlanEntitlements(Plan.Free, new PlansOptions().Free.ToValues()), new PlanLimitExceeded(limit, 10, 10));
 
         Assert.Equal(ErrorCodes.PlanLimitReached, ex.Code);
         Assert.Contains("10", ex.Detail, StringComparison.Ordinal);
@@ -79,6 +115,19 @@ public sealed class EntitlementOptionsTests
         Assert.Equal(10, problemLimit["max"]);
         Assert.Equal(10, problemLimit["used"]);
         Assert.Equal("free", ex.Extensions["plan"]);
+        Assert.True(ex.Extensions.ContainsKey("trialEndsAt"));
+        Assert.Null(ex.Extensions["trialEndsAt"]);
+    }
+
+    [Fact]
+    public void Refusals_during_the_trial_carry_its_end()
+    {
+        var ends = NodaTime.Instant.FromUtc(2027, 1, 30, 12, 0);
+
+        var ex = EntitlementErrors.LimitReached(new PlanEntitlements(Plan.Pro, new PlansOptions().Pro.ToValues(), ends), new PlanLimitExceeded(PlanLimit.OwnedGroups, 10, 10));
+
+        Assert.Equal("pro", ex.Extensions["plan"]);
+        Assert.Equal(new DateTimeOffset(2027, 1, 30, 12, 0, 0, TimeSpan.Zero), ex.Extensions["trialEndsAt"]);
     }
 
     [Theory]

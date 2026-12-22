@@ -104,10 +104,22 @@ public sealed class EventWindowPerformanceTests(PostgresFixture postgres) : IAsy
     [Fact]
     public async Task The_window_query_uses_the_gist_index()
     {
-        var plan = await ExplainAsync([.. _calendars.Take(VisibleCalendars)], Instant.FromUtc(2026, 11, 1, 0, 0), Instant.FromUtc(2026, 12, 1, 0, 0));
+        var plan = await ExplainAsync(EventQueryService.WindowSql(
+            [.. _calendars.Take(VisibleCalendars)], Instant.FromUtc(2026, 11, 1, 0, 0), Instant.FromUtc(2026, 12, 1, 0, 0), EventQueryService.MaxWindowEvents + 1));
         TestContext.Current.TestOutputHelper?.WriteLine(plan);
 
         Assert.Contains("ix_events_calendar_id_occurs_range", plan, StringComparison.Ordinal);
+        Assert.DoesNotContain("Seq Scan on events", plan, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_search_uses_the_full_text_index()
+    {
+        var scope = new EventReadScope([.. _calendars.Take(VisibleCalendars)], [], [], []);
+        var plan = await ExplainAsync(EventQueryService.SearchSql(["event", "4711"], scope, Guid.CreateVersion7(), Instant.FromUtc(2026, 11, 1, 0, 0), 200, 0));
+        TestContext.Current.TestOutputHelper?.WriteLine(plan);
+
+        Assert.Contains("ix_events_search", plan, StringComparison.Ordinal);
         Assert.DoesNotContain("Seq Scan on events", plan, StringComparison.Ordinal);
     }
 
@@ -157,10 +169,9 @@ public sealed class EventWindowPerformanceTests(PostgresFixture postgres) : IAsy
         Assert.True(starts[0] < new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero)); // the earliest come first
     }
 
-    /// <summary>EXPLAIN of exactly the SQL the query service sends (<see cref="EventQueryService.WindowSql"/>).</summary>
-    private async Task<string> ExplainAsync(Guid[] calendarIds, Instant from, Instant to)
+    /// <summary>EXPLAIN of exactly the SQL the query service sends (<see cref="EventQueryService.WindowSql"/>, <see cref="EventQueryService.SearchSql"/>).</summary>
+    private async Task<string> ExplainAsync(FormattableString sql)
     {
-        var sql = EventQueryService.WindowSql(calendarIds, from, to, EventQueryService.MaxWindowEvents + 1);
         var arguments = sql.GetArguments();
         var text = string.Format(CultureInfo.InvariantCulture, sql.Format, [.. Enumerable.Range(1, arguments.Length).Select(i => (object)$"${i}")]);
         return await _host.QueryAsync(async db =>

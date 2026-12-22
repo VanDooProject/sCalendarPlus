@@ -37,7 +37,7 @@ public sealed record EventWindow(IReadOnlyList<EventView> Items, bool Truncated)
 /// Engine inputs come from <see cref="CalendarAccessLoader"/> (principal, calendar ACLs) and
 /// <see cref="IEventOverrideSource"/> (overrides, loaded only for events with <c>has_overrides</c>).
 /// </summary>
-public sealed class EventQueryService(
+public sealed partial class EventQueryService(
     IAppDbContext db,
     CalendarAccessLoader calendars,
     IEventOverrideSource overrides,

@@ -85,7 +85,7 @@ export const mockGrant: Grant = {
   etag: '"grant-0601-1"',
 }
 
-/** Creating a calendar with this name answers `402 plan_limit_reached`. */
+/** Creating a calendar with this name answers `402 plan_limit_reached` (Free: 3 of 3 calendars). */
 export const mockPlanLimitName = 'Over the limit'
 
 /** A calendar the mock user cannot see; one of its events is shared with them ("Shared with me"). */
@@ -220,6 +220,8 @@ export interface MockCalendarsState {
   calendars: Calendar[]
   /** Personal overlays by calendar id (`version` makes the ETag). */
   prefs: Record<string, { hidden: boolean; color: string | null; version: number }>
+  /** The category filter (`version` makes its ETag). */
+  filter: { categories: string[]; version: number }
   events: CalendarEvent[]
   series: SeriesRecord[]
   /** Window responses are cut after this many items with `truncated: true` (the api: 5,000). */
@@ -252,10 +254,16 @@ function seed(): MockCalendarsState {
       ...fields,
     } satisfies CalendarEvent
   }
-  const busy = (calendarId: string, start: EventTime, end: EventTime): CalendarEvent => ({
+  const busy = (
+    calendarId: string,
+    start: EventTime,
+    end: EventTime,
+    coverTitle?: string,
+  ): CalendarEvent => ({
     id: id(),
     calendarId,
     title: null,
+    ...(coverTitle ? { coverTitle } : {}),
     start,
     end,
     allDay: Boolean(start.date),
@@ -326,9 +334,12 @@ function seed(): MockCalendarsState {
       myLevel: 'read',
       createdBy: { id: '0192f2c4-0000-7000-8000-000000000006', displayName: 'Lena' },
     }),
-    busy(mockBusyCalendar.id, at(d(4), '14:00'), at(d(4), '16:00')),
+    // Adam set a cover title: busy-only viewers see it instead of "Busy".
+    busy(mockBusyCalendar.id, at(d(4), '14:00'), at(d(4), '16:00'), 'Out of office'),
     event({
       title: 'League match vs. SV Nord',
+      categories: ['sport'],
+      coverTitle: 'Football',
       description: 'Meet 9:15 at the clubhouse.',
       location: 'Stadium Nord',
       start: at(d(5), '10:00'),
@@ -336,6 +347,7 @@ function seed(): MockCalendarsState {
     }),
     event({
       title: 'Board meeting',
+      categories: ['Club'],
       location: 'Clubhouse',
       start: at(d(8), '19:00'),
       end: at(d(8), '20:30'),
@@ -424,6 +436,7 @@ function seed(): MockCalendarsState {
     versions: {},
     lastRevokeEventShares: null,
     prefs: {},
+    filter: { categories: [], version: 0 },
     events,
     series: [
       { master: mockSeries, cancelled: [] },
@@ -498,11 +511,14 @@ export function mockOccurrences(series: SeriesRecord): CalendarEvent[] {
     .filter((o) => !series.cancelled.includes(o.recurrenceId))
     .map(({ recurrenceId, start, end }) => {
       const exception = series.exceptions?.[recurrenceId]
+      // An exception's empty cover title: this occurrence has none (not the series').
+      const { coverTitle, ...changes } = exception ?? {}
       return {
         ...series.master,
         start,
         end,
-        ...exception,
+        ...changes,
+        ...(coverTitle === '' ? { coverTitle: undefined } : coverTitle ? { coverTitle } : {}),
         occurrenceId: `${series.master.id}:${recurrenceId}`,
         recurrenceId,
         modified: exception !== undefined,
@@ -540,7 +556,7 @@ export function calendarHandlers(http: ReturnType<typeof createOpenApiHttp<paths
     code: ErrorCode,
     status: number,
     instance: string,
-    extras: Partial<ProblemDetails> = {},
+    extras: Partial<ProblemDetails> & Record<string, unknown> = {},
   ): Response =>
     new Response(JSON.stringify(mockProblem(code, status, instance, extras)), {
       status,
@@ -571,7 +587,11 @@ export function calendarHandlers(http: ReturnType<typeof createOpenApiHttp<paths
       const body = await request.json()
       const groupId = body.groupId ?? null
       if (body.name.trim() === mockPlanLimitName) {
-        return problem('plan_limit_reached', 402, '/api/v1/calendars')
+        return problem('plan_limit_reached', 402, '/api/v1/calendars', {
+          limit: { key: 'owned_calendars', max: 3, used: 3 },
+          plan: 'free',
+          trialEndsAt: null,
+        })
       }
       const calendar: Calendar = {
         ...mockCalendar,

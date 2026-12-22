@@ -560,7 +560,7 @@ public sealed class CalDavService(
 
     /// <summary>plans.md: writing over CalDAV needs a paid plan (or self-hosting) of the calendar's owner; reading never does.</summary>
     private async Task<bool> CanWriteAsync(Calendar calendar, CancellationToken cancellationToken) =>
-        (await entitlements.GetAsync(await CalendarAudit.BillingSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false)).Plan != Plan.Free;
+        (await entitlements.GetAsync(await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false)).Plan != Plan.Free;
 
     private async Task EnsurePlanAsync(Calendar calendar, CancellationToken cancellationToken)
     {

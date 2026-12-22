@@ -18,7 +18,7 @@ users ─┬─< group_members >─ groups ─?─ organizations
                                │──< event_attendees
                                │──< event_revisions
                                │──< reminders (per user)
-users ──< feed_tokens, api_tokens, user_calendar_prefs, telegram_links, notifications, passkeys (Identity)
+users ──< feed_tokens, api_tokens, user_calendar_prefs, user_event_filters, telegram_links, notifications, passkeys (Identity)
 subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webhook_deliveries
 ```
 
@@ -117,6 +117,10 @@ Unique `(calendar_id, principal_type, principal_id, min_role)` `NULLS NOT DISTIN
 
 `user_id, calendar_id, hidden bool, color_override, default_reminders jsonb, sort_order` — PK `(user_id, calendar_id)`. Personal overlay; never affects others.
 
+### `user_event_filters`
+
+`user_id PK, categories text[], updated_at`. The personal category filter of the web UI; no row = no filter.
+
 ## 4. Events
 
 ### `events`
@@ -128,6 +132,7 @@ Unique `(calendar_id, principal_type, principal_id, min_role)` `NULLS NOT DISTIN
 | uid | text | iCalendar UID (≤ 255, RFC 5545-safe printable ASCII), unique per calendar among live events; `{id}@scalenderplus` for native events, preserved for imports/CalDAV. Multi-calendar feeds emit `{id}@scalenderplus` instead (the same external UID may exist in two calendars). |
 | creator_user_id | uuid null | null for system/import (then import source creator acts as creator); kept as tombstone after user deletion (no FK, no floor). Preserved on series split. |
 | title | text | ≤ 500 chars |
+| cover_title | text null | ≤ 200 chars; what `free_busy` viewers see instead of "Busy" (cover title, privacy level C); null = "Busy" |
 | description | text | markdown subset, ≤ 20k |
 | location | text | ≤ 1000 |
 | url | text | absolute http(s), ≤ 2000 |
@@ -152,7 +157,6 @@ Unique `(calendar_id, principal_type, principal_id, min_role)` `NULLS NOT DISTIN
 | ics_subscription_id | uuid null | FK `ics_subscriptions` (set null): the subscription that imported the event |
 | missed_syncs | int | syncs in a row in which an imported event was missing |
 | locally_modified_at | timestamptz null | an imported event was edited, moved or deleted here: syncs leave it alone |
-| search | tsvector | generated from title/description/location, `simple` config + unaccent; added with search (v1) |
 | deleted_at | timestamptz null | soft delete (needed for sync & restore); purged after 90 days (§11) |
 | created_at, updated_at, xmin | | `xmin` = concurrency token |
 
@@ -161,7 +165,7 @@ Indexes:
 - GiST `(calendar_id, occurs_range) WHERE deleted_at IS NULL` (`ix_events_calendar_id_occurs_range`, extension btree_gist) → window queries per calendar (one lateral index scan per visible calendar, `EventQueryService.WindowSql`).
 - Unique `(calendar_id, uid) WHERE deleted_at IS NULL` (a deleted event's UID may be reused, e.g. by CalDAV); unique `(ics_subscription_id, uid) WHERE ics_subscription_id IS NOT NULL` (deleted events included, so they are not imported again).
 - CHECK `ck_events_times`: all-day rows have dates (end > start) and no wall clock/zone, timed rows the reverse.
-- GIN `(search)`.
+- GIN `event_search_vector(title, description, location) WHERE deleted_at IS NULL` (`ix_events_search`) and the same expression on `event_exceptions` (`ix_event_exceptions_search`): `simple` config after `unaccent`. An expression index instead of a stored `tsvector` column keeps the vector out of every event read. Queries must use the same expression (`EventQueryService.SearchSql`).
 
 ### `event_exceptions` (modified/cancelled occurrences of a recurring event)
 
@@ -171,7 +175,7 @@ Indexes:
 | event_id | uuid FK → events (cascade) | series master |
 | recurrence_id | timestamp | original (nominal) occurrence start as wall clock in the series' zone; all-day: the date at midnight (iCal RECURRENCE-ID) |
 | cancelled | bool | exported as EXDATE |
-| title, description, location, status, transparency | nullable | null = inherit from master; empty description/location = removed for this occurrence |
+| title, cover_title, description, location, status, transparency | nullable | null = inherit from master; empty cover_title/description/location = removed for this occurrence |
 | start_local/end_local or start_date/end_date | nullable | moved occurrence (same kind and zone as the series; no `time_zone` column) |
 | start_utc, end_utc | timestamptz null | derived instants of a moved occurrence (all-day: padded) |
 | created_at, updated_at | | |
@@ -221,7 +225,7 @@ FK `event_id → events` (cascade; events are soft-deleted, their overrides stay
 `id, user_id FK → users (cascade), name ≤ 100, secret_hash bytea unique (SHA-256), created_at, last_used_at null (15 min resolution), revoked_at null` — see [api.md](api.md#app-passwords).
 
 - `feed_tokens` (built, M4): `id, user_id FK → users (cascade), scope smallint (0 calendar, 1 aggregate, 2 shared_with_me), calendar_id null FK → calendars (cascade; set exactly for scope calendar, CHECK ck_feed_tokens_scope), name ≤ 100 null, token_hash bytea unique, label_mode smallint (0 prefix_emoji, 1 prefix_emoji_both, 2 suffix_text, 3 description_only, 4 none), include_past_days int (0–365, default 90, CHECK), needs_new_link bool (secret replaced unseen by a password reset), last_used_at null (written at most every 15 minutes), rotated_at null, revoked_at null, created_at, updated_at` — indexes `(user_id)`, `(calendar_id)`. No row version: polls write `last_used_at`, settings changes are last-write-wins behind the representation's `If-Match`. Later: `label_texts jsonb` (Pro custom texts), `include_reminders bool` (with reminders).
-- `api_tokens`: `id, user_id, name, token_prefix (first 8 chars, for display), token_hash bytea unique, scopes text[], expires_at, last_used_at, revoked_at`.
+- `api_tokens`: `id, user_id, name, token_prefix (the first 13 characters, for display), token_hash bytea unique, scopes text[], created_at, expires_at, last_used_at, revoked_at`.
 - `webhooks`: `id, owner_subject, calendar_ids uuid[], url, secret (encrypted), events text[], disabled_at, failure_count`.
 - `webhook_deliveries`: `id, webhook_id, payload jsonb, status, attempts, next_attempt_at, response_code` (trimmed 30 days).
 
@@ -241,7 +245,7 @@ Tokens are 32 random bytes (base64url) and stored only as SHA-256 hashes; lookup
 ## 7. Billing and entitlements
 
 - `subscriptions`: `id, subject_type (user|org), subject_id, provider, provider_customer_id, provider_subscription_id, plan (free|pro|team), interval, seats, status, current_period_end, cancel_at`.
-- `plan_limits` (with billing, optional): `plan, key, value`. Until then limits come from configuration (`Plans__{Plan}__{Limit}`, defaults in `PlansOptions`, see plans.md); keys are the API keys of `PlanLimit` (`owned_calendars`, `owned_groups`, `members_per_group`, `events_with_overrides`, `overrides_per_event`).
+- `plan_limits` (with billing, optional): `plan, key, value`. Until then limits come from configuration (`Plans__{Plan}__{Limit}`, defaults in `PlansOptions`, see plans.md); keys are the API keys of `PlanLimit` (`owned_calendars`, `owned_groups`, `members_per_group`, `events_with_overrides`, `overrides_per_event`, `api_tokens`).
 - `usage_counters`: `subject_id, key, period (yyyy-mm or 'current'), value` — e.g. LLM runs this month. Countable resources (calendars, overrides) are counted live with indexed queries, not counters, to avoid drift.
 
 ## 8. Audit and jobs

@@ -295,6 +295,47 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/api-tokens': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My usable API tokens (never the secret)
+     * @description Oldest first, without expired and revoked ones. disabled: over the plan's limit after a downgrade; requests with it get 402 plan_limit_reached.
+     */
+    get: operations['ListApiTokens']
+    put?: never
+    /**
+     * Create an API token (the secret is shown once)
+     * @description scopes: account:read, calendars:read, calendars:write, events:read, events:write, groups:read, groups:write; a write scope does not include read. Scopes only narrow what I may do. expiresInDays: 1–366, or absent for no expiry. Over the plan's limit: 402 plan_limit_reached; write scopes on a read-only plan: 402 feature_not_in_plan.
+     */
+    post: operations['CreateApiToken']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/api-tokens/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Revoke an API token (idempotent) */
+    delete: operations['RevokeApiToken']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/groups': {
     parameters: {
       query?: never
@@ -755,6 +796,50 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/me/event-filter': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My category filter (with ETag)
+     * @description Clients show only events with one of these categories (ignoring case); empty: no filter. GET /events is not filtered.
+     */
+    get: operations['GetMyEventFilter']
+    /**
+     * Replace my category filter (requires If-Match)
+     * @description At most 50 names of up to 50 characters; an empty list removes the filter. If-Match: the ETag of GET /me/event-filter (or *).
+     */
+    put: operations['PutMyEventFilter']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/entitlements': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My plan and its limits
+     * @description plan: free, pro, team or selfhost. trialEndsAt: end of the reverse trial while it runs (plan pro, then free), else null. limits: null = unlimited. The plan of a resource's owner governs it (a group's billing owner, a calendar's owner), so limits of shared resources may differ from mine.
+     */
+    get: operations['GetMyEntitlements']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/ics-subscriptions/{id}': {
     parameters: {
       query?: never
@@ -808,7 +893,7 @@ export interface paths {
     }
     /**
      * Events in a time window, as I see them (not paged)
-     * @description Events of every calendar I see (or only calendarIds; unknown or invisible ids are ignored) plus events shared with me, overlapping [from, to) (RFC 3339 instants; at most 13 months), ordered by start; each with myLevel. free_busy events come as the busy projection (title null, times only); transparent events are left out for free_busy, and none-level events never appear. All-day events are dates: with timeZone (IANA) they are placed by their dates in that zone, without it every all-day event whose dates overlap the window in some zone (UTC−12 … UTC+14) is returned. Series: without expand their master (with recurrence and exceptions) when an occurrence overlaps the window (sync clients); with expand=occurrences each occurrence in the window (occurrenceId, recurrenceId, exceptions applied, cancelled ones left out; etag = the series' ETag) for calendar views. At most 5,000 items (truncated: true when more matched; at most 1,000 occurrences per series).
+     * @description Events of every calendar I see (or only calendarIds; unknown or invisible ids are ignored) plus events shared with me, overlapping [from, to) (RFC 3339 instants; at most 13 months), ordered by start; each with myLevel. free_busy events come as the busy projection (title null, times and coverTitle only); transparent events are left out for free_busy, and none-level events never appear. All-day events are dates: with timeZone (IANA) they are placed by their dates in that zone, without it every all-day event whose dates overlap the window in some zone (UTC−12 … UTC+14) is returned. Series: without expand their master (with recurrence and exceptions) when an occurrence overlaps the window (sync clients); with expand=occurrences each occurrence in the window (occurrenceId, recurrenceId, exceptions applied, cancelled ones left out; etag = the series' ETag) for calendar views. At most 5,000 items (truncated: true when more matched; at most 1,000 occurrences per series).
      */
     get: operations['ListEvents']
     put?: never
@@ -817,6 +902,46 @@ export interface paths {
      * @description Timed ({ dateTime, timeZone }, zone default: the calendar's) or all-day ({ date }, end exclusive). A local time in a DST gap is shifted forward and reported in warnings (time_shifted_dst_gap); an ambiguous one takes the earlier offset (time_ambiguous_earlier_offset). With recurrence ({ rrule, rdates?, exdates? }) a series whose first occurrence is start/end; unsupported RRULE parts: 422 recurrence_not_supported, malformed: 422 recurrence_invalid. Below contribute: 403; no level: 404. Frozen calendars: 409 calendar_frozen. Duplicate uid: 409 uid_conflict.
      */
     post: operations['CreateEvent']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/events/search': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Full-text search in the events I may read
+     * @description q (2–200 characters, at most 10 words): every word must occur in title, description or location as a word prefix; case and accents are ignored. Upcoming events first (by start), then past ones (latest first). A series appears once, as its next occurrence (its last one when it is over) or as the one modified occurrence that matches. Events seen only as busy never match. limit: 1–100 (default 25); truncated: true when more match.
+     */
+    get: operations['SearchEvents']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/events/categories': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Categories of the events I may read
+     * @description Distinct names ignoring case, sorted, at most 500; categories of events seen only as busy are left out.
+     */
+    get: operations['ListEventCategories']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -832,7 +957,7 @@ export interface paths {
     }
     /**
      * An event I see (with ETag)
-     * @description free_busy callers get the busy projection (times only, title null). 404 for events the caller has no level on, and for transparent events at free_busy (no existence leaks).
+     * @description free_busy callers get the busy projection (times and coverTitle only, title null). 404 for events the caller has no level on, and for transparent events at free_busy (no existence leaks).
      */
     get: operations['GetEvent']
     put?: never
@@ -846,7 +971,7 @@ export interface paths {
     head?: never
     /**
      * Change an event, or all occurrences of a series (edit; JSON Merge Patch, requires If-Match)
-     * @description Absent or null members stay unchanged; an empty description, location, url or color, or empty categories, remove the value. recurrence: a new rule (or null to stop recurring). Series: when the first occurrence moves, the exceptions (and rdates/exdates unless recurrence is given) shift with it; exceptions that no longer match an occurrence are dropped and listed in droppedExceptions. Below edit: 403. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /events/{id} (or *); stale: 412.
+     * @description Absent or null members stay unchanged (except coverTitle: null removes it); an empty coverTitle, description, location, url or color, or empty categories, remove the value. recurrence: a new rule (or null to stop recurring). Series: when the first occurrence moves, the exceptions (and rdates/exdates unless recurrence is given) shift with it; exceptions that no longer match an occurrence are dropped and listed in droppedExceptions. Below edit: 403. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /events/{id} (or *); stale: 412.
      */
     patch: operations['UpdateEvent']
     trace?: never
@@ -870,7 +995,7 @@ export interface paths {
     head?: never
     /**
      * Change one occurrence of a series (edit; JSON Merge Patch, requires If-Match of the series)
-     * @description This occurrence only: title, description, location, status, transparency and its times (same kind and zone as the series) — stored as an exception keyed by recurrenceId (the occurrence's original start: UTC instant, or date for all-day series). Values equal to the series' follow the series again. 404: not a series, or no such occurrence (cancelled ones included). Below edit on the series: 403. Frozen calendars: 409. If-Match: the ETag of GET /events/{id} (or *); stale: 412. The response is the occurrence; its ETag header the series' new ETag.
+     * @description This occurrence only: title, coverTitle (null or empty: none for this occurrence), description, location, status, transparency and its times (same kind and zone as the series) — stored as an exception keyed by recurrenceId (the occurrence's original start: UTC instant, or date for all-day series). Values equal to the series' follow the series again. 404: not a series, or no such occurrence (cancelled ones included). Below edit on the series: 403. Frozen calendars: 409. If-Match: the ETag of GET /events/{id} (or *); stale: 412. The response is the occurrence; its ETag header the series' new ETag.
      */
     patch: operations['UpdateOccurrence']
     trace?: never
@@ -1405,6 +1530,23 @@ export interface components {
       hiddenAsTransparent?: null | boolean
       steps: components['schemas']['ExplainStepResponse'][]
     }
+    ApiTokenListResponse: {
+      items: components['schemas']['ApiTokenResponse'][]
+    }
+    ApiTokenResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      prefix: string
+      scopes: string[]
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      expiresAt: null | string
+      /** Format: date-time */
+      lastUsedAt: null | string
+      disabled: boolean
+    }
     AppPasswordListResponse: {
       items: components['schemas']['AppPasswordResponse'][]
       /** Format: uri */
@@ -1510,6 +1652,16 @@ export interface components {
       userId: string
       token: string
     }
+    CreateApiTokenRequest: {
+      name: null | string
+      scopes: null | string[]
+      /** Format: int32 */
+      expiresInDays?: null | number
+    }
+    CreateApiTokenResponse: {
+      apiToken: components['schemas']['ApiTokenResponse']
+      token: string
+    }
     CreateAppPasswordRequest: {
       name: string
     }
@@ -1544,6 +1696,7 @@ export interface components {
       end: null | components['schemas']['EventTimeRequest']
       uid?: null | string
       title?: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       url?: null | string
@@ -1597,6 +1750,12 @@ export interface components {
     EnableTwoFactorRequest: {
       code: string
       password: string
+    }
+    EntitlementsResponse: {
+      plan: string
+      /** Format: date-time */
+      trialEndsAt: null | string
+      limits: components['schemas']['PlanLimitsResponse']
     }
     /**
      * @description Stable machine-readable error code (part of the contract; never renamed).
@@ -1654,6 +1813,9 @@ export interface components {
       eventId: string
       items: components['schemas']['AttendeeResponse'][]
     }
+    EventCategoriesResponse: {
+      items: string[]
+    }
     EventCreatorResponse: {
       /** Format: uuid */
       id: string
@@ -1663,12 +1825,18 @@ export interface components {
       recurrenceId: string
       cancelled?: null | boolean
       title?: null | string
+      /** @description The occurrence's own cover title. "" (empty): explicitly no cover title for this occurrence (overrides the series; busy viewers see "Busy"). Absent or null: inherits the series' coverTitle. */
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       status?: null | string
       transparency?: null | string
       start?: null | components['schemas']['EventTimeResponse']
       end?: null | components['schemas']['EventTimeResponse']
+    }
+    EventFilterResponse: {
+      categories: string[]
+      etag: string
     }
     EventOverridesResponse: {
       /** Format: uuid */
@@ -1693,6 +1861,7 @@ export interface components {
       calendarId: string
       uid?: null | string
       title: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       url?: null | string
@@ -1722,6 +1891,10 @@ export interface components {
       recurrenceId?: null | string
       modified?: null | boolean
       droppedExceptions?: null | string[]
+    }
+    EventSearchResponse: {
+      items: components['schemas']['EventResponse'][]
+      truncated: boolean
     }
     EventTimeRequest: {
       dateTime?: null | string
@@ -2061,6 +2234,22 @@ export interface components {
       /** Format: date-time */
       createdAt: string
     }
+    PlanLimitsResponse: {
+      /** Format: int32 */
+      ownedCalendars: null | number
+      /** Format: int32 */
+      ownedGroups: null | number
+      /** Format: int32 */
+      membersPerGroup: null | number
+      /** Format: int32 */
+      eventsWithOverrides: null | number
+      /** Format: int32 */
+      overridesPerEvent: null | number
+      /** Format: int32 */
+      icsSubscriptions: null | number
+      /** Format: int32 */
+      minIcsSyncMinutes: number
+    }
     PreviewIcsSubscriptionRequest: {
       url: string
     }
@@ -2079,7 +2268,7 @@ export interface components {
       id?: null | string
       minRole?: null | string
     }
-    /** @description RFC 9457 problem details. Further members depend on the code (e.g. `limit`, `required`, `actual`). */
+    /** @description RFC 9457 problem details. Further members depend on the code (e.g. `limit`, `plan` and `trialEndsAt` for `plan_limit_reached`; `required`, `actual`). */
     ProblemDetails: {
       /** Format: uri */
       type: string
@@ -2098,6 +2287,9 @@ export interface components {
     PutCalendarPrefsRequest: {
       hidden: null | boolean
       color?: null | string
+    }
+    PutEventFilterRequest: {
+      categories: null | string[]
     }
     ReauthenticationRequest: {
       password?: null | string
@@ -2169,6 +2361,7 @@ export interface components {
       start?: null | components['schemas']['EventTimeRequest']
       end?: null | components['schemas']['EventTimeRequest']
       title?: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       url?: null | string
@@ -2234,6 +2427,7 @@ export interface components {
       start?: null | components['schemas']['EventTimeRequest']
       end?: null | components['schemas']['EventTimeRequest']
       title?: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       url?: null | string
@@ -2268,6 +2462,7 @@ export interface components {
     }
     UpdateOccurrenceRequest: {
       title?: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       status?: null | string
@@ -2845,6 +3040,97 @@ export interface operations {
         content: {
           'application/json': components['schemas']['RecoveryCodesResponse']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListApiTokens: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiTokenListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateApiToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateApiTokenRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreateApiTokenResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RevokeApiToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {
@@ -4007,6 +4293,99 @@ export interface operations {
       }
     }
   }
+  GetMyEventFilter: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventFilterResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  PutMyEventFilter: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PutEventFilterRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventFilterResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetMyEntitlements: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EntitlementsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   DeleteIcsSubscription: {
     parameters: {
       query?: {
@@ -4158,6 +4537,67 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['EventResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SearchEvents: {
+    parameters: {
+      query?: {
+        q?: string
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventSearchResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListEventCategories: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventCategoriesResponse']
         }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */

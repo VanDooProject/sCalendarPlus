@@ -160,8 +160,13 @@ public sealed class EventIcsService(
     }
 
     /// <summary>Copies what iCalendar expresses; exceptions are matched by their recurrence id, so unchanged ones keep their rows.</summary>
+    /// <remarks>
+    /// Cover titles are unknown to iCalendar: the event keeps its own, and an occurrence that differs in nothing else
+    /// keeps its exception as long as the series still has the same occurrences.
+    /// </remarks>
     private void Overwrite(Event ev, Event source, Instant now)
     {
+        var sameOccurrences = Occurrences(ev) == Occurrences(source);
         ev.SetTimes(source.Times);
         ev.Title = source.Title;
         ev.Description = source.Description;
@@ -190,6 +195,11 @@ public sealed class EventIcsService(
                 continue;
             }
 
+            if (match is null && sameOccurrences && exception.CoverTitle is not null && !excluded.Contains(exception.RecurrenceId))
+            {
+                match = new EventExceptionEntry { RecurrenceId = exception.RecurrenceId };
+            }
+
             if (match is null)
             {
                 writer.RemoveException(ev, exception);
@@ -216,6 +226,10 @@ public sealed class EventIcsService(
 
         ev.RefreshSeriesBounds();
     }
+
+    private static string Occurrences(Event ev) => string.Create(
+        CultureInfo.InvariantCulture,
+        $"{ev.AllDay}|{ev.StartLocal}|{ev.StartDate}|{ev.TimeZone}|{ev.StartUtc}|{ev.Rrule}|{string.Join(',', ev.RDates)}");
 
     private static void Copy(EventExceptionEntry source, EventExceptionEntry target)
     {
