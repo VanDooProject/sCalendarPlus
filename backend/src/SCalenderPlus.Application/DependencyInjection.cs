@@ -68,6 +68,7 @@ public static class DependencyInjection
 
         services.AddScoped<CalendarAccessLoader>();
         services.AddScoped<AclVersions>();
+        services.AddScoped<AccessFence>();
         services.AddScoped<CalendarService>();
         services.AddScoped<CalendarGrantService>();
         services.AddScoped<CalendarPrefsService>();
@@ -78,6 +79,7 @@ public static class DependencyInjection
         services.AddScoped<EventWriter>();
         services.AddScoped<EventService>();
         services.AddScoped<EventOverrideService>();
+        services.AddScoped<EventAttendeeService>();
         services.AddScoped<EventAccessExplainer>();
         services.AddScoped<ReminderService>();
         services.AddSingleton<ReminderNotice>();

@@ -15,10 +15,12 @@ import {
 import type { EventResponse } from '@scalenderplus/api-client'
 import { UiButton, UiDialog } from '@scalenderplus/ui'
 import EventAccessExplain from '@/components/calendar/EventAccessExplain.vue'
+import EventAttendees from '@/components/calendar/EventAttendees.vue'
 import EventPermissions from '@/components/calendar/EventPermissions.vue'
 import EventReminders from '@/components/calendar/EventReminders.vue'
 import { levelAtLeast } from '@/lib/calendarLevels'
 import { isEditable } from '@/lib/calendarView'
+import { originalStart } from '@/lib/eventForm'
 import { describeRule } from '@/lib/recurrenceText'
 
 /** Details of an event; `edit` opens the event dialog when the user may change it. */
@@ -176,7 +178,11 @@ function onTabKey(event: KeyboardEvent) {
             >
               <Repeat class="size-3.5" aria-hidden="true" />{{
                 event.recurrence.rrule
-                  ? describeRule(t, event.recurrence.rrule)
+                  ? describeRule(t, event.recurrence.rrule, {
+                      locale,
+                      timeZone: event.start.timeZone,
+                      startTime: event.allDay ? undefined : originalStart(event).slice(11, 16),
+                    })
                   : t('calendar.details.recurring')
               }}
             </span>
@@ -257,6 +263,7 @@ function onTabKey(event: KeyboardEvent) {
         </div>
       </dl>
       <EventReminders v-if="event.myLevel !== 'free_busy'" :event="event" />
+      <EventAttendees v-if="event.myLevel !== 'free_busy'" :event="event" />
     </div>
     <template v-if="event && isEditable(event) && tab === 'details'" #footer>
       <UiButton variant="secondary" data-testid="event-details-edit" @click="emit('edit')">

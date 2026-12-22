@@ -682,11 +682,15 @@
       "following": "This and following events",
       "all": "All events",
       "deleteThis": "Delete this event only",
-      "deleteAll": "Delete all events of the series"
+      "deleteAll": "Delete all events of the series",
+      "ruleHint": "A new repeat rule can't apply to a single event.",
+      "countHint": "The new series has {n} events, counted from this one.",
+      "deleteFollowing": "Delete this and following events"
     },
     "warnings": {
       "shifted": "{requested} does not exist on that day (clocks change); the event was saved at {resolved}.",
-      "ambiguous": "{requested} occurs twice on that day (clocks change); the first one was used."
+      "ambiguous": "{requested} occurs twice on that day (clocks change); the first one was used.",
+      "dropped": "Individual changes or cancellations on these dates were discarded because they no longer fit the series: {dates}."
     },
     "rule": {
       "daily": "Daily",
@@ -700,7 +704,20 @@
         "yearly": "Every {n} years"
       },
       "count": "{rule}, {n} times",
-      "until": "{rule}, until {date}"
+      "until": "{rule}, until {date}",
+      "weekdays": "Every weekday (Mon–Fri)",
+      "onDays": "{rule} on {days}",
+      "onDay": "{rule} on day {day}",
+      "onNth": "{rule} on the {nth} {day}",
+      "onLastDay": "{rule} on the last day",
+      "nth": {
+        "first": "first",
+        "second": "second",
+        "third": "third",
+        "fourth": "fourth",
+        "last": "last"
+      },
+      "once": "{rule}, once"
     },
     "noWritableCalendar": "You have no calendar you can add events to.",
     "move": {
@@ -713,6 +730,44 @@
       "open": "Move",
       "blocked": "These custom permissions can't move into that calendar. Remove them first, or ask a manager of the target calendar.",
       "changed": "The event changed in the meantime. Check it and try again."
+    },
+    "repeat": {
+      "label": "Repeat",
+      "none": "Does not repeat",
+      "yearlyOn": "Yearly on {date}",
+      "custom": "Custom…",
+      "keep": "Current rule: {rule}",
+      "rawHint": "This rule was made in another app and is kept as it is. Pick another option to replace it.",
+      "interval": "Repeat every",
+      "unit": "Unit",
+      "units": {
+        "daily": "days",
+        "weekly": "weeks",
+        "monthly": "months",
+        "yearly": "years"
+      },
+      "weekdays": "Repeat on",
+      "weekdaysHint": "The weekday of the start date is always included.",
+      "monthly": "In the month",
+      "monthlyModes": {
+        "day": "On day {day}",
+        "nth": "On the {nth} {weekday}",
+        "last": "On the last {weekday}",
+        "lastDay": "On the last day"
+      },
+      "end": "Ends",
+      "ends": {
+        "never": "Never",
+        "until": "On a date",
+        "count": "After a number of times"
+      },
+      "until": "Last day",
+      "count": "Number of times",
+      "errors": {
+        "interval": "Enter a whole number from 1 to 1000.",
+        "until": "Choose a date on or after the start.",
+        "count": "Enter a whole number from 1 to 5000."
+      }
     }
   },
   "permissions": {
@@ -833,5 +888,30 @@
     "failed": "Notifications could not be loaded.",
     "readAll": "Mark all as read",
     "settings": "Notification settings"
+  },
+  "attendees": {
+    "title": "Attendees",
+    "yourAnswer": "Your answer",
+    "answers": {
+      "accepted": "Yes",
+      "tentative": "Maybe",
+      "declined": "No"
+    },
+    "status": {
+      "needs_action": "No answer yet",
+      "accepted": "Accepted",
+      "tentative": "Maybe",
+      "declined": "Declined"
+    },
+    "optionalMark": "(optional)",
+    "remove": "Remove {name}",
+    "invite": "Invite",
+    "person": "Person",
+    "personPlaceholder": "Choose someone from your groups",
+    "hint": "They are invited to the whole event, including all repeats. If they can't see it yet, the invitation lets them view it.",
+    "optional": "Attendance is optional",
+    "errors": {
+      "cannotShare": "This person can't see the event, and you may not share it. Ask someone who manages the calendar."
+    }
   }
 }

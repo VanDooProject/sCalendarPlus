@@ -125,6 +125,7 @@ public sealed class GroupService(
     {
         await db.InTransactionAsync(async ct =>
         {
+            await calendars.LockForDeletionAsync(actorId, groupId, ct).ConfigureAwait(false);
             var (group, _) = await LoadForAsync(actorId, groupId, GroupAction.Delete, precondition, ct).ConfigureAwait(false);
             await calendars.OnGroupDeletingAsync(groupId, ct).ConfigureAwait(false);
             var members = await db.GroupMembers.Where(m => m.GroupId == groupId).ToListAsync(ct).ConfigureAwait(false);
