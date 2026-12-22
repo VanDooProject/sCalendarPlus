@@ -386,6 +386,11 @@ public static class AuthorizationMatrix
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.NonMember, HttpStatusCode.OK)
             .Expect(Actors.GroupViewer, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/availability")
+            .WithBody(s => JsonContent.Create(new { principals = new[] { new { type = "group", id = s.Get("group:lions") } }, from = "2026-11-01T00:00:00Z", to = "2026-11-08T00:00:00Z" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.NonMember, HttpStatusCode.OK) // known: false (AvailabilityTests)
+            .Expect(Actors.GroupViewer, HttpStatusCode.OK),
         .. For("POST", "/api/v1/events")
             .WithBody(s => JsonContent.Create(new
             {

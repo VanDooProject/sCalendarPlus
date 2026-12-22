@@ -2215,6 +2215,53 @@
         ]
       }
     },
+    "/api/v1/availability": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "When people and groups are busy, as far as I may see it",
+        "description": "Busy times from the calendars each person or group owns, from events I see at least as free_busy; transparent events don't count. Only times, no event data. Group calendars count for the group, not for its members. known: false means that I see none of their calendars (the same for ids that don't exist).",
+        "operationId": "GetAvailability",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/events": {
       "get": {
         "tags": [
@@ -3097,6 +3144,96 @@
             "items": {
               "$ref": "#/components/schemas/ExplainStepResponse"
             }
+          }
+        }
+      },
+      "AvailabilityPrincipalDto": {
+        "required": [
+          "type",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "AvailabilityRequest": {
+        "required": [
+          "principals",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "principals": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AvailabilityPrincipalDto"
+            }
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AvailabilityResponse": {
+        "required": [
+          "items",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrincipalAvailabilityResponse"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BusyBlockResponse": {
+        "required": [
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -4966,6 +5103,28 @@
           "token": {
             "maxLength": 200,
             "type": "string"
+          }
+        }
+      },
+      "PrincipalAvailabilityResponse": {
+        "required": [
+          "principal",
+          "known",
+          "busy"
+        ],
+        "type": "object",
+        "properties": {
+          "principal": {
+            "$ref": "#/components/schemas/AvailabilityPrincipalDto"
+          },
+          "known": {
+            "type": "boolean"
+          },
+          "busy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusyBlockResponse"
+            }
           }
         }
       },
