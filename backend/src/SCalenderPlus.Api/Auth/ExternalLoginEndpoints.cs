@@ -41,10 +41,10 @@ internal static class ExternalLoginEndpoints
         external.MapGet("/{provider}", ChallengeAsync).AllowAnonymous().ExcludeFromDescription(); // a navigation, not an API call
         external.MapPost("/complete", CompleteAsync).WithName("CompleteExternalLogin").AllowAnonymous().RequireRateLimiting(RateLimitingSetup.Auth)
             .WithSummary("Sign in after coming back from Google or Microsoft")
-            .WithDescription("Needs the cookie set on the way back (valid one hour, otherwise 400 token_invalid). Creates the account on the first login; when the address needs confirming, sends a link instead (confirmationSentTo). With email turned off, an address that has an account is 409 email_disabled: sign in with the password and link the login in the settings.");
+            .WithDescription("Needs the cookie set on the way back (valid one hour, otherwise 400 token_invalid). Creates the account on the first login; when the address needs confirming, sends a link instead (confirmationSentTo). With email turned off, an address that has an account is 409 email_disabled: sign in with the password and link the login in the settings. 422 consent_required when a new account needs consentVersion: ask, then send the request again.");
         external.MapPost("/confirm", ConfirmAsync).WithName("ConfirmExternalLogin").AllowAnonymous().RequireRateLimiting(RateLimitingSetup.Auth)
             .WithSummary("Sign in with the link from the confirmation email")
-            .WithDescription("Links the login to the account with that address, or creates one. 400 token_invalid when the link expired or was opened in another browser than the login; 409 conflict when the account already has another login of this provider.");
+            .WithDescription("Links the login to the account with that address, or creates one. 400 token_invalid when the link expired or was opened in another browser than the login; 409 conflict when the account already has another login of this provider; 422 consent_required as for complete.");
 
         return external;
     }

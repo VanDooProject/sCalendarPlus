@@ -1,34 +1,22 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { Monitor, Smartphone } from '@lucide/vue'
-import { UiButton, UiSpinner, useToast } from '@scalenderplus/ui'
-import type { SessionResponse } from '@scalenderplus/api-client'
-import { api } from '@/api'
+import { UiButton, UiSpinner } from '@scalenderplus/ui'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import { useDeviceName } from '@/composables/device'
 import { useSession } from '@/composables/session'
+import { useSignedInDevices } from '@/composables/signedInDevices'
 import { useClock } from '@/composables/timeFormat'
-import { call } from '@/lib/apiError'
 import { errorMessage } from '@/lib/errorMessages'
 import { describeUserAgent } from '@/lib/userAgent'
 
-const sessionsKey = ['me', 'sessions'] as const
-
 const { t, locale } = useI18n()
+const { sessions, others, revoke, revokeOthers } = useSignedInDevices()
 const clock = useClock()
-const toast = useToast()
-const queryClient = useQueryClient()
 const { user } = useSession()
 const deviceName = useDeviceName()
-
-const sessions = useQuery({
-  queryKey: sessionsKey,
-  queryFn: async () => (await call(api.GET('/api/v1/auth/sessions'))).data.items,
-})
-const others = computed(() => sessions.data.value?.filter((s) => !s.current) ?? [])
 
 const dateTime = computed(
   () =>
@@ -62,20 +50,6 @@ const rows = computed(
       }
     }) ?? [],
 )
-
-const refresh = () => queryClient.invalidateQueries({ queryKey: sessionsKey })
-
-const revoke = useMutation({
-  mutationFn: (session: SessionResponse) =>
-    call(api.DELETE('/api/v1/auth/sessions/{id}', { params: { path: { id: session.id } } })),
-  onSuccess: () => toast.success(t('settings.sessions.revoked')),
-  onSettled: refresh,
-})
-const revokeOthers = useMutation({
-  mutationFn: () => call(api.POST('/api/v1/auth/sessions/revoke-others')),
-  onSuccess: () => toast.success(t('settings.sessions.othersRevoked')),
-  onSettled: refresh,
-})
 </script>
 
 <template>

@@ -188,6 +188,8 @@ public static class EventAuditActions
     /// <summary>The group an entry named was deleted.</summary>
     public const string OverridesRemovedWithGroup = "event.overrides.removed_with_group";
 
+    /// <summary>The account an entry named was deleted (after the grace period).</summary>
+    public const string OverridesRemovedWithUser = "event.overrides.removed_with_user";
     /// <summary>Users were invited (after: <c>{ userIds }</c>).</summary>
     public const string AttendeesInvited = "event.attendees.invited";
 

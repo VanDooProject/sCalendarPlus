@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NodaTime;
+using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Core.Users;
 
@@ -42,6 +43,12 @@ public sealed class AppUser : IdentityUser<Guid>
     /// <summary>Set when the user requested deletion (14-day grace period, later milestone).</summary>
     public Instant? DeletedAt { get; set; }
 
+    /// <summary>Version of the explicit consent text agreed to at sign-up (<c>SignUp:ConsentVersion</c>); null when none was asked.</summary>
+    public string? ConsentVersion { get; set; }
+
+    /// <summary>When that consent was given.</summary>
+    public Instant? ConsentedAt { get; set; }
+
     /// <summary>Admin of the instance (admin console); set only by the command <c>admin grant</c>.</summary>
     public bool IsAdmin { get; set; }
 
@@ -64,6 +71,7 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.Property(u => u.TimeZone).HasMaxLength(64);
         builder.Property(u => u.SuspensionReason).HasMaxLength(AdminService.ReasonMaxLength);
         builder.Property(u => u.WeekStart).HasConversion<short>();
+        builder.Property(u => u.ConsentVersion).HasMaxLength(SignUpOptions.ConsentVersionMaxLength);
 
         // A database default, so that api replicas of the previous release can still insert users.
         builder.Property(u => u.TimeFormat).HasMaxLength(10).HasDefaultValue(UserPreferences.DefaultTimeFormat);

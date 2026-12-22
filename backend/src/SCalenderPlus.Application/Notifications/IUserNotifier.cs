@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Notifications;
 
@@ -28,7 +29,8 @@ public interface IUserNotifier
 /// <summary>
 /// One way to reach users (email, Telegram, …). A channel decides itself which of the users it reaches: address or
 /// chat known, instance configured, type not turned off. It gets all recipients at once, so it can load their
-/// settings in one query and send once to a shared address.
+/// settings in one query and send once to a shared address. What leaves the app goes through
+/// <see cref="EmailTemplate.OutsideApp"/>.
 /// </summary>
 public interface INotificationChannel
 {
@@ -92,7 +94,7 @@ internal sealed class EmailNotificationChannel(IAppDbContext db, IEmailOutbox ou
             .ToDictionaryAsync(p => p.UserId, cancellationToken).ConfigureAwait(false);
         foreach (var user in users.Where(u => u.EmailVerified && (!preferences.TryGetValue(u.Id, out var p) || p.WantsEmail(type))))
         {
-            outbox.Queue(render(user).Render(user.Email, user.DisplayName));
+            outbox.Queue(render(user).OutsideApp(ReminderNotice.IsGerman(user)).Render(user.Email, user.DisplayName));
         }
     }
 }

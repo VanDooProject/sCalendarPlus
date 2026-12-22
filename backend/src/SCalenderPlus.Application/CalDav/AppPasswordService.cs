@@ -24,6 +24,8 @@ public sealed class AppPasswordService(IAppDbContext db, IUserDirectory users, I
     /// <summary>Active app passwords per user.</summary>
     public const int MaxPerUser = 25;
 
+    public const string AuditResourceType = "app_password";
+
     private const string Alphabet = "abcdefghijklmnopqrstuvwxyz234567";
     private const int SecretLength = 24;
 
@@ -61,7 +63,7 @@ public sealed class AppPasswordService(IAppDbContext db, IUserDirectory users, I
                 CreatedAt = clock.Now(),
             };
             db.AppPasswords.Add(password);
-            audit.Record("app_password.created", "app_password", password.Id.ToString(), null, new { password.Name }, actorId);
+            audit.Record("app_password.created", AuditResourceType, password.Id.ToString(), null, new { password.Name }, actorId);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return new IssuedAppPassword(password, secret);
         }, cancellationToken).ConfigureAwait(false);
@@ -124,7 +126,7 @@ public sealed class AppPasswordService(IAppDbContext db, IUserDirectory users, I
     private void Revoke(AppPassword password)
     {
         password.RevokedAt = clock.Now();
-        audit.Record("app_password.revoked", "app_password", password.Id.ToString(), new { password.Name }, null, password.UserId);
+        audit.Record("app_password.revoked", AuditResourceType, password.Id.ToString(), new { password.Name }, null, password.UserId);
     }
 
     private static string Generate() =>

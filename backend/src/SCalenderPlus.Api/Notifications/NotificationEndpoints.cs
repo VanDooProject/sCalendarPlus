@@ -28,8 +28,8 @@ internal static class NotificationEndpoints
             .WithSummary("My notification settings and linked Telegram chat (with ETag)")
             .WithDescription("telegram.available: the instance has a Telegram bot. The ETag does not cover the chat.");
         me.MapPatch("/notifications", UpdateAsync).WithName("UpdateNotificationSettings")
-            .WithSummary("Change which notification types arrive by email and in Telegram (requires If-Match)")
-            .WithDescription("Only the listed types change. telegram: on, silent (no sound) or off. email: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.");
+            .WithSummary("Change which notification types arrive by email, in Telegram and in my browsers (requires If-Match)")
+            .WithDescription("Only the listed types change. telegram: on, silent (no sound) or off. email, push: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.");
         me.MapPost("/telegram/link", CreateLinkAsync).WithName("CreateTelegramLink")
             .WithSummary("One-time links that connect a Telegram chat")
             .WithDescription("Valid for 15 minutes; a new one replaces the previous one. Opening a link in Telegram links the chat (GET /me/notifications then says linked) and replaces the chat linked before. No bot on the instance: 409 conflict; Telegram unreachable: 503 service_unavailable.");
@@ -38,6 +38,7 @@ internal static class NotificationEndpoints
         me.MapPost("/telegram/test", TestAsync).WithName("SendTelegramTest")
             .WithSummary("Send a test message to the linked chat")
             .WithDescription("Queued, so it arrives a moment later. No linked chat: 409 conflict.");
+        me.MapPushSubscriptionEndpoints();
         v1.MapNotificationListEndpoints();
         v1.MapTelegramWebhook();
         return v1;
@@ -66,7 +67,8 @@ internal static class NotificationEndpoints
                 ? type
                 : throw Validation.Failed("types", $"Use one of: {string.Join(", ", NotificationTypes.All.Select(NotificationTypes.Format))}."),
             t.Telegram is null ? null : TelegramModes.TryParse(t.Telegram, out var mode) ? mode : throw Validation.Failed("types", "Use on, silent or off."),
-            t.Email)).ToList();
+            t.Email,
+            t.Push)).ToList();
         var view = NotificationSettingsResponse.From(await settings.UpdateAsync(
             principal.UserId(),
             changes,
@@ -97,7 +99,7 @@ internal static class NotificationEndpoints
 }
 
 /// <param name="Digest"><c>off</c>, <c>daily</c> or <c>weekly</c> (Mondays), at 06:00 in my time zone.</param>
-public sealed record NotificationSettingsResponse(TelegramStatusResponse Telegram, IReadOnlyList<NotificationTypeResponse> Types, string Digest)
+public sealed record NotificationSettingsResponse(TelegramStatusResponse Telegram, PushStatusResponse Push, IReadOnlyList<NotificationTypeResponse> Types, string Digest)
 {
     public static NotificationSettingsResponse From(NotificationSettings settings)
     {
@@ -105,7 +107,8 @@ public sealed record NotificationSettingsResponse(TelegramStatusResponse Telegra
         var telegram = settings.Telegram;
         return new NotificationSettingsResponse(
             new TelegramStatusResponse(telegram.Available, telegram.Linked, telegram.ChatName, telegram.LinkedAt?.ToDateTimeOffset()),
-            [.. settings.Types.Select(t => new NotificationTypeResponse(NotificationTypes.Format(t.Type), TelegramModes.Format(t.Telegram), t.Email))],
+            new PushStatusResponse(settings.PushKey),
+            [.. settings.Types.Select(t => new NotificationTypeResponse(NotificationTypes.Format(t.Type), TelegramModes.Format(t.Telegram), t.Email, t.Push))],
             DigestFrequencies.Format(settings.Digest));
     }
 
@@ -117,15 +120,19 @@ public sealed record NotificationSettingsResponse(TelegramStatusResponse Telegra
 /// <param name="ChatName">User name or group title of the linked chat.</param>
 public sealed record TelegramStatusResponse(bool Available, bool Linked, string? ChatName, DateTimeOffset? LinkedAt);
 
+/// <param name="PublicKey">The <c>applicationServerKey</c> to subscribe with (base64url); null: the instance has no web push.</param>
+public sealed record PushStatusResponse(string? PublicKey);
+
 /// <param name="Type">e.g. <c>group_invite</c>.</param>
 /// <param name="Telegram"><c>on</c>, <c>silent</c> (no sound) or <c>off</c>.</param>
 /// <param name="Email">Sent by email; null: its email cannot be turned off (group invitations).</param>
-public sealed record NotificationTypeResponse(string Type, string Telegram, bool? Email);
+/// <param name="Push">Sent to my browsers with notifications turned on; null: never (digests).</param>
+public sealed record NotificationTypeResponse(string Type, string Telegram, bool? Email, bool? Push);
 
 /// <summary>Members left out (or null) stay as they are.</summary>
 /// <param name="Type">e.g. <c>event_reminder</c>.</param>
 /// <param name="Telegram"><c>on</c>, <c>silent</c> (no sound) or <c>off</c>.</param>
-public sealed record NotificationTypeUpdate(string Type, string? Telegram = null, bool? Email = null);
+public sealed record NotificationTypeUpdate(string Type, string? Telegram = null, bool? Email = null, bool? Push = null);
 
 /// <param name="Url">Opens the private chat with the bot in Telegram.</param>
 /// <param name="GroupUrl">Adds the bot to a group and links the group.</param>

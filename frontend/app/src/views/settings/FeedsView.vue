@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { CalendarSync, Plus, RefreshCw, Rss, Trash2, TriangleAlert } from '@lucide/vue'
 import { UiAlert, UiButton, UiDialog, UiSpinner, useToast } from '@scalenderplus/ui'
-import { useBrand } from '@/config'
 import EmptyState from '@/components/EmptyState.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
@@ -12,6 +12,7 @@ import AppPasswordsCard from '@/components/caldav/AppPasswordsCard.vue'
 import ConnectedAccountsCard from '@/components/caldav/ConnectedAccountsCard.vue'
 import CreateFeedDialog from '@/components/feeds/CreateFeedDialog.vue'
 import FeedRevealDialog from '@/components/feeds/FeedRevealDialog.vue'
+import { useBrand } from '@/config'
 import { useCalendars } from '@/composables/calendars'
 import {
   useFeedActions,
@@ -111,6 +112,9 @@ async function confirm() {
     busy.value = false
   }
 }
+
+// The access check links here with `?replace=all`.
+if (useRoute().query.replace === 'all') ask({ kind: 'rotateAll' })
 
 const confirmTitle = computed(() => {
   const p = pending.value
