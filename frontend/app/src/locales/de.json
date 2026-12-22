@@ -642,6 +642,7 @@
       "description": "Willkommen zurück. Melde dich bei deinen Kalendern an.",
       "forgot": "Passwort vergessen?",
       "rememberMe": "Angemeldet bleiben",
+      "rememberMeHint": "Speichert auch deine nächsten 14 Tage auf diesem Gerät, damit du sie offline lesen kannst.",
       "submit": "Anmelden",
       "noAccount": "Neu hier?",
       "register": "Konto erstellen",
@@ -906,6 +907,12 @@
         "count": "Gib eine ganze Zahl von 1 bis 5000 ein."
       }
     }
+  },
+  "offline": {
+    "title": "Keine Verbindung",
+    "text": "Deine nächsten Tage, Stand {time}. Änderungen sind gerade nicht möglich.",
+    "empty": "Keine Termine in den gespeicherten Tagen.",
+    "untitled": "Termin ohne Titel"
   },
   "permissions": {
     "tabs": {
