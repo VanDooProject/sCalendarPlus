@@ -1522,7 +1522,7 @@
       "noneToAdd": "To bring in a group, you have to be its billing owner.",
       "added": "{group} now belongs to the organization.",
       "remove": "Take out",
-      "removeNamed": "Take {group} out",
+      "removeNamed": "Take out {group}",
       "removeTitle": "Take {group} out?",
       "removeText": "The plan of the group's billing owner applies again. What is over its limits becomes read-only; nothing is deleted.",
       "removed": "{group} no longer belongs to the organization."

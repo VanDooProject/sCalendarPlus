@@ -50,7 +50,7 @@ const tabs = computed(() =>
   <div class="mx-auto flex max-w-3xl flex-col gap-6">
     <PageHeader :title="t('nav.settings')" :description="t('settings.description')" />
     <nav :aria-label="t('nav.settings')" class="overflow-x-auto border-b border-border">
-      <ul class="flex gap-6 overflow-x-auto">
+      <ul class="flex gap-6">
         <li v-for="tab in tabs" :key="tab.testid">
           <RouterLink
             :to="tab.to"
