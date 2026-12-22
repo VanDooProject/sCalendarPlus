@@ -20,6 +20,14 @@ updates:
     groups:
       nuget-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # These follow the .NET runtime (global.json); bump them together with it.
+      - dependency-name: Microsoft.AspNetCore.*
+        update-types: [version-update:semver-major]
+      - dependency-name: Microsoft.EntityFrameworkCore*
+        update-types: [version-update:semver-major]
+      - dependency-name: Microsoft.Extensions.*
+        update-types: [version-update:semver-major]
 
   # pnpm: the frontend workspace and the standalone e2e package (own lockfile each).
   - package-ecosystem: npm
@@ -83,4 +91,7 @@ updates:
       - dependency-name: dotnet/*
         update-types: [version-update:semver-major]
       - dependency-name: node
+        update-types: [version-update:semver-major]
+      # The backup image needs the major version of the database server: upgrade both together.
+      - dependency-name: postgres
         update-types: [version-update:semver-major]
