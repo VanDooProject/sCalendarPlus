@@ -127,7 +127,7 @@ public sealed class FeedTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Single(FeedApi.Events(all, "🔒 Dinner with Eve"));
         Assert.Single(FeedApi.Events(all, "Dentist"));
         Assert.Single(FeedApi.Events(all, "Busy")); // the club evening (free_busy grant)
-        Assert.Contains("X-WR-CALNAME:sCalenderPlus", all, StringComparison.Ordinal);
+        Assert.Contains("X-WR-CALNAME:sCalendarPlus", all, StringComparison.Ordinal);
 
         var onlyShared = await _host.FeedTextAsync(FeedApi.PathOf(sharedOnly));
         Assert.Single(FeedApi.Events(onlyShared));

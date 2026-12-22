@@ -13,7 +13,7 @@ public sealed record FeedTexts(
     string EditableFooter)
 {
     /// <summary>The name in user-visible texts: the footer, and the calendar name of the aggregate feed.</summary>
-    public const string ProductName = "sCalenderPlus";
+    public const string ProductName = "sCalendarPlus";
 
     public const string ReadOnlyMarker = "🔒";
     public const string EditableMarker = "✏️";

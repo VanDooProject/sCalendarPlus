@@ -26,7 +26,7 @@ How changes reach people's devices, what we can promise per client, and what we 
 | Aspect | Rule |
 |---|---|
 | Connect | User connects a Google or Microsoft account (OAuth, minimal calendar scopes); tokens stored encrypted, revocable in settings. |
-| Target | We write into a **dedicated calendar** we create in that account (e.g. "sCalenderPlus"), never into the user's primary calendar. |
+| Target | We write into a **dedicated calendar** we create in that account (e.g. "sCalendarPlus"), never into the user's primary calendar. |
 | Projection | Same per-user projection as feeds: `free_busy` events written busy-only with **cover title** ([privacy-levels.md §5](privacy-levels.md#5-cover-titles)), `none` never written; access lost → event deleted there. |
 | Write-through | Worker job on every `calendar_changes` entry affecting the user; idempotent by event id; periodic full reconcile for drift. |
 | Edits made in Google/Outlook | Ignored or reverted on reconcile (the dedicated calendar is a projection); edits happen in our app (later CalDAV). |

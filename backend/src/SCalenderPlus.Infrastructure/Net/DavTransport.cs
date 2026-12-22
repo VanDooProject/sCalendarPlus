@@ -93,7 +93,7 @@ internal sealed class DavTransport(IOptions<OutboundOptions> options) : IDavTran
     {
         var request = new HttpRequestMessage(new HttpMethod(source.Method), url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{credentials.Username}:{credentials.Password}")));
-        request.Headers.UserAgent.Add(new ProductInfoHeaderValue("sCalenderPlus", "1.0"));
+        request.Headers.UserAgent.Add(new ProductInfoHeaderValue("sCalendarPlus", "1.0"));
         if (source.Depth is not null)
         {
             request.Headers.TryAddWithoutValidation("Depth", source.Depth);

@@ -30,7 +30,7 @@ test('language switch translates the app and is remembered', async ({ page }) =>
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Kalender: /)
   await expect(page.locator('html')).toHaveAttribute('lang', 'de')
-  await expect(page).toHaveTitle('Kalender · sCalenderPlus')
+  await expect(page).toHaveTitle('Kalender · sCalendarPlus')
 
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Kalender: /)
