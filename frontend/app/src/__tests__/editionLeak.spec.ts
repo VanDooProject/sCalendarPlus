@@ -223,7 +223,6 @@ describe('edition leak check', () => {
 
     it('searches text files and data: URIs, not binaries', () => {
       expect(findWords([file('font.woff2', 'kink')], words)).toEqual([])
-      expect(findWords([file('third-party-licenses.md', 'kink')], words)).toEqual([])
       const uri = file('assets/x.css', 'url("data:image/svg+xml,%3ctext%3eKink%3c/text%3e")')
       expect(findWords([uri], words).map((hit) => hit.word)).toEqual(['kink'])
     })
@@ -259,6 +258,15 @@ describe('edition leak check', () => {
 
     it('passes a clean build', () => {
       const dirs = tree({ ...sources, 'dist/assets/app.js': '"edition-standard-x";"Groups"' })
+      expect(checkBuild({ ...dirs, edition: 'standard' })).toEqual([])
+    })
+
+    it('leaves the license texts of the bundled packages alone', () => {
+      const dirs = tree({
+        ...sources,
+        'dist/assets/app.js': '"edition-standard-x"',
+        'dist/third-party-licenses.md': 'Copyright Metamour Ltd, edition-poly-x',
+      })
       expect(checkBuild({ ...dirs, edition: 'standard' })).toEqual([])
     })
 

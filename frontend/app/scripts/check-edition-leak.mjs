@@ -52,6 +52,9 @@ const binaryAssetExtensions = new Set([
   '.woff',
   '.woff2',
 ])
+/** License texts of the bundled packages (Vite `build.license`): other people's wording, not searched. */
+const LICENSES_FILE = 'third-party-licenses.md'
+
 /** Build output searched for leak words (binary files could contain them by chance). */
 const distTextExtensions = new Set([
   '.html',
@@ -292,9 +295,6 @@ export function leakWords(files) {
   return words.map((w) => w.trim())
 }
 
-/** License texts of the bundled packages (Vite `build.license`): other people's wording. */
-const LICENSES_FILE = 'third-party-licenses.md'
-
 /**
  * Leak words in the text files of a build (and their data: URIs), case-insensitively at the start of
  * a word: `polyamor` finds "Polyamorous", `kink` not "Skinks". One `{ file, word, context }` per word
@@ -306,7 +306,7 @@ export function findWords(dist, words) {
   const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${escaped.join('|')})`, 'giu')
   const hits = []
   for (const { path, content } of dist) {
-    if (path === LICENSES_FILE || !distTextExtensions.has(extension(path))) continue
+    if (!distTextExtensions.has(extension(path))) continue
     const text = decode(content)
     const seen = new Set()
     for (const part of [text, ...dataUriPayloads(text).map(decode)]) {
@@ -361,7 +361,7 @@ export function checkBuild({ appDir, distDir, edition }) {
   const sources = Object.fromEntries(
     editions.map((name) => [name, readTree(join(editionsDir, name))]),
   )
-  const dist = readTree(distDir)
+  const dist = readTree(distDir).filter(({ path }) => path !== LICENSES_FILE)
   const problems = []
 
   for (const other of editions.filter((name) => name !== edition)) {
