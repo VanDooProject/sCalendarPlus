@@ -5,6 +5,7 @@ import { adminHandlers } from './admin'
 import { apiTokenHandlers } from './apiTokens'
 import { attendeeHandlers } from './attendees'
 import { authHandlers, mockAuth, sessionGuard } from './auth'
+import { availabilityHandlers } from './availability'
 import { bookingHandlers } from './bookings'
 import { calendarHandlers, mockCalendars } from './calendars'
 import { dataExportHandlers } from './dataExport'
@@ -166,6 +167,8 @@ export const handlers = [
   ...calendarHandlers(http),
 
   ...eventHandlers(http),
+
+  ...availabilityHandlers(http),
 
   ...overrideHandlers(http),
 

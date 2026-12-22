@@ -48,6 +48,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<CalendarChange> CalendarChanges => Set<CalendarChange>();
 
+    public DbSet<EventRevision> EventRevisions => Set<EventRevision>();
+
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
 
     public DbSet<EventReminder> EventReminders => Set<EventReminder>();
@@ -146,10 +148,22 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             (LockedTable.Groups, true) => $"SELECT 1 FROM groups WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
             (LockedTable.Users, false) => $"SELECT 1 FROM users WHERE id = ANY({idList}) ORDER BY id FOR SHARE",
             (LockedTable.Users, true) => $"SELECT 1 FROM users WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
+            (LockedTable.Events, true) => $"SELECT 1 FROM events WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
             _ => throw new ArgumentOutOfRangeException(nameof(table), table, "Unknown table."),
         };
         await Database.ExecuteSqlAsync(sql, cancellationToken).ConfigureAwait(false);
     }
+
+    public async Task<ChangeHorizon> ChangeHorizonAsync(CancellationToken cancellationToken = default)
+    {
+        // As bigint: EF has no mapping for oid and xid8 columns of a raw query. Transaction numbers never get that large.
+        var row = await Database.SqlQuery<HorizonRow>(
+            $"SELECT oid::bigint AS database_id, pg_snapshot_xmin(pg_current_snapshot())::text::bigint AS xid FROM pg_database WHERE datname = current_database()")
+            .SingleAsync(cancellationToken).ConfigureAwait(false);
+        return new ChangeHorizon((uint)row.DatabaseId, (ulong)row.Xid);
+    }
+
+    private sealed record HorizonRow(long DatabaseId, long Xid);
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
