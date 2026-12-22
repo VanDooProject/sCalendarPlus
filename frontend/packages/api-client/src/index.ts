@@ -91,6 +91,12 @@ export type EventFilterResponse = components['schemas']['EventFilterResponse']
 /** My personal overlay of a calendar (`hidden`, `color`; `etag` is the `If-Match` of changing it). */
 export type CalendarPrefsResponse = components['schemas']['CalendarPrefsResponse']
 
+/** The calendar behind a website link, for the widget (`GET /api/v1/embed/calendar`). */
+export type EmbeddedCalendarResponse = components['schemas']['EmbeddedCalendarResponse']
+
+/** An event as visitors of a website see it; `title: null` = busy. */
+export type EmbeddedEventResponse = components['schemas']['EmbeddedEventResponse']
+
 /** A grant on a calendar (`GET /api/v1/calendars/{id}/grants`; `etag` is the `If-Match` of changing it). */
 export type GrantResponse = components['schemas']['GrantResponse']
 
@@ -106,6 +112,18 @@ export type AccessExplanationResponse = components['schemas']['AccessExplanation
 
 /** One step of the explainer (`kind` in snake case). */
 export type ExplainStepResponse = components['schemas']['ExplainStepResponse']
+
+/** A web page imported into a calendar (`GET /calendars/{id}/web-imports`; `etag` is the `If-Match`). */
+export type WebImportResponse = components['schemas']['WebImportResponse']
+
+/** Who may approve the entries of an import, besides the calendar's managers. */
+export type ImportApproverResponse = components['schemas']['ImportApproverResponse']
+
+/** An imported entry that waits for approval (`GET /approvals`; `etag` is the `If-Match` of editing it). */
+export type ApprovalResponse = components['schemas']['ApprovalResponse']
+
+/** What an imported entry says, or the event it changes. */
+export type ApprovalContentResponse = components['schemas']['ApprovalContentResponse']
 
 /** A booking page as its managers see it (`GET /booking-pages/{id}`, with `ETag`). */
 export type BookingPageResponse = components['schemas']['BookingPageResponse']
@@ -145,3 +163,9 @@ export type IcsUploadResponse = components['schemas']['IcsUploadResponse']
 
 /** One event of an uploaded file and what the upload does with it (`action`: create, duplicate, skip). */
 export type IcsUploadItem = components['schemas']['IcsUploadItem']
+
+/** A webhook of the user (`GET /api/v1/webhooks`); never contains the signing secret. */
+export type WebhookResponse = components['schemas']['WebhookResponse']
+
+/** An entry of a webhook's delivery log (`GET /api/v1/webhooks/{id}/deliveries`). */
+export type WebhookDeliveryResponse = components['schemas']['WebhookDeliveryResponse']

@@ -13,6 +13,8 @@ using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Core.Users;
+using SCalenderPlus.Core.Webhooks;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -78,6 +80,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
 
+
     public DbSet<FeedToken> FeedTokens => Set<FeedToken>();
 
     public DbSet<AbuseReport> AbuseReports => Set<AbuseReport>();
@@ -87,6 +90,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
+
+    public DbSet<WebImportSource> WebImportSources => Set<WebImportSource>();
+
+    public DbSet<ImportApprover> ImportApprovers => Set<ImportApprover>();
+
+    public DbSet<ImportRun> ImportRuns => Set<ImportRun>();
+
+    public DbSet<ImportItem> ImportItems => Set<ImportItem>();
+
+    public DbSet<ImportCandidate> ImportCandidates => Set<ImportCandidate>();
 
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
 
@@ -109,6 +122,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<CalDavLinkedEvent> CalDavLinkedEvents => Set<CalDavLinkedEvent>();
 
     public void StopTracking() => ChangeTracker.Clear();
+
+    public DbSet<Webhook> Webhooks => Set<Webhook>();
+
+    public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {

@@ -2,8 +2,17 @@
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { computed, ref } from 'vue'
-import { CalendarClock, CalendarDays, Plus, Settings, ShieldCheck, Users } from '@lucide/vue'
+import {
+  CalendarClock,
+  CalendarDays,
+  ClipboardCheck,
+  Plus,
+  Settings,
+  ShieldCheck,
+  Users,
+} from '@lucide/vue'
 import { useGroups } from '@/composables/groups'
+import { useApprovalCount } from '@/composables/webImports'
 import { useLoadState } from '@/composables/loadState'
 import { useSession } from '@/composables/session'
 import BrandMark from './BrandMark.vue'
@@ -17,12 +26,27 @@ const { t } = useI18n()
 const createOpen = ref(false)
 const route = useRoute()
 
-const sections = [
+/** Imported entries that wait for me; without any (most people) the page is not in the navigation. */
+const approvalCount = useApprovalCount()
+const waiting = computed(() => approvalCount.data.value ?? 0)
+
+const sections = computed(() => [
   { to: { name: 'calendar' }, prefix: '/calendar', label: 'nav.calendar', icon: CalendarDays },
+  ...(waiting.value > 0 || isCurrent('/approvals')
+    ? [
+        {
+          to: { name: 'approvals' },
+          prefix: '/approvals',
+          label: 'nav.approvals',
+          icon: ClipboardCheck,
+          count: waiting.value,
+        },
+      ]
+    : []),
   { to: { name: 'booking' }, prefix: '/booking', label: 'nav.booking', icon: CalendarClock },
   { to: { name: 'groups' }, prefix: '/groups', label: 'nav.groups', icon: Users },
   { to: { name: 'settings-profile' }, prefix: '/settings', label: 'nav.settings', icon: Settings },
-] as const
+])
 const admin = {
   to: { name: 'admin-users' },
   prefix: '/admin',
@@ -30,7 +54,7 @@ const admin = {
   icon: ShieldCheck,
 } as const
 const { user } = useSession()
-const nav = computed(() => (user.value?.isAdmin ? [...sections, admin] : sections))
+const nav = computed(() => (user.value?.isAdmin ? [...sections.value, admin] : sections.value))
 
 /** A section is current on its own pages and below (`/settings/security` → Settings). */
 const isCurrent = (prefix: string) => route.path === prefix || route.path.startsWith(`${prefix}/`)
@@ -72,6 +96,15 @@ const isCurrentGroup = (id: string) => route.path.startsWith(`/groups/${id}`)
           >
             <component :is="item.icon" class="size-5 shrink-0" aria-hidden="true" />
             {{ t(item.label) }}
+            <span
+              v-if="'count' in item && item.count"
+              class="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-on-primary"
+              data-testid="approvals-count"
+              ><span aria-hidden="true">{{ item.count }}</span
+              ><span class="sr-only">{{
+                t('nav.approvalsWaiting', { n: item.count }, item.count)
+              }}</span></span
+            >
           </RouterLink>
         </li>
       </ul>

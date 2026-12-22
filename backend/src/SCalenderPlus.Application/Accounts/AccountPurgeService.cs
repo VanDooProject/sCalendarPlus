@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
@@ -5,12 +6,14 @@ using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Email;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Organizations;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
+using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Groups;
@@ -53,6 +56,7 @@ public sealed class AccountPurgeService(
     OrganizationAccountPurge organizations,
     IJobScheduler jobs,
     AccountEmails emails,
+    IErasureLog erasures,
     IClock clock)
 {
     /// <summary>Purges the account if <paramref name="requestedAt"/> is still its deletion request and the grace period is over.</summary>
@@ -73,24 +77,9 @@ public sealed class AccountPurgeService(
                 throw new InvalidOperationException($"The grace period of account {userId} is not over yet."); // retried later
             }
 
-            var summary = new PurgeSummary();
-            await LeaveGroupsAsync(userId, summary, ct).ConfigureAwait(false);
-            await DeletePersonalCalendarsAsync(userId, summary, ct).ConfigureAwait(false);
-            await RemoveGrantsAsync(userId, summary, ct).ConfigureAwait(false);
-            await organizations.LeaveAllAsync(userId, ct).ConfigureAwait(false);
-            await shares.RemoveUserOverridesAsync(userId, ct).ConfigureAwait(false);
-            await db.SaveChangesAsync(ct).ConfigureAwait(false);
-
-            await accounts.PseudonymiseAuditAsync(userId, account.Email, ct).ConfigureAwait(false);
-            if (await db.BillingCustomers.AnyAsync(c => c.SubjectType == BillingSubjectType.User && c.SubjectId == userId, ct).ConfigureAwait(false))
-            {
-                jobs.Enqueue(BillingCancelJobHandler.JobType, new BillingCancelPayload(BillingSubjectType.User, userId));
-            }
-
+            await EraseAsync(account, ct).ConfigureAwait(false);
             outbox.Queue(emails.AccountDeleted(account.Email, account.DisplayName, account.Locale));
-            audit.Record(AccountAuditActions.Deleted, AccountAuditActions.ResourceType, userId.ToString(), null, summary, userId);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
-            await accounts.DeleteAsync(userId, ct).ConfigureAwait(false);
             return true;
         }, cancellationToken);
 
@@ -133,6 +122,46 @@ public sealed class AccountPurgeService(
         return ([.. calendarIds, .. shared], [.. groupIds], [userId, .. successors]);
     }
 
+    /// <summary>Purges an account that was purged before and came back with a restored backup: no grace period, no second email.</summary>
+    /// <returns>False when it does not exist.</returns>
+    public Task<bool> RepeatAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        db.InTransactionAsync(async ct =>
+        {
+            await LockAccessAsync(userId, ct).ConfigureAwait(false);
+            await db.LockAsync(userId, ct).ConfigureAwait(false);
+            if (await accounts.FindAsync(userId, ct).ConfigureAwait(false) is not { } account)
+            {
+                return false;
+            }
+
+            await EraseAsync(account, ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
+
+    private async Task EraseAsync(AccountRecord account, CancellationToken ct)
+    {
+        var userId = account.Id;
+        var summary = new PurgeSummary();
+        await LeaveGroupsAsync(userId, summary, ct).ConfigureAwait(false);
+        await DeletePersonalCalendarsAsync(userId, summary, ct).ConfigureAwait(false);
+        await RemoveGrantsAsync(userId, summary, ct).ConfigureAwait(false);
+        summary.DeletedResources.AddRange(await organizations.LeaveAllAsync(userId, ct).ConfigureAwait(false));
+        await RemoveApproverAsync(userId, ct).ConfigureAwait(false);
+        await shares.RemoveUserOverridesAsync(userId, ct).ConfigureAwait(false);
+        if (await db.BillingCustomers.AnyAsync(c => c.SubjectType == BillingSubjectType.User && c.SubjectId == userId, ct).ConfigureAwait(false))
+        {
+            jobs.Enqueue(BillingCancelJobHandler.JobType, new BillingCancelPayload(BillingSubjectType.User, userId));
+        }
+
+        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+
+        await accounts.PseudonymiseAuditAsync(userId, account.Email, summary.DeletedResources, ct).ConfigureAwait(false);
+        audit.Record(AccountAuditActions.Deleted, AccountAuditActions.ResourceType, userId.ToString(), null, summary, userId);
+        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        await accounts.DeleteAsync(userId, ct).ConfigureAwait(false);
+        await erasures.RecordAsync(ErasureKinds.Account, userId, ct).ConfigureAwait(false);
+    }
+
     private async Task LeaveGroupsAsync(Guid userId, PurgeSummary summary, CancellationToken cancellationToken)
     {
         var groupIds = await db.GroupMembers.AsNoTracking().Where(m => m.UserId == userId).Select(m => m.GroupId).ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -147,6 +176,7 @@ public sealed class AccountPurgeService(
                 {
                     await DeleteCalendarAsync(calendar, cancellationToken).ConfigureAwait(false);
                     summary.CalendarsDeleted++;
+                    summary.DeletedResources.Add(calendar.Id);
                 }
 
                 await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -154,6 +184,7 @@ public sealed class AccountPurgeService(
                 await groups.RemoveAsync(lonely, cancellationToken).ConfigureAwait(false);
                 await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 summary.GroupsDeleted++;
+                summary.DeletedResources.Add(groupId);
                 continue;
             }
 
@@ -207,6 +238,7 @@ public sealed class AccountPurgeService(
         {
             await DeleteCalendarAsync(calendar, cancellationToken).ConfigureAwait(false);
             summary.CalendarsDeleted++;
+            summary.DeletedResources.Add(calendar.Id);
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -215,6 +247,7 @@ public sealed class AccountPurgeService(
     private async Task DeleteCalendarAsync(Calendar calendar, CancellationToken cancellationToken)
     {
         var grants = await db.CalendarGrants.Where(g => g.CalendarId == calendar.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        await accounts.ClearEventAuditAsync(calendar.Id, cancellationToken).ConfigureAwait(false); // while its events still exist
         await calendars.RemoveAsync(calendar, grants, cancellationToken).ConfigureAwait(false);
     }
 
@@ -247,9 +280,27 @@ public sealed class AccountPurgeService(
         summary.GrantsRemoved = grants.Count;
     }
 
+    /// <summary>The account as approver of web page imports (no foreign key). An import without approvers left falls back to the calendar's managers.</summary>
+    private async Task RemoveApproverAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var approvers = await db.ImportApprovers
+            .Where(a => a.PrincipalType == PrincipalType.User && a.PrincipalId == userId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var approver in approvers)
+        {
+            audit.Record(ImportAuditActions.ApproverRemovedWithUser, ImportAuditActions.ResourceType, approver.SourceId.ToString(), approver.Principal.ToString(), null);
+        }
+
+        db.ImportApprovers.RemoveRange(approvers);
+    }
+
     /// <summary>The <c>user.deleted</c> audit snapshot: counts only.</summary>
     private sealed class PurgeSummary
     {
+        /// <summary>Calendars and groups that went with the account.</summary>
+        [JsonIgnore]
+        public List<Guid> DeletedResources { get; } = [];
+
         public int GroupsDeleted { get; set; }
 
         public int GroupsLeft { get; set; }

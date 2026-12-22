@@ -30,4 +30,8 @@ public sealed class RetentionOptions
     /// <summary>Jobs that failed for good, with their payload (e.g. an email that could not be delivered).</summary>
     [Range(0, MaxDays)]
     public int FailedJobDays { get; set; } = 14;
+
+    /// <summary>The record of final deletions (ids only). Must be longer than the oldest backup, or a restore brings deleted data back.</summary>
+    [Range(0, MaxDays)]
+    public int ErasureDays { get; set; } = 210;
 }

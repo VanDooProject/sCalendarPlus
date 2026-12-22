@@ -166,7 +166,7 @@
 - **Multi-tenancy**: single database, row-level ownership via the permission engine; no Postgres RLS in MVP (all access goes through the engine; RLS considered as defense-in-depth later).
 - **Time**: all instants stored as `timestamptz` (UTC); wall-clock + IANA zone kept for events; server never uses the host time zone. `IClock` (NodaTime) injected for testability.
 - **Feature flags**: table `feature_flags`, overridden by `Features__{key}`; read on every use, so a switch applies at once on all replicas (`FeatureFlagService`). Admins switch them in the console (api.md "Administration").
-- **Security headers**: CSP (strict, no inline scripts), HSTS, Referrer-Policy `same-origin` (feed tokens must never leak via Referer). No page may be framed except `/embed/*` ([booking.md](booking.md) §5).
+- **Security headers**: CSP (strict, no inline scripts), HSTS, Referrer-Policy `same-origin` (feed tokens must never leak via Referer). No page may be framed except `/embed/*` ([booking.md](booking.md) §7).
 - **Audit**: domain operations call `IAuditLog.Record(action, resourceType, resourceId, before, after)`, which stages an `audit_events` row in the same unit of work as the mutation (same transaction); see data-model.md §8.
 - **Outbox**: domain changes enqueue jobs (webhooks, notifications) in the same transaction via the `jobs` table.
 
@@ -183,7 +183,8 @@ Daily jobs are registered as `RecurringJob` (type and UTC time); the worker's `R
 | `reminder.process` | every 30 s per event with due reminders; every event change | Sends through `IUserNotifier` and computes the next due time (api.md "Reminders"). |
 | `email.send` | enqueued (`IEmailOutbox`) | Retries with backoff (8 attempts); invalid/rejected recipient → dead letter. |
 | `telegram.send` | enqueued (`IUserNotifier`) | Retries with backoff (8 attempts); chat gone → unlinked; rejected message → dead letter. |
-| `webhook.deliver` | enqueued on change | HMAC-signed, exponential backoff up to 24 h, auto-disable after 50 consecutive failures. |
+| `webhook.fan_out` | enqueued in the transaction of a change, if a webhook watches the calendar | Creates the deliveries its owner may see. |
+| `webhook.deliver` | after `webhook.fan_out`; every 15 s for webhooks with waiting messages | One job per webhook. HMAC-signed, retries for 24 h, auto-disable after 50 consecutive failures. |
 | `history.trim` | daily 03:30 UTC | Deletes `audit_events` older than the owner's plan keeps them, 30 days after they stopped being visible; entries without a plan (accounts) after 365 days. |
 | `digest.build` | every 5 min per user whose digest is due (06:00 in their time zone) | Sends through `IUserNotifier` (api.md "Digests"). |
 | `retention.trim` | daily 02:30 UTC | Removes data past its period (`Retention__*`, data-model.md §11). |

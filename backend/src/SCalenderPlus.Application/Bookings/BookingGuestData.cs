@@ -4,6 +4,7 @@ using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
@@ -14,13 +15,17 @@ namespace SCalenderPlus.Application.Bookings;
 /// <summary>
 /// The life of guests' data (docs/architecture/booking.md §5): removed some days after the appointment unless the
 /// host marked the guest as a current customer, or at once when the host asks for it. Removing deletes the booking
-/// and takes name and answers out of its event and deletes the event's older versions; the event itself stays.
+/// and takes name and answers out of its event and deletes the event's older versions; the event itself stays. An
+/// event in a remote calendar (§6) belongs to the host there: age does not touch it, only a request of the host
+/// deletes it, as a whole.
 /// </summary>
 public sealed class BookingGuestData(
     IAppDbContext db,
     BookingPageService pages,
     BookingEvents bookingEvents,
+    RemoteBookings remote,
     EventQueryService events,
+    IErasureLog erasures,
     IOptions<BookingPrivacyOptions> options,
     IAuditLog audit,
     IClock clock)
@@ -67,12 +72,35 @@ public sealed class BookingGuestData(
             var booking = await FindAsync(pageId, bookingId, ct).ConfigureAwait(false);
             var removed = allOfGuest ? await SameGuestAsync(page.CalendarId, booking, ct).ConfigureAwait(false) : [booking];
             await RemoveAsync(removed, ct).ConfigureAwait(false);
+            foreach (var each in removed.Where(b => b is { IsRemote: true, RemoteLinkId: not null, CancelledAt: null }))
+            {
+                remote.Delete(each);
+            }
+
             var subject = await CalendarAudit.BillingSubjectAsync(db, calendar, ct).ConfigureAwait(false);
             foreach (var each in removed)
             {
                 audit.Record(BookingAuditActions.GuestDataDeleted, BookingAuditActions.BookingResourceType, each.Id.ToString(), null, null, subject);
+                await erasures.RecordAsync(ErasureKinds.Booking, each.Id, ct).ConfigureAwait(false);
             }
 
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
+
+    /// <summary>
+    /// Removes the data of a guest that was deleted before and came back with a restored backup. An event in a remote
+    /// calendar is not touched: the backup did not bring it back. False when the booking does not exist.
+    /// </summary>
+    public Task<bool> EraseAsync(Guid bookingId, CancellationToken cancellationToken = default) =>
+        db.InTransactionAsync(async ct =>
+        {
+            if (await db.Bookings.SingleOrDefaultAsync(b => b.Id == bookingId, ct).ConfigureAwait(false) is not { } booking)
+            {
+                return false;
+            }
+
+            await RemoveAsync([booking], ct).ConfigureAwait(false);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return true;
         }, cancellationToken);
@@ -148,11 +176,11 @@ public sealed class BookingGuestData(
 /// <summary>What a booking writes into its event, and how that is taken out again.</summary>
 public sealed class BookingEvents(EventWriter writer, IAuditStore history, IClock clock)
 {
-    /// <summary>The page's title; with the guest's name only when the page says so, as every reader of the calendar sees it, feeds and share links included.</summary>
-    public static string Title(BookingPage page, string name)
+    /// <summary>The page's title; with the guest's name here only when the page says so, as every reader of the calendar sees it, feeds and share links included.</summary>
+    public static string Title(BookingPage page, string name, bool withName)
     {
         ArgumentNullException.ThrowIfNull(page);
-        var title = page.NameInEvent ? $"{page.Title}: {name}" : page.Title;
+        var title = withName ? $"{page.Title}: {name}" : page.Title;
         return title.Length > Core.Events.Event.TitleMaxLength ? title[..Core.Events.Event.TitleMaxLength] : title;
     }
 

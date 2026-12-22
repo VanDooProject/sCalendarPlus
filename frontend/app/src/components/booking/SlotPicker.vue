@@ -9,7 +9,7 @@ import { api } from '@/api'
 import { bookingKeys } from '@/composables/booking'
 import { ApiError, call } from '@/lib/apiError'
 import { addMonths, firstDayOfWeek, monthRange, monthWeeks, slotsByDate } from '@/lib/bookingSlots'
-import { errorMessage } from '@/lib/errorMessages'
+import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { availableTimeZones } from '@/lib/timeZones'
 
 /** Month calendar with the days that have free times, and the times of the chosen day. */
@@ -181,7 +181,11 @@ const zones = computed(() =>
         </div>
         <UiAlert v-else-if="query.isError.value" variant="danger" role="alert">
           <div class="flex flex-col items-start gap-2">
-            {{ errorMessage(t, query.error.value) }}
+            {{
+              isApiError(query.error.value, 'service_unavailable')
+                ? t('booking.unavailable')
+                : errorMessage(t, query.error.value)
+            }}
             <UiButton variant="secondary" size="sm" @click="query.refetch()">
               {{ t('common.retry') }}
             </UiButton>

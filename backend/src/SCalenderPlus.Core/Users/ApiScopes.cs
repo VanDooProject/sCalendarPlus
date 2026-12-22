@@ -11,9 +11,12 @@ public static class ApiScopes
     public const string GroupsRead = "groups:read";
     public const string GroupsWrite = "groups:write";
 
-    /// <summary>Every scope a token can have. Scopes of later features (imports, webhooks) join with their endpoints.</summary>
+    /// <summary>Everything about the user's webhooks. Their messages carry events, so it also gives away what <see cref="EventsRead"/> does.</summary>
+    public const string WebhooksWrite = "webhooks:write";
+
+    /// <summary>Every scope a token can have. Scopes of later features (imports) join with their endpoints.</summary>
     public static IReadOnlyList<string> All { get; } =
-        [AccountRead, CalendarsRead, CalendarsWrite, EventsRead, EventsWrite, GroupsRead, GroupsWrite];
+        [AccountRead, CalendarsRead, CalendarsWrite, EventsRead, EventsWrite, GroupsRead, GroupsWrite, WebhooksWrite];
 
     /// <summary>Scopes of plans with read-only tokens.</summary>
     public static bool IsReadOnly(string scope)

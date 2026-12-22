@@ -72,9 +72,9 @@ async function saved(account: CalDavAccount) {
   else toast.success(t('caldavAccounts.password.done', { name: account.name }))
 }
 
-async function linked(name: string) {
-  await expectSync()
-  toast.success(t('caldavAccounts.link.done', { name }))
+async function linked(name: string, live: boolean) {
+  await (live ? refresh() : expectSync())
+  toast.success(t(live ? 'caldavAccounts.link.doneLive' : 'caldavAccounts.link.done', { name }))
 }
 
 async function sync(link: CalDavLink) {
@@ -88,9 +88,15 @@ async function sync(link: CalDavLink) {
 }
 
 type Pending =
-  | { kind: 'disconnect'; name: string; id: string; count?: undefined }
-  | { kind: 'unlink' | 'deletions'; name: string; id: string; count?: number }
+  | { kind: 'disconnect' | 'unlink' | 'unlinkLive'; name: string; id: string; pages: number }
+  | { kind: 'deletions'; name: string; id: string; count: number }
 const pending = ref<Pending | null>(null)
+/** Booking pages that offer no times after the confirmation. */
+const affectedPages = computed(() =>
+  pending.value && 'pages' in pending.value ? pending.value.pages : 0,
+)
+const pageCount = (account: CalDavAccount) =>
+  account.links.reduce((sum, l) => sum + l.bookingPageCount, 0)
 const confirmOpen = ref(false)
 const confirmError = ref<string | null>(null)
 const busy = ref(false)
@@ -116,9 +122,9 @@ async function confirm() {
       await expectSync()
     } else {
       try {
-        await (p.kind === 'unlink'
-          ? call(api.DELETE('/api/v1/caldav-links/{id}', { params }))
-          : call(api.DELETE('/api/v1/caldav-connections/{id}', { params })))
+        await (p.kind === 'disconnect'
+          ? call(api.DELETE('/api/v1/caldav-connections/{id}', { params }))
+          : call(api.DELETE('/api/v1/caldav-links/{id}', { params })))
       } catch (error) {
         // Already gone (another tab): the goal is reached.
         if (!(error instanceof ApiError && error.status === 404)) throw error
@@ -188,7 +194,14 @@ async function confirm() {
               class="text-on-danger-soft"
               :aria-label="t('caldavAccounts.disconnect.actionFor', { name: account.name })"
               :data-testid="`caldav-disconnect-${account.id}`"
-              @click="ask({ kind: 'disconnect', id: account.id, name: account.name })"
+              @click="
+                ask({
+                  kind: 'disconnect',
+                  id: account.id,
+                  name: account.name,
+                  pages: pageCount(account),
+                })
+              "
             >
               <Trash2 class="size-4" aria-hidden="true" />{{
                 t('caldavAccounts.disconnect.action')
@@ -262,7 +275,14 @@ async function confirm() {
                 class="text-on-danger-soft"
                 :aria-label="t('caldavAccounts.unlink.actionFor', { name: link.name })"
                 :data-testid="`caldav-unlink-${link.id}`"
-                @click="ask({ kind: 'unlink', id: link.id, name: link.name })"
+                @click="
+                  ask({
+                    kind: link.mode === 'live_only' ? 'unlinkLive' : 'unlink',
+                    id: link.id,
+                    name: link.name,
+                    pages: link.bookingPageCount,
+                  })
+                "
               >
                 <Trash2 class="size-4" aria-hidden="true" />{{ t('caldavAccounts.unlink.action') }}
               </UiButton>
@@ -292,12 +312,21 @@ async function confirm() {
     v-model:open="confirmOpen"
     :title="pending ? t(`caldavAccounts.${pending.kind}.title`, { name: pending.name }) : ''"
     :description="
-      pending ? t(`caldavAccounts.${pending.kind}.text`, { count: pending.count ?? 0, app }) : ''
+      pending
+        ? t(`caldavAccounts.${pending.kind}.text`, {
+            count: 'count' in pending ? pending.count : 0,
+            app,
+          })
+        : ''
     "
     :close-label="t('common.close')"
     testid="caldav-confirm-dialog"
   >
     <FormAlert :message="confirmError" />
+    <UiAlert v-if="affectedPages > 0" variant="warning" data-testid="caldav-confirm-pages">
+      <template #icon><TriangleAlert aria-hidden="true" /></template>
+      {{ t('caldavAccounts.bookingPages', affectedPages) }}
+    </UiAlert>
     <template #footer>
       <UiButton variant="ghost" @click="confirmOpen = false">{{ t('common.cancel') }}</UiButton>
       <UiButton

@@ -3,6 +3,7 @@ using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
@@ -17,11 +18,13 @@ namespace SCalenderPlus.Application.Organizations;
 /// billing owners again; the daily job applies the limits); otherwise the membership ends and, as the last owner,
 /// the longest-standing member of the highest role becomes owner.
 /// </summary>
-public sealed class OrganizationAccountPurge(IAppDbContext db, IAuditLog audit, IJobScheduler jobs, IClock clock)
+public sealed class OrganizationAccountPurge(IAppDbContext db, IAuditLog audit, IJobScheduler jobs, IErasureLog erasures, IClock clock)
 {
-    public async Task LeaveAllAsync(Guid userId, CancellationToken cancellationToken = default)
+    /// <returns>The organizations it deleted.</returns>
+    public async Task<IReadOnlyList<Guid>> LeaveAllAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         var ids = await db.OrganizationMembers.AsNoTracking().Where(m => m.UserId == userId).Select(m => m.OrganizationId).Order().ToListAsync(cancellationToken).ConfigureAwait(false);
+        var deleted = new List<Guid>();
         foreach (var id in ids)
         {
             await db.LockAsync(id, cancellationToken).ConfigureAwait(false); // like every change of an organization
@@ -33,7 +36,8 @@ public sealed class OrganizationAccountPurge(IAppDbContext db, IAuditLog audit, 
 
             if (members.Count == 1)
             {
-                await DeleteAsync(id, cancellationToken).ConfigureAwait(false);
+                await DeleteAsync(id, "account_deleted", cancellationToken).ConfigureAwait(false);
+                deleted.Add(id);
                 continue;
             }
 
@@ -49,9 +53,25 @@ public sealed class OrganizationAccountPurge(IAppDbContext db, IAuditLog audit, 
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return deleted;
     }
 
-    private async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
+    /// <summary>Deletes an organization that was deleted before and came back with a restored backup. False when it does not exist.</summary>
+    public Task<bool> EraseAsync(Guid organizationId, CancellationToken cancellationToken = default) =>
+        db.InTransactionAsync(async ct =>
+        {
+            await db.LockAsync(organizationId, ct).ConfigureAwait(false);
+            if (!await db.Organizations.AnyAsync(o => o.Id == organizationId, ct).ConfigureAwait(false))
+            {
+                return false;
+            }
+
+            await DeleteAsync(organizationId, "restored", ct).ConfigureAwait(false);
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
+
+    private async Task DeleteAsync(Guid id, string reason, CancellationToken cancellationToken)
     {
         var organization = await db.Organizations.SingleAsync(o => o.Id == id, cancellationToken).ConfigureAwait(false);
         foreach (var group in await db.Groups.Where(g => g.OrganizationId == id).ToListAsync(cancellationToken).ConfigureAwait(false))
@@ -66,8 +86,9 @@ public sealed class OrganizationAccountPurge(IAppDbContext db, IAuditLog audit, 
             jobs.Enqueue(BillingCancelJobHandler.JobType, new BillingCancelPayload(BillingSubjectType.Organization, id));
         }
 
-        Record(OrganizationAuditActions.Deleted, id, new { organization.Name }, new { Reason = "account_deleted" });
+        Record(OrganizationAuditActions.Deleted, id, new { organization.Name }, new { Reason = reason });
         db.Organizations.Remove(organization);
+        await erasures.RecordAsync(ErasureKinds.Organization, id, cancellationToken).ConfigureAwait(false);
     }
 
     private void Record(string action, Guid organizationId, object? before, object? after) =>
