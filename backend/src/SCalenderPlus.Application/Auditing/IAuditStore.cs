@@ -21,6 +21,12 @@ public interface IAuditStore
     /// </summary>
     Task<Page<AuditEntry>> ListAsync(AuditFilter filter, PageRequest page, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Clears what the entries of an event say about its content, for personal data that must be gone at once; who,
+    /// what and when stay, and so do changes of its permissions. Runs at once, in the current transaction.
+    /// </summary>
+    Task ForgetEventContentAsync(Guid eventId, CancellationToken cancellationToken = default);
+
     /// <summary>Billing subjects with history entries older than <paramref name="before"/>.</summary>
     Task<IReadOnlyList<Guid>> SubjectsWithHistoryBeforeAsync(Instant before, CancellationToken cancellationToken = default);
 

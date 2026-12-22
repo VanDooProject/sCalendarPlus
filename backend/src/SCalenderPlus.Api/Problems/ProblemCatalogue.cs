@@ -46,6 +46,7 @@ public static class ProblemCatalogue
         [ErrorCodes.BillingOwnerMustBeOwner] = new(StatusCodes.Status409Conflict, "Billing owner must be an owner"),
         [ErrorCodes.GroupFrozen] = new(StatusCodes.Status409Conflict, "Group is frozen"),
         [ErrorCodes.GroupHasCalendars] = new(StatusCodes.Status409Conflict, "Group still owns calendars"),
+        [ErrorCodes.SyncTokenInvalid] = new(StatusCodes.Status410Gone, "Sync token no longer valid"),
         [ErrorCodes.SubscriptionExists] = new(StatusCodes.Status409Conflict, "Already subscribed"),
         [ErrorCodes.AccountDeletionBlocked] = new(StatusCodes.Status409Conflict, "Hand over ownership first"),
         [ErrorCodes.TransferWouldFreeze] = new(StatusCodes.Status409Conflict, "The calendar would be frozen"),

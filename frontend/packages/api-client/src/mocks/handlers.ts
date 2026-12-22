@@ -5,6 +5,8 @@ import { adminHandlers } from './admin'
 import { apiTokenHandlers } from './apiTokens'
 import { attendeeHandlers } from './attendees'
 import { authHandlers, mockAuth, sessionGuard } from './auth'
+import { availabilityHandlers } from './availability'
+import { bookingHandlers } from './bookings'
 import { billingHandlers } from './billing'
 import { calendarHandlers, mockCalendars } from './calendars'
 import { dataExportHandlers } from './dataExport'
@@ -48,6 +50,14 @@ export {
   type MockAuthState,
 } from './auth'
 export { mockBilling } from './billing'
+export {
+  mockBooking,
+  mockBookingPage,
+  mockBookings,
+  mockBookingToken,
+  resetMockBookings,
+  type MockBookingsState,
+} from './bookings'
 export {
   mockBusyCalendar,
   mockBusyEvent,
@@ -166,7 +176,11 @@ export const handlers = [
 
   ...eventHandlers(http),
 
+  ...availabilityHandlers(http),
+
   ...overrideHandlers(http),
+
+  ...bookingHandlers(http),
 
   ...feedHandlers(http),
 

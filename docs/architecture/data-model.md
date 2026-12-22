@@ -41,7 +41,7 @@ subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webh
 | deleted_at | timestamptz null | deletion requested (14-day grace period; feeds answer 410); the `account.purge` job deletes the row after it (api.md "Account deletion") |
 | consent_version, consented_at | text ≤ 50 null, timestamptz null | explicit consent given at sign-up ([editions.md §7.1](../product/editions.md#71-gdpr-art-9)); null when none was asked |
 | is_admin | boolean | admin of the instance; only the command `admin grant` sets it |
-| suspended_at, suspension_reason | timestamptz null, text null | suspended by an admin: no sign-in, feeds and share links answer 404 |
+| suspended_at, suspension_reason | timestamptz null, text null | suspended by an admin: no sign-in, feeds, share links and booking pages answer 404 |
 | email_confirmed, password_hash, security_stamp, concurrency_stamp, lockout_end, lockout_enabled, access_failed_count, two_factor_enabled, phone_number, phone_number_confirmed | | ASP.NET Core Identity columns; `concurrency_stamp` changes on every update |
 
 Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator key; recovery codes as SHA-256 hashes, never in clear text) — `IdentityUserContext<AppUser, Guid>`, no Identity roles (roles are per group). `user_logins` holds the Google/Microsoft logins (provider, its id of the account, and in `provider_display_name` the address it stated; api.md §3.6). `user_passkeys(credential_id bytea PK, user_id, data jsonb)` holds the passkeys (public key, name, signature counter …; api.md §3.4).
@@ -217,13 +217,21 @@ Unique `(event_id, recurrence_id)` as a **deferrable** constraint `uq_event_exce
 
 FK `event_id → events` (cascade; events are soft-deleted, their overrides stay for a restore). CHECK `ck_event_overrides_principal`: users and groups have an id (groups also `min_role`), `anonymous`/`everyone` neither. Unique `(event_id, principal_type, principal_id, min_role)` (NULLS NOT DISTINCT); index `(principal_type, principal_id) WHERE principal_type IN (0,1)` to find "events shared with me" and the entries of a removed member or deleted group. Written only by `EventOverrideService` (replace) and the permission lifecycle (revocations, group deletion); `events.has_overrides` is kept in step in the same transaction.
 
+### `booking_pages`, `booking_page_busy_calendars`, `bookings`
+
+See [booking.md](booking.md).
+
+- `booking_pages`: `id, calendar_id FK → calendars (cascade), slug unique (≤ 60), title, description, location, language, translations jsonb, active, time_zone, duration_minutes, slot_interval_minutes, buffer_before_minutes, buffer_after_minutes, min_notice_minutes, max_days_ahead, max_per_day null, all_day_events_block, details_in_event, name_in_event, guest_data_days, controller null, privacy_url null, default_country null, hours jsonb (weekly ranges by ISO weekday, ranges by date), form jsonb (fields), created_by (no FK, tombstone), created_at, updated_at, xmin` — index `(calendar_id)`.
+- `booking_page_busy_calendars`: `page_id FK (cascade), calendar_id FK (cascade), added_by` — PK `(page_id, calendar_id)`; read with the permissions of `added_by`.
+- `bookings`: `id, page_id FK (cascade), event_id null unique FK → events (set null), start_utc, end_utc, buffer_before_minutes, buffer_after_minutes, name, email null, answers jsonb (with label and type), locale, time_zone, token_hash bytea unique, customer, customer_ended_at null, client_ip null, created_at, cancelled_at null, cancelled_by smallint null (guest, host), xmin` — indexes `(page_id, id)`, `(end_utc)` without customers, `(client_ip, created_at)`. The event is authoritative for time and existence. Deleting a page deletes its bookings with the answers, the events stay without the guests' data. Deletion by age: booking.md §5.
+
 ### `event_attendees`
 
 `event_id, user_id, optional bool, status smallint (0 needs-action, 1 accepted, 2 declined, 3 tentative), shared_by_invite bool, invited_by (no FK, tombstone), invited_at, responded_at null` — PK `(event_id, user_id)`, index `(user_id)`, both FKs cascade. Internal users only; `shared_by_invite` marks invitations that created the user's `read` override (permissions rule 7). External attendees (email, RSVP token) come with iTIP later.
 
-### `event_revisions` (v1)
+### `event_revisions`
 
-`id, event_id, revision int, snapshot jsonb, actor_user_id, actor_kind (user|import|api|caldav), created_at` — unique `(event_id, revision)`. Trimmed per plan retention.
+`id bigint identity, event_id FK → events (cascade), revision int, snapshot jsonb, actor_user_id (no FK), actor_kind smallint (0 user, 1 system), restored_from int null, created_at` — unique `(event_id, revision)`. The content (details with the cover title, times, recurrence, exceptions; not permissions or calendar) after each change, written by `EventWriter`. Revision 1 is the state before the first change and is written together with revision 2, so events that never change have no rows. Changes by the sync of an ICS subscription and changes of reminders alone add none. Removing a booking guest's data deletes all rows of the event. It also clears the values of the event's audit entries. At most 100 per event; the daily job `history.trim` deletes versions that were replaced longer ago than the plan's `HistoryDays`, the newest one always stays.
 
 ### `event_reminders`
 
@@ -231,7 +239,7 @@ FK `event_id → events` (cascade; events are soft-deleted, their overrides stay
 
 ### `calendar_changes` (sync log)
 
-`seq bigint identity PK, calendar_id FK → calendars (cascade), event_id (no FK), change smallint (0 upsert, 1 delete, 2 acl), at` — indexes `(calendar_id, seq)` and `(event_id, seq)` (the ETag of "Shared with me" feeds: the latest change of the events shared with a user). Appended by `EventWriter` in the transaction of every event change; `acl` = the event's overrides changed: clients re-resolve it, and where it now resolves to `none` for them it counts as a delete (per-user feeds key on `users.acl_version`, bumped for the named users). Powers CalDAV `sync-collection`, webhooks and incremental client sync (`/changes?since=`). Trimmed after 90 days (clients older than that do full resync).
+`seq bigint identity PK, calendar_id FK → calendars (cascade), event_id (no FK), change smallint (0 upsert, 1 delete, 2 acl), at, xid xid8 DEFAULT pg_current_xact_id(), overrides_before jsonb` — indexes `(calendar_id, seq)`, `(event_id, seq)` (the ETag of "Shared with me" feeds: the latest change of the events shared with a user), `(calendar_id, xid, seq)`, `(event_id, xid, seq)`. `xid` orders rows for readers: they stop at the oldest running transaction, so a row that commits late is never skipped (`seq` alone would). `overrides_before` (the set before an `acl` change) tells whether a reader could see the event before, so that hidden events are never mentioned. Appended by `EventWriter` in the transaction of every event change; `acl` = the event's overrides changed: clients re-resolve it, and where it now resolves to `none` for them it counts as a delete (per-user feeds key on `users.acl_version`, bumped for the named users). Powers CalDAV `sync-collection`, webhooks and incremental client sync (`/changes?since=`). Trimmed after 90 days (clients older than that do full resync).
 
 ### `caldav_resources`, `event_alarms` (CalDAV server)
 
