@@ -5,6 +5,7 @@ import { calendarHandlers } from './calendars'
 import { entitlementHandlers } from './entitlements'
 import { eventHandlers } from './events'
 import { groupHandlers } from './groups'
+import { notificationHandlers } from './notifications'
 import { overrideHandlers } from './overrides'
 
 export {
@@ -34,7 +35,13 @@ export {
   type MockCalendarsState,
 } from './calendars'
 export { mockEntitlements } from './entitlements'
+export {
+  mockNotifications,
+  resetMockNotifications,
+  type MockNotificationsState,
+} from './notifications'
 export { mockConflictTitle } from './events'
+export { mockRuleDates } from './recurrence'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
   mockFullGroupEmail,
@@ -73,4 +80,6 @@ export const handlers = [
   ...eventHandlers(http),
 
   ...overrideHandlers(http),
+
+  ...notificationHandlers(http),
 ]
