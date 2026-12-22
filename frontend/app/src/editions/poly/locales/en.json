@@ -184,5 +184,11 @@
     "areas": {
       "groups": "Constellations and members"
     }
+  },
+  "admin": {
+    "users": {
+      "ownedGroups": "Constellations billed to the account",
+      "memberships": "Constellation memberships"
+    }
   }
 }

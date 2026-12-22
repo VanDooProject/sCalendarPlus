@@ -76,16 +76,13 @@ public sealed class GroupEmails(IOptions<AppOptions> options, IOptions<BrandOpti
             ],
             new EmailAction("View invitation", url));
 
-    /// <summary>The same invitation for the invited account's Telegram chat; the link only works for the invited address.</summary>
+    /// <summary>The same invitation as a notification of the invited account; the link only works for the invited address.</summary>
     public EmailTemplate InvitationNotice(string locale, string inviterName, string groupName, GroupRole role, string token)
     {
         var german = string.Equals(locale, "de", StringComparison.Ordinal);
-        if (Brand.DiscreetMessages)
-        {
-            return german
-                ? new EmailTemplate(Brand, "Du hast eine neue Einladung", ["Von wem sie ist und wofür, siehst du, wenn du den Link öffnest."], new EmailAction("Einladung ansehen", InviteLink(token)))
-                : new EmailTemplate(Brand, "You have a new invitation", ["Open the link to see who it is from and what it is for."], new EmailAction("View invitation", InviteLink(token)));
-        }
+        var discreet = german
+            ? new EmailTemplate(Brand, "Du hast eine neue Einladung", ["Von wem sie ist und wofür, siehst du, wenn du den Link öffnest."], new EmailAction("Einladung ansehen", InviteLink(token)))
+            : new EmailTemplate(Brand, "You have a new invitation", ["Open the link to see who it is from and what it is for."], new EmailAction("View invitation", InviteLink(token)));
 
         return german
             ? new EmailTemplate(
@@ -93,11 +90,13 @@ public sealed class GroupEmails(IOptions<AppOptions> options, IOptions<BrandOpti
                 $"Einladung in die Gruppe „{groupName}“",
                 [$"{inviterName} lädt dich als {RoleName(role, german)} ein."],
                 new EmailAction("Einladung annehmen", InviteLink(token)))
+            { Discreet = discreet }
             : new EmailTemplate(
                 Brand,
                 $"Invitation to the group “{groupName}”",
                 [$"{inviterName} invites you to join as {RoleName(role, german)}."],
-                new EmailAction("Accept invitation", InviteLink(token)));
+                new EmailAction("Accept invitation", InviteLink(token)))
+            { Discreet = discreet };
     }
 
     private static string RoleName(GroupRole role, bool german) => (role, german) switch

@@ -99,7 +99,7 @@ public sealed class FeedService(
         }
 
         var owner = await users.FeedOwnerAsync(row.UserId, cancellationToken).ConfigureAwait(false);
-        if (owner is null)
+        if (owner is null or { Suspended: true })
         {
             return FeedResponse.NotFound;
         }
@@ -244,6 +244,12 @@ public sealed class FeedService(
         var link = await db.ShareLinks.AsNoTracking().SingleOrDefaultAsync(l => l.TokenHash == hash, cancellationToken).ConfigureAwait(false);
         if (link is null || !link.IsActive(now)
             || await calendars.FindAclAsync(link.CalendarId, cancellationToken).ConfigureAwait(false) is not { } calendar)
+        {
+            return FeedResponse.NotFound;
+        }
+
+        Guid[] responsible = calendar.Calendar.OwnerUserId is { } owner ? [link.CreatedBy, owner] : [link.CreatedBy];
+        if (await users.AnySuspendedAsync(responsible, cancellationToken).ConfigureAwait(false))
         {
             return FeedResponse.NotFound;
         }

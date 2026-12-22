@@ -28,6 +28,7 @@ public sealed class EventAttendeeService(
     EventOverrideService overrides,
     AccessFence fence,
     IUserDirectory users,
+    AttendeeNotifier notifier,
     IAuditLog audit,
     IClock clock)
 {
@@ -88,6 +89,7 @@ public sealed class EventAttendeeService(
                 });
             }
 
+            await notifier.InvitedAsync(actorId, view.Event, added, ct).ConfigureAwait(false);
             await RecordAsync(view, EventAuditActions.AttendeesInvited, null, new AttendeesState(added), ct).ConfigureAwait(false);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return true;

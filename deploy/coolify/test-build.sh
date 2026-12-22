@@ -4,12 +4,12 @@
 # - an `ARG` for each of them is inserted after every line of the Dockerfile that starts with `FROM`.
 # Fails if the build does, or if the value of a secret ends up in the image.
 #
-#   deploy/coolify/test-build.sh [service…]   (default: api worker web)
+#   deploy/coolify/test-build.sh [service…]   (default: api worker web backup)
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 services=("$@")
-[ ${#services[@]} -gt 0 ] || services=(api worker web)
+[ ${#services[@]} -gt 0 ] || services=(api worker web backup)
 secret=coolify-secret-canary
 
 # Coolify edits the Dockerfiles in its clone; do the same in a copy.
@@ -23,7 +23,7 @@ build_args=()
 for name in "${variables[@]}"; do
   case $name in
     APP_URL) value=https://coolify.example.com ;; # required
-    DATABASE_URL | SMTP_PASSWORD | TELEGRAM_BOT_TOKEN) value=$secret ;;
+    DATABASE_URL | SMTP_PASSWORD | TELEGRAM_BOT_TOKEN | BACKUP_S3_ACCESS_KEY | BACKUP_S3_SECRET_KEY) value=$secret ;;
     *) value= ;;
   esac
   echo "$name=$value" >> "$work/build-time.env"

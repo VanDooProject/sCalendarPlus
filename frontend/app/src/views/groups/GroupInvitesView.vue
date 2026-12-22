@@ -23,12 +23,14 @@ import { groupKeys, useInvites } from '@/composables/groups'
 import { useForm, useValidators } from '@/composables/form'
 import { offerUpgrade } from '@/composables/paywall'
 import { useEmailVerified, useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { useConfig } from '@/config'
 import { call } from '@/lib/apiError'
 import { groupErrorMessage } from '@/lib/groupErrors'
 import { asRole, canManageInvites, canRevokeInvite, inviteRoles } from '@/lib/groupRoles'
 
 const { t, locale } = useI18n()
+const clock = useClock()
 const toast = useToast()
 const queryClient = useQueryClient()
 const rules = useValidators()
@@ -162,7 +164,12 @@ async function revoke() {
 
 const target = (invite: InviteResponse) => invite.email ?? t('groups.invites.linkInvite')
 const dateFormat = computed(
-  () => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }),
+  () =>
+    new Intl.DateTimeFormat(locale.value, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      ...clock.value,
+    }),
 )
 const expires = (invite: InviteResponse) =>
   t('groups.invites.expires', { date: dateFormat.value.format(new Date(invite.expiresAt)) })

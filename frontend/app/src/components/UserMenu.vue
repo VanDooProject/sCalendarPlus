@@ -27,7 +27,12 @@ function onCloseAutoFocus(event: Event) {
 }
 
 async function signOut() {
-  await logout.mutateAsync()
+  try {
+    await logout.mutateAsync()
+  } catch {
+    // Still signed in; the query client already showed the error.
+    return
+  }
   await router.replace({ name: 'login' })
   toast.success(t('auth.logout.done'))
 }

@@ -184,5 +184,11 @@
     "areas": {
       "groups": "Konstellationen und Mitglieder"
     }
+  },
+  "admin": {
+    "users": {
+      "ownedGroups": "Über das Konto abgerechnete Konstellationen",
+      "memberships": "Mitgliedschaften in Konstellationen"
+    }
   }
 }

@@ -30,16 +30,19 @@ import EmptyState from '@/components/EmptyState.vue'
 import EventDetailsDialog from '@/components/calendar/EventDetailsDialog.vue'
 import EventMoveDialog from '@/components/calendar/EventMoveDialog.vue'
 import EventEditDialog from '@/components/calendar/EventEditDialog.vue'
+import OfflineAgenda from '@/components/calendar/OfflineAgenda.vue'
 import { useCalendarLayers, useSharedWithMe } from '@/composables/calendars'
 import { useEventFilter } from '@/composables/eventFilter'
 import { useOpenedResult } from '@/composables/eventSearch'
 import { useLinkedEvent } from '@/composables/eventLink'
 import { useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { api } from '@/api'
-import { call } from '@/lib/apiError'
+import { call, NetworkError } from '@/lib/apiError'
 import { fallbackColor, sharedColor } from '@/lib/calendarColors'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { levelAtLeast } from '@/lib/calendarLevels'
+import { readOfflineAgenda } from '@/lib/offlineAgenda'
 import { droppedTimes, newEventValues, type EventFormValues } from '@/lib/eventForm'
 import {
   calendarViews,
@@ -62,6 +65,7 @@ import {
 } from '@/lib/calendarView'
 
 const { t, locale } = useI18n()
+const clock = useClock()
 const route = useRoute()
 const router = useRouter()
 const { user } = useSession()
@@ -143,6 +147,14 @@ const isEmpty = computed(
     (events.isSuccess.value || !hasSources.value) &&
     mapped.value.length === 0,
 )
+
+/** The connection is gone and this window was not loaded before: the stored agenda instead. */
+const offlineAgenda = computed(() => {
+  const missing = events.isPlaceholderData.value || events.data.value === undefined
+  const offline =
+    events.fetchStatus.value === 'paused' || events.error.value instanceof NetworkError
+  return hasSources.value && missing && offline ? readOfflineAgenda() : null
+})
 
 /** A shorter view than the current one, offered when the window was truncated. */
 const smallerView = computed<CalendarViewName | null>(() =>
@@ -308,7 +320,17 @@ async function onEventChange(info: EventDropInfo | EventResizeDoneInfo) {
   await queryClient.invalidateQueries({ queryKey: ['events'] })
 }
 
-const timeFormat = { hour: 'numeric', minute: '2-digit' } as const
+/** Without a chosen clock the hours of the time axis keep FullCalendar's short form ("9am"). */
+const timeFormats = computed(() => {
+  const { hourCycle } = clock.value
+  const time = { hour: hourCycle === 'h23' ? '2-digit' : 'numeric', minute: '2-digit' } as const
+  if (!hourCycle) return { eventTimeFormat: time }
+  const axis = hourCycle === 'h12' ? ({ omitZeroMinute: true, meridiem: 'short' } as const) : {}
+  return {
+    eventTimeFormat: { ...time, hourCycle },
+    slotHeaderFormat: { ...time, ...axis, hourCycle },
+  }
+})
 const busyLabel = computed(() => t('calendar.busy'))
 
 const calendarRef = ref<InstanceType<typeof FullCalendar> | null>(null)
@@ -336,7 +358,7 @@ const options = computed<CalendarOptions>(() => ({
   nowIndicator: true,
   dayMaxEvents: true,
   scrollTime: '07:30:00',
-  eventTimeFormat: timeFormat,
+  ...timeFormats.value,
   allDayText: t('calendar.allDay'),
   noEventsContent: t('calendar.emptyRange'),
   datesSet: (info) => {
@@ -524,7 +546,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </UiButton>
       </div>
     </UiAlert>
-    <UiAlert v-if="events.isError.value" variant="danger" role="alert">
+    <UiAlert v-if="events.isError.value && !offlineAgenda" variant="danger" role="alert">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <span>{{ t('calendar.loadError') }} {{ errorMessage(t, events.error.value) }}</span>
         <UiButton variant="secondary" size="sm" @click="events.refetch()">
@@ -533,8 +555,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       </div>
     </UiAlert>
 
+    <OfflineAgenda
+      v-if="offlineAgenda"
+      :agenda="offlineAgenda"
+      :retrying="events.fetchStatus.value === 'fetching'"
+      @retry="events.refetch()"
+    />
     <EmptyState
-      v-if="calendars.isSuccess.value && layers.length === 0 && !sharedWithMe"
+      v-else-if="calendars.isSuccess.value && layers.length === 0 && !sharedWithMe"
       :title="t('calendar.noCalendarsTitle')"
       :description="t('calendar.noCalendarsText')"
       data-testid="calendar-no-calendars"

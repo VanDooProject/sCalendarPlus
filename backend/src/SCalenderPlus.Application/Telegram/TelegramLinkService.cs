@@ -21,10 +21,6 @@ namespace SCalenderPlus.Application.Telegram;
 /// <param name="ChatName">User name or group title of the linked chat.</param>
 public sealed record TelegramStatus(bool Available, bool Linked, string? ChatName, Instant? LinkedAt);
 
-public sealed record NotificationTypeSetting(NotificationType Type, TelegramMode Telegram);
-
-public sealed record NotificationSettings(TelegramStatus Telegram, IReadOnlyList<NotificationTypeSetting> Types);
-
 /// <summary>The one-time ways to link a chat; valid until <paramref name="ExpiresAt"/>, a new one replaces it.</summary>
 /// <param name="Url">Opens the private chat with the bot.</param>
 /// <param name="GroupUrl">Adds the bot to a group and links the group.</param>
@@ -68,35 +64,8 @@ public sealed class TelegramLinkService(
 
     private bool Available => WebhookUrl(options.Value, app.Value) is not null;
 
-    public async Task<NotificationSettings> GetSettingsAsync(Guid userId, CancellationToken cancellationToken = default)
-    {
-        var link = await db.TelegramLinks.AsNoTracking().SingleOrDefaultAsync(l => l.UserId == userId, cancellationToken).ConfigureAwait(false);
-        return ViewOf(link);
-    }
-
-    /// <summary>Changes the listed types; the others keep their setting.</summary>
-    /// <param name="precondition">Checks If-Match against the current settings; throws to refuse.</param>
-    public Task<NotificationSettings> UpdateTypesAsync(
-        Guid userId,
-        IReadOnlyCollection<NotificationTypeSetting> changes,
-        Action<NotificationSettings>? precondition = null,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(changes);
-        return ChangeAsync(
-            userId,
-            link =>
-            {
-                precondition?.Invoke(ViewOf(link));
-                foreach (var change in changes)
-                {
-                    link.SetMode(change.Type, change.Telegram);
-                }
-
-                return ViewOf(link);
-            },
-            cancellationToken);
-    }
+    /// <summary>The linked chat as the settings page shows it.</summary>
+    public TelegramStatus StatusOf(TelegramLink? link) => new(Available, link?.ChatId is not null, link?.ChatName, link?.LinkedAt);
 
     /// <exception cref="AppException"><c>conflict</c> without a bot, <c>service_unavailable</c> when Telegram does not answer.</exception>
     public async Task<TelegramLinkInvitation> CreateLinkAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -121,11 +90,11 @@ public sealed class TelegramLinkService(
         var expiresAt = clock.Now() + TelegramLink.CodeLifetime;
         await ChangeAsync(
             userId,
-            link =>
+            (link, _) =>
             {
                 link.CodeHash = HashCode(code);
                 link.CodeExpiresAt = expiresAt;
-                return true;
+                return Task.FromResult(true);
             },
             cancellationToken).ConfigureAwait(false);
 
@@ -257,7 +226,7 @@ public sealed class TelegramLinkService(
     }
 
     /// <summary>Applies <paramref name="change"/> to the user's row, created on first use (locked: no duplicate insert).</summary>
-    private Task<T> ChangeAsync<T>(Guid userId, Func<TelegramLink, T> change, CancellationToken cancellationToken) =>
+    internal Task<T> ChangeAsync<T>(Guid userId, Func<TelegramLink, CancellationToken, Task<T>> change, CancellationToken cancellationToken) =>
         db.InTransactionAsync(
             async ct =>
             {
@@ -269,16 +238,12 @@ public sealed class TelegramLinkService(
                     db.TelegramLinks.Add(link);
                 }
 
-                var result = change(link);
+                var result = await change(link, ct).ConfigureAwait(false);
                 link.UpdatedAt = clock.Now();
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
                 return result;
             },
             cancellationToken);
-
-    private NotificationSettings ViewOf(TelegramLink? link) => new(
-        new TelegramStatus(Available, link?.ChatId is not null, link?.ChatName, link?.LinkedAt),
-        [.. NotificationTypes.All.Select(t => new NotificationTypeSetting(t, link?.ModeOf(t) ?? TelegramMode.On))]);
 
     private static byte[] HashCode(string code) => SHA256.HashData(Encoding.UTF8.GetBytes(code));
 

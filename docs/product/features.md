@@ -15,7 +15,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | Email + password sign-up, email verification, password reset | MVP | Baseline. ASP.NET Core Identity. Verified email required for invites, pending shares, share links, imports (prevents hijacking pending invites by registering someone else's address). |
 | ★ Passkeys (WebAuthn) | v1 | Built into .NET 10 Identity; phishing-resistant. Deferred from MVP to keep M1/M3 small; TOTP covers the 2FA need for beta. |
 | ★ TOTP 2FA + recovery codes | MVP | Managers control other people's data; 2FA is expected for that responsibility. |
-| ★ OAuth login (Google, Microsoft, Apple) | v1 | Reduces sign-up friction; Apple required later for iOS app store if other social logins exist. |
+| ★ OAuth login (Google, Microsoft, Apple) | v1 | Reduces sign-up friction; hosted service only (off unless configured); Apple required later for iOS app store if other social logins exist. |
 | ★ Session management (list/revoke devices) | v1 | Needed with feeds and tokens floating around. |
 | ★ Personal API tokens (scoped, expiring) | v1 | Integrators and power users; also the basis for webhook management. |
 | ★ OAuth2 authorization server (auth code + PKCE) for native apps | later | Native apps need proper token flows; until then the PWA uses cookies. |
@@ -88,7 +88,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ i18n (English, German at launch) | MVP | Primary market DACH; adding later is costly. |
 | ★ Accessibility (WCAG 2.2 AA) | MVP | Legal relevance in EU (European Accessibility Act); calendar grids are notoriously inaccessible. |
 | ★ Dark mode / system theme | MVP | Cheap with design tokens from the start. |
-| ★ Offline read cache (PWA) | later (M8) | Check today's schedule without network. |
+| ★ Offline read cache (PWA) | v1 | The next 14 days without network, after a login with "Keep me signed in". |
 | ★ Real-time updates in our own clients (SSE/websocket on the change log) | later (M8) | Shared editing feels live; builds on the incremental changes endpoint (M8). Feeds stay polling ([sync.md](../architecture/sync.md)). |
 
 **Onboarding checklist.** Shown above every page of the signed-in app for an account that is not set up yet: create a calendar (there is no default calendar — registration creates none; the name is prefilled with the display name), invite a group (create one and an invite link with its QR code; *constellation* in the poly edition), subscribe a feed (the aggregate feed link, with the calendar-apps help), and optionally add an event with a cover title or its own permissions. Each tick is derived from the account's real state through the existing endpoints (a calendar at `contribute` or above; a group with another member or a pending invite; a feed link; an own event in the coming year with a cover title or overrides), so doing a step elsewhere ticks it too — nothing is stored server-side (there is no UI-preferences endpoint). Hiding it is remembered per user in the browser (`localStorage`); an account that is already set up when the checklist first loads never sees it. "Getting started" in the account menu reopens it. The mocked e2e measures the flow: 9 interactions for the three required steps, 13 with the optional event.
@@ -159,7 +159,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Abuse reporting on share-link/widget views, admin takedown | v1 | Public calendars can host spam/phishing. |
 | ★ Observability: structured logs, OpenTelemetry traces/metrics, health checks | MVP | Required for Coolify ops. |
 | ★ Backups + restore drill | MVP | Calendar data loss is unacceptable. |
-| ★ Admin console (users, plans, abuse, feature flags) | later (M8) | Operations without SQL; SQL runbook until then. |
+| ★ Admin console (users, plans, abuse, feature flags) | later (M8) | Operations without SQL. |
 | ★ Privacy policy, imprint, terms | MVP | Legally required in DACH before any public user. |
 | ★ Status page, DPA template | v1 | EU B2B requirement. |
 
