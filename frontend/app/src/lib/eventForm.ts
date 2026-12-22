@@ -46,11 +46,13 @@ const plusDays = (date: string, days: number) =>
 const timeOf = (dateTime: string) => dateTime.slice(11, 16)
 
 /** The start as the api's wall clock (`YYYY-MM-DDTHH:MM:SS`) or date (all-day). */
-const startOf = (event: EventResponse) =>
+const startOf = (event: Pick<EventResponse, 'start'>) =>
   event.start.date ?? (event.start.dateTime ?? '').slice(0, 19)
 
 /** The original start of an occurrence (from its recurrence id): wall clock, or date (all-day). */
-export function originalStart(event: EventResponse): string {
+export function originalStart(
+  event: Pick<EventResponse, 'start' | 'allDay' | 'recurrenceId'>,
+): string {
   const zone = event.start.timeZone
   if (!event.recurrenceId) return startOf(event)
   if (event.allDay || !zone) return event.recurrenceId.slice(0, 10)
@@ -109,8 +111,15 @@ export function newEventValues(input: {
   }
 }
 
+/** What the form needs of an event (imported entries have no more than this). */
+export type EventContent = Pick<
+  EventResponse,
+  'title' | 'calendarId' | 'location' | 'description' | 'allDay' | 'start' | 'end'
+> &
+  Partial<Pick<EventResponse, 'coverTitle' | 'categories' | 'recurrence' | 'recurrenceId'>>
+
 /** Values of an existing event (or occurrence) in its own zone. */
-export function eventValues(event: EventResponse, fallbackZone: string): EventFormValues {
+export function eventValues(event: EventContent, fallbackZone: string): EventFormValues {
   const base = {
     title: event.title ?? '',
     coverTitle: event.coverTitle ?? '',

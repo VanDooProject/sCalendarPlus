@@ -5,11 +5,33 @@ import {
   mockCalDavLink,
   mockCalendars,
 } from '@scalenderplus/api-client/mocks'
-import { byTestId, click, mountApp, queryTestId, resetDom, submit, type, until } from './app'
+import {
+  byTestId,
+  click,
+  mountApp,
+  queryTestId,
+  resetDom,
+  submit,
+  settle,
+  type,
+  until,
+} from './app'
 import { useMockApi } from './msw'
 
 useMockApi()
 afterEach(resetDom)
+
+/** Picks an option of a `UiSelect` by its label. */
+async function choose(testid: string, label: string) {
+  byTestId(testid).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  await settle()
+  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (o) => o.textContent?.trim() === label,
+  )
+  if (!option) throw new Error(`No option ${label}`)
+  option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  await settle()
+}
 
 const card = `caldav-account-${mockCalDavAccount.id}`
 async function open() {
@@ -79,5 +101,35 @@ describe('connected calendar accounts', () => {
     await click(`caldav-disconnect-${mockCalDavAccount.id}`)
     await click('caldav-confirm-submit')
     await until(() => queryTestId('caldav-accounts-empty') !== null)
+  })
+
+  it('adds a calendar for booking pages without a calendar here, and warns before removing it', async () => {
+    const before = mockCalendars.calendars.length
+    await open()
+    await click(`caldav-link-${mockCalDavAccount.id}`)
+    await until(() => queryTestId('caldav-link-mode') !== null)
+    await choose('caldav-link-mode', 'For booking pages only, not copied')
+    expect(queryTestId('caldav-link-target')).toBeNull()
+    await submit('caldav-link-form')
+    const links = () => mockCalDavAccounts.items[0]!.links
+    await until(() => links().length === 2)
+    expect(links()[1]).toMatchObject({ mode: 'live_only', calendarId: null })
+    expect(mockCalendars.calendars).toHaveLength(before)
+    resetDom()
+
+    links()[1]!.bookingPageCount = 2
+    await open()
+    await click(`caldav-unlink-${mockCalDavLink.id}`)
+    expect(queryTestId('caldav-confirm-pages')).toBeNull()
+    resetDom()
+    await open()
+    await click(`caldav-disconnect-${mockCalDavAccount.id}`)
+    expect(byTestId('caldav-confirm-pages').textContent).toContain('2 booking pages')
+    resetDom()
+    await open()
+    await click(`caldav-unlink-${links()[1]!.id}`)
+    expect(byTestId('caldav-confirm-pages').textContent).toContain('2 booking pages')
+    await click('caldav-confirm-submit')
+    await until(() => links().length === 1)
   })
 })

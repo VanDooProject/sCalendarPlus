@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { CalendarCheck, CalendarX, Unlink } from '@lucide/vue'
-import { UiButton, UiDialog, UiSpinner } from '@scalenderplus/ui'
+import { UiAlert, UiButton, UiDialog, UiSpinner } from '@scalenderplus/ui'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
 import FormAlert from '@/components/FormAlert.vue'
@@ -32,6 +32,10 @@ const query = useQuery(
 const appointment = computed(() => query.data.value)
 const cancelled = computed(() => appointment.value?.status === 'cancelled')
 
+const upcoming = computed(
+  () => !!appointment.value && new Date(appointment.value.start).getTime() > Date.now(),
+)
+
 const confirming = ref(false)
 const cancel = useMutation({
   mutationFn: async () =>
@@ -44,7 +48,7 @@ const cancel = useMutation({
 const cancelError = computed(() =>
   cancel.error.value
     ? isApiError(cancel.error.value, 'conflict')
-      ? t('booking.appointment.started')
+      ? t(upcoming.value ? 'booking.appointment.disconnected' : 'booking.appointment.started')
       : errorMessage(t, cancel.error.value)
     : null,
 )
@@ -86,6 +90,12 @@ const cancelError = computed(() =>
       </template>
     </AuthHeading>
     <AppointmentSummary v-bind="appointment" />
+    <UiAlert v-if="appointment.mayHaveChanged" variant="warning" data-testid="appointment-stale">
+      {{ t('booking.appointment.mayHaveChanged') }}
+      <template v-if="upcoming && !appointment.canCancel">
+        {{ t('booking.appointment.disconnected') }}
+      </template>
+    </UiAlert>
     <div class="flex flex-col gap-2 sm:flex-row">
       <UiButton
         v-if="appointment.canCancel"

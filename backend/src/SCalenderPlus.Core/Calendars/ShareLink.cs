@@ -24,6 +24,12 @@ public sealed class ShareLink
     /// <summary><see cref="CalendarLevel.FreeBusy"/> or <see cref="CalendarLevel.Read"/> (CHECK).</summary>
     public CalendarLevel Level { get; set; }
 
+    /// <summary>
+    /// Made for a website: the widget <c>/embed/calendar</c> shows the calendar through this link. Other links never
+    /// open in the widget, so a manager decides per link whether a calendar may be published on a page.
+    /// </summary>
+    public bool Embed { get; set; }
+
     /// <summary>What the managers call it (e.g. "Club website"); null = none.</summary>
     public string? Label { get; set; }
 
@@ -37,7 +43,7 @@ public sealed class ShareLink
 
     public Instant CreatedAt { get; set; }
 
-    /// <summary>Last feed request through the link (updated at most every few minutes).</summary>
+    /// <summary>Last feed or widget request through the link (updated at most every few minutes).</summary>
     public Instant? LastUsedAt { get; set; }
 
     /// <summary>Usable at <paramref name="now"/>: not revoked, not expired.</summary>

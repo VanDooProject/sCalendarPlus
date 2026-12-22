@@ -49,7 +49,7 @@ internal static class ApiTokenEndpoints
             .WithDescription("Oldest first, without expired and revoked ones. disabled: over the plan's limit after a downgrade; requests with it get 402 plan_limit_reached.");
         tokens.MapPost(string.Empty, CreateAsync).WithName("CreateApiToken").RequireVerifiedEmail()
             .WithSummary("Create an API token (the secret is shown once)")
-            .WithDescription("scopes: account:read, calendars:read, calendars:write, events:read, events:write, groups:read, groups:write; a write scope does not include read. Scopes only narrow what I may do. expiresInDays: 1–366, or absent for no expiry. Over the plan's limit: 402 plan_limit_reached; write scopes on a read-only plan: 402 feature_not_in_plan.");
+            .WithDescription("scopes: account:read, calendars:read, calendars:write, events:read, events:write, groups:read, groups:write, webhooks:write; a write scope does not include read. Scopes only narrow what I may do. expiresInDays: 1–366, or absent for no expiry. Over the plan's limit: 402 plan_limit_reached; write scopes on a read-only plan: 402 feature_not_in_plan.");
         tokens.MapDelete("/{id:guid}", RevokeAsync).WithName("RevokeApiToken")
             .WithSummary("Revoke an API token (idempotent)");
         return tokens;

@@ -26,7 +26,20 @@ namespace SCalenderPlus.Application.Bookings;
 public sealed record NewBooking(Instant Start, string Name, IReadOnlyDictionary<string, JsonElement> Answers, string? Locale = null, string? TimeZone = null, string? ClientIp = null);
 
 /// <summary>An appointment at its current time (<see cref="Start"/> follows the event when the host moves it).</summary>
-public sealed record BookingView(Booking Booking, BookingPage Page, Instant Start, Instant End, bool Cancelled);
+public sealed record BookingView(Booking Booking, BookingPage Page, Instant Start, Instant End, bool Cancelled, RemoteState? Remote = null);
+
+/// <summary>What is known about an appointment that is stored only in a remote calendar.</summary>
+public enum RemoteState
+{
+    /// <summary>As the remote calendar has it now.</summary>
+    Current,
+
+    /// <summary>As it was booked; the remote calendar was not asked or did not answer.</summary>
+    AsBooked,
+
+    /// <summary>As it was booked; we have no access to the remote calendar any more.</summary>
+    Disconnected,
+}
 
 /// <summary>A new appointment with the guest's link (its token is only stored hashed).</summary>
 public sealed record CreatedBooking(BookingView View, string Token, Uri Link);
@@ -39,6 +52,7 @@ public sealed record CreatedBooking(BookingView View, string Token, Uri Link);
 public sealed class BookingService(
     IAppDbContext db,
     BookingPageService pages,
+    RemoteBookings remote,
     EventQueryService events,
     EventWriter writer,
     IUserDirectory users,
@@ -65,7 +79,10 @@ public sealed class BookingService(
         }
 
         var (page, _) = await ActiveAsync(slug, cancellationToken).ConfigureAwait(false);
-        return (page, await FreeAsync(page, from, to, cancellationToken).ConfigureAwait(false));
+        var snapshot = page.RemoteOnly && Window(page, from, to) is { } window
+            ? await remote.SnapshotAsync(page, window.Start, window.End, cancellationToken).ConfigureAwait(false)
+            : null;
+        return (page, await FreeAsync(page, from, to, snapshot, cancellationToken).ConfigureAwait(false));
     }
 
     public async Task<CreatedBooking> BookAsync(string slug, NewBooking request, CancellationToken cancellationToken = default)
@@ -95,42 +112,20 @@ public sealed class BookingService(
 
         var zone = DateTimeZoneProviders.Tzdb[page.TimeZone];
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var day = request.Start.InZone(zone).Date;
+        if (page.RemoteOnly)
+        {
+            return await BookRemoteAsync(page, calendar, request, day, name, answers, token, clientIp, cancellationToken).ConfigureAwait(false);
+        }
+
         return await db.InTransactionAsync(async ct =>
         {
-            // Always in the same order, so two pages that block each other's calendars cannot deadlock.
-            var involved = await db.BookingBusyCalendars.AsNoTracking().Where(b => b.PageId == page.Id).Select(b => b.CalendarId).ToListAsync(ct).ConfigureAwait(false);
-            foreach (var id in involved.Append(page.CalendarId).Order())
-            {
-                await db.LockAsync(id, ct).ConfigureAwait(false);
-            }
-
-            var day = request.Start.InZone(zone).Date;
-            var slot = (await FreeAsync(page, day, day, ct).ConfigureAwait(false)).FirstOrDefault(s => s.Start == request.Start);
-            if (slot == default)
-            {
-                throw BookingErrors.SlotTaken();
-            }
-
+            var slot = await LockSlotAsync(page, page.CalendarId, day, request.Start, null, ct).ConfigureAwait(false);
             var now = clock.Now();
             var ev = NewEvent(page, zone, slot, name, answers, now);
-            var booking = new Booking
-            {
-                Id = Guid.CreateVersion7(),
-                PageId = page.Id,
-                EventId = ev.Id,
-                StartUtc = slot.Start,
-                EndUtc = slot.End,
-                BufferBeforeMinutes = page.BufferBeforeMinutes,
-                BufferAfterMinutes = page.BufferAfterMinutes,
-                Name = name,
-                Email = answers.Items.FirstOrDefault(a => a.Type == BookingFieldType.Email)?.Text,
-                Answers = answers,
-                Locale = UserPreferences.SupportedLocales.Contains(request.Locale, StringComparer.Ordinal) ? request.Locale! : page.Language,
-                TimeZone = TimeZoneIds.IsValid(request.TimeZone) && request.TimeZone!.Length <= BookingPage.TimeZoneMaxLength ? request.TimeZone : page.TimeZone,
-                TokenHash = HashToken(token),
-                ClientIp = clientIp,
-                CreatedAt = now,
-            };
+            var booking = NewBookingRow(page, slot, request, token, clientIp, now);
+            booking.EventId = ev.Id;
+            AddGuest(booking, page, request, name, answers);
             booking.Customer = booking.Email is not null && await BookingGuestData.OfGuest(db, page.CalendarId, booking.Email).AnyAsync(b => b.Customer, ct).ConfigureAwait(false);
             writer.Add(ev);
             db.Bookings.Add(booking);
@@ -145,37 +140,194 @@ public sealed class BookingService(
         }, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// The remote calendar cannot take part in our transaction, and nobody should hold locks while waiting for it. So
+    /// the time is reserved here first, then the event is written there, then the appointment counts. The guest's
+    /// data only passes through (and into the confirmation mail, when the instance sends any).
+    /// </summary>
+    private async Task<CreatedBooking> BookRemoteAsync(BookingPage page, Calendar calendar, NewBooking request, LocalDate day, string name, BookingAnswers answers, string token, string? clientIp, CancellationToken cancellationToken)
+    {
+        var link = await remote.LinkAsync(page, cancellationToken).ConfigureAwait(false) ?? throw BookingErrors.RemoteUnavailable();
+        if (Window(page, day, day) is not { } window)
+        {
+            throw BookingErrors.SlotTaken();
+        }
+
+        var snapshot = await remote.SnapshotAsync(page, window.Start, window.End, cancellationToken).ConfigureAwait(false);
+        var booking = await db.InTransactionAsync(async ct =>
+        {
+            var slot = await LockSlotAsync(page, link.Id, day, request.Start, snapshot, ct).ConfigureAwait(false);
+            var row = NewBookingRow(page, slot, request, token, clientIp, clock.Now());
+            remote.Reserve(row, link);
+            db.Bookings.Add(row);
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            return row;
+        }, cancellationToken).ConfigureAwait(false);
+
+        await remote.WriteAsync(booking, BookingEvents.Title(page, name, withName: true), BookingEvents.Description(answers), page.Location, cancellationToken).ConfigureAwait(false);
+
+        var guest = NewBookingRow(page, new BookingSlot(booking.StartUtc, booking.EndUtc), request, token, null, booking.CreatedAt);
+        guest.Id = booking.Id;
+        AddGuest(guest, page, request, name, answers); // for the answer and the mail; never saved
+        var confirmed = await db.InTransactionAsync(async ct =>
+        {
+            var now = clock.Now();
+            if (await db.Bookings.Where(b => b.Id == booking.Id).ExecuteUpdateAsync(s => s.SetProperty(b => b.RemoteConfirmedAt, now), ct).ConfigureAwait(false) == 0)
+            {
+                return false; // took so long that the cleanup came first, or the page was deleted meanwhile
+            }
+
+            audit.Record(BookingAuditActions.Booked, BookingAuditActions.BookingResourceType, booking.Id.ToString(), null, State(booking), await CalendarAudit.BillingSubjectAsync(db, calendar, ct).ConfigureAwait(false));
+            if (guest.Email is not null && emailOptions.Value.Enabled)
+            {
+                outbox.Queue(emails.Confirmation(page, guest, token));
+            }
+
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
+        if (!confirmed)
+        {
+            await remote.ReleaseAsync(booking).ConfigureAwait(false);
+            throw BookingErrors.RemoteUnavailable();
+        }
+
+        return new CreatedBooking(new BookingView(guest, page, booking.StartUtc, booking.EndUtc, false, RemoteState.Current), token, emails.AppointmentLink(token));
+    }
+
+    /// <summary>Locks everything that decides about the slot, then checks that it is (still) free.</summary>
+    /// <param name="target">The calendar or remote calendar that receives the appointment.</param>
+    private async Task<BookingSlot> LockSlotAsync(BookingPage page, Guid target, LocalDate day, Instant start, RemoteSnapshot? snapshot, CancellationToken cancellationToken)
+    {
+        // Always in the same order, so two pages that block each other's calendars cannot deadlock.
+        var involved = await db.BookingBusyCalendars.AsNoTracking().Where(b => b.PageId == page.Id).Select(b => b.CalendarId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var id in involved.Append(page.CalendarId).Append(target).Distinct().Order())
+        {
+            await db.LockAsync(id, cancellationToken).ConfigureAwait(false);
+        }
+
+        var slot = (await FreeAsync(page, day, day, snapshot, cancellationToken).ConfigureAwait(false)).FirstOrDefault(s => s.Start == start);
+        return slot == default ? throw BookingErrors.SlotTaken() : slot;
+    }
+
+    /// <summary>The appointment without anything the guest entered.</summary>
+    private static Booking NewBookingRow(BookingPage page, BookingSlot slot, NewBooking request, string token, string? clientIp, Instant now) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        PageId = page.Id,
+        StartUtc = slot.Start,
+        EndUtc = slot.End,
+        BufferBeforeMinutes = page.BufferBeforeMinutes,
+        BufferAfterMinutes = page.BufferAfterMinutes,
+        Locale = UserPreferences.SupportedLocales.Contains(request.Locale, StringComparer.Ordinal) ? request.Locale! : page.Language,
+        TimeZone = page.TimeZone,
+        TokenHash = HashToken(token),
+        ClientIp = clientIp,
+        CreatedAt = now,
+    };
+
+    private static void AddGuest(Booking booking, BookingPage page, NewBooking request, string name, BookingAnswers answers)
+    {
+        booking.Name = name;
+        booking.Email = answers.Items.FirstOrDefault(a => a.Type == BookingFieldType.Email)?.Text;
+        booking.Answers = answers;
+        booking.TimeZone = TimeZoneIds.IsValid(request.TimeZone) && request.TimeZone!.Length <= BookingPage.TimeZoneMaxLength ? request.TimeZone : page.TimeZone;
+    }
+
     /// <summary>The guest's appointment; works for inactive pages too.</summary>
     public async Task<BookingView> LookupAsync(string token, CancellationToken cancellationToken = default)
     {
         var (booking, page) = await ByTokenAsync(token, forUpdate: false, cancellationToken).ConfigureAwait(false);
-        return (await ViewsAsync([booking], page, cancellationToken).ConfigureAwait(false))[0];
+        return booking.IsRemote
+            ? await remote.ViewAsync(booking, page, cancellationToken).ConfigureAwait(false)
+            : (await ViewsAsync([booking], page, cancellationToken).ConfigureAwait(false))[0];
     }
 
     /// <summary>Cancels the guest's appointment until it starts; cancelling again changes nothing.</summary>
-    public Task<BookingView> CancelByGuestAsync(string token, CancellationToken cancellationToken = default) =>
-        db.InTransactionAsync(async ct =>
-        {
-            var (booking, page) = await ByTokenAsync(token, forUpdate: true, ct).ConfigureAwait(false);
-            return await CancelAsync(booking, page, BookingCancelledBy.Guest, ct).ConfigureAwait(false);
-        }, cancellationToken);
+    public async Task<BookingView> CancelByGuestAsync(string token, CancellationToken cancellationToken = default)
+    {
+        var (found, foundPage) = await ByTokenAsync(token, forUpdate: false, cancellationToken).ConfigureAwait(false);
+        return found.IsRemote
+            ? await CancelRemoteAsync(found, foundPage, hostId: null, cancellationToken).ConfigureAwait(false)
+            : await db.InTransactionAsync(async ct =>
+            {
+                var (booking, page) = await ByTokenAsync(token, forUpdate: true, ct).ConfigureAwait(false);
+                return await CancelAsync(booking, page, BookingCancelledBy.Guest, ct).ConfigureAwait(false);
+            }, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>Cancels an appointment as a manager of the page's calendar.</summary>
-    public Task<BookingView> CancelByHostAsync(Guid actorId, Guid pageId, Guid bookingId, CancellationToken cancellationToken = default) =>
-        db.InTransactionAsync(async ct =>
+    public async Task<BookingView> CancelByHostAsync(Guid actorId, Guid pageId, Guid bookingId, CancellationToken cancellationToken = default)
+    {
+        var (foundPage, _, _) = await pages.LoadAsync(actorId, pageId, forUpdate: false, cancellationToken).ConfigureAwait(false);
+        var found = await db.Bookings.AsNoTracking().SingleOrDefaultAsync(b => b.Id == bookingId && b.PageId == pageId, cancellationToken).ConfigureAwait(false)
+            ?? throw BookingErrors.BookingNotFound();
+        return found.IsRemote
+            ? await CancelRemoteAsync(found, foundPage, actorId, cancellationToken).ConfigureAwait(false)
+            : await db.InTransactionAsync(async ct =>
+            {
+                await pages.FenceAsync(actorId, pageId, ct).ConfigureAwait(false);
+                var (page, _, _) = await pages.LoadAsync(actorId, pageId, forUpdate: false, ct).ConfigureAwait(false);
+                var booking = await db.Bookings.SingleOrDefaultAsync(b => b.Id == bookingId && b.PageId == pageId, ct).ConfigureAwait(false)
+                    ?? throw BookingErrors.BookingNotFound();
+                return await CancelAsync(booking, page, BookingCancelledBy.Host, ct).ConfigureAwait(false);
+            }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The time is taken until the event is deleted in the remote calendar, which a job does. No mail: the guest's
+    /// address is not stored.
+    /// </summary>
+    /// <param name="hostId">The manager who cancels; null for the guest.</param>
+    private async Task<BookingView> CancelRemoteAsync(Booking booking, BookingPage page, Guid? hostId, CancellationToken cancellationToken)
+    {
+        var by = hostId is null ? BookingCancelledBy.Guest : BookingCancelledBy.Host;
+        var view = await remote.ViewAsync(booking, page, cancellationToken).ConfigureAwait(false);
+        var now = clock.Now();
+        if (view.Cancelled)
         {
-            await pages.FenceAsync(actorId, pageId, ct).ConfigureAwait(false);
-            var (page, _, _) = await pages.LoadAsync(actorId, pageId, forUpdate: false, ct).ConfigureAwait(false);
-            var booking = await db.Bookings.SingleOrDefaultAsync(b => b.Id == bookingId && b.PageId == pageId, ct).ConfigureAwait(false)
-                ?? throw BookingErrors.BookingNotFound();
-            return await CancelAsync(booking, page, BookingCancelledBy.Host, ct).ConfigureAwait(false);
-        }, cancellationToken);
+            return view;
+        }
+
+        if (view.Remote == RemoteState.Disconnected)
+        {
+            throw BookingErrors.RemoteDisconnected();
+        }
+
+        if (view.Start <= now)
+        {
+            throw BookingErrors.AlreadyStarted();
+        }
+
+        return await db.InTransactionAsync(async ct =>
+        {
+            if (hostId is { } actorId)
+            {
+                // Again behind the fence: the remote calendar was asked in between, outside of the transaction.
+                await pages.FenceAsync(actorId, page.Id, ct).ConfigureAwait(false);
+                await pages.LoadAsync(actorId, page.Id, forUpdate: false, ct).ConfigureAwait(false);
+            }
+
+            var cancelled = await db.Bookings.Where(b => b.Id == booking.Id && b.CancelledAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(b => b.CancelledAt, now).SetProperty(b => b.CancelledBy, by).SetProperty(b => b.StartUtc, view.Start).SetProperty(b => b.EndUtc, view.End), ct).ConfigureAwait(false);
+            if (cancelled > 0)
+            {
+                remote.Delete(booking);
+                var calendar = await db.Calendars.AsNoTracking().SingleAsync(c => c.Id == page.CalendarId, ct).ConfigureAwait(false);
+                audit.Record(BookingAuditActions.Cancelled, BookingAuditActions.BookingResourceType, booking.Id.ToString(), State(booking), new { By = by.ToString().ToLowerInvariant() }, await CalendarAudit.BillingSubjectAsync(db, calendar, ct).ConfigureAwait(false));
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            }
+
+            (booking.CancelledAt, booking.CancelledBy) = (now, by);
+            return view with { Cancelled = true };
+        }, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>The page's appointments with the answers, newest first (managers).</summary>
     public async Task<Page<BookingView>> ListAsync(Guid actorId, Guid pageId, PageRequest request, CancellationToken cancellationToken = default)
     {
         var (page, _, _) = await pages.LoadAsync(actorId, pageId, forUpdate: false, cancellationToken).ConfigureAwait(false);
-        var query = db.Bookings.AsNoTracking().Where(b => b.PageId == pageId);
+        var query = db.Bookings.AsNoTracking().Where(b => b.PageId == pageId && (b.RemoteHref == null || b.RemoteConfirmedAt != null));
         if (request.After is { } after)
         {
             query = query.Where(b => b.Id < after);
@@ -254,7 +406,7 @@ public sealed class BookingService(
     {
         var ids = bookings.Where(b => b.EventId is not null).Select(b => b.EventId!.Value).ToList();
         var byId = (await events.ForLifecycleAsync(ids, cancellationToken: cancellationToken).ConfigureAwait(false)).ToDictionary(e => e.Id);
-        return [.. bookings.Select(b => View(b, page, b.EventId is { } id ? byId.GetValueOrDefault(id) : null))];
+        return [.. bookings.Select(b => b.IsRemote ? RemoteBookings.Stored(b, page) : View(b, page, b.EventId is { } id ? byId.GetValueOrDefault(id) : null))];
     }
 
     private static BookingView View(Booking booking, BookingPage page, Event? ev)
@@ -269,21 +421,16 @@ public sealed class BookingService(
     /// Free slots against the target calendar (all its events, whoever may see them) and the additional calendars
     /// (what their adder sees). More events than a window query returns: nothing is offered rather than a taken slot.
     /// </summary>
-    private async Task<IReadOnlyList<BookingSlot>> FreeAsync(BookingPage page, LocalDate from, LocalDate to, CancellationToken cancellationToken)
+    /// <param name="snapshot">The busy times of a remote-only page's calendar.</param>
+    private async Task<IReadOnlyList<BookingSlot>> FreeAsync(BookingPage page, LocalDate from, LocalDate to, RemoteSnapshot? snapshot, CancellationToken cancellationToken)
     {
-        var zone = DateTimeZoneProviders.Tzdb[page.TimeZone];
-        var now = clock.Now();
-        var today = now.InZone(zone).Date;
-        from = LocalDate.Max(from, today);
-        to = LocalDate.Min(to, today.PlusDays(page.MaxDaysAhead));
-        if (to < from)
+        if (Window(page, from, to) is not { } window)
         {
             return [];
         }
 
-        // A day more on both sides covers every buffer (at most 24 h).
-        var start = zone.AtStartOfDay(from.PlusDays(-1)).ToInstant();
-        var end = zone.AtStartOfDay(to.PlusDays(2)).ToInstant();
+        var zone = DateTimeZoneProviders.Tzdb[page.TimeZone];
+        var (start, end) = (window.Start, window.End);
         if (await events.BusyAsync(page.CalendarId, start, end, zone, cancellationToken).ConfigureAwait(false) is not { } found)
         {
             return [];
@@ -307,6 +454,18 @@ public sealed class BookingService(
             .ToListAsync(cancellationToken).ConfigureAwait(false)).ToDictionary(b => b.EventId);
 
         var busy = new List<BusyTime>(taken.Count);
+        if (snapshot is not null)
+        {
+            busy.AddRange(await remote.BusyAsync(page, zone, snapshot, start, end, cancellationToken).ConfigureAwait(false));
+        }
+
+        // The page's appointments in a remote calendar it no longer uses: as booked, that is all we know.
+        var elsewhere = await db.Bookings.AsNoTracking()
+            .Where(b => b.PageId == page.Id && b.RemoteHref != null && b.CancelledAt == null && b.StartUtc < end && b.EndUtc > start)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        busy.AddRange(elsewhere.Where(b => snapshot is null || b.RemoteLinkId != snapshot.LinkId)
+            .Select(b => new BusyTime(b.StartUtc, b.EndUtc, Duration.FromMinutes(b.BufferBeforeMinutes), Duration.FromMinutes(b.BufferAfterMinutes), b.StartUtc.InZone(zone).Date)));
+
         foreach (var (eventId, times) in taken)
         {
             if (times.AllDay)
@@ -331,7 +490,19 @@ public sealed class BookingService(
             }
         }
 
-        return BookingSlots.Free(page, zone, from, to, now, busy);
+        return BookingSlots.Free(page, zone, from, to, clock.Now(), busy);
+    }
+
+    /// <summary>The time to look at for slots on these days, or null when none of them can be booked.</summary>
+    private Interval? Window(BookingPage page, LocalDate from, LocalDate to)
+    {
+        var zone = DateTimeZoneProviders.Tzdb[page.TimeZone];
+        var today = clock.Now().InZone(zone).Date;
+        from = LocalDate.Max(from, today);
+        to = LocalDate.Min(to, today.PlusDays(page.MaxDaysAhead));
+
+        // A day more on both sides covers every buffer (at most 24 h).
+        return to < from ? null : new Interval(zone.AtStartOfDay(from.PlusDays(-1)).ToInstant(), zone.AtStartOfDay(to.PlusDays(2)).ToInstant());
     }
 
     private static Event NewEvent(BookingPage page, DateTimeZone zone, BookingSlot slot, string name, BookingAnswers answers, Instant now)
@@ -340,7 +511,7 @@ public sealed class BookingService(
         {
             Id = Guid.CreateVersion7(),
             CalendarId = page.CalendarId,
-            Title = BookingEvents.Title(page, name),
+            Title = BookingEvents.Title(page, name, page.NameInEvent),
             Location = page.Location,
             Description = page.DetailsInEvent ? BookingEvents.Description(answers) : null,
             CreatedAt = now,

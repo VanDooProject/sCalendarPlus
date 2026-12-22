@@ -3,6 +3,7 @@ using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Entitlements;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
@@ -72,6 +73,7 @@ public sealed class CalendarService(
     EventShareRevocation shares,
     IAuditLog audit,
     IEntitlementService entitlements,
+    IErasureLog erasures,
     PlanEnforcementService enforcement,
     IClock clock)
 {
@@ -278,19 +280,36 @@ public sealed class CalendarService(
             await BillingSubjectAsync(calendar, cancellationToken).ConfigureAwait(false));
         db.CalendarGrants.RemoveRange(grants);
         db.Calendars.Remove(calendar);
+        await erasures.RecordAsync(ErasureKinds.Calendar, calendar.Id, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The calendar, its owner (whose <c>acl_version</c> changes with it) and the actor, before their access is read.</summary>
-    private async Task LockAsync(Guid actorId, Guid calendarId, CancellationToken cancellationToken)
+    private async Task LockAsync(Guid? actorId, Guid calendarId, CancellationToken cancellationToken)
     {
         var owner = await db.Calendars.AsNoTracking().Where(c => c.Id == calendarId).Select(c => new { c.OwnerGroupId, c.OwnerUserId })
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false); // never changes; an unknown calendar answers 404 after this
         await fence.ForChangeAsync(
             [calendarId],
             owner?.OwnerGroupId is { } groupId ? [groupId] : [],
-            owner?.OwnerUserId is { } userId ? [actorId, userId] : [actorId],
+            [.. new[] { actorId, owner?.OwnerUserId }.OfType<Guid>()],
             cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Deletes a calendar that was deleted before and came back with a restored backup. False when it does not exist.</summary>
+    public Task<bool> EraseAsync(Guid calendarId, CancellationToken cancellationToken = default) =>
+        db.InTransactionAsync(async ct =>
+        {
+            await LockAsync(null, calendarId, ct).ConfigureAwait(false);
+            var calendar = await db.Calendars.SingleOrDefaultAsync(c => c.Id == calendarId, ct).ConfigureAwait(false);
+            if (calendar is null)
+            {
+                return false;
+            }
+
+            await RemoveAsync(calendar, await db.CalendarGrants.Where(g => g.CalendarId == calendarId).ToListAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+            await SaveAsync(ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
 
     /// <summary>Calendars whose plan subject is <paramref name="billingOwnerId"/>: their own and those of groups they bill.</summary>
     private Task<int> CountOwnedAsync(Guid billingOwnerId, CancellationToken cancellationToken) =>

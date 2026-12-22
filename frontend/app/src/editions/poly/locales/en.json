@@ -195,6 +195,12 @@
       "groups": "Constellations and members"
     }
   },
+  "imports": {
+    "approvers": {
+      "hint": "People and constellations who can see this calendar. One approval is enough. The calendar’s managers can always approve; without a choice here they are notified.",
+      "add": "Add a person or constellation"
+    }
+  },
   "admin": {
     "users": {
       "ownedGroups": "Constellations billed to the account",

@@ -41,6 +41,9 @@ public sealed class PlanLimitOptions
 
     public int? OverridesPerEvent { get; set; }
 
+    /// <summary>Limits of web page imports (<c>Plans__{Plan}__Import__*</c>).</summary>
+    public ImportLimitOptions Import { get; set; } = new();
+
     public int? ApiTokens { get; set; }
 
     /// <summary>API tokens may only have read scopes.</summary>
@@ -48,16 +51,40 @@ public sealed class PlanLimitOptions
 
     public int? IcsSubscriptions { get; set; }
 
+    public int? Webhooks { get; set; }
+
+    public int? EmbeddedCalendars { get; set; }
+
     /// <summary>Shortest interval at which subscribed calendars sync, in minutes (1 to a week).</summary>
     public int MinIcsSyncMinutes { get; set; } = PlanLimitValues.DefaultMinIcsSyncMinutes;
 
     public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent)
     {
         IcsSubscriptions = IcsSubscriptions,
+        Webhooks = Webhooks,
+        EmbeddedCalendars = EmbeddedCalendars,
         MinIcsSyncMinutes = MinIcsSyncMinutes,
         ApiTokens = ApiTokens,
         ReadOnlyApiTokens = ReadOnlyApiTokens,
     };
+}
+
+/// <summary>Import limits of one plan (docs/product/plans.md); empty (null) = unlimited.</summary>
+public sealed class ImportLimitOptions
+{
+    /// <summary>Import sources in all calendars of the plan's subject.</summary>
+    public int? Sources { get; set; }
+
+    /// <summary>Runs per calendar month that use the language model; unchanged pages and structured data are free.</summary>
+    public int? LlmRunsPerMonth { get; set; }
+
+    public int? EventsPerRun { get; set; }
+
+    /// <summary>The shortest interval between scheduled runs.</summary>
+    public int MinIntervalHours { get; set; } = 1;
+
+    /// <summary>Whether sure entries may be published without approval.</summary>
+    public bool AutoPublish { get; set; } = true;
 }
 
 /// <summary>
@@ -79,11 +106,11 @@ public sealed class PlansOptions
     /// <summary>Upper bound of <see cref="TrialDays"/> (ten years): larger values overflow the trial's end and are surely typos.</summary>
     public const int MaxTrialDays = 3650;
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true, Webhooks = 0, EmbeddedCalendars = 1, Import = new() { Sources = 1, LlmRunsPerMonth = 8, EventsPerRun = 25, MinIntervalHours = 168, AutoPublish = false } };
 
-    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10 };
+    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10, Webhooks = 5, Import = new() { Sources = 10, LlmRunsPerMonth = 300, EventsPerRun = 200, MinIntervalHours = 24 } };
 
-    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, IcsSubscriptions = 100, ApiTokens = 100 };
+    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, IcsSubscriptions = 100, ApiTokens = 100, Webhooks = 50, Import = new() { Sources = 50, LlmRunsPerMonth = 2000, EventsPerRun = 500 } };
 
     public PlanLimitOptions SelfHost { get; set; } = new();
 
@@ -117,6 +144,11 @@ internal sealed class PlansOptionsValidator : IValidateOptions<PlansOptions>
                 {
                     failures.Add($"{PlansOptions.SectionName}:{plan}:{limit} must be empty (unlimited) or ≥ 0.");
                 }
+            }
+
+            if (options.For(plan).Import is { Sources: < 0 } or { LlmRunsPerMonth: < 0 } or { EventsPerRun: < 1 } or { MinIntervalHours: < 1 })
+            {
+                failures.Add($"{PlansOptions.SectionName}:{plan}:Import needs limits ≥ 0, EventsPerRun and MinIntervalHours ≥ 1.");
             }
 
             if (limits.MinIcsSyncMinutes is < 1 or > IcsSubscription.MaxIntervalMinutes)

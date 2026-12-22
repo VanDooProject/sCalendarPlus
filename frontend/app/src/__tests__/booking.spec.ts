@@ -6,6 +6,7 @@ import {
   mockBookingToken,
   mockCalendar,
   mockPersonalCalendar,
+  mockRemoteCalendar,
   resetMockAuth,
 } from '@scalenderplus/api-client/mocks'
 import {
@@ -390,6 +391,101 @@ describe('managing booking pages', () => {
     await until(() => router.currentRoute.value.name === 'booking')
     expect(mockBookings.pages).toHaveLength(0)
     expect(document.body.textContent).toContain('No booking pages yet')
+  })
+})
+
+describe('appointments only in a remote calendar', () => {
+  const remotePage = (remoteCalendarId: string | null = mockRemoteCalendar.id) => {
+    Object.assign(mockBookings.pages[0]!.page, { remoteOnly: true, remoteCalendarId })
+    if (remoteCalendarId) mockBookings.remoteCalendars = [mockRemoteCalendar]
+  }
+  const remoteBooking = () =>
+    Object.assign(mockBookings.bookings[0]!.booking, {
+      remoteOnly: true,
+      name: '',
+      email: null,
+      answers: [],
+    })
+
+  it('offers the choice only with a connected calendar and saves it', async () => {
+    await mountApp(`${pagePath}/settings`)
+    await until(() => queryTestId('booking-page-form') !== null)
+    expect(queryTestId('booking-page-storage')).toBeNull()
+    await until(() => queryTestId('booking-storage-connect') !== null)
+    resetDom()
+
+    mockBookings.remoteCalendars = [mockRemoteCalendar]
+    await mountApp(`${pagePath}/settings`)
+    await until(() => queryTestId('booking-page-storage') !== null)
+    await select('booking-page-storage', mockRemoteCalendar.id)
+    await submit('booking-page-form')
+    expect(mockBookings.pages[0]!.page).toMatchObject({
+      remoteOnly: true,
+      remoteCalendarId: mockRemoteCalendar.id,
+    })
+  })
+
+  it('stays remote-only when other settings of a disconnected page are saved', async () => {
+    remotePage(null)
+    await mountApp(`${pagePath}/settings`)
+    expect(text('booking-storage-warning')).toContain('nothing can be booked')
+    await type('booking-page-title', 'New title')
+    await submit('booking-page-form')
+    expect(mockBookings.pages[0]!.page).toMatchObject({
+      title: 'New title',
+      remoteOnly: true,
+      remoteCalendarId: null,
+    })
+  })
+
+  it('tells guests that no times can be loaded, or that nothing was booked', async () => {
+    resetMockAuth({ signedIn: false })
+    remotePage()
+    await mountApp('/book/first-call')
+    await pickFirstTime()
+    expect(text('booking-privacy')).toContain('calendar on another server')
+    await fillIn()
+    mockBookings.remoteDown = true
+    await submit('booking-form')
+    expect(text('booking-form')).toContain('Nothing was booked')
+    expect((byTestId('booking-name') as HTMLInputElement).value).toBe('Gina Guest')
+    expect(mockBookings.bookings).toHaveLength(1)
+    resetDom()
+
+    await mountApp('/book/first-call')
+    await until(() => text('slot-picker').includes('cannot be reached'))
+  })
+
+  it('shows guests the appointment as booked while the calendar does not answer', async () => {
+    resetMockAuth({ signedIn: false })
+    remotePage()
+    remoteBooking()
+    mockBookings.remoteDown = true
+    await mountApp(`/appointment?token=${mockBookingToken}`)
+    expect(text('appointment-stale')).toContain('may have been changed')
+    expect(queryTestId('appointment-cancel')).not.toBeNull()
+  })
+
+  it('sends guests to the host once the calendar is disconnected', async () => {
+    resetMockAuth({ signedIn: false })
+    remotePage(null)
+    remoteBooking()
+    await mountApp(`/appointment?token=${mockBookingToken}`)
+    expect(text('appointment-stale')).toContain('contact the host')
+    expect(queryTestId('appointment-cancel')).toBeNull()
+  })
+
+  it('lists such appointments without the data of the guest', async () => {
+    remotePage()
+    remoteBooking()
+    await mountApp(pagePath)
+    expect(text(`booking-${mockBooking.id}`)).toContain('Appointment in the remote calendar')
+    expect(text('booking-remote-note')).toContain('only in the remote calendar')
+    await click('booking-cancel')
+    expect(text('booking-cancel-dialog')).toContain('The guest is not told')
+    expect(queryTestId('booking-customer')).toBeNull()
+    await click('booking-delete')
+    expect(text('booking-delete-dialog')).toContain('deleted from the remote calendar')
   })
 })
 

@@ -195,6 +195,12 @@
       "groups": "Konstellationen und Mitglieder"
     }
   },
+  "imports": {
+    "approvers": {
+      "hint": "Personen und Konstellationen, die diesen Kalender sehen. Eine Freigabe reicht. Verwaltende des Kalenders können immer freigeben; ohne Auswahl hier werden sie benachrichtigt.",
+      "add": "Person oder Konstellation hinzufügen"
+    }
+  },
   "admin": {
     "users": {
       "ownedGroups": "Über das Konto abgerechnete Konstellationen",
