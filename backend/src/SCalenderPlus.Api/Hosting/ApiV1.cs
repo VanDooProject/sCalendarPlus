@@ -2,6 +2,7 @@ using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Calendars;
 using SCalenderPlus.Api.Events;
 using SCalenderPlus.Api.Groups;
+using SCalenderPlus.Api.Notifications;
 
 namespace SCalenderPlus.Api.Hosting;
 
@@ -26,6 +27,7 @@ internal static class ApiV1
         group.MapCalendarEndpoints();
         group.MapEventEndpoints();
         group.MapEventFilterEndpoints();
+        group.MapNotificationEndpoints();
 
         return group;
     }
