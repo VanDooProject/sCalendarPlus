@@ -139,7 +139,11 @@ public sealed class ApiTokenTests(PostgresFixture postgres)
     [Fact]
     public async Task Free_allows_one_read_only_token()
     {
-        await using var host = await ApiTestHost.StartAsync(postgres, s => s["Billing:Provider"] = "stripe");
+        await using var host = await ApiTestHost.StartAsync(postgres, s =>
+        {
+            s["Billing:Provider"] = "stripe";
+            s["Plans:TrialDays"] = "0"; // new accounts are on Free
+        });
         using var session = await UserAsync(host);
 
         using var write = await PostAsync(session, "events:read", "events:write");
@@ -166,7 +170,7 @@ public sealed class ApiTokenTests(PostgresFixture postgres)
         var (_, newest) = await CreateAsync(session, "calendars:read");
 
         // The same database served under Free.
-        await using var free = new HostFactory<SCalenderPlus.Api.Program>(new Dictionary<string, string?>(database, StringComparer.Ordinal) { ["Billing:Provider"] = "stripe" });
+        await using var free = new HostFactory<SCalenderPlus.Api.Program>(new Dictionary<string, string?>(database, StringComparer.Ordinal) { ["Billing:Provider"] = "stripe", ["Plans:TrialDays"] = "0" });
         using var first = Authorized(free.CreateClient(), oldest);
         using var second = Authorized(free.CreateClient(), newest);
 
