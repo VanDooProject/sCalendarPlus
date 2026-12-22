@@ -24,6 +24,7 @@ sCalendarPlus is a shared calendar SaaS whose core idea is **different permissio
 | [architecture/permissions.md](architecture/permissions.md) | **The core**: principals, levels, resolution algorithm, worked examples, iCal mapping |
 | [architecture/data-model.md](architecture/data-model.md) | Tables, keys, indexes, recurrence storage, time zone handling |
 | [architecture/ical-caldav.md](architecture/ical-caldav.md) | Personalised iCal feeds, access labels, caching; CalDAV plan with per-event ACL enforcement |
+| [architecture/booking.md](architecture/booking.md) | Public booking pages: free slots and buffers, custom forms, guest link, website embed |
 | [architecture/sync.md](architecture/sync.md) | Client matrix, honest real-time story, Google Calendar API / Microsoft Graph sync and import |
 | [architecture/privacy-levels.md](architecture/privacy-levels.md) | Privacy levels 0–3 (opt-in end-to-end encryption), key management, cover titles |
 | [architecture/embed.md](architecture/embed.md) | Calendars on other websites: website links, widget page and script, framing rules |

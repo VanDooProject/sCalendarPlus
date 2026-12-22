@@ -46,6 +46,8 @@ internal static class TestSettings
         ["RateLimiting:Auth:PermitLimit"] = "10000",
         ["RateLimiting:SignUp:PermitLimit"] = "10000",
         ["RateLimiting:InvitePreview:PermitLimit"] = "10000",
+        ["RateLimiting:BookingRead:PermitLimit"] = "10000",
+        ["RateLimiting:BookingCreate:PermitLimit"] = "10000",
         ["RateLimiting:FeedPerClient:PermitLimit"] = "100000",
         ["RateLimiting:EmbedRead:PermitLimit"] = "100000",
 

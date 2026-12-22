@@ -71,8 +71,8 @@ export function brandBackgroundColor(hue: number): string {
 /**
  * Navigations the service worker leaves to the network instead of answering with the app shell:
  * every path the web server proxies to the api (`/ical/` feeds, `/api/`, …) the files it
- * renders per request, the license texts (served, but not precached) and the embed pages, whose
- * framing headers differ from the shell's.
+ * renders per request, the license texts (served, but not precached), and the pages for other
+ * websites (`/embed/`): their CSP lets them be framed, which the cached app shell's forbids.
  */
 export function networkOnlyNavigations(proxiedPaths: readonly string[]): RegExp[] {
   const escaped = proxiedPaths.map((path) => path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))

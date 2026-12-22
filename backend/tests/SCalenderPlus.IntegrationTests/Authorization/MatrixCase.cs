@@ -54,4 +54,4 @@ public sealed record AnonymousOperation(
     HttpStatusCode? Expected = null,
     Func<MatrixScenario, IReadOnlyDictionary<string, string>>? RouteValues = null,
     Func<MatrixScenario, IReadOnlyDictionary<string, string>>? Headers = null,
-    string? Query = null);
+    Func<MatrixScenario, string>? Query = null);

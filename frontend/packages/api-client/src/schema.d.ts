@@ -1122,6 +1122,46 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/changes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Events that changed since a token, as I see them (incremental sync)
+     * @description Start without since: the answer has no items, only nextToken; then load the events with GET /events. Later pass that token as since: each event of my calendars (or only calendarIds) and shared with me that changed is listed once in its current state, as upsert with the event (series: the master) or as delete when it is gone or I can no longer see it. An event may be listed again without a visible difference (compare etag). Changes appear once all earlier transactions are finished, normally at once. 410 sync_token_invalid: my access to a calendar or group changed, an event was shared with me from a calendar I don't see, the token is older than 90 days, or calendarIds differ; start again without since. limit: log entries per answer, 1 to 1000 (default 500).
+     */
+    get: operations['ListEventChanges']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/availability': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * When people and groups are busy, as far as I may see it
+     * @description Busy times from the calendars each person or group owns, from events I see at least as free_busy; transparent events don't count. Only times, no event data. Group calendars count for the group, not for its members. known: false means that I see none of their calendars (the same for ids that don't exist).
+     */
+    post: operations['GetAvailability']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/me/event-filter': {
     parameters: {
       query?: never
@@ -1430,6 +1470,46 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/events/{id}/revisions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Earlier versions of an event, newest first (edit; also for deleted events)
+     * @description The content after each change, the newest being the current one: details, times, recurrence and exceptions, not permissions or the calendar. Empty when the event never changed. Up to 100 are kept. Below edit: 403; no level: 404. ETag: of the event, for the If-Match of a restore (also when it is deleted).
+     */
+    get: operations['ListEventRevisions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/events/{id}/revisions/{revision}/restore': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Restore a version of an event, or bring back a deleted one (edit; requires If-Match)
+     * @description The version's content becomes the event's, as a new revision; permissions and calendar stay. A series split by "this and following" keeps the series split off, so occurrences may appear twice. Free plan of the calendar's owner: 402 feature_not_in_plan (feature event_restore). Frozen calendar: 409. Deleted event whose UID is in use again: 409 uid_conflict. If-Match: the ETag of GET /events/{id} or of the revisions (or *); stale: 412.
+     */
+    post: operations['RestoreEventRevision']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/events/{id}/reminders': {
     parameters: {
       query?: never
@@ -1506,6 +1586,255 @@ export interface paths {
      * @description For the whole event (a series: all occurrences); can be changed any time. Not invited: 404.
      */
     post: operations['RespondToEvent']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/booking-pages': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Booking pages of the calendars I manage (not paged; at most 50 per calendar)
+     * @description With calendarId only that calendar's pages (empty when I don't manage it).
+     */
+    get: operations['ListBookingPages']
+    put?: never
+    /**
+     * Create a public booking page for a calendar (manage)
+     * @description Free times are the opening hours minus the busy events of the calendar and of busyCalendarIds, with bufferBeforeMinutes and bufferAfterMinutes free around each. busyCalendarIds must be calendars you see; they count as long as you see them. A slug that is taken: 400 with errors.slug. More than 50 pages: 409 conflict. Below manage: 403; no level: 404. Frozen calendars: 409 calendar_frozen.
+     */
+    post: operations['CreateBookingPage']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/booking-pages/remote-calendars': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Remote calendars that can hold appointments: mine, connected for live access
+     * @description With pageId also the one that page uses, even if another manager connected it.
+     */
+    get: operations['ListBookingRemoteCalendars']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/booking-pages/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** A booking page of a calendar I manage (with ETag) */
+    get: operations['GetBookingPage']
+    /**
+     * Replace the settings of a booking page (manage, requires If-Match)
+     * @description A full replace: members left out get their default (slug: unchanged). Existing appointments keep their time and buffers. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /booking-pages/{id} (or *); stale: 412.
+     */
+    put: operations['UpdateBookingPage']
+    post?: never
+    /**
+     * Delete a booking page with the guests' answers (manage, requires If-Match)
+     * @description The events stay in the calendar without the guests' names and answers; the guests' appointment links stop working.
+     */
+    delete: operations['DeleteBookingPage']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/booking-pages/{id}/bookings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Appointments of a booking page with the answers, newest first (manage, cursor-paginated)
+     * @description start and end follow the event when it was moved in the calendar; an appointment whose event was deleted is cancelled. limit: 1–200 (default 50); cursor: nextCursor of the previous page.
+     */
+    get: operations['ListBookings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/booking-pages/{id}/bookings/{bookingId}/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cancel an appointment (manage)
+     * @description Deletes the event, so the time is free again, and mails the guest when the instance sends email. Cancelling again changes nothing. Already started: 409 conflict.
+     */
+    post: operations['CancelBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/booking-pages/{id}/bookings/{bookingId}/customer': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Mark a guest as a current customer, or end that (manage)
+     * @description Data of current customers is not deleted by age; when it ends, the page's guestDataDays count from now. Applies to all bookings with the same email address in the calendar, and later ones take it over.
+     */
+    put: operations['SetBookingCustomer']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/booking-pages/{id}/bookings/{bookingId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Delete a guest's data at once (manage)
+     * @description Deletes the booking with name, email and answers and takes them out of the event, which stays; the guest's link stops working. allOfGuest=true: also the other bookings with the same email address in the calendar.
+     */
+    delete: operations['DeleteBooking']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/booking-pages/{slug}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * A booking page for guests (no sign-in)
+     * @description 404 for unknown and inactive pages alike.
+     */
+    get: operations['GetPublicBookingPage']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/booking-pages/{slug}/slots': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Free times from … to (dates in the page's zone, inclusive, at most 42 days; no sign-in)
+     * @description Remote-only pages ask the remote calendar each time: 503 service_unavailable while it does not answer or is disconnected.
+     */
+    get: operations['ListBookingSlots']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/booking-pages/{slug}/bookings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Book a free time (no sign-in)
+     * @description Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. Too many appointments from one network address within 24 hours: 429 rate_limited. A remote-only page whose calendar does not answer: 503 service_unavailable, nothing is booked. The response has the link to view and cancel the appointment, also when no mail is sent.
+     */
+    post: operations['CreateBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/bookings/lookup': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * The appointment of a link's token (no sign-in)
+     * @description The token goes in the body (never the URL: access logs). Unknown: 400 token_invalid.
+     */
+    post: operations['LookupBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/bookings/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cancel the appointment of a link's token (no sign-in)
+     * @description Cancelling again changes nothing. Already started: 409 conflict. Unknown token: 400 token_invalid.
+     */
+    post: operations['CancelBookingAsGuest']
     delete?: never
     options?: never
     head?: never
@@ -2402,6 +2731,204 @@ export interface components {
       /** Format: date-time */
       respondedAt?: null | string
     }
+    AvailabilityPrincipalDto: {
+      type: string
+      /** Format: uuid */
+      id: string
+    }
+    AvailabilityRequest: {
+      principals: null | components['schemas']['AvailabilityPrincipalDto'][]
+      /** Format: date-time */
+      from: null | string
+      /** Format: date-time */
+      to: null | string
+      timeZone?: null | string
+    }
+    AvailabilityResponse: {
+      items: components['schemas']['PrincipalAvailabilityResponse'][]
+      truncated: boolean
+    }
+    BookingAddressResponse: {
+      street: string
+      line2: null | string
+      postalCode: string
+      city: string
+      region: null | string
+      country: string
+      name: null | string
+      company: null | string
+      vatId: null | string
+    }
+    BookingAnswerResponse: {
+      key: string
+      type: string
+      label: string
+      text: string
+      address: null | components['schemas']['BookingAddressResponse']
+    }
+    BookingConditionEntry: {
+      field: string
+      options: string[]
+    }
+    BookingFieldEntry: {
+      key: string
+      type: string
+      label: string
+      /** @default false */
+      required: boolean
+      help?: null | string
+      /** Format: int32 */
+      minLength?: null | number
+      /** Format: int32 */
+      maxLength?: null | number
+      /** Format: double */
+      min?: null | number
+      /** Format: double */
+      max?: null | number
+      options?: null | components['schemas']['BookingOptionEntry'][]
+      /** @default false */
+      hidden: boolean
+      showIf?: null | components['schemas']['BookingConditionEntry']
+      translations?: null | {
+        [key: string]: components['schemas']['BookingFieldTextsEntry']
+      }
+    }
+    BookingFieldTextsEntry: {
+      label?: null | string
+      help?: null | string
+    }
+    BookingListResponse: {
+      items: components['schemas']['BookingResponse'][]
+      nextCursor: null | string
+    }
+    BookingOptionEntry: {
+      key: string
+      label: string
+      translations?: null | {
+        [key: string]: string
+      }
+    }
+    BookingPageListResponse: {
+      items: components['schemas']['BookingPageResponse'][]
+    }
+    BookingPageResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      calendarId: string
+      slug: string
+      url: string
+      embedUrl: string
+      scriptUrl: string
+      language: string
+      title: string
+      description: null | string
+      location: null | string
+      translations: {
+        [key: string]: components['schemas']['BookingPageTextsEntry']
+      }
+      active: boolean
+      timeZone: string
+      /** Format: int32 */
+      durationMinutes: number
+      /** Format: int32 */
+      slotIntervalMinutes: number
+      /** Format: int32 */
+      bufferBeforeMinutes: number
+      /** Format: int32 */
+      bufferAfterMinutes: number
+      /** Format: int32 */
+      minNoticeMinutes: number
+      /** Format: int32 */
+      maxDaysAhead: number
+      /** Format: int32 */
+      maxPerDay: null | number
+      allDayEventsBlock: boolean
+      detailsInEvent: boolean
+      nameInEvent: boolean
+      /** Format: int32 */
+      guestDataDays: number
+      controller: null | string
+      privacyUrl: null | string
+      defaultCountry: null | string
+      busyCalendarIds: string[]
+      remoteOnly: boolean
+      /** Format: uuid */
+      remoteCalendarId: null | string
+      weeklyHours: components['schemas']['WeeklyHoursEntry'][]
+      dateHours: components['schemas']['DateHoursEntry'][]
+      fields: components['schemas']['BookingFieldEntry'][]
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    BookingPageTextsEntry: {
+      title?: null | string
+      description?: null | string
+      location?: null | string
+    }
+    BookingPrivacyResponse: {
+      controller: null | string
+      policyUrl: null | string
+      /** Format: int32 */
+      guestDataDays: number
+      /** Format: int32 */
+      ipDays: number
+      nameInEvent: boolean
+      detailsInEvent: boolean
+      remoteOnly: boolean
+    }
+    BookingRemoteCalendarListResponse: {
+      items: components['schemas']['BookingRemoteCalendarResponse'][]
+    }
+    BookingRemoteCalendarResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      account: string
+      needsReconnect: boolean
+    }
+    BookingResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      eventId: null | string
+      /** Format: date-time */
+      start: string
+      /** Format: date-time */
+      end: string
+      name: string
+      email: null | string
+      answers: components['schemas']['BookingAnswerResponse'][]
+      status: string
+      cancelledBy: null | string
+      customer: boolean
+      /** Format: date-time */
+      deleteAfter: null | string
+      remoteOnly: boolean
+      /** Format: date-time */
+      createdAt: string
+    }
+    BookingSlotResponse: {
+      /** Format: date-time */
+      start: string
+      /** Format: date-time */
+      end: string
+    }
+    BookingSlotsResponse: {
+      timeZone: string
+      items: components['schemas']['BookingSlotResponse'][]
+    }
+    BookingTokenRequest: {
+      token: string
+    }
+    BusyBlockResponse: {
+      /** Format: date-time */
+      start: string
+      /** Format: date-time */
+      end: string
+    }
     CalDavConnectionListResponse: {
       items: components['schemas']['CalDavConnectionResponse'][]
     }
@@ -2438,6 +2965,8 @@ export interface components {
       eventCount: number
       /** Format: int32 */
       skippedCount: number
+      /** Format: int32 */
+      bookingPageCount: number
     }
     CalendarListResponse: {
       items: components['schemas']['CalendarResponse'][]
@@ -2516,6 +3045,57 @@ export interface components {
     CreateAppPasswordRequest: {
       name: string
     }
+    CreateBookingPageRequest: {
+      /** Format: uuid */
+      calendarId: string
+      title: string
+      slug?: null | string
+      description?: null | string
+      location?: null | string
+      language?: null | string
+      translations?: null | {
+        [key: string]: components['schemas']['BookingPageTextsEntry']
+      }
+      active?: null | boolean
+      timeZone: string
+      /** Format: int32 */
+      durationMinutes: number
+      /** Format: int32 */
+      slotIntervalMinutes?: null | number
+      /** Format: int32 */
+      bufferBeforeMinutes?: null | number
+      /** Format: int32 */
+      bufferAfterMinutes?: null | number
+      /** Format: int32 */
+      minNoticeMinutes?: null | number
+      /** Format: int32 */
+      maxDaysAhead?: null | number
+      /** Format: int32 */
+      maxPerDay?: null | number
+      allDayEventsBlock?: null | boolean
+      detailsInEvent?: null | boolean
+      nameInEvent?: null | boolean
+      /** Format: int32 */
+      guestDataDays?: null | number
+      controller?: null | string
+      privacyUrl?: null | string
+      defaultCountry?: null | string
+      busyCalendarIds?: null | string[]
+      remoteOnly?: null | boolean
+      /** Format: uuid */
+      remoteCalendarId?: null | string
+      weeklyHours?: null | components['schemas']['WeeklyHoursEntry'][]
+      dateHours?: null | components['schemas']['DateHoursEntry'][]
+      fields?: null | components['schemas']['BookingFieldEntry'][]
+    }
+    CreateBookingRequest: {
+      /** Format: date-time */
+      start: string
+      name: string
+      answers?: null | Record<string, never>
+      locale?: null | string
+      timeZone?: null | string
+    }
     CreateCalDavConnectionRequest: {
       name?: null | string
       serverUrl: string
@@ -2539,6 +3119,12 @@ export interface components {
       groupRoleDefaults?: null | components['schemas']['RoleDefaultsRequest']
       creatorsManageOwnEvents?: null | boolean
       creatorsMayShareExternally?: null | boolean
+    }
+    CreatedBookingResponse: {
+      booking: components['schemas']['GuestBookingResponse']
+      token: string
+      url: string
+      emailSent: boolean
     }
     CreatedWebhookResponse: {
       webhook: components['schemas']['WebhookResponse']
@@ -2619,6 +3205,10 @@ export interface components {
       expiresAt: null | string
       /** Format: int64 */
       size: null | number
+    }
+    DateHoursEntry: {
+      date: string
+      ranges: components['schemas']['HoursRange'][]
     }
     EmbeddedCalendarResponse: {
       name: string
@@ -2702,6 +3292,7 @@ export interface components {
       | 'recurrence_invalid'
       | 'recurrence_not_supported'
       | 'service_unavailable'
+      | 'sync_token_invalid'
       | 'time_zone_invalid'
       | 'token_expired'
       | 'token_invalid'
@@ -2718,6 +3309,17 @@ export interface components {
     }
     EventCategoriesResponse: {
       items: string[]
+    }
+    EventChangeResponse: {
+      /** Format: uuid */
+      id: string
+      change: string
+      event?: null | components['schemas']['EventResponse']
+    }
+    EventChangesResponse: {
+      items: components['schemas']['EventChangeResponse'][]
+      nextToken: string
+      hasMore: boolean
     }
     EventCreatorResponse: {
       /** Format: uuid */
@@ -2799,6 +3401,33 @@ export interface components {
       recurrenceId?: null | string
       modified?: null | boolean
       droppedExceptions?: null | string[]
+    }
+    EventRevisionResponse: {
+      /** Format: int32 */
+      revision: number
+      /** Format: date-time */
+      createdAt: string
+      changedBy?: null | components['schemas']['EventCreatorResponse']
+      /** Format: int32 */
+      restoredFrom?: null | number
+      title: string
+      coverTitle?: null | string
+      description?: null | string
+      location?: null | string
+      url?: null | string
+      status: string
+      transparency: string
+      color?: null | string
+      categories: string[]
+      start: components['schemas']['EventTimeResponse']
+      end: components['schemas']['EventTimeResponse']
+      allDay: boolean
+      recurrence?: null | components['schemas']['EventRecurrenceResponse']
+      exceptions?: null | components['schemas']['EventExceptionResponse'][]
+    }
+    EventRevisionsResponse: {
+      deleted: boolean
+      items: components['schemas']['EventRevisionResponse'][]
     }
     EventSearchResponse: {
       items: components['schemas']['EventResponse'][]
@@ -2946,11 +3575,29 @@ export interface components {
       /** Format: date-time */
       updatedAt: string
     }
+    GuestBookingResponse: {
+      pageSlug: string
+      title: string
+      location: null | string
+      name: string
+      /** Format: date-time */
+      start: string
+      /** Format: date-time */
+      end: string
+      timeZone: string
+      status: string
+      canCancel: boolean
+      mayHaveChanged: boolean
+    }
     HealthResponse: {
       status: string
       checks: {
         [key: string]: string
       }
+    }
+    HoursRange: {
+      start: string
+      end: string
     }
     HttpValidationProblemDetails: {
       type?: null | string
@@ -3244,6 +3891,11 @@ export interface components {
     PreviewInviteRequest: {
       token: string
     }
+    PrincipalAvailabilityResponse: {
+      principal: components['schemas']['AvailabilityPrincipalDto']
+      known: boolean
+      busy: components['schemas']['BusyBlockResponse'][]
+    }
     PrincipalRequest: {
       type: string
       /** Format: uuid */
@@ -3271,6 +3923,24 @@ export interface components {
       errors?: {
         [key: string]: string[]
       }
+    }
+    PublicBookingPageResponse: {
+      slug: string
+      language: string
+      title: string
+      description: null | string
+      location: null | string
+      translations: {
+        [key: string]: components['schemas']['BookingPageTextsEntry']
+      }
+      timeZone: string
+      /** Format: int32 */
+      durationMinutes: number
+      firstDate: string
+      lastDate: string
+      defaultCountry: null | string
+      privacy: components['schemas']['BookingPrivacyResponse']
+      fields: components['schemas']['BookingFieldEntry'][]
     }
     PushStatusResponse: {
       publicKey: null | string
@@ -3340,6 +4010,47 @@ export interface components {
     RsvpRequest: {
       response: string
     }
+    SaveBookingPageRequest: {
+      title: string
+      slug?: null | string
+      description?: null | string
+      location?: null | string
+      language?: null | string
+      translations?: null | {
+        [key: string]: components['schemas']['BookingPageTextsEntry']
+      }
+      active?: null | boolean
+      timeZone: string
+      /** Format: int32 */
+      durationMinutes: number
+      /** Format: int32 */
+      slotIntervalMinutes?: null | number
+      /** Format: int32 */
+      bufferBeforeMinutes?: null | number
+      /** Format: int32 */
+      bufferAfterMinutes?: null | number
+      /** Format: int32 */
+      minNoticeMinutes?: null | number
+      /** Format: int32 */
+      maxDaysAhead?: null | number
+      /** Format: int32 */
+      maxPerDay?: null | number
+      allDayEventsBlock?: null | boolean
+      detailsInEvent?: null | boolean
+      nameInEvent?: null | boolean
+      /** Format: int32 */
+      guestDataDays?: null | number
+      controller?: null | string
+      privacyUrl?: null | string
+      defaultCountry?: null | string
+      busyCalendarIds?: null | string[]
+      remoteOnly?: null | boolean
+      /** Format: uuid */
+      remoteCalendarId?: null | string
+      weeklyHours?: null | components['schemas']['WeeklyHoursEntry'][]
+      dateHours?: null | components['schemas']['DateHoursEntry'][]
+      fields?: null | components['schemas']['BookingFieldEntry'][]
+    }
     SavePushSubscriptionRequest: {
       endpoint: string
       p256dh: string
@@ -3357,6 +4068,9 @@ export interface components {
       /** Format: date-time */
       lastSeenAt: string
       userAgent: null | string
+    }
+    SetBookingCustomerRequest: {
+      customer: boolean
     }
     SetFeatureFlagRequest: {
       enabled: null | boolean
@@ -3556,6 +4270,11 @@ export interface components {
       nextAttemptAt: null | string
       /** Format: date-time */
       createdAt: string
+    }
+    WeeklyHoursEntry: {
+      day: string
+      start: string
+      end: string
     }
   }
   responses: never
@@ -6043,6 +6762,72 @@ export interface operations {
       }
     }
   }
+  ListEventChanges: {
+    parameters: {
+      query?: {
+        since?: string
+        calendarIds?: string[]
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventChangesResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetAvailability: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AvailabilityRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AvailabilityResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   GetMyEventFilter: {
     parameters: {
       query?: never
@@ -6738,6 +7523,71 @@ export interface operations {
       }
     }
   }
+  ListEventRevisions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventRevisionsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RestoreEventRevision: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+        revision: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   GetEventReminders: {
     parameters: {
       query?: never
@@ -6922,6 +7772,498 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['EventAttendeesResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListBookingPages: {
+    parameters: {
+      query?: {
+        calendarId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookingPageListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateBookingPage: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateBookingPageRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookingPageResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListBookingRemoteCalendars: {
+    parameters: {
+      query?: {
+        pageId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookingRemoteCalendarListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetBookingPage: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookingPageResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateBookingPage: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveBookingPageRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookingPageResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteBookingPage: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListBookings: {
+    parameters: {
+      query?: {
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookingListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CancelBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookingResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SetBookingCustomer: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SetBookingCustomerRequest']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteBooking: {
+    parameters: {
+      query?: {
+        allOfGuest?: boolean
+      }
+      header?: never
+      path: {
+        id: string
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetPublicBookingPage: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PublicBookingPageResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListBookingSlots: {
+    parameters: {
+      query?: {
+        from?: string
+        to?: string
+      }
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookingSlotsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateBookingRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatedBookingResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  LookupBooking: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookingTokenRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GuestBookingResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CancelBookingAsGuest: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookingTokenRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GuestBookingResponse']
         }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */

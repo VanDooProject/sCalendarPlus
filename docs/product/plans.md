@@ -51,6 +51,7 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | Personal API tokens | 1 (read-only scope) | 10 | 100 | Free can try the API. |
 | Webhooks | ✗ | 5 endpoints | 50 endpoints | Integrations = power. |
 | API rate limit (bearer tokens; web app sessions exempt, see api.md) | 60 req/min | 600 req/min | 1,200 req/min per org | |
+| Booking pages | ✓ | ✓ | ✓ | Not gated yet; a limit (e.g. 1 page on Free) is to be decided with billing. |
 | Attachments (later) | ✗ | 1 GB | 5 GB + 1 GB/seat | |
 | Admin console, org-wide audit export | ✗ | ✗ | ✓ | |
 | SSO (OIDC/SAML, later) | ✗ | ✗ | ✓ | |

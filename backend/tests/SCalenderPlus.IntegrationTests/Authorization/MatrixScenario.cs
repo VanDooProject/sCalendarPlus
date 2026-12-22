@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
@@ -9,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Events;
@@ -18,6 +20,7 @@ using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Webhooks;
 using SCalenderPlus.Core.Administration;
+using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Feeds;
@@ -177,6 +180,12 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
             await SeedEventAsync(name, "lions", Actors.GroupAdmin.Name, new EventRecurrenceInput("FREQ=WEEKLY;COUNT=10"));
         }
 
+        // Booking pages: "lions" (admin and owner manage the calendar) with one appointment per successful cancel,
+        // and one page per successful delete.
+        await SeedBookingPageAsync("lions", "lions", Actors.GroupAdmin.Name, "kept", "cancelled-by-admin", "cancelled-by-owner", "cancelled-by-guest", "deleted-by-admin", "deleted-by-owner");
+        await SeedBookingPageAsync("lions-deleted-by-admin", "lions", Actors.GroupAdmin.Name);
+        await SeedBookingPageAsync("lions-deleted-by-owner", "lions", Actors.GroupAdmin.Name);
+
         // Feeds (M4): feed links of "user" (one read by the anonymous feed case, one each for revoke and rotate) and
         // share links of "lions" (one read by the anonymous share-link feed case, one per successful revoke).
         foreach (var name in new[] { "user", "user-revoked", "user-rotated" })
@@ -215,6 +224,39 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         }
 
         await SeedShareLinkAsync("lions-website", "lions", embed: true);
+    }
+
+    /// <summary>
+    /// A booking page of a seeded calendar, open around the clock, with one appointment per name: resources
+    /// <c>booking-page:{calendar}{suffix}</c>, <c>booking-slug:…</c>, <c>booking-slot:…</c> (a time that stays free),
+    /// <c>booking:{name}</c> and <c>booking-token:{name}</c>.
+    /// </summary>
+    private async Task SeedBookingPageAsync(string name, string calendar, string actor, params string[] bookings)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var page = (await scope.ServiceProvider.GetRequiredService<BookingPageService>().CreateAsync(
+            Guid.Parse(Get("user:" + actor)),
+            Guid.Parse(Get("calendar:" + calendar)),
+            new BookingPageSettings(
+                name,
+                "Europe/Berlin",
+                DurationMinutes: 60,
+                new BookingHours(Enum.GetValues<IsoDayOfWeek>().Where(d => d != IsoDayOfWeek.None).ToDictionary(d => d, _ => (IReadOnlyList<MinuteRange>)[new MinuteRange(0, 1440)]), []),
+                new BookingForm([])))).Page;
+        Set("booking-page:" + name, page.Id.ToString());
+        Set("booking-slug:" + name, page.Slug);
+
+        var service = scope.ServiceProvider.GetRequiredService<BookingService>();
+        var tomorrow = SystemClock.Instance.GetCurrentInstant().InZone(DateTimeZoneProviders.Tzdb["Europe/Berlin"]).Date.PlusDays(1);
+        var slots = (await service.SlotsAsync(page.Slug, tomorrow, tomorrow)).Slots;
+        for (var i = 0; i < bookings.Length; i++)
+        {
+            var created = await service.BookAsync(page.Slug, new NewBooking(slots[i].Start, "Guest", new Dictionary<string, JsonElement>()));
+            Set("booking:" + bookings[i], created.View.Booking.Id.ToString());
+            Set("booking-token:" + bookings[i], created.Token);
+        }
+
+        Set("booking-slot:" + name, slots[^1].Start.ToString());
     }
 
     /// <summary>An aggregate feed link of <paramref name="actor"/>: resources <c>feed-token:{name}</c> and <c>feed-secret:{name}</c>.</summary>

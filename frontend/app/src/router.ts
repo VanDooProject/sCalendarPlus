@@ -17,10 +17,10 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     /** Signed-in users are sent on (`next` or the calendar), e.g. login and register. */
     guestOnly?: boolean
-    /** AuthLayout: a wide reading column instead of the narrow form card (legal pages). */
-    wide?: boolean
     /** May be framed by other websites (deploy/caddy/web.Caddyfile): never leads to other pages. */
     embed?: boolean
+    /** AuthLayout: a wide reading column instead of the narrow form card (legal pages). */
+    wide?: boolean
   }
 }
 
@@ -76,6 +76,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 meta: { title: 'groups.tabs.members' },
               },
               {
+                path: 'availability',
+                name: 'group-availability',
+                component: () => import('./views/groups/GroupAvailabilityView.vue'),
+                meta: { title: 'groups.tabs.availability' },
+              },
+              {
                 path: 'invites',
                 name: 'group-invites',
                 component: () => import('./views/groups/GroupInvitesView.vue'),
@@ -108,6 +114,52 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
             name: 'help-calendar-apps',
             component: () => import('./views/help/CalendarAppsView.vue'),
             meta: { title: 'help.calendarApps.title' },
+          },
+          {
+            path: 'booking',
+            name: 'booking',
+            component: () => import('./views/booking/BookingPagesView.vue'),
+            meta: { title: 'nav.booking' },
+          },
+          {
+            path: 'booking/new',
+            name: 'booking-new',
+            component: () => import('./views/booking/BookingPageNewView.vue'),
+            meta: { title: 'bookingPages.new' },
+          },
+          {
+            path: 'booking/:pageId',
+            component: () => import('./views/booking/BookingPageView.vue'),
+            children: [
+              {
+                path: '',
+                redirect: (to) => ({ name: 'booking-appointments', params: to.params }),
+              },
+              {
+                path: 'appointments',
+                name: 'booking-appointments',
+                component: () => import('./views/booking/BookingAppointmentsView.vue'),
+                meta: { title: 'bookingPages.tabs.appointments' },
+              },
+              {
+                path: 'form',
+                name: 'booking-form',
+                component: () => import('./views/booking/BookingFormView.vue'),
+                meta: { title: 'bookingPages.tabs.form' },
+              },
+              {
+                path: 'settings',
+                name: 'booking-settings',
+                component: () => import('./views/booking/BookingSettingsView.vue'),
+                meta: { title: 'bookingPages.tabs.settings' },
+              },
+              {
+                path: 'share',
+                name: 'booking-share',
+                component: () => import('./views/booking/BookingShareView.vue'),
+                meta: { title: 'bookingPages.tabs.share' },
+              },
+            ],
           },
           {
             path: 'admin',
@@ -242,10 +294,34 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
         ],
       },
       {
+        path: '/',
+        component: () => import('./layouts/BookingLayout.vue'),
+        children: [
+          {
+            path: 'book/:slug',
+            name: 'book',
+            component: () => import('./views/booking/BookView.vue'),
+            meta: { title: 'booking.title' },
+          },
+          {
+            path: 'appointment',
+            name: 'appointment',
+            component: () => import('./views/booking/AppointmentView.vue'),
+            meta: { title: 'booking.appointment.title' },
+          },
+        ],
+      },
+      {
         path: '/embed',
         component: () => import('./layouts/EmbedLayout.vue'),
         meta: { embed: true },
         children: [
+          {
+            path: 'book/:slug',
+            name: 'embed-book',
+            component: () => import('./views/booking/BookView.vue'),
+            meta: { title: 'booking.title' },
+          },
           {
             path: 'calendar',
             name: 'embed-calendar',
