@@ -20,6 +20,10 @@ Event details say where an event comes from, who created it and exactly what you
 
 Events you may edit open in the same dialog that creates them: dates and times in your zone by default, the event's own time zone under "More options", and every save guarded against concurrent changes.
 
+![Custom repeat rule: every 2 weeks on Tuesday and Thursday, ending after 10 times](screenshots/event-recurrence.png)
+
+Events repeat with one click or a custom rule: interval, weekdays, day or weekday of the month, ending never, on a date or after a number of times. Changes apply to one event, this and the following ones, or the whole series.
+
 ## Permissions & sharing
 
 ![Event permissions: Max can edit, everyone else in the calendar sees the event as busy only, with presets and "Add a person or group"](screenshots/event-permissions.png)

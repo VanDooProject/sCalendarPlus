@@ -150,6 +150,7 @@ public sealed class BookingService(
     public Task<BookingView> CancelByHostAsync(Guid actorId, Guid pageId, Guid bookingId, CancellationToken cancellationToken = default) =>
         db.InTransactionAsync(async ct =>
         {
+            await pages.FenceAsync(actorId, pageId, ct).ConfigureAwait(false);
             var (page, _, _) = await pages.LoadAsync(actorId, pageId, forUpdate: false, ct).ConfigureAwait(false);
             var booking = await db.Bookings.SingleOrDefaultAsync(b => b.Id == bookingId && b.PageId == pageId, ct).ConfigureAwait(false)
                 ?? throw BookingErrors.BookingNotFound();

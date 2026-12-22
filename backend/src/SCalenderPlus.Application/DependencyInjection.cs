@@ -4,13 +4,19 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Bookings;
+using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Events;
+using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
+using SCalenderPlus.Application.Import;
 using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Application.Notifications;
+using SCalenderPlus.Application.Subscriptions;
+using SCalenderPlus.Application.Telegram;
 
 namespace SCalenderPlus.Application;
 
@@ -21,6 +27,12 @@ public static class DependencyInjection
     {
         services.AddOptions<AppOptions>()
             .Bind(configuration.GetSection(AppOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<BrandOptions>()
+            .Bind(configuration.GetSection(BrandOptions.SectionName))
+            .PostConfigure(o => o.Normalize())
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
@@ -44,7 +56,19 @@ public static class DependencyInjection
 
         services.AddSingleton<AccountEmails>();
         services.AddSingleton<EmailDomainPolicy>();
+        services.AddScoped<ApiTokenService>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
+
+        services.AddOptions<TelegramOptions>()
+            .Bind(configuration.GetSection(TelegramOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<TelegramLinkService>();
+
+        services.AddScoped<IUserNotifier, UserNotifier>();
+        services.AddScoped<INotificationChannel, EmailNotificationChannel>();
+        services.AddScoped<TelegramNotificationChannel>();
+        services.AddScoped<INotificationChannel>(sp => sp.GetRequiredService<TelegramNotificationChannel>());
 
         services.AddScoped<GroupService>();
         services.AddScoped<GroupMembershipService>();
@@ -53,25 +77,48 @@ public static class DependencyInjection
 
         services.AddScoped<CalendarAccessLoader>();
         services.AddScoped<AclVersions>();
+        services.AddScoped<AccessFence>();
         services.AddScoped<CalendarService>();
         services.AddScoped<CalendarGrantService>();
+        services.AddScoped<CalendarTransferService>();
         services.AddScoped<CalendarPrefsService>();
+        services.AddScoped<EventFilterService>();
         services.AddScoped<CalendarGroupLifecycle>();
+        services.AddScoped<ShareLinkService>();
 
         services.TryAddScoped<IEventOverrideSource, EventOverrideSource>();
         services.AddScoped<EventQueryService>();
         services.AddScoped<EventWriter>();
         services.AddScoped<EventService>();
         services.AddScoped<EventOverrideService>();
+        services.AddScoped<EventAttendeeService>();
         services.AddScoped<EventAccessExplainer>();
         services.AddScoped<EventMoveService>();
         services.AddScoped<EventOccurrenceService>();
         services.AddScoped<EventShareRevocation>();
+        services.AddScoped<IcsImportService>();
+        services.AddOptions<OutboundOptions>().Bind(configuration.GetSection(OutboundOptions.SectionName));
+        services.AddOptions<SubscriptionOptions>()
+            .Bind(configuration.GetSection(SubscriptionOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<IcsSubscriptionService>();
+        services.AddScoped<IcsSyncService>();
         services.AddScoped<IGroupMembershipObserver>(sp => sp.GetRequiredService<EventShareRevocation>());
 
         services.AddScoped<BookingPageService>();
         services.AddScoped<BookingService>();
         services.AddSingleton<BookingEmails>();
+        services.AddOptions<FeedOptions>()
+            .Bind(configuration.GetSection(FeedOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<FeedCache>();
+        services.AddScoped<FeedTokenService>();
+        services.AddScoped<FeedService>();
+        services.AddScoped<EventIcsService>();
+        services.AddScoped<AppPasswordService>();
+        services.AddScoped<CalDavService>();
 
         return services;
     }
@@ -83,7 +130,10 @@ public static class DependencyInjection
     /// </summary>
     public static IServiceCollection AddJobHandlers(this IServiceCollection services)
     {
+        services.AddScoped<RecurringJobScheduler>();
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
+        services.AddScoped<IJobHandler, IcsSyncJobHandler>();
+        services.AddScoped<IJobHandler, SendTelegramJobHandler>();
 
         return services;
     }

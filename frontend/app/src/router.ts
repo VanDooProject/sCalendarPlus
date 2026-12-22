@@ -86,6 +86,26 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
               },
             ],
           },
+          // Event links (feed descriptions link here): open the calendar at the event.
+          {
+            path: 'e/:eventId',
+            name: 'event-link',
+            component: () => import('./views/calendar/EventLinkView.vue'),
+            meta: { title: 'eventLink.title' },
+          },
+          {
+            path: 'e/:eventId/edit',
+            name: 'event-link-edit',
+            component: () => import('./views/calendar/EventLinkView.vue'),
+            props: { edit: true },
+            meta: { title: 'eventLink.title' },
+          },
+          {
+            path: 'help/calendar-apps',
+            name: 'help-calendar-apps',
+            component: () => import('./views/help/CalendarAppsView.vue'),
+            meta: { title: 'help.calendarApps.title' },
+          },
           {
             path: 'booking',
             name: 'booking',
@@ -148,6 +168,24 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 name: 'settings-security',
                 component: () => import('./views/settings/SecurityView.vue'),
                 meta: { title: 'settings.security.title' },
+              },
+              {
+                path: 'api-tokens',
+                name: 'settings-api-tokens',
+                component: () => import('./views/settings/ApiTokensView.vue'),
+                meta: { title: 'apiTokens.title' },
+              },
+              {
+                path: 'feeds',
+                name: 'settings-feeds',
+                component: () => import('./views/settings/FeedsView.vue'),
+                meta: { title: 'feeds.title' },
+              },
+              {
+                path: 'notifications',
+                name: 'settings-notifications',
+                component: () => import('./views/settings/NotificationsView.vue'),
+                meta: { title: 'settings.notifications.title' },
               },
             ],
           },

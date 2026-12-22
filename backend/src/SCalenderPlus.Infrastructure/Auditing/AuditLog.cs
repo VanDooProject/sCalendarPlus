@@ -1,4 +1,3 @@
-using System.Net;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Infrastructure.Persistence;
@@ -26,7 +25,6 @@ internal sealed class AuditLog(AppDbContext db, IActorContext actors, IClock clo
             Action = action,
             Before = AuditSnapshot.Serialize(before),
             After = AuditSnapshot.Serialize(after),
-            Ip = IPAddress.TryParse(actor.IpAddress, out var ip) ? ip : null,
             UserAgent = actor.UserAgent is { Length: > AuditEventConfiguration.UserAgentMaxLength } ua
                 ? ua[..AuditEventConfiguration.UserAgentMaxLength]
                 : actor.UserAgent,

@@ -29,6 +29,8 @@ const signedInPages = [
   ['groups', '/groups', 'Groups'],
   ['profile', '/settings/profile', 'Settings'],
   ['security', '/settings/security', 'Settings'],
+  ['calendar feeds', '/settings/feeds', 'Settings'],
+  ['notifications', '/settings/notifications', 'Settings'],
   ['group members', `/groups/${groups.lions}/members`, 'FC Lions'],
   ['group invites', `/groups/${groups.lions}/invites`, 'FC Lions'],
   ['group settings', `/groups/${groups.lions}/settings`, 'FC Lions'],
@@ -41,6 +43,7 @@ const signedInPages = [
   ['booking form builder', `/booking/${booking.pageId}/form`, 'First call'],
   ['booking settings', `/booking/${booking.pageId}/settings`, 'First call'],
   ['booking link and website', `/booking/${booking.pageId}/share`, 'First call'],
+  ['calendar apps help', '/help/calendar-apps', 'Calendar apps'],
 ] as const
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -120,6 +123,12 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Share', exact: true }).click()
       await expect(page.getByRole('dialog', { name: 'Share the calendar' })).toBeVisible()
       await expectAccessible(page, 'add grant dialog')
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Subscribe to calendar' }).click()
+      await page.getByLabel('Calendar address').fill('https://example.org/team.ics')
+      await page.getByRole('button', { name: 'Check address' }).click()
+      await expect(page.getByTestId('ics-subscription-preview')).toBeVisible()
+      await expectAccessible(page, 'subscribe dialog')
       await page.keyboard.press('Escape')
       await page.getByTestId('sidebar-new-calendar').click()
       await expect(page.getByRole('dialog', { name: 'New calendar' })).toBeVisible()

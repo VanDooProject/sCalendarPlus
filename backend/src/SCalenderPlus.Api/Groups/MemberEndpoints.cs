@@ -6,6 +6,7 @@ using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Api.Groups;
 
@@ -20,13 +21,13 @@ internal static class MemberEndpoints
 
     public static RouteGroupBuilder MapMemberEndpoints(this RouteGroupBuilder groups)
     {
-        groups.MapGet("/{id:guid}/members", ListAsync).WithName("ListGroupMembers")
+        groups.MapGet("/{id:guid}/members", ListAsync).WithName("ListGroupMembers").RequireScope(ApiScopes.GroupsRead)
             .WithSummary("Members of a group (cursor-paginated)")
             .WithDescription("Every member sees the list unless memberListVisibility is members_and_above (viewers: 403). Emails are only shown to admins and owners.");
-        groups.MapPatch("/{id:guid}/members/{userId:guid}", ChangeRoleAsync).WithName("ChangeGroupMemberRole")
+        groups.MapPatch("/{id:guid}/members/{userId:guid}", ChangeRoleAsync).WithName("ChangeGroupMemberRole").RequireScope(ApiScopes.GroupsWrite)
             .WithSummary("Change a member's role (requires If-Match)")
             .WithDescription("Owners assign any role; admins manage members and viewers only and assign at most member (only owners promote to admin or owner); everyone may lower their own role. The last owner cannot be demoted (409 last_owner), the billing owner only after transferring billing (409 billing_owner_transfer_required); frozen groups refuse role changes (409 group_frozen). revokeEventShares (default true): on demotion also revoke the member's individual event shares on the group's calendars.");
-        groups.MapDelete("/{id:guid}/members/{userId:guid}", RemoveAsync).WithName("RemoveGroupMember")
+        groups.MapDelete("/{id:guid}/members/{userId:guid}", RemoveAsync).WithName("RemoveGroupMember").RequireScope(ApiScopes.GroupsWrite)
             .WithSummary("Remove a member, or leave the group with your own user id (requires If-Match)")
             .WithDescription("Owners remove anyone, admins members and viewers; everyone may leave. Last-owner and billing-owner protection as for role changes. revokeEventShares (default true): also revoke the member's individual event shares on the group's calendars.");
         groups.MapPost("/{id:guid}/transfer", TransferBillingAsync).WithName("TransferGroupBilling")

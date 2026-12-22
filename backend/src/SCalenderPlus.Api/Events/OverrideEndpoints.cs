@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Application.Events;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Api.Events;
 
@@ -19,13 +20,13 @@ internal static class OverrideEndpoints
 
     public static RouteGroupBuilder MapOverrideEndpoints(this RouteGroupBuilder events)
     {
-        events.MapGet("/{id:guid}/overrides", GetAsync).WithName("GetEventOverrides")
+        events.MapGet("/{id:guid}/overrides", GetAsync).WithName("GetEventOverrides").RequireScope(ApiScopes.EventsRead)
             .WithSummary("The event's permission overrides (event level manage, with ETag)")
             .WithDescription("Only those who may change them see them: calendar managers and owners, and the creator while the creator floor applies. Others who see the event: 403 insufficient_permission; no level: 404.");
-        events.MapPut("/{id:guid}/overrides", ReplaceAsync).WithName("ReplaceEventOverrides")
+        events.MapPut("/{id:guid}/overrides", ReplaceAsync).WithName("ReplaceEventOverrides").RequireScope(ApiScopes.EventsWrite)
             .WithSummary("Replace the event's permission overrides (event level manage; requires If-Match)")
             .WithDescription("Atomic replace of the whole set (an empty list removes all). Levels none … edit; manage, the same principal twice, or a group/user you may not select: 422 override_invalid (violations). Sharing with people outside the calendar's audience needs calendar manage (or the calendar setting creatorsMayShareExternally): else 403 external_sharing_not_allowed (violations). Unchanged and lowered entries are not re-checked. Plan limits: 402 plan_limit_reached (removals always pass). Frozen calendars allow removals only (409 calendar_frozen). If-Match: the ETag of GET /events/{id}/overrides (or *).");
-        events.MapGet("/{id:guid}/access/explain", ExplainAsync).WithName("ExplainEventAccess")
+        events.MapGet("/{id:guid}/access/explain", ExplainAsync).WithName("ExplainEventAccess").RequireScope(ApiScopes.EventsRead)
             .WithSummary("Why a user has their level on the event (the permission engine's steps)")
             .WithDescription("Without userId: the caller's own level (anyone who sees the event). With another userId: calendar manage or owner on the event's calendar (else 403 insufficient_permission with calendar levels); the user must be in the calendar's audience, named by a user override of the event, or share a group with the caller — otherwise, and for unknown ids, 404. Steps only mention what matched that user.");
         return events;
