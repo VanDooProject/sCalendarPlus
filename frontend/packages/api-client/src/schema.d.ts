@@ -755,6 +755,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/me/entitlements': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My plan and its limits
+     * @description plan: free, pro, team or selfhost. trialEndsAt: end of the reverse trial while it runs (plan pro, then free), else null. limits: null = unlimited. The plan of a resource's owner governs it (a group's billing owner, a calendar's owner), so limits of shared resources may differ from mine.
+     */
+    get: operations['GetMyEntitlements']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/ics-subscriptions/{id}': {
     parameters: {
       query?: never
@@ -808,7 +828,7 @@ export interface paths {
     }
     /**
      * Events in a time window, as I see them (not paged)
-     * @description Events of every calendar I see (or only calendarIds; unknown or invisible ids are ignored) plus events shared with me, overlapping [from, to) (RFC 3339 instants; at most 13 months), ordered by start; each with myLevel. free_busy events come as the busy projection (title null, times only); transparent events are left out for free_busy, and none-level events never appear. All-day events are dates: with timeZone (IANA) they are placed by their dates in that zone, without it every all-day event whose dates overlap the window in some zone (UTC−12 … UTC+14) is returned. Series: without expand their master (with recurrence and exceptions) when an occurrence overlaps the window (sync clients); with expand=occurrences each occurrence in the window (occurrenceId, recurrenceId, exceptions applied, cancelled ones left out; etag = the series' ETag) for calendar views. At most 5,000 items (truncated: true when more matched; at most 1,000 occurrences per series).
+     * @description Events of every calendar I see (or only calendarIds; unknown or invisible ids are ignored) plus events shared with me, overlapping [from, to) (RFC 3339 instants; at most 13 months), ordered by start; each with myLevel. free_busy events come as the busy projection (title null, times and coverTitle only); transparent events are left out for free_busy, and none-level events never appear. All-day events are dates: with timeZone (IANA) they are placed by their dates in that zone, without it every all-day event whose dates overlap the window in some zone (UTC−12 … UTC+14) is returned. Series: without expand their master (with recurrence and exceptions) when an occurrence overlaps the window (sync clients); with expand=occurrences each occurrence in the window (occurrenceId, recurrenceId, exceptions applied, cancelled ones left out; etag = the series' ETag) for calendar views. At most 5,000 items (truncated: true when more matched; at most 1,000 occurrences per series).
      */
     get: operations['ListEvents']
     put?: never
@@ -832,7 +852,7 @@ export interface paths {
     }
     /**
      * An event I see (with ETag)
-     * @description free_busy callers get the busy projection (times only, title null). 404 for events the caller has no level on, and for transparent events at free_busy (no existence leaks).
+     * @description free_busy callers get the busy projection (times and coverTitle only, title null). 404 for events the caller has no level on, and for transparent events at free_busy (no existence leaks).
      */
     get: operations['GetEvent']
     put?: never
@@ -846,7 +866,7 @@ export interface paths {
     head?: never
     /**
      * Change an event, or all occurrences of a series (edit; JSON Merge Patch, requires If-Match)
-     * @description Absent or null members stay unchanged; an empty description, location, url or color, or empty categories, remove the value. recurrence: a new rule (or null to stop recurring). Series: when the first occurrence moves, the exceptions (and rdates/exdates unless recurrence is given) shift with it; exceptions that no longer match an occurrence are dropped and listed in droppedExceptions. Below edit: 403. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /events/{id} (or *); stale: 412.
+     * @description Absent or null members stay unchanged (except coverTitle: null removes it); an empty coverTitle, description, location, url or color, or empty categories, remove the value. recurrence: a new rule (or null to stop recurring). Series: when the first occurrence moves, the exceptions (and rdates/exdates unless recurrence is given) shift with it; exceptions that no longer match an occurrence are dropped and listed in droppedExceptions. Below edit: 403. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /events/{id} (or *); stale: 412.
      */
     patch: operations['UpdateEvent']
     trace?: never
@@ -870,7 +890,7 @@ export interface paths {
     head?: never
     /**
      * Change one occurrence of a series (edit; JSON Merge Patch, requires If-Match of the series)
-     * @description This occurrence only: title, description, location, status, transparency and its times (same kind and zone as the series) — stored as an exception keyed by recurrenceId (the occurrence's original start: UTC instant, or date for all-day series). Values equal to the series' follow the series again. 404: not a series, or no such occurrence (cancelled ones included). Below edit on the series: 403. Frozen calendars: 409. If-Match: the ETag of GET /events/{id} (or *); stale: 412. The response is the occurrence; its ETag header the series' new ETag.
+     * @description This occurrence only: title, coverTitle (null or empty: none for this occurrence), description, location, status, transparency and its times (same kind and zone as the series) — stored as an exception keyed by recurrenceId (the occurrence's original start: UTC instant, or date for all-day series). Values equal to the series' follow the series again. 404: not a series, or no such occurrence (cancelled ones included). Below edit on the series: 403. Frozen calendars: 409. If-Match: the ETag of GET /events/{id} (or *); stale: 412. The response is the occurrence; its ETag header the series' new ETag.
      */
     patch: operations['UpdateOccurrence']
     trace?: never
@@ -1362,6 +1382,7 @@ export interface components {
       end: null | components['schemas']['EventTimeRequest']
       uid?: null | string
       title?: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       url?: null | string
@@ -1415,6 +1436,12 @@ export interface components {
     EnableTwoFactorRequest: {
       code: string
       password: string
+    }
+    EntitlementsResponse: {
+      plan: string
+      /** Format: date-time */
+      trialEndsAt: null | string
+      limits: components['schemas']['PlanLimitsResponse']
     }
     /**
      * @description Stable machine-readable error code (part of the contract; never renamed).
@@ -1480,6 +1507,8 @@ export interface components {
       recurrenceId: string
       cancelled?: null | boolean
       title?: null | string
+      /** @description The occurrence's own cover title. "" (empty): explicitly no cover title for this occurrence (overrides the series; busy viewers see "Busy"). Absent or null: inherits the series' coverTitle. */
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       status?: null | string
@@ -1510,6 +1539,7 @@ export interface components {
       calendarId: string
       uid?: null | string
       title: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       url?: null | string
@@ -1878,6 +1908,22 @@ export interface components {
       /** Format: date-time */
       createdAt: string
     }
+    PlanLimitsResponse: {
+      /** Format: int32 */
+      ownedCalendars: null | number
+      /** Format: int32 */
+      ownedGroups: null | number
+      /** Format: int32 */
+      membersPerGroup: null | number
+      /** Format: int32 */
+      eventsWithOverrides: null | number
+      /** Format: int32 */
+      overridesPerEvent: null | number
+      /** Format: int32 */
+      icsSubscriptions: null | number
+      /** Format: int32 */
+      minIcsSyncMinutes: number
+    }
     PreviewIcsSubscriptionRequest: {
       url: string
     }
@@ -1896,7 +1942,7 @@ export interface components {
       id?: null | string
       minRole?: null | string
     }
-    /** @description RFC 9457 problem details. Further members depend on the code (e.g. `limit`, `required`, `actual`). */
+    /** @description RFC 9457 problem details. Further members depend on the code (e.g. `limit`, `plan` and `trialEndsAt` for `plan_limit_reached`; `required`, `actual`). */
     ProblemDetails: {
       /** Format: uri */
       type: string
@@ -1977,6 +2023,7 @@ export interface components {
       start?: null | components['schemas']['EventTimeRequest']
       end?: null | components['schemas']['EventTimeRequest']
       title?: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       url?: null | string
@@ -2034,6 +2081,7 @@ export interface components {
       start?: null | components['schemas']['EventTimeRequest']
       end?: null | components['schemas']['EventTimeRequest']
       title?: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       url?: null | string
@@ -2068,6 +2116,7 @@ export interface components {
     }
     UpdateOccurrenceRequest: {
       title?: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       status?: null | string
@@ -3795,6 +3844,35 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetMyEntitlements: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EntitlementsResponse']
+        }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {
