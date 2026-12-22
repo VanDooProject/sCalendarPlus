@@ -71,6 +71,9 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `RateLimiting__SignUp__PermitLimit`, `RateLimiting__SignUp__Window` | api | | `5`, `01:00:00` — per client IP: sign-ups |
 | `RateLimiting__InviteCreate__*`, `RateLimiting__InviteAccept__*` | api | | `50`, `01:00:00` and `10`, `00:01:00` — per signed-in user: invites created, invite acceptances |
 | `RateLimiting__InvitePreview__PermitLimit`, `RateLimiting__InvitePreview__Window` | api | | `30`, `00:01:00` — per client IP: invite previews (invite page before sign-in) |
+| `RateLimiting__AbuseReport__PermitLimit`, `RateLimiting__AbuseReport__Window` | api | | `10`, `01:00:00` — per client IP: reports about share links |
+| `Features__sign_up`, `Features__share_links`, `Features__ics_import` | api | | unset: admins switch these features in the console; `true` or `false` fixes them |
+| `Abuse__NotifyEmail` (compose: `ABUSE_NOTIFY_EMAIL`) | api | | unset — gets an email when a share link is reported, one per link until its reports are resolved (needs email on the instance) |
 | `RateLimiting__Session__PermitLimit`, `RateLimiting__Session__Window` | api | | `600`, `00:01:00` — per signed-in user (web app sessions; abuse limit only) |
 | `RateLimiting__Feed__TokenLimit`, `__TokensPerPeriod`, `__ReplenishmentPeriod` | api | | `10`, `1`, `00:01:00` — per iCal feed token (token bucket: 60/h, bursts of 10) |
 | `RateLimiting__CalDav__PermitLimit`, `RateLimiting__CalDav__Window` | api | | `1200`, `00:01:00` — per client IP over all CalDAV requests |
@@ -222,6 +225,8 @@ Pipeline with ready-made images: a push to `main` → `ci` green → [`images.ym
 9. **Deploy webhook and API token** (steps 9–11 only with ready-made images; when building on the server leave the GitHub secrets unset, so that `deploy-staging` is skipped). Resource → *Webhooks* → copy the **Deploy Webhook** (`https://<coolify>/api/v1/deploy?uuid=<resource-uuid>&force=false`). Coolify → *Settings → Advanced*: enable **API Access** (and restrict *Allowed IPs* only if GitHub-hosted runners can still reach it). *Keys & Tokens → API tokens* → create a token for the root team with **`deploy`** and **`read`** (follow the deployment) and **`write`** (pin `IMAGE_TAG`; without it staging runs the moving `main` tag, which Coolify pulls on every deployment). The Coolify URL must be reachable from GitHub-hosted runners (not only through an internal network or an access proxy).
 10. **GitHub configuration** (repository *Settings → Secrets and variables → Actions*, or the `staging` environment that `deploy-staging` uses): secrets `COOLIFY_WEBHOOK_URL` (step 9) and `COOLIFY_TOKEN`; variable `STAGING_URL` = `staging.example.com` (host name; a scheme or path is stripped). Optionally add protection rules to the `staging` environment.
 11. **Verify the pipeline.** Merge something to `main`: `ci` → `images` (`publish main images`, `deploy staging`). The job summary shows the pushed tags, the Coolify deployment status and the health check result. Re-run with *Actions → images → Run workflow* on `main`.
+
+**First admin**: sign up in the app, turn on two-factor authentication, then run `admin grant <email>` on the server, see [abuse-takedown.md §1](abuse-takedown.md#1-make-somebody-an-admin).
 
 Rollback when building on the server: set the commit SHA under *Git Source* to an earlier commit and redeploy (then back to `HEAD`). With ready-made images: set `IMAGE_TAG` to an earlier `main-<sha>` in Coolify and *Redeploy* (safe because migrations are expand/contract, §7); the next push to `main` pins the new tag again. Manual deployment without GitHub: `COOLIFY_WEBHOOK_URL=… COOLIFY_TOKEN=… IMAGE_TAG=main-<sha> HEALTH_URL=https://staging.example.com/health/ready .github/scripts/coolify-deploy.sh`.
 

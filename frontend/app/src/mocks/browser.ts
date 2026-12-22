@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { setupWorker } from 'msw/browser'
 import {
   handlers,
+  resetMockAdmin,
   resetMockAuth,
   resetMockCalendars,
   resetMockFeeds,
@@ -26,14 +27,18 @@ function mockConfig() {
 
 /**
  * Starting session of mock mode: signed in, unless `localStorage['scal.mock.session']` says
- * `signed-out` (the mocked e2e suite sets it with an init script to start at the login page).
+ * `signed-out` or `admin` (an admin with two-factor authentication); the mocked e2e suite sets it
+ * with an init script.
  */
 function initialSession() {
   try {
-    return localStorage.getItem('scal.mock.session') === 'signed-out'
+    const value = localStorage.getItem('scal.mock.session')
+    if (value === 'signed-out') return { signedIn: false }
+    if (value === 'admin') return { user: { isAdmin: true, twoFactorEnabled: true } }
   } catch {
-    return false
+    // No storage: signed in.
   }
+  return {}
 }
 
 export const worker = setupWorker(
@@ -42,11 +47,12 @@ export const worker = setupWorker(
 )
 
 export async function startMockWorker() {
-  resetMockAuth({ signedIn: !initialSession() })
+  resetMockAuth(initialSession())
   resetMockGroups()
   resetMockCalendars()
   resetMockFeeds()
   resetMockImports()
+  resetMockAdmin()
   resetMockSubscriptions()
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true })
 }

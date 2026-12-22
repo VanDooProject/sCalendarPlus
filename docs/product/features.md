@@ -87,7 +87,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ i18n (English, German at launch) | MVP | Primary market DACH; adding later is costly. |
 | ★ Accessibility (WCAG 2.2 AA) | MVP | Legal relevance in EU (European Accessibility Act); calendar grids are notoriously inaccessible. |
 | ★ Dark mode / system theme | MVP | Cheap with design tokens from the start. |
-| ★ Offline read cache (PWA) | later (M8) | Check today's schedule without network. |
+| ★ Offline read cache (PWA) | v1 | The next 14 days without network, after a login with "Keep me signed in". |
 | ★ Real-time updates in our own clients (SSE/websocket on the change log) | later (M8) | Shared editing feels live; builds on the incremental changes endpoint (M8). Feeds stay polling ([sync.md](../architecture/sync.md)). |
 
 ## 6. Native app integration
@@ -156,7 +156,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Abuse reporting on share-link/widget views, admin takedown | v1 | Public calendars can host spam/phishing. |
 | ★ Observability: structured logs, OpenTelemetry traces/metrics, health checks | MVP | Required for Coolify ops. |
 | ★ Backups + restore drill | MVP | Calendar data loss is unacceptable. |
-| ★ Admin console (users, plans, abuse, feature flags) | later (M8) | Operations without SQL; SQL runbook until then. |
+| ★ Admin console (users, plans, abuse, feature flags) | later (M8) | Operations without SQL. |
 | ★ Privacy policy, imprint, terms | MVP | Legally required in DACH before any public user. |
 | ★ Status page, DPA template | v1 | EU B2B requirement. |
 
