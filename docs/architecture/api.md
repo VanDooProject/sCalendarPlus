@@ -158,7 +158,7 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 | **Reminders** | `GET/PUT /events/{id}/reminders` (mine; implemented, see "Reminders") |
 | **Attendees/RSVP** | `GET/POST /events/{id}/attendees`, `DELETE /events/{id}/attendees/{userId}`, `POST /events/{id}/rsvp` (implemented) |
 | **Revisions** | `GET /events/{id}/revisions`, `POST /events/{id}/revisions/{revision}/restore` (implemented, see "Revisions") |
-| **Availability** (v1) | `POST /availability` (principals + window → busy blocks, respecting permissions) |
+| **Availability** (v1) | `POST /availability` `{principals: [{type: user\|group, id}], from, to, timeZone}` (at most 200 principals, 43 days) → per principal `known` and merged `busy` times from the calendars they own, of events I see at least as `free_busy`. Only times, no event data. `known: false`: I see none of their calendars (same answer for ids that don't exist) |
 | **Feeds** | `GET/POST /feed-tokens`, `POST /feed-tokens/rotate-all`, `GET/PATCH/DELETE /feed-tokens/{id}`, `POST /feed-tokens/{id}/rotate` (implemented, M4); the feeds themselves are `GET /ical/v1/{token}.ics` and `GET /ical/v1/s/{token}.ics` (outside `/api/v1`, see "Feeds") |
 | **ICS upload** (MVP) | `POST /calendars/{id}/ics-upload?dryRun=true\|false` (implemented, M4, see "ICS upload") |
 | **Imports** (v1) | `GET/POST /calendars/{id}/import-sources`, `GET/PATCH/DELETE /import-sources/{id}`, `POST /import-sources/{id}/dry-run`, `POST /import-sources/{id}/run`, `GET /import-sources/{id}/runs`, `GET /import-candidates?state=pending`, `POST /import-candidates/decide` (bulk) |

@@ -1142,6 +1142,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/availability': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * When people and groups are busy, as far as I may see it
+     * @description Busy times from the calendars each person or group owns, from events I see at least as free_busy; transparent events don't count. Only times, no event data. Group calendars count for the group, not for its members. known: false means that I see none of their calendars (the same for ids that don't exist).
+     */
+    post: operations['GetAvailability']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/me/event-filter': {
     parameters: {
       query?: never
@@ -2337,6 +2357,29 @@ export interface components {
       /** Format: date-time */
       respondedAt?: null | string
     }
+    AvailabilityPrincipalDto: {
+      type: string
+      /** Format: uuid */
+      id: string
+    }
+    AvailabilityRequest: {
+      principals: null | components['schemas']['AvailabilityPrincipalDto'][]
+      /** Format: date-time */
+      from: null | string
+      /** Format: date-time */
+      to: null | string
+      timeZone?: null | string
+    }
+    AvailabilityResponse: {
+      items: components['schemas']['PrincipalAvailabilityResponse'][]
+      truncated: boolean
+    }
+    BusyBlockResponse: {
+      /** Format: date-time */
+      start: string
+      /** Format: date-time */
+      end: string
+    }
     CalDavConnectionListResponse: {
       items: components['schemas']['CalDavConnectionResponse'][]
     }
@@ -3183,6 +3226,11 @@ export interface components {
     }
     PreviewInviteRequest: {
       token: string
+    }
+    PrincipalAvailabilityResponse: {
+      principal: components['schemas']['AvailabilityPrincipalDto']
+      known: boolean
+      busy: components['schemas']['BusyBlockResponse'][]
     }
     PrincipalRequest: {
       type: string
@@ -5951,6 +5999,39 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['EventChangesResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetAvailability: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AvailabilityRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AvailabilityResponse']
         }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */

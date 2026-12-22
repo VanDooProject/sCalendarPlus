@@ -315,6 +315,7 @@
     "tabs": {
       "label": "Group sections",
       "members": "Members",
+      "availability": "Availability",
       "invites": "Invites",
       "settings": "Settings"
     },
@@ -330,6 +331,22 @@
       "noActions": "No actions available",
       "lastOwnerHint": "Only owner: make someone else an owner first.",
       "billingOwnerHint": "Billing owner: transfer billing to another owner first."
+    },
+    "availability": {
+      "caption": "Busy times of {group} in this week",
+      "who": "Who",
+      "previous": "Previous week",
+      "next": "Next week",
+      "anyone": "Anyone",
+      "groupRow": "Group",
+      "busyAt": "Busy: {times}",
+      "wholeDay": "all day",
+      "free": "Free",
+      "unknown": "Not shared with you",
+      "hint": "Each bar is one day from 0:00 to 24:00 in your time zone. You only see times that you may see.",
+      "unknownHint": "{count} calendar is not shared with you and may be busy. | {count} calendars are not shared with you and may be busy.",
+      "truncated": "Too many events in this week: some busy times are missing.",
+      "loadError": "The availability could not be loaded."
     },
     "roleDialog": {
       "title": "Change role of {name}",
@@ -877,6 +894,12 @@
       "shifted": "{requested} does not exist on that day (clocks change); the event was saved at {resolved}.",
       "ambiguous": "{requested} occurs twice on that day (clocks change); the first one was used.",
       "dropped": "Individual changes or cancellations on these dates were discarded because they no longer fit the series: {dates}."
+    },
+    "conflicts": {
+      "title": "There is another event at this time: | There are {count} other events at this time:",
+      "more": "and {count} more",
+      "untitled": "Untitled event",
+      "seriesHint": "Only this date of the series was checked."
     },
     "rule": {
       "daily": "Daily",

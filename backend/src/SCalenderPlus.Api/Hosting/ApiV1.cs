@@ -33,6 +33,7 @@ internal static class ApiV1
         group.MapCalendarEndpoints();
         group.MapEventEndpoints();
         group.MapChangeEndpoints();
+        group.MapAvailabilityEndpoints();
         group.MapEventFilterEndpoints();
         group.MapEntitlementEndpoints();
         group.MapFeedTokenEndpoints();
