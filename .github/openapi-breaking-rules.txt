@@ -1,0 +1,46 @@
+# oasdiff checks that count as a breaking API change in the CI job `openapi-breaking`:
+# something a client can use was removed or renamed (a rename is a removal plus an addition).
+# Every other check, including new ones after an oasdiff update, is reported but never blocks.
+# All check ids: oasdiff checks changelog
+
+# Endpoints
+api-path-removed-before-sunset
+api-path-removed-without-deprecation
+api-removed-before-sunset
+api-removed-without-deprecation
+webhook-removed
+
+# Authentication methods
+api-global-security-removed
+api-security-removed
+
+# Request
+request-body-any-of-removed
+request-body-enum-value-removed
+request-body-media-type-removed
+request-body-one-of-removed
+request-body-removed
+request-parameter-enum-value-removed
+request-parameter-property-enum-value-removed
+request-parameter-removed
+request-parameter-removed-before-sunset
+request-parameter-x-extensible-enum-value-removed
+request-property-any-of-removed
+request-property-enum-value-removed
+request-property-one-of-removed
+request-property-removed
+request-property-x-extensible-enum-value-removed
+
+# Response
+optional-response-header-removed
+required-response-header-removed
+response-body-all-of-removed
+response-media-type-name-changed
+response-media-type-removed
+response-mediatype-enum-value-removed
+response-non-success-status-removed
+response-optional-property-removed
+response-property-all-of-removed
+response-property-enum-value-removed
+response-required-property-removed
+response-success-status-removed

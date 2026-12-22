@@ -55,6 +55,7 @@ jobs:
               - '.github/workflows/ci.yml'
             openapi:
               - 'backend/openapi/**'
+              - '.github/openapi-breaking-rules.txt'
               - '.github/workflows/ci.yml'
             e2e-mocked:
               - 'frontend/**'
@@ -184,21 +185,32 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: oasdiff breaking (base vs this revision)
+      - name: oasdiff removals and renames (base vs this revision)
         run: |
           spec=backend/openapi/v1.json
           if [ -z "$BASE_REF" ] || ! git show "$BASE_REF:$spec" > "$RUNNER_TEMP/base.json" 2>/dev/null; then
             echo "No $spec at base '$BASE_REF' (new document or new branch): nothing to compare." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          docker run --rm -v "$RUNNER_TEMP/base.json:/specs/base.json:ro" -v "$PWD/$spec:/specs/revision.json:ro" \
-            "$OASDIFF_IMAGE" breaking /specs/base.json /specs/revision.json --format markdown > "$RUNNER_TEMP/breaking.md"
-          { echo "### OpenAPI breaking changes vs \`$BASE_REF\`"; cat "$RUNNER_TEMP/breaking.md"; } >> "$GITHUB_STEP_SUMMARY"
-          cat "$RUNNER_TEMP/breaking.md"
-          docker run --rm -v "$RUNNER_TEMP/base.json:/specs/base.json:ro" -v "$PWD/$spec:/specs/revision.json:ro" \
-            "$OASDIFF_IMAGE" breaking /specs/base.json /specs/revision.json --format githubactions --fail-on ERR \
+          oasdiff() {
+            docker run --rm -v "$RUNNER_TEMP:/specs:ro" -v "$PWD/$spec:/revision.json:ro" "$OASDIFF_IMAGE" "$@"
+          }
+          # Only the checks in the rules file (removals and renames) are errors; everything else is info.
+          grep -vE '^[[:space:]]*(#|$)' .github/openapi-breaking-rules.txt > "$RUNNER_TEMP/rules.txt"
+          oasdiff checks changelog --format json | jq -r '.[].id' > "$RUNNER_TEMP/checks.txt"
+          if unknown=$(grep -vxFf "$RUNNER_TEMP/checks.txt" "$RUNNER_TEMP/rules.txt"); then
+            echo "::error file=.github/openapi-breaking-rules.txt::Unknown oasdiff checks: ${unknown//$'\n'/, }"
+            exit 1
+          fi
+          awk 'NR == FNR { rule[$1]; next } { print $1, ($1 in rule ? "err" : "info") }' \
+            "$RUNNER_TEMP/rules.txt" "$RUNNER_TEMP/checks.txt" > "$RUNNER_TEMP/levels.txt"
+
+          oasdiff changelog /specs/base.json /revision.json --severity-levels /specs/levels.txt --format markdown > "$RUNNER_TEMP/changes.md"
+          { echo "### OpenAPI changes vs \`$BASE_REF\`"; cat "$RUNNER_TEMP/changes.md"; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/changes.md"
+          oasdiff breaking /specs/base.json /revision.json --severity-levels /specs/levels.txt --format githubactions --fail-on ERR \
             || { if [ "$ENFORCE" = "true" ]; then
-                   echo "::error::Breaking API change. Bump to /api/v2 or, if intended, add the label 'api-breaking-approved'."
+                   echo "::error::Breaking API change (removal or rename). Bump to /api/v2 or, if intended, add the label 'api-breaking-approved'."
                    exit 1
                  fi
                  echo "::warning::Breaking API change (not enforced for this event or approved by label)."; }
