@@ -16,12 +16,13 @@ import { bookingKeys } from '@/composables/booking'
 import { ApiError, call } from '@/lib/apiError'
 import { emptyAnswers, type AnswerValues } from '@/lib/bookingAnswers'
 import { appointmentIcs } from '@/lib/bookingSlots'
+import { localizePage } from '@/lib/bookingTexts'
 import { postToHost } from '@/lib/embed'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { browserTimeZone } from '@/lib/timeZones'
 
 /** `/book/{slug}` and, in other websites, `/embed/book/{slug}`: pick a time, fill in the form, done. */
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const queryClient = useQueryClient()
 const slug = computed(() => String(route.params.slug ?? ''))
@@ -40,7 +41,7 @@ const query = useQuery(
     staleTime: Infinity,
   })),
 )
-const page = computed(() => query.data.value)
+const page = computed(() => query.data.value && localizePage(query.data.value, locale.value))
 
 const timeZone = ref(browserTimeZone())
 const slot = ref<BookingSlotResponse | null>(null)

@@ -1,8 +1,13 @@
-import type {
-  BookingFieldEntry,
-  BookingPageResponse,
-  SaveBookingPageRequest,
-} from '@scalenderplus/api-client'
+import type { BookingPageResponse, SaveBookingPageRequest } from '@scalenderplus/api-client'
+import type { Locale } from '@/i18n'
+import {
+  emptyTexts,
+  isLocale,
+  mainText,
+  makeTexts,
+  translationsOf,
+  type Texts,
+} from './bookingTexts'
 
 /** The settings form of a booking page: numbers as typed, hours per weekday. */
 export const weekdays = [
@@ -16,21 +21,6 @@ export const weekdays = [
 ] as const
 export type Weekday = (typeof weekdays)[number]
 
-export const fieldTypes = [
-  'text',
-  'textarea',
-  'email',
-  'phone',
-  'address',
-  'billing_address',
-  'number',
-  'date',
-  'url',
-  'select',
-  'checkbox',
-] as const
-export type FieldType = (typeof fieldTypes)[number]
-
 export interface TimeRange {
   start: string
   end: string
@@ -41,29 +31,14 @@ export interface DateHours {
   ranges: TimeRange[]
 }
 
-export interface FieldDraft {
-  /** Stable while editing (list key); not sent. */
-  id: number
-  /** Empty for new fields: made from the label when saving. */
-  key: string
-  type: FieldType
-  label: string
-  required: boolean
-  help: string
-  minLength: string
-  maxLength: string
-  min: string
-  max: string
-  /** One choice per line. */
-  options: string
-}
-
 export interface PageDraft {
   calendarId: string
-  title: string
+  /** Of all texts of the page, also of its form. */
+  language: Locale
+  title: Texts
   slug: string
-  description: string
-  location: string
+  description: Texts
+  location: Texts
   active: boolean
   timeZone: string
   duration: string
@@ -74,46 +49,21 @@ export interface PageDraft {
   maxDaysAhead: string
   maxPerDay: string
   allDayEventsBlock: boolean
-  detailsInEvent: boolean
-  defaultCountry: string
   busyCalendarIds: string[]
   weekly: Record<Weekday, TimeRange[]>
   dates: DateHours[]
-  fields: FieldDraft[]
 }
 
-let nextId = 1
-
-export function newField(type: FieldType, label = '', required = false): FieldDraft {
-  return {
-    id: nextId++,
-    key: '',
-    type,
-    label,
-    required,
-    help: '',
-    minLength: '',
-    maxLength: '',
-    min: '',
-    max: '',
-    options: '',
-  }
-}
-
-/** Monday to Friday, 9 to 17, one hour; asks for the email address. */
-export function newPage(
-  calendarId: string,
-  timeZone: string,
-  emailLabel: string,
-  country: string,
-): PageDraft {
+/** Monday to Friday, 9 to 17, one hour. */
+export function newPage(calendarId: string, timeZone: string, language: Locale): PageDraft {
   const office = () => [{ start: '09:00', end: '17:00' }]
   return {
     calendarId,
-    title: '',
+    language,
+    title: emptyTexts(),
     slug: '',
-    description: '',
-    location: '',
+    description: emptyTexts(),
+    location: emptyTexts(),
     active: true,
     timeZone,
     duration: '60',
@@ -124,8 +74,6 @@ export function newPage(
     maxDaysAhead: '60',
     maxPerDay: '',
     allDayEventsBlock: true,
-    detailsInEvent: false,
-    defaultCountry: country,
     busyCalendarIds: [],
     weekly: {
       monday: office(),
@@ -137,19 +85,25 @@ export function newPage(
       sunday: [],
     },
     dates: [],
-    fields: [newField('email', emailLabel, true)],
   }
 }
 
 const text = (value: number | null | undefined) => (value == null ? '' : String(value))
 
+export const pageLanguage = (page: BookingPageResponse): Locale =>
+  isLocale(page.language) ? page.language : 'en'
+
 export function fromResponse(page: BookingPageResponse): PageDraft {
+  const language = pageLanguage(page)
+  const texts = (member: 'title' | 'description' | 'location') =>
+    makeTexts((l) => (l === language ? page[member] : page.translations[l]?.[member]) ?? '')
   return {
     calendarId: page.calendarId,
-    title: page.title,
+    language,
+    title: texts('title'),
     slug: page.slug,
-    description: page.description ?? '',
-    location: page.location ?? '',
+    description: texts('description'),
+    location: texts('location'),
     active: page.active,
     timeZone: page.timeZone,
     duration: String(page.durationMinutes),
@@ -161,8 +115,6 @@ export function fromResponse(page: BookingPageResponse): PageDraft {
     maxDaysAhead: String(page.maxDaysAhead),
     maxPerDay: text(page.maxPerDay),
     allDayEventsBlock: page.allDayEventsBlock,
-    detailsInEvent: page.detailsInEvent,
-    defaultCountry: page.defaultCountry ?? '',
     busyCalendarIds: [...page.busyCalendarIds],
     weekly: Object.fromEntries(
       weekdays.map((day) => [
@@ -171,72 +123,27 @@ export function fromResponse(page: BookingPageResponse): PageDraft {
       ]),
     ) as Record<Weekday, TimeRange[]>,
     dates: page.dateHours.map((d) => ({ date: d.date, ranges: d.ranges.map((r) => ({ ...r })) })),
-    fields: page.fields.map((f) => ({
-      id: nextId++,
-      key: f.key,
-      type: f.type as FieldType,
-      label: f.label,
-      required: f.required,
-      help: f.help ?? '',
-      minLength: text(f.minLength),
-      maxLength: text(f.maxLength),
-      min: text(f.min),
-      max: text(f.max),
-      options: (f.options ?? []).join('\n'),
-    })),
   }
 }
 
-/** `Straße & Nr.` → `strasse_nr`: readable, unique in the form, valid for the api. */
-export function fieldKey(label: string, used: readonly string[]): string {
-  const base =
-    label
-      .toLowerCase()
-      .replace(/ß/g, 'ss')
-      .normalize('NFKD')
-      .replace(/\p{M}/gu, '')
-      .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^[^a-z]+|_+$/g, '')
-      .slice(0, 34)
-      .replace(/_+$/, '') || 'field'
-  let key = base
-  for (let n = 2; used.includes(key); n++) key = `${base}_${n}`
-  return key
-}
+/** What the form tab saves; the settings tab sends it back unchanged, and the other way round. */
+export type FormPart = Pick<SaveBookingPageRequest, 'fields' | 'defaultCountry' | 'detailsInEvent'>
 
-const choices = (options: string) =>
-  options
-    .split('\n')
-    .map((o) => o.trim())
-    .filter(Boolean)
-const number = (value: string) => (value.trim() === '' ? null : Number(value.replace(',', '.')))
-
-/** Which extra settings a field type has. */
-export const hasLength = (type: string) => type === 'text' || type === 'textarea'
-
-export function toRequest(draft: PageDraft): SaveBookingPageRequest {
-  const used = draft.fields.map((f) => f.key).filter(Boolean)
-  const fields: BookingFieldEntry[] = draft.fields.map((f) => {
-    const key = f.key || fieldKey(f.label, used)
-    if (!f.key) used.push(key)
-    return {
-      key,
-      type: f.type,
-      label: f.label.trim(),
-      required: f.required,
-      help: f.help.trim() || null,
-      minLength: hasLength(f.type) ? number(f.minLength) : null,
-      maxLength: hasLength(f.type) ? number(f.maxLength) : null,
-      min: f.type === 'number' ? number(f.min) : null,
-      max: f.type === 'number' ? number(f.max) : null,
-      options: f.type === 'select' ? choices(f.options) : null,
-    }
-  })
+export function toRequest(draft: PageDraft, form: FormPart): SaveBookingPageRequest {
+  const { language } = draft
+  const own = (texts: Texts) => mainText(texts, language) || null
   return {
-    title: draft.title.trim(),
+    language,
+    title: mainText(draft.title, language),
+    translations: translationsOf(language, (l) => {
+      const [title, description, location] = [draft.title, draft.description, draft.location].map(
+        (texts) => texts[l].trim() || null,
+      )
+      return title || description || location ? { title, description, location } : null
+    }),
     slug: draft.slug.trim() || null,
-    description: draft.description.trim() || null,
-    location: draft.location.trim() || null,
+    description: own(draft.description),
+    location: own(draft.location),
     active: draft.active,
     timeZone: draft.timeZone,
     durationMinutes: Number(draft.duration),
@@ -247,50 +154,60 @@ export function toRequest(draft: PageDraft): SaveBookingPageRequest {
     maxDaysAhead: number(draft.maxDaysAhead),
     maxPerDay: number(draft.maxPerDay),
     allDayEventsBlock: draft.allDayEventsBlock,
-    detailsInEvent: draft.detailsInEvent,
-    defaultCountry: draft.defaultCountry || null,
     busyCalendarIds: draft.busyCalendarIds.filter((id) => id !== draft.calendarId),
     weeklyHours: weekdays.flatMap((day) => draft.weekly[day].map((range) => ({ day, ...range }))),
     dateHours: draft.dates.map((d) => ({ date: d.date, ranges: d.ranges })),
-    fields,
+    ...form,
   }
 }
 
 /** Message key below `bookingPages.errors` with its parameters. */
 export interface PageError {
   key:
-    'required' | 'range' | 'slug' | 'hours' | 'date' | 'duplicateDate' | 'options' | 'maxBelowMin'
+    | 'required'
+    | 'range'
+    | 'slug'
+    | 'hours'
+    | 'date'
+    | 'duplicateDate'
+    | 'options'
+    | 'maxBelowMin'
+    | 'conditionGone'
+    | 'conditionOrder'
+    | 'conditionOptions'
   params?: Record<string, number>
 }
 
-/** Errors by control: a member of the draft, `weekly.{day}`, `dates.{i}` or `fields.{id}.{member}`. */
+export const number = (value: string) =>
+  value.trim() === '' ? null : Number(value.replace(',', '.'))
+
+/** Checks a number as typed. */
+export function rangeError(
+  value: string,
+  min: number,
+  max: number,
+  { optional = false, decimals = false } = {},
+): PageError | null {
+  if (value.trim() === '') return optional ? null : { key: 'required' }
+  const parsed = (decimals ? /^\d+([.,]\d+)?$/ : /^\d+$/).test(value.trim())
+    ? number(value.trim())!
+    : NaN
+  return parsed >= min && parsed <= max ? null : { key: 'range', params: { min, max } }
+}
+
+/** Errors by control: a member of the draft, `weekly.{day}` or `dates.{i}`. */
 export function validatePage(draft: PageDraft): Record<string, PageError> {
   const errors: Record<string, PageError> = {}
-  const required = (path: string, value: string) => {
-    if (value.trim() === '') errors[path] = { key: 'required' }
-  }
-  const range = (
-    path: string,
-    value: string,
-    min: number,
-    max: number,
-    { optional = false, decimals = false } = {},
-  ) => {
-    if (value.trim() === '') {
-      if (!optional) errors[path] = { key: 'required' }
-      return
-    }
-    const parsed = (decimals ? /^\d+([.,]\d+)?$/ : /^\d+$/).test(value.trim())
-      ? number(value.trim())!
-      : NaN
-    if (!(parsed >= min && parsed <= max)) errors[path] = { key: 'range', params: { min, max } }
+  const range = (path: string, ...check: Parameters<typeof rangeError>) => {
+    const error = rangeError(...check)
+    if (error) errors[path] = error
   }
   const hours = (path: string, ranges: readonly TimeRange[]) => {
     if (ranges.some((r) => !r.start || !r.end || r.end <= r.start)) errors[path] = { key: 'hours' }
   }
 
-  required('calendarId', draft.calendarId)
-  required('title', draft.title)
+  if (!draft.calendarId) errors.calendarId = { key: 'required' }
+  if (!mainText(draft.title, draft.language)) errors.title = { key: 'required' }
   const slug = draft.slug.trim()
   if (slug && (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length < 3 || slug.length > 60))
     errors.slug = { key: 'slug' }
@@ -308,28 +225,6 @@ export function validatePage(draft: PageDraft): Record<string, PageError> {
       errors[`dates.${i}`] = { key: 'duplicateDate' }
     else hours(`dates.${i}`, d.ranges)
   })
-  for (const f of draft.fields) {
-    const path = `fields.${f.id}`
-    required(`${path}.label`, f.label)
-    if (hasLength(f.type)) {
-      const limit = f.type === 'text' ? 500 : 5000
-      range(`${path}.minLength`, f.minLength, 0, limit, { optional: true })
-      range(`${path}.maxLength`, f.maxLength, 1, limit, { optional: true })
-      if (!errors[`${path}.maxLength`] && f.minLength && f.maxLength && +f.maxLength < +f.minLength)
-        errors[`${path}.maxLength`] = { key: 'maxBelowMin' }
-    }
-    if (f.type === 'number') {
-      const [min, max] = [number(f.min), number(f.max)]
-      if (Number.isNaN(min)) errors[`${path}.min`] = { key: 'required' }
-      if (Number.isNaN(max)) errors[`${path}.max`] = { key: 'required' }
-      if (min !== null && max !== null && max < min) errors[`${path}.max`] = { key: 'maxBelowMin' }
-    }
-    if (f.type === 'select') {
-      const list = choices(f.options)
-      if (list.length === 0 || list.length > 50 || new Set(list).size !== list.length)
-        errors[`${path}.options`] = { key: 'options' }
-    }
-  }
   return errors
 }
 

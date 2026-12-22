@@ -147,6 +147,31 @@ describe('booking as a guest', () => {
   })
 })
 
+describe('flows and languages of the guest form', () => {
+  it('asks the fields of the chosen answer only', async () => {
+    await mountApp('/book/first-call')
+    await pickFirstTime()
+    expect(queryTestId('booking-company')).toBeNull()
+    expect(document.body.textContent).not.toContain('Who sent you?')
+    await fillIn()
+    await select('booking-topic', 'sponsoring')
+    await submit('booking-form')
+    expect(document.activeElement).toBe(byTestId('booking-company'))
+    await type('booking-company', 'Acme')
+    await submit('booking-form')
+    const answers = mockBookings.bookings.at(-1)!.booking.answers
+    expect(answers.map((a) => a.text)).toEqual(expect.arrayContaining(['Sponsoring', 'Acme']))
+  })
+
+  it('speaks the language of the guest', async () => {
+    await mountApp('/book/first-call', { locale: 'de' })
+    expect(heading()).toBe('Erstgespräch')
+    await pickFirstTime()
+    expect(text('booking-form')).toContain('Worum geht es?')
+    expect(text('booking-topic')).toContain('Mitgliedschaft')
+  })
+})
+
 describe('embedded booking page', () => {
   it('has no app around it, tells the host page and never leads into the app', async () => {
     const post = vi.fn()
@@ -164,8 +189,94 @@ describe('embedded booking page', () => {
   })
 })
 
+describe('the form builder', () => {
+  const formPath = `${pagePath}/form`
+  const saved = () => mockBookings.pages[0]!.page.fields
+  const labels = () =>
+    [
+      ...byTestId('booking-fields').querySelectorAll(
+        '[aria-expanded][aria-controls], [data-testid$="-toggle"]',
+      ),
+    ].map((b) => b.querySelector('.font-medium')!.textContent!.replace('*', '').trim())
+  const key = async (id: string, name: string) => {
+    byTestId(id).focus()
+    byTestId(id).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
+    await settle(1)
+  }
+
+  it('starts folded; fields fold, hide and move', async () => {
+    await mountApp(formPath)
+    expect(labels().slice(0, 3)).toEqual(['Email', 'Phone', 'What is it about?'])
+    expect(queryTestId('booking-field-0-label')).toBeNull()
+    await click('booking-field-0-toggle')
+    expect(queryTestId('booking-field-0-label')).not.toBeNull()
+
+    await key('booking-field-0-drag', 'ArrowDown')
+    expect(labels().slice(0, 2)).toEqual(['Phone', 'Email'])
+    expect(document.activeElement).toBe(byTestId('booking-field-1-drag'))
+    expect(text('booking-fields-status')).toContain('position 2 of 9')
+    // It stays unfolded where it went.
+    expect(queryTestId('booking-field-1-label')).not.toBeNull()
+
+    expect(text('booking-preview')).toContain('Phone')
+    await click('booking-field-0-hide')
+    expect(text('booking-preview')).not.toContain('Phone')
+    await submit('booking-form-editor')
+    expect(saved().slice(0, 2)).toMatchObject([
+      { key: 'phone', hidden: true },
+      { key: 'email', hidden: false },
+    ])
+  })
+
+  it('says at once when moving a field breaks its flow, and does not save that', async () => {
+    await mountApp(formPath)
+    await key('booking-field-3-drag', 'ArrowUp')
+    await click('booking-field-2-toggle')
+    expect(text('booking-field-2')).toContain('must come after the choice it depends on')
+    await submit('booking-form-editor')
+    expect(saved()[2]!.key).toBe('topic')
+  })
+
+  it('previews unsaved changes, follows the flow and checks answers without sending', async () => {
+    await mountApp(formPath)
+    const preview = () => text('booking-preview')
+    // The billing address has a company of its own.
+    const companies = () => preview().split('Company').length - 1
+    const count = mockBookings.bookings.length
+    expect(companies()).toBe(1)
+    const topic = [...byTestId('booking-preview').querySelectorAll('select')].find((s) =>
+      s.textContent?.includes('Sponsoring'),
+    )!
+    topic.value = [...topic.options].find((o) => o.text === 'Sponsoring')!.value
+    topic.dispatchEvent(new Event('change', { bubbles: true }))
+    await settle(1)
+    expect(companies()).toBe(2)
+
+    await click('booking-field-3-toggle')
+    await type('booking-field-3-label', 'Employer')
+    expect(preview()).toContain('Employer')
+    await submit('booking-preview')
+    expect(preview()).toContain('This field is required.')
+    expect(mockBookings.bookings).toHaveLength(count)
+  })
+
+  it('writes texts per language and previews them', async () => {
+    await mountApp(formPath)
+    await click('booking-form-language-de')
+    await click('booking-field-0-toggle')
+    await type('booking-field-0-label', 'Mailadresse')
+    expect(text('booking-preview')).toContain('Mailadresse')
+    await submit('booking-form-editor')
+    expect(saved()[0]).toMatchObject({
+      key: 'email',
+      label: 'Email',
+      translations: { de: { label: 'Mailadresse' } },
+    })
+  })
+})
+
 describe('managing booking pages', () => {
-  it('creates a page with buffers and a custom form', async () => {
+  it('creates a page with buffers and goes on to its form', async () => {
     const { router } = await mountApp('/booking')
     await click('booking-new')
     await until(() => queryTestId('booking-page-form') !== null)
@@ -175,13 +286,8 @@ describe('managing booking pages', () => {
     await type('booking-page-title', 'Consultation')
     await type('booking-page-bufferBefore', '30')
     await type('booking-page-bufferAfter', '60')
-    await select('booking-field-new-type', 'select')
-    await click('booking-field-add')
-    await type('booking-field-1-label', 'What kind?')
-    await type('booking-field-1-options', 'Online\nOn site')
-    await click('booking-field-1-up')
     await submit('booking-page-form')
-    await until(() => router.currentRoute.value.name === 'booking-share')
+    await until(() => router.currentRoute.value.name === 'booking-form')
 
     const { page } = mockBookings.pages.at(-1)!
     expect(page).toMatchObject({
@@ -192,10 +298,13 @@ describe('managing booking pages', () => {
       minNoticeMinutes: 1440,
     })
     expect(page.fields).toMatchObject([
-      { key: 'what_kind', type: 'select', options: ['Online', 'On site'] },
-      { key: 'email_address', type: 'email', required: true },
+      {
+        type: 'email',
+        label: 'Email address',
+        required: true,
+        translations: { de: { label: 'E-Mail-Adresse' } },
+      },
     ])
-    expect(text('booking-share-script')).toContain(`data-scal-booking="${page.slug}"`)
   })
 
   it('changes hours and other calendars, and keeps edits while looking at another tab', async () => {

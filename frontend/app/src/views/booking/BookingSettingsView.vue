@@ -5,15 +5,15 @@ import { useRouter } from 'vue-router'
 import { useQueryClient } from '@tanstack/vue-query'
 import { Trash2 } from '@lucide/vue'
 import { UiButton, UiDialog, useToast } from '@scalenderplus/ui'
-import type { SaveBookingPageRequest } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import PageForm from '@/components/booking/PageForm.vue'
 import { bookingKeys } from '@/composables/booking'
-import { useCurrentBookingPage } from '@/composables/currentBookingPage'
+import { useCurrentBookingPage, useSavePage } from '@/composables/currentBookingPage'
 import { call } from '@/lib/apiError'
-import { fromResponse, type PageDraft } from '@/lib/bookingPage'
+import { formFromResponse, formRequest } from '@/lib/bookingForm'
+import { fromResponse, toRequest, type PageDraft } from '@/lib/bookingPage'
 import { calendarErrorMessage } from '@/lib/calendarLevels'
 import { isApiError } from '@/lib/errorMessages'
 
@@ -24,29 +24,10 @@ const queryClient = useQueryClient()
 const { page, etag } = useCurrentBookingPage()
 const initial = computed(() => fromResponse(page.value))
 
-/** The page alone: `exact`, because its appointments did not change. */
-const reload = (id: string) =>
-  Promise.all([
-    queryClient.invalidateQueries({ queryKey: bookingKeys.page(id), exact: true }),
-    queryClient.invalidateQueries({ queryKey: bookingKeys.pages, exact: true }),
-  ])
-
-async function save(_draft: PageDraft, body: SaveBookingPageRequest) {
-  const { id } = page.value
-  try {
-    await call(
-      api.PUT('/api/v1/booking-pages/{id}', {
-        params: { path: { id }, header: { 'If-Match': etag.value } },
-        body,
-      }),
-    )
-  } catch (error) {
-    if (isApiError(error, 'precondition_failed')) await reload(id)
-    throw error
-  }
-  await reload(id)
-  toast.success(t('bookingPages.saved'))
-}
+const { savePage, reload } = useSavePage()
+/** The form is edited in its own tab and sent back as stored, in the page's (perhaps new) language. */
+const save = (draft: PageDraft) =>
+  savePage(toRequest(draft, formRequest(formFromResponse(page.value), draft.language)))
 
 const deleting = ref(false)
 const deletePending = ref(false)
@@ -67,7 +48,7 @@ async function remove() {
     await queryClient.invalidateQueries({ queryKey: bookingKeys.pages, exact: true })
     toast.success(t('bookingPages.danger.deleted'))
   } catch (error) {
-    if (isApiError(error, 'precondition_failed')) await reload(id)
+    if (isApiError(error, 'precondition_failed')) await reload()
     deleteError.value = calendarErrorMessage(t, error)
   } finally {
     deletePending.value = false

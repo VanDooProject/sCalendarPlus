@@ -6,6 +6,8 @@ Public pages where anyone books a free time in a calendar without an account: `/
 
 A page belongs to one calendar, which receives the appointments. Whoever has `manage` on that calendar creates, changes and deletes its pages and sees the bookings; everyone else gets `404`/`403` as for other calendar settings (permissions.md). Inactive pages and pages of frozen calendars answer `404` to guests; existing appointments stay and can still be cancelled. At most 50 pages per calendar (abuse limit; plan limits are undecided, see plans.md).
 
+**Languages**: a page has a main language (`language`, `en` or `de`) and optional translations of its title, description, location, field labels, help texts and options. Guests see their language and, text by text, the main one where a translation is missing. The event's title, the stored answers and the list of appointments use the main language; emails and the appointment's page use the guest's.
+
 ## 2. Free slots
 
 `BookingSlots.Free` is a pure function of the page's settings and the busy times. A start is offered when all of these hold:
@@ -36,8 +38,15 @@ The name is always asked. A page adds up to 40 fields in any order, each with a 
 | `address` | street, city, ISO country; postal code by the country's format where it is known | parts and formatted text |
 | `billing_address` | as `address`, plus name or company; VAT id by the country's format | parts and formatted text |
 | `number` | minimum/maximum | text |
-| `date`, `url`, `select` | ISO date, http(s) link, one of the options | text |
+| `date`, `url` | ISO date, http(s) link | text |
+| `select` | one of the options, answered by its key | label in the page's main language |
 | `checkbox` | "required" means it must be ticked (consent) | `true`/`false` |
+
+**Flows**: a field can depend on a `select` further up (`showIf`: the select's key and one or more of its option keys). It is asked, checked and stored only when that select was asked and answered with one of these options, so flows can be nested. Conditions refer to keys, so renaming or translating an option changes no flow. The api ignores answers to fields of other flows and refuses conditions on anything but a select further up. There are no conditions on other field types and no "and" of several selects except by nesting.
+
+**Hidden fields** stay in the page's settings but are never sent to guests; neither are fields that depend on them.
+
+**Form builder** (`/booking/{id}/form`): fields fold to one line, move by dragging, arrow keys on the handle or the menu, and can be hidden. The preview uses the guest form's own component with the unsaved draft in the language being edited; "Check answers" runs the browser's checks only.
 
 Formats are checked, not existence: nothing is looked up at a postal service or in VIES.
 

@@ -858,6 +858,7 @@
     "tabs": {
       "label": "Buchungsseite",
       "appointments": "Termine",
+      "form": "Formular",
       "settings": "Einstellungen",
       "share": "Link und Website"
     },
@@ -924,15 +925,13 @@
       "required": "Erforderlich",
       "mustTick": "Muss angehakt werden",
       "options": "Auswahlmöglichkeiten",
-      "optionsHint": "Eine pro Zeile.",
+      "optionsHint": "Jede Antwort kann zu eigenen Feldern führen. Mehrere eingefügte Zeilen ergeben mehrere Optionen.",
       "minLength": "Mindestens … Zeichen",
       "maxLength": "Höchstens … Zeichen",
       "min": "Kleinste Zahl",
       "max": "Größte Zahl",
       "up": "{name} nach oben",
-      "down": "{name} nach unten",
       "remove": "{name} entfernen",
-      "new": "Neues Feld",
       "add": "Feld hinzufügen",
       "country": "Standardland",
       "countryHint": "Für Telefonnummern ohne Ländervorwahl und als Vorauswahl in Adressen.",
@@ -951,7 +950,34 @@
         "url": "Webadresse",
         "select": "Auswahl",
         "checkbox": "Kontrollkästchen"
-      }
+      },
+      "optionNumber": "Option {number}",
+      "addOption": "Option hinzufügen",
+      "addForOption": "Feld für diese Antwort",
+      "addForOptionName": "Feld hinzufügen, das nur nach „{name}“ gefragt wird",
+      "thenAsks": "Danach gefragt:",
+      "always": "Immer",
+      "dependsOn": "Nur nach bestimmten Antworten auf „{name}“",
+      "when": "Dieses Feld fragen",
+      "whenOptions": "Antworten auf „{name}“",
+      "onlyIf": "Nur bei {name}: {options}",
+      "drag": "{name} verschieben",
+      "dragHint": "Ziehen oder die Pfeiltasten nach oben und unten drücken.",
+      "moved": "{name} ist jetzt an Position {position} von {count}.",
+      "hidden": "Ausgeblendet",
+      "unreachable": "Wird nicht gefragt: hängt von einem ausgeblendeten Feld ab",
+      "hide": "{name} für Gäste ausblenden",
+      "show": "{name} für Gäste einblenden",
+      "hideShort": "Für Gäste ausblenden",
+      "showShort": "Für Gäste einblenden",
+      "more": "Mehr zu {name}",
+      "upShort": "Nach oben",
+      "downShort": "Nach unten",
+      "removeShort": "Entfernen",
+      "wrong": "Bitte prüfen",
+      "unnamed": "{type} ohne Beschriftung",
+      "unfoldAll": "Alle aufklappen",
+      "foldAll": "Alle zuklappen"
     },
     "errors": {
       "required": "Dieses Feld ist erforderlich.",
@@ -962,7 +988,10 @@
       "date": "Wähle ein Datum.",
       "duplicateDate": "Dieses Datum ist schon eingetragen.",
       "options": "Gib 1 bis 50 verschiedene Möglichkeiten an.",
-      "maxBelowMin": "Das darf nicht kleiner als der Mindestwert sein."
+      "maxBelowMin": "Das darf nicht kleiner als der Mindestwert sein.",
+      "conditionGone": "Die Auswahl, von der dieses Feld abhing, gibt es nicht mehr. Wähle eine andere oder „Immer“.",
+      "conditionOrder": "Dieses Feld muss nach der Auswahl kommen, von der es abhängt.",
+      "conditionOptions": "Wähle mindestens eine Antwort."
     },
     "share": {
       "link": "Link",
@@ -996,6 +1025,22 @@
       "delete": "Buchungsseite löschen",
       "deleted": "Buchungsseite gelöscht.",
       "confirmTitle": "Diese Buchungsseite löschen?"
+    },
+    "languages": {
+      "label": "Sprache der Texte",
+      "main": "Hauptsprache",
+      "missing": "{count} fehlen",
+      "hint": "Leere Texte erscheinen auf {language}.",
+      "pageLanguage": "Hauptsprache",
+      "pageLanguageHint": "Für deinen Kalender, die Terminliste und Gäste ohne Übersetzung."
+    },
+    "preview": {
+      "title": "Vorschau",
+      "edit": "Bearbeiten",
+      "hint": "Probier es aus: Auswahlen blenden Felder ein und aus wie bei Gästen. Es wird nichts gesendet.",
+      "check": "Antworten prüfen",
+      "ok": "Diese Antworten würden angenommen.",
+      "reset": "Leeren"
     }
   }
 }

@@ -277,13 +277,41 @@ test.describe('booking form', () => {
 test.describe('booking settings', () => {
   // High enough that the sticky header doesn't cover the cards.
   test.use({ viewport: { width: 1440, height: 5200 } })
-  test('availability and form builder', async ({ page }) => {
+  test('availability', async ({ page }) => {
     await prepare(page)
     await page.goto(`/booking/${booking.pageId}/settings`)
     const cards = page.getByTestId('booking-page-form').locator('section')
-    await expect(cards).toHaveCount(3)
+    await expect(cards).toHaveCount(2)
     await shot(page, 'booking-availability', cards.nth(1))
-    await shot(page, 'booking-form-builder', cards.nth(2))
+  })
+})
+
+/** The flow of "Sponsoring" chosen in the preview. */
+const chooseFlow = (page: Page) =>
+  page
+    .getByTestId('booking-preview')
+    .locator('select')
+    .filter({ hasText: 'Sponsoring' })
+    .selectOption({ label: 'Sponsoring' })
+
+test.describe('booking form builder', () => {
+  test.use({ viewport: { width: 1440, height: 1500 } })
+  test('form builder with preview', async ({ page }) => {
+    await prepare(page)
+    await page.goto(`/booking/${booking.pageId}/form`)
+    await page.getByTestId('booking-field-2-toggle').click()
+    await chooseFlow(page)
+    await shot(page, 'booking-form-builder')
+  })
+})
+
+test.describe('booking form builder on a phone', () => {
+  test.use(mobile)
+  test('form builder on a phone', async ({ page }) => {
+    await prepare(page)
+    await page.goto(`/booking/${booking.pageId}/form`)
+    await expect(page.getByTestId('booking-fields')).toBeVisible()
+    await shot(page, 'booking-form-builder-mobile')
   })
 })
 

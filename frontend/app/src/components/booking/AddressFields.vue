@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { UiButton, UiField, UiInput, UiNativeSelect } from '@scalenderplus/ui'
+import { useGuestI18n } from '@/composables/guestI18n'
 import { emptyAddress, type AddressValue } from '@/lib/bookingAnswers'
 import { countryOptions } from '@/lib/countries'
 
@@ -19,7 +19,7 @@ const props = defineProps<{
   copyLabel?: string
 }>()
 const model = defineModel<AddressValue>({ required: true })
-const { t, locale } = useI18n()
+const { t, locale } = useGuestI18n()
 
 /** Each part as its own model: a change emits a new address instead of changing the parent's. */
 const parts = reactive(

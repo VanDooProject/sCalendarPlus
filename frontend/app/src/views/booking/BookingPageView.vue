@@ -22,11 +22,14 @@ provideBookingPage({
   etag: computed(() => query.data.value?.etag ?? '*'),
 })
 
-const tabs = ['appointments', 'settings', 'share'] as const
+const tabs = ['appointments', 'form', 'settings', 'share'] as const
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-4xl flex-col gap-6">
+  <div
+    class="mx-auto flex flex-col gap-6"
+    :class="route.name === 'booking-form' ? 'max-w-6xl' : 'max-w-4xl'"
+  >
     <RouterLink
       :to="{ name: 'booking' }"
       class="inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-medium text-on-surface-muted hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"

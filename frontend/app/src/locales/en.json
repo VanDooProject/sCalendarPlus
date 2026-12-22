@@ -858,6 +858,7 @@
     "tabs": {
       "label": "Booking page",
       "appointments": "Appointments",
+      "form": "Form",
       "settings": "Settings",
       "share": "Link and website"
     },
@@ -924,15 +925,13 @@
       "required": "Required",
       "mustTick": "Must be ticked",
       "options": "Options",
-      "optionsHint": "One per line.",
+      "optionsHint": "Each answer can lead to its own fields. Paste several lines to add several.",
       "minLength": "At least … characters",
       "maxLength": "At most … characters",
       "min": "Smallest number",
       "max": "Largest number",
       "up": "Move {name} up",
-      "down": "Move {name} down",
       "remove": "Remove {name}",
-      "new": "New field",
       "add": "Add field",
       "country": "Default country",
       "countryHint": "For phone numbers without country code, and preselected in addresses.",
@@ -951,7 +950,34 @@
         "url": "Web address",
         "select": "Choice",
         "checkbox": "Checkbox"
-      }
+      },
+      "optionNumber": "Option {number}",
+      "addOption": "Add option",
+      "addForOption": "Field for this answer",
+      "addForOptionName": "Add a field that is only asked after “{name}”",
+      "thenAsks": "Then asked:",
+      "always": "Always",
+      "dependsOn": "Only after certain answers to “{name}”",
+      "when": "Ask this field",
+      "whenOptions": "Answers to “{name}”",
+      "onlyIf": "Only if {name}: {options}",
+      "drag": "Move {name}",
+      "dragHint": "Drag, or press the arrow keys up and down.",
+      "moved": "{name} is now at position {position} of {count}.",
+      "hidden": "Hidden",
+      "unreachable": "Not asked: depends on a hidden field",
+      "hide": "Hide {name} from guests",
+      "show": "Show {name} to guests",
+      "hideShort": "Hide from guests",
+      "showShort": "Show to guests",
+      "more": "More for {name}",
+      "upShort": "Move up",
+      "downShort": "Move down",
+      "removeShort": "Remove",
+      "wrong": "Needs attention",
+      "unnamed": "{type} without label",
+      "unfoldAll": "Expand all",
+      "foldAll": "Collapse all"
     },
     "errors": {
       "required": "This field is required.",
@@ -962,7 +988,10 @@
       "date": "Pick a date.",
       "duplicateDate": "This date is already listed.",
       "options": "Give 1 to 50 different options.",
-      "maxBelowMin": "This must not be less than the minimum."
+      "maxBelowMin": "This must not be less than the minimum.",
+      "conditionGone": "The choice this depended on no longer exists. Pick another one or “Always”.",
+      "conditionOrder": "This field must come after the choice it depends on.",
+      "conditionOptions": "Pick at least one answer."
     },
     "share": {
       "link": "Link",
@@ -996,6 +1025,22 @@
       "delete": "Delete booking page",
       "deleted": "Booking page deleted.",
       "confirmTitle": "Delete this booking page?"
+    },
+    "languages": {
+      "label": "Language of the texts",
+      "main": "main",
+      "missing": "{count} missing",
+      "hint": "Empty texts are shown in {language}.",
+      "pageLanguage": "Main language",
+      "pageLanguageHint": "For your calendar, the list of appointments, and guests without a translation."
+    },
+    "preview": {
+      "title": "Preview",
+      "edit": "Edit",
+      "hint": "Try it: choices show and hide fields as they will for guests. Nothing is sent.",
+      "check": "Check answers",
+      "ok": "These answers would be accepted.",
+      "reset": "Clear"
     }
   }
 }

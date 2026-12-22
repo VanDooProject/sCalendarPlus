@@ -38,6 +38,7 @@ const signedInPages = [
   ['booking pages', '/booking', 'Booking'],
   ['new booking page', '/booking/new', 'New booking page'],
   ['booking appointments', `/booking/${booking.pageId}/appointments`, 'First call'],
+  ['booking form builder', `/booking/${booking.pageId}/form`, 'First call'],
   ['booking settings', `/booking/${booking.pageId}/settings`, 'First call'],
   ['booking link and website', `/booking/${booking.pageId}/share`, 'First call'],
 ] as const
@@ -83,6 +84,19 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Book appointment' }).click()
       await expect(page.getByTestId('field-error').first()).toBeVisible()
       await expectAccessible(page, 'booking form with errors')
+    })
+
+    test('the open form builder has no serious a11y violations', async ({ page }) => {
+      await page.goto(`/booking/${booking.pageId}/form`)
+      await page.getByTestId('booking-fields-fold').click()
+      await page.getByTestId('booking-form-language-de').click()
+      await page.getByTestId('booking-field-0-hide').click()
+      await page.getByTestId('booking-preview-check').click()
+      await expect(page.getByTestId('field-error').first()).toBeVisible()
+      await expectAccessible(page, 'open form builder')
+      await page.getByTestId('booking-field-1-more').click()
+      await expect(page.getByRole('menu')).toBeVisible()
+      await expectAccessible(page, 'field menu')
     })
 
     test('group dialogs and menus have no serious a11y violations', async ({ page }) => {

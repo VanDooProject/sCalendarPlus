@@ -3,14 +3,20 @@ import { mockBookingPage } from '@scalenderplus/api-client/mocks'
 import type { BookingFieldEntry } from '@scalenderplus/api-client'
 import { answersBody, apiAnswerErrors, emptyAnswers, validateAnswers } from '@/lib/bookingAnswers'
 import {
-  embedSnippet,
+  conditionError,
   fieldKey,
-  fromResponse,
+  flowDepth,
+  formFromResponse,
+  formRequest,
+  moveForm,
   newField,
-  newPage,
-  toRequest,
-  validatePage,
-} from '@/lib/bookingPage'
+  newOption,
+  previewFields,
+  validateForm,
+  type FormDraft,
+} from '@/lib/bookingForm'
+import { embedSnippet, fromResponse, newPage, toRequest, validatePage } from '@/lib/bookingPage'
+import { localizePage } from '@/lib/bookingTexts'
 import { addMonths, appointmentIcs, monthRange, monthWeeks, slotsByDate } from '@/lib/bookingSlots'
 
 const field = (type: string, extra: Partial<BookingFieldEntry> = {}): BookingFieldEntry => ({
@@ -18,6 +24,7 @@ const field = (type: string, extra: Partial<BookingFieldEntry> = {}): BookingFie
   type,
   label: 'F',
   required: false,
+  hidden: false,
   ...extra,
 })
 
@@ -115,15 +122,17 @@ describe('free times', () => {
 })
 
 describe('settings of a booking page', () => {
-  it('sends back what it loaded', () => {
-    const { ...sent } = toRequest(fromResponse(mockBookingPage)) as Record<string, unknown>
-    for (const [key, value] of Object.entries(sent)) {
-      if (key === 'fields') continue
-      expect([key, value]).toEqual([key, mockBookingPage[key as keyof typeof mockBookingPage]])
-    }
-    expect(toRequest(fromResponse(mockBookingPage)).fields).toMatchObject(
-      mockBookingPage.fields.map(({ key, type, label }) => ({ key, type, label })),
-    )
+  it('sends back what it loaded, flows and translations included', () => {
+    const form = formRequest(formFromResponse(mockBookingPage), 'en')
+    const { fields, ...sent } = toRequest(fromResponse(mockBookingPage), form)
+    expect(mockBookingPage).toMatchObject({
+      ...sent,
+      translations: { de: { title: 'Erstgespräch', description: 'Lerne den Verein kennen.' } },
+    })
+    // Members without a value are null in one and missing in the other.
+    const clean = (value: unknown) =>
+      JSON.parse(JSON.stringify(value, (_, v: unknown) => v ?? undefined)) as unknown
+    expect(clean(fields)).toEqual(clean(mockBookingPage.fields))
   })
 
   it('makes readable, unique field keys', () => {
@@ -134,9 +143,9 @@ describe('settings of a booking page', () => {
     expect(fieldKey('x'.repeat(80), [])).toHaveLength(34)
   })
 
-  it('checks numbers, hours, dates and options', () => {
-    const draft = newPage('c', 'UTC', 'Email', 'AT')
-    draft.title = 'Call'
+  it('checks numbers, hours and dates', () => {
+    const draft = newPage('c', 'UTC', 'en')
+    draft.title.en = 'Call'
     expect(validatePage(draft)).toEqual({})
 
     draft.bufferBefore = '-5'
@@ -146,8 +155,6 @@ describe('settings of a booking page', () => {
       { date: '2026-12-24', ranges: [] },
       { date: '2026-12-24', ranges: [] },
     ]
-    const select = { ...newField('select', 'Kind'), options: 'a\na' }
-    draft.fields.push(select)
     expect(
       Object.fromEntries(Object.entries(validatePage(draft)).map(([k, v]) => [k, v.key])),
     ).toEqual({
@@ -155,7 +162,6 @@ describe('settings of a booking page', () => {
       duration: 'range',
       'weekly.monday': 'hours',
       'dates.1': 'duplicateDate',
-      [`fields.${select.id}.options`]: 'options',
     })
   })
 
@@ -163,5 +169,127 @@ describe('settings of a booking page', () => {
     expect(embedSnippet({ ...mockBookingPage, title: '"><script>' })).toContain(
       'data-title="&quot;>&lt;script>"',
     )
+  })
+})
+
+describe('the form builder', () => {
+  const texts = (en: string, de = '') => ({ en, de })
+  /** Kind (Online, On site) → Address after "On site" → Floor after "On site". */
+  function flow(): FormDraft {
+    const kind = newField('select', texts('Kind', 'Art'))
+    kind.options = [newOption(texts('Online')), newOption(texts('On site', 'Vor Ort'))]
+    const showIf = { field: kind.id, options: [kind.options[1]!.id] }
+    const fields = [
+      kind,
+      { ...newField('address', texts('Address')), showIf },
+      { ...newField('text', texts('Floor')), showIf },
+    ]
+    return { fields, defaultCountry: '', detailsInEvent: false }
+  }
+
+  it('makes keys for new fields and options and points conditions at them', () => {
+    expect(formRequest(flow(), 'en').fields).toMatchObject([
+      {
+        key: 'kind',
+        translations: { de: { label: 'Art' } },
+        options: [
+          { key: 'online', translations: null },
+          { key: 'on_site', translations: { de: 'Vor Ort' } },
+        ],
+      },
+      { key: 'address', showIf: { field: 'kind', options: ['on_site'] } },
+      { key: 'floor', showIf: { field: 'kind', options: ['on_site'] } },
+    ])
+  })
+
+  it('keeps keys and flows when labels change', () => {
+    const form = formFromResponse(mockBookingPage)
+    const topic = form.fields.find((f) => f.key === 'topic')!
+    topic.label.en = 'Reason'
+    topic.options[1]!.label.en = 'Donation'
+    const fields = formRequest(form, 'en').fields!
+    expect(fields.find((f) => f.label === 'Reason')?.key).toBe('topic')
+    expect(fields.find((f) => f.key === 'company')?.showIf).toEqual({
+      field: 'topic',
+      options: ['sponsoring'],
+    })
+  })
+
+  it('says what broke a condition', () => {
+    const { fields } = flow()
+    const [kind, address, floor] = fields as [never, never, never]
+    const keyOf = (list: typeof fields, index: number) => conditionError(list, index, 'en')?.key
+    expect(keyOf(fields, 1)).toBeUndefined()
+    expect(keyOf([address, kind], 0)).toBe('conditionOrder')
+    expect(keyOf([address, floor], 0)).toBe('conditionGone')
+    const online = { ...fields[0]!, options: fields[0]!.options.slice(0, 1) }
+    expect(keyOf([online, address], 1)).toBe('conditionOptions')
+    expect(fields.map((f) => flowDepth(fields, f))).toEqual([0, 1, 1])
+  })
+
+  it('checks labels and options', () => {
+    const form = flow()
+    const [kind, address] = form.fields
+    kind!.options[1]!.label = texts('Online')
+    address!.label = texts(' ')
+    const errors = validateForm(form, 'en')
+    expect(errors[`fields.${kind!.id}.options`]?.key).toBe('options')
+    expect(errors[`fields.${address!.id}.label`]?.key).toBe('required')
+  })
+
+  it('previews in the language of the guest, with the main text where it is missing', () => {
+    const fields = previewFields(flow(), 'de', 'en', () => '?')
+    expect(fields.map((f) => f.label)).toEqual(['Art', 'Address', 'Floor'])
+    expect(fields[0]!.options?.map((o) => o.label)).toEqual(['Online', 'Vor Ort'])
+  })
+
+  it('takes the texts along when the main language changes', () => {
+    const moved = moveForm(flow(), 'en', 'de')
+    expect(moved.fields.map((f) => f.label.de)).toEqual(['Art', 'Address', 'Floor'])
+    expect(moved.fields[0]!.label.en).toBe('Kind')
+  })
+})
+
+describe('flows and languages for guests', () => {
+  const pick = field('select', { key: 'kind', options: [{ key: 'a', label: 'A' }] })
+  const on = (key: string, source: string, option: string) =>
+    field('text', { key, required: true, showIf: { field: source, options: [option] } })
+
+  it('neither checks nor sends answers of another flow', () => {
+    const fields = [pick, on('more', 'kind', 'a')]
+    expect(validateAnswers('Mia', fields, { kind: '', more: '' }, null)).toEqual({})
+    expect(Object.keys(validateAnswers('Mia', fields, { kind: 'a', more: '' }, null))).toEqual([
+      'answers.more',
+    ])
+    expect(answersBody(fields, { kind: '', more: 'left over' })).toEqual({})
+    expect(answersBody(fields, { kind: 'a', more: 'x' })).toEqual({ kind: 'a', more: 'x' })
+  })
+
+  it('leaves out a flow whose own select is not asked', () => {
+    const inner = field('select', {
+      key: 'inner',
+      options: [{ key: 'b', label: 'B' }],
+      showIf: { field: 'kind', options: ['a'] },
+    })
+    const fields = [pick, inner, on('deep', 'inner', 'b')]
+    expect(answersBody(fields, { kind: '', inner: 'b', deep: 'x' })).toEqual({})
+    expect(answersBody(fields, { kind: 'a', inner: 'b', deep: 'x' })).toEqual({
+      kind: 'a',
+      inner: 'b',
+      deep: 'x',
+    })
+  })
+
+  it('shows translations and falls back to the main text', () => {
+    const page = localizePage(mockBookingPage as never, 'de')
+    expect(page.title).toBe('Erstgespräch')
+    expect(page.location).toBe('Clubhouse')
+    const topic = page.fields.find((f) => f.key === 'topic')!
+    expect(topic.options?.map((o) => o.label)).toEqual([
+      'Mitgliedschaft',
+      'Sponsoring',
+      'Etwas anderes',
+    ])
+    expect(localizePage(mockBookingPage as never, 'fr').title).toBe('First call')
   })
 })

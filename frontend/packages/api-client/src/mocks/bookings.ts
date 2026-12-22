@@ -12,28 +12,81 @@ type Field = components['schemas']['BookingFieldEntry']
 
 const origin = () => (typeof location === 'undefined' ? 'http://localhost' : location.origin)
 
-/** A field of every type a guest can meet; {@link mockBookingPage} asks them. */
+/** Fields of most types, one flow (sponsoring), a hidden field and German texts. */
 const fields: Field[] = [
-  { key: 'email', type: 'email', label: 'Email', required: true },
-  { key: 'phone', type: 'phone', label: 'Phone', required: true },
+  {
+    key: 'email',
+    type: 'email',
+    label: 'Email',
+    required: true,
+    hidden: false,
+    translations: { de: { label: 'E-Mail' } },
+  },
+  {
+    key: 'phone',
+    type: 'phone',
+    label: 'Phone',
+    required: true,
+    hidden: false,
+    translations: { de: { label: 'Telefon' } },
+  },
   {
     key: 'topic',
     type: 'select',
     label: 'What is it about?',
     required: false,
-    options: ['Membership', 'Sponsoring', 'Something else'],
+    hidden: false,
+    translations: { de: { label: 'Worum geht es?' } },
+    options: [
+      { key: 'membership', label: 'Membership', translations: { de: 'Mitgliedschaft' } },
+      { key: 'sponsoring', label: 'Sponsoring' },
+      { key: 'other', label: 'Something else', translations: { de: 'Etwas anderes' } },
+    ],
   },
-  { key: 'address', type: 'address', label: 'Address', required: false },
-  { key: 'invoice', type: 'billing_address', label: 'Billing address', required: true },
+  {
+    key: 'company',
+    type: 'text',
+    label: 'Company',
+    required: true,
+    hidden: false,
+    translations: { de: { label: 'Firma' } },
+    showIf: { field: 'topic', options: ['sponsoring'] },
+  },
+  {
+    key: 'address',
+    type: 'address',
+    label: 'Address',
+    required: false,
+    hidden: false,
+    translations: { de: { label: 'Adresse' } },
+  },
+  {
+    key: 'invoice',
+    type: 'billing_address',
+    label: 'Billing address',
+    required: true,
+    hidden: false,
+    translations: { de: { label: 'Rechnungsadresse' } },
+  },
+  { key: 'referrer', type: 'text', label: 'Who sent you?', required: false, hidden: true },
   {
     key: 'message',
     type: 'textarea',
     label: 'Message',
     required: false,
+    hidden: false,
     help: 'Anything we should prepare?',
     maxLength: 500,
+    translations: { de: { label: 'Nachricht', help: 'Sollen wir etwas vorbereiten?' } },
   },
-  { key: 'terms', type: 'checkbox', label: 'I agree to the club rules', required: true },
+  {
+    key: 'terms',
+    type: 'checkbox',
+    label: 'I agree to the club rules',
+    required: true,
+    hidden: false,
+    translations: { de: { label: 'Ich stimme den Vereinsregeln zu' } },
+  },
 ]
 
 /** An active booking page of {@link mockCalendar} (30 min before, 1 h after) with every kind of field. */
@@ -47,6 +100,8 @@ export const mockBookingPage: Page = {
   title: 'First call',
   description: 'Get to know the club.',
   location: 'Clubhouse',
+  language: 'en',
+  translations: { de: { title: 'Erstgespräch', description: 'Lerne den Verein kennen.' } },
   active: true,
   timeZone: 'Europe/Berlin',
   durationMinutes: 60,
@@ -180,6 +235,8 @@ function fromSettings(s: Settings): Omit<Page, 'id' | 'calendarId' | 'createdAt'
     title: s.title.trim(),
     description: s.description?.trim() || null,
     location: s.location?.trim() || null,
+    language: s.language ?? 'en',
+    translations: s.translations ?? {},
     active: s.active ?? true,
     timeZone: s.timeZone,
     durationMinutes: s.durationMinutes,
@@ -325,12 +382,14 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
         title: page.title,
         description: page.description,
         location: page.location,
+        language: page.language,
+        translations: page.translations,
         timeZone: page.timeZone,
         durationMinutes: page.durationMinutes,
         firstDate: isoDate(today),
         lastDate: isoDate(today + page.maxDaysAhead * day),
         defaultCountry: page.defaultCountry,
-        fields: page.fields,
+        fields: page.fields.filter((f) => !f.hidden),
       })
     }),
     http.get('/api/v1/public/booking-pages/{slug}/slots', ({ params, request, response }) => {
@@ -380,7 +439,9 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
               key: f.key,
               type: f.type,
               label: f.label,
-              text: typeof answers[f.key] === 'object' ? '…' : String(answers[f.key]),
+              text:
+                f.options?.find((o) => o.key === answers[f.key])?.label ??
+                (typeof answers[f.key] === 'object' ? '…' : String(answers[f.key])),
               address: null,
             })),
           createdAt: iso(Date.now()),

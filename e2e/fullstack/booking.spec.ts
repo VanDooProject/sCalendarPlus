@@ -65,15 +65,37 @@ test('a guest books in an embedded page: buffers hold, answers are checked, the 
   await owner.getByTestId('booking-page-interval').fill('30')
   await owner.getByTestId('booking-page-bufferBefore').fill('30')
   await owner.getByTestId('booking-page-bufferAfter').fill('60')
-  await owner.getByTestId('booking-page-country').selectOption('AT')
-  for (const type of ['phone', 'billing_address', 'textarea']) {
-    await owner.getByTestId('booking-field-new-type').selectOption(type)
-    await owner.getByTestId('booking-field-add').click()
-  }
-  await owner.getByTestId('booking-field-1-required').getByRole('checkbox').click()
-  await owner.getByTestId('booking-field-2-required').getByRole('checkbox').click()
-  await owner.getByTestId('booking-field-3-label').fill('Your question')
   await owner.getByTestId('booking-page-save').click()
+
+  // The form tab follows: "On site" leads to a field of its own, one field is hidden.
+  await expect(owner.getByTestId('booking-form-editor')).toBeVisible()
+  await owner.getByTestId('booking-page-country').selectOption('AT')
+  const add = async (type: string) => {
+    await owner.getByTestId('booking-field-add').click()
+    await owner.getByTestId(`booking-field-add-${type}`).click()
+  }
+  await add('phone')
+  await owner.getByTestId('booking-field-1-required').getByRole('checkbox').click()
+  await add('billing_address')
+  await owner.getByTestId('booking-field-2-required').getByRole('checkbox').click()
+  await add('textarea')
+  await owner.getByTestId('booking-field-3-label').fill('Internal note')
+  await owner.getByTestId('booking-field-3-hide').click()
+  await add('select')
+  await owner.getByTestId('booking-field-4-label').fill('Where?')
+  await owner.getByTestId('booking-field-4-option-0').fill('Online')
+  await owner.getByTestId('booking-field-4-option-1').fill('On site')
+  await owner.getByTestId('booking-field-4-option-1-add').click()
+  await owner.getByTestId('booking-field-4-option-1-add-text').click()
+  await owner.getByTestId('booking-field-5-label').fill('Which floor?')
+  await owner.getByTestId('booking-field-5-required').getByRole('checkbox').click()
+  await owner.getByTestId('booking-form-language-de').click()
+  await owner.getByTestId('booking-field-4-label').fill('Wo?')
+  await owner.getByTestId('booking-field-4-option-1').fill('Vor Ort')
+  await owner.getByTestId('booking-field-5-label').fill('Welcher Stock?')
+  await owner.getByTestId('booking-form-save').click()
+  await expect(owner.getByTestId('booking-form-save')).toBeDisabled()
+  await owner.getByTestId('tab-share').click()
   const snippet = await owner.getByTestId('booking-share-script').innerText()
   const pageUrl = await owner.getByTestId('booking-share-link').innerText()
 
@@ -125,6 +147,10 @@ test('a guest books in an embedded page: buffers hold, answers are checked, the 
     await frame.getByTestId('booking-billing_address-street').fill('Ring 1')
     await frame.getByTestId('booking-billing_address-postalCode').fill('10100')
     await frame.getByTestId('booking-billing_address-city').fill('Wien')
+    await expect(frame.getByText('Internal note')).toHaveCount(0)
+    await expect(frame.getByText('Which floor?')).toHaveCount(0)
+    await frame.getByTestId('booking-where').selectOption({ label: 'On site' })
+    await frame.getByTestId('booking-which_floor').fill('Third')
     await frame.getByTestId('booking-submit').click()
     await expect(frame.getByText('This is not a valid postal code for the country.')).toBeVisible()
     await expect(frame.getByText('Enter a valid phone number.')).toBeVisible()
@@ -154,6 +180,16 @@ test('a guest books in an embedded page: buffers hold, answers are checked, the 
     await expect(owner.getByRole('heading', { name: 'Gina Guest' })).toBeVisible()
     await expect(owner.getByRole('link', { name: '+4315136100' })).toBeVisible()
     await expect(owner.getByText('Austria')).toBeVisible()
+    await expect(owner.getByText('On site')).toBeVisible()
+    await expect(owner.getByText('Third')).toBeVisible()
+
+    // A German guest reads the German texts.
+    const german = await (await browser.newContext({ locale: 'de-DE' })).newPage()
+    await german.goto(pageUrl)
+    await times(german).first().click()
+    await expect(german.getByText('Wo?')).toBeVisible()
+    await german.getByTestId('booking-where').selectOption({ label: 'Vor Ort' })
+    await expect(german.getByText('Welcher Stock?')).toBeVisible()
 
     // The link in the mail cancels.
     const mail = await waitForEmail(page.request, email, /First visit/)

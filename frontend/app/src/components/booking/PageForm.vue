@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus, X } from '@lucide/vue'
 import {
@@ -11,50 +11,60 @@ import {
   UiSelect,
   UiTextarea,
 } from '@scalenderplus/ui'
-import type { SaveBookingPageRequest } from '@scalenderplus/api-client'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import TimeZonePicker from '@/components/TimeZonePicker.vue'
 import { useCalendars } from '@/composables/calendars'
-import { ApiError } from '@/lib/apiError'
-import {
-  toRequest,
-  validatePage,
-  weekdays,
-  type PageDraft,
-  type PageError,
-} from '@/lib/bookingPage'
-import { calendarErrorMessage, canManageCalendar } from '@/lib/calendarLevels'
-import { countryOptions } from '@/lib/countries'
-import FieldsEditor from './FieldsEditor.vue'
+import { useDraftForm } from '@/composables/draftForm'
+import { supportedLocales, type Locale } from '@/i18n'
+import { validatePage, weekdays, type PageDraft } from '@/lib/bookingPage'
+import { languageName, mainText, moveText, type Texts } from '@/lib/bookingTexts'
+import { canManageCalendar } from '@/lib/calendarLevels'
+import LanguageSwitch from './LanguageSwitch.vue'
 import RangesEditor from './RangesEditor.vue'
 
-/** All settings of a booking page, for creating and changing it. */
+/** The settings of a booking page except its form, for creating and changing it. */
 const props = defineProps<{
   initial: PageDraft
   isNew: boolean
   submitLabel: string
-  /** Sends the request; thrown problems are shown in the form. */
-  save: (draft: PageDraft, body: SaveBookingPageRequest) => Promise<void>
+  /** Sends the settings; thrown problems are shown in the form. */
+  save: (draft: PageDraft) => Promise<void>
 }>()
 const { t, locale } = useI18n()
 
-const copy = (value: PageDraft): PageDraft => JSON.parse(JSON.stringify(value)) as PageDraft
-const draft = ref(copy(props.initial))
-const base = ref(JSON.stringify(props.initial))
-const dirty = computed(() => JSON.stringify(draft.value) !== base.value)
-function reset(value: PageDraft) {
-  draft.value = copy(value)
-  base.value = JSON.stringify(value)
-  errors.value = {}
+/** Members of the api's problem that are named differently here. */
+const apiNames: Record<string, string> = {
+  durationMinutes: 'duration',
+  slotIntervalMinutes: 'interval',
+  bufferBeforeMinutes: 'bufferBefore',
+  bufferAfterMinutes: 'bufferAfter',
+  minNoticeMinutes: 'noticeHours',
 }
-// Follow the stored page (after saving, or a reload) while nothing is unsaved.
-watch(
-  () => props.initial,
-  (value) => {
-    if (!dirty.value || pending.value) reset(value)
-  },
-)
+const { draft, dirty, form, pending, formError, message, reset, submit } = useDraftForm({
+  initial: () => props.initial,
+  validate: validatePage,
+  save: (value) => props.save(value),
+  control: (member) =>
+    /[[\]]|^(fields|dateHours|translations)/.test(member) ? null : (apiNames[member] ?? member),
+  apiMessage: (member, texts) =>
+    member === 'slug' ? t('bookingPages.errors.slugTaken') : texts.join(' '),
+  // Only the texts in the page's language are required.
+  onErrors: () => (active.value = draft.value.language),
+})
+
+/** The language the texts are written in at the moment. */
+const active = ref(props.initial.language)
+const languages = supportedLocales.map((value) => ({ value, label: languageName(value) }))
+const written = computed(() => [draft.value.title, draft.value.description, draft.value.location])
+function changeLanguage(to: Locale) {
+  const from = draft.value.language
+  for (const member of ['title', 'description', 'location'] as const)
+    draft.value[member] = moveText(draft.value[member], from, to)
+  draft.value.language = active.value = to
+}
+const placeholder = (texts: Texts) =>
+  active.value === draft.value.language ? '' : mainText(texts, draft.value.language)
 
 const calendars = useCalendars()
 const calendarOptions = computed(() =>
@@ -75,84 +85,11 @@ function toggleBusy(id: string, on: boolean) {
   draft.value.busyCalendarIds = on ? [...rest, id] : rest
 }
 
-const countries = computed(() => countryOptions(locale.value))
 const weekday = (index: number) =>
   // 1 Nov 2027 is a Monday.
   new Intl.DateTimeFormat(locale.value, { weekday: 'long', timeZone: 'UTC' }).format(
     new Date(`2027-11-0${index + 1}T12:00:00Z`),
   )
-
-const form = ref<HTMLFormElement>()
-const pending = ref(false)
-const formError = ref<string | null>(null)
-const errors = ref<Record<string, PageError | string>>({})
-const message = (path: string) => {
-  const error = errors.value[path]
-  if (!error) return null
-  return typeof error === 'string'
-    ? error
-    : t(`bookingPages.errors.${error.key}`, error.params ?? {})
-}
-watch(
-  draft,
-  () => {
-    // Shown messages follow the edits; new ones wait for the next save.
-    if (pending.value) return
-    const found = validatePage(draft.value)
-    errors.value = Object.fromEntries(
-      Object.entries(errors.value).filter(([path, e]) => typeof e !== 'string' && found[path]),
-    )
-  },
-  { deep: true },
-)
-
-/** Members of the api's problem that are named differently here. */
-const apiNames: Record<string, string> = {
-  durationMinutes: 'duration',
-  slotIntervalMinutes: 'interval',
-  bufferBeforeMinutes: 'bufferBefore',
-  bufferAfterMinutes: 'bufferAfter',
-  minNoticeMinutes: 'noticeHours',
-}
-
-async function showErrors(found: Record<string, PageError | string>) {
-  errors.value = found
-  formError.value = t('errors.checkFields')
-  await nextTick()
-  const first =
-    form.value?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
-    form.value?.querySelector<HTMLElement>('[data-testid="field-error"]')
-  first?.focus()
-  first?.scrollIntoView({ block: 'center' })
-}
-
-async function submit() {
-  formError.value = null
-  const found = validatePage(draft.value)
-  if (Object.keys(found).length > 0) return showErrors(found)
-  pending.value = true
-  try {
-    await props.save(draft.value, toRequest(draft.value))
-  } catch (error) {
-    const fields = error instanceof ApiError ? Object.entries(error.fieldErrors) : []
-    if (fields.length === 0) {
-      formError.value = calendarErrorMessage(t, error)
-      return
-    }
-    const known = Object.fromEntries(
-      fields.map(([path, texts]) => [
-        apiNames[path] ?? path,
-        path === 'slug' ? t('bookingPages.errors.slugTaken') : texts.join(' '),
-      ]),
-    )
-    await showErrors(known)
-    // What no control shows (e.g. `fields[2].key`) goes to the top.
-    const rest = Object.entries(known).filter(([path]) => /[[\]]|^(fields|dateHours)$/.test(path))
-    if (rest.length > 0) formError.value = rest.map(([, text]) => text).join(' ')
-  } finally {
-    pending.value = false
-  }
-}
 
 const numbers = [
   { member: 'duration', group: 'time' },
@@ -194,13 +131,33 @@ const groups = ['time', 'buffer', 'limit'] as const
           />
         </UiField>
         <UiField
+          :label="t('bookingPages.languages.pageLanguage')"
+          :hint="t('bookingPages.languages.pageLanguageHint')"
+          :errors="message('language')"
+        >
+          <UiNativeSelect
+            :model-value="draft.language"
+            :options="languages"
+            data-testid="booking-page-language"
+            @update:model-value="changeLanguage($event as Locale)"
+          />
+        </UiField>
+        <LanguageSwitch
+          v-model="active"
+          :language="draft.language"
+          :texts="written"
+          testid="booking-page-texts"
+        />
+        <UiField
           :label="t('bookingPages.general.name')"
           :hint="t('bookingPages.general.nameHint')"
           :errors="message('title')"
           required
         >
           <UiInput
-            v-model="draft.title"
+            v-model="draft.title[active]"
+            :placeholder="placeholder(draft.title)"
+            :lang="active"
             maxlength="200"
             autocomplete="off"
             data-testid="booking-page-title"
@@ -224,7 +181,9 @@ const groups = ['time', 'buffer', 'limit'] as const
         </UiField>
         <UiField :label="t('bookingPages.general.text')" :errors="message('description')">
           <UiTextarea
-            v-model="draft.description"
+            v-model="draft.description[active]"
+            :placeholder="placeholder(draft.description)"
+            :lang="active"
             maxlength="4000"
             rows="3"
             data-testid="booking-page-description"
@@ -236,7 +195,9 @@ const groups = ['time', 'buffer', 'limit'] as const
           :errors="message('location')"
         >
           <UiInput
-            v-model="draft.location"
+            v-model="draft.location[active]"
+            :placeholder="placeholder(draft.location)"
+            :lang="active"
             maxlength="500"
             autocomplete="off"
             data-testid="booking-page-location"
@@ -362,42 +323,10 @@ const groups = ['time', 'buffer', 'limit'] as const
       </div>
     </SettingsCard>
 
-    <SettingsCard
-      :title="t('bookingPages.fields.title')"
-      :description="t('bookingPages.fields.description')"
-    >
-      <div class="flex flex-col gap-6">
-        <FieldsEditor v-model="draft.fields" :message="message" />
-        <UiField
-          :label="t('bookingPages.fields.country')"
-          :hint="t('bookingPages.fields.countryHint')"
-          :errors="message('defaultCountry')"
-        >
-          <UiNativeSelect
-            v-model="draft.defaultCountry"
-            :options="countries"
-            :placeholder="t('bookingPages.fields.noCountry')"
-            data-testid="booking-page-country"
-          />
-        </UiField>
-        <UiCheckbox
-          v-model="draft.detailsInEvent"
-          :label="t('bookingPages.fields.inEvent')"
-          :description="t('bookingPages.fields.inEventHint')"
-          data-testid="booking-page-details"
-        />
-      </div>
-    </SettingsCard>
-
     <div class="flex flex-col gap-3">
       <FormAlert :message="formError" />
       <div class="flex justify-end gap-2">
-        <UiButton
-          v-if="!isNew"
-          variant="ghost"
-          :disabled="!dirty || pending"
-          @click="reset(initial)"
-        >
+        <UiButton v-if="!isNew" variant="ghost" :disabled="!dirty || pending" @click="reset()">
           {{ t('common.discard') }}
         </UiButton>
         <UiButton

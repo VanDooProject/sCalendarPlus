@@ -5,7 +5,6 @@ import { useRouter } from 'vue-router'
 import { useQueryClient } from '@tanstack/vue-query'
 import { ArrowLeft, MailWarning } from '@lucide/vue'
 import { UiAlert, useToast } from '@scalenderplus/ui'
-import type { SaveBookingPageRequest } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import PageHeader from '@/components/PageHeader.vue'
 import PageForm from '@/components/booking/PageForm.vue'
@@ -13,11 +12,13 @@ import { bookingKeys } from '@/composables/booking'
 import { useCalendars } from '@/composables/calendars'
 import { useEmailVerified } from '@/composables/session'
 import { call } from '@/lib/apiError'
-import { newPage, type PageDraft } from '@/lib/bookingPage'
+import { formRequest, newField } from '@/lib/bookingForm'
+import { newPage, toRequest, type PageDraft } from '@/lib/bookingPage'
+import { isLocale, makeTexts } from '@/lib/bookingTexts'
 import { canManageCalendar } from '@/lib/calendarLevels'
 import { browserTimeZone } from '@/lib/timeZones'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const toast = useToast()
 const queryClient = useQueryClient()
@@ -42,19 +43,32 @@ const initial = computed(() =>
     ? newPage(
         usable.value[0]?.id ?? '',
         usable.value[0]?.defaultTimeZone ?? browserTimeZone(),
-        t('bookingPages.fields.types.email'),
-        browserCountry(),
+        isLocale(locale.value) ? locale.value : 'en',
       )
     : null,
 )
 
-async function save(draft: PageDraft, body: SaveBookingPageRequest) {
+/** The form starts with the email address; the form tab follows. */
+const form = () => ({
+  fields: [
+    newField(
+      'email',
+      makeTexts((l) => t('bookingPages.fields.types.email', {}, { locale: l })),
+      true,
+    ),
+  ],
+  defaultCountry: browserCountry(),
+  detailsInEvent: false,
+})
+
+async function save(draft: PageDraft) {
+  const body = toRequest(draft, formRequest(form(), draft.language))
   const { data } = await call(
     api.POST('/api/v1/booking-pages', { body: { ...body, calendarId: draft.calendarId } }),
   )
   await queryClient.invalidateQueries({ queryKey: bookingKeys.pages, exact: true })
   toast.success(t('bookingPages.created'))
-  await router.push({ name: 'booking-share', params: { pageId: data.id } })
+  await router.push({ name: 'booking-form', params: { pageId: data.id } })
 }
 </script>
 

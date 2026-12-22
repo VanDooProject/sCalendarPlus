@@ -72,6 +72,24 @@ export function emptyAnswers(
   )
 }
 
+/**
+ * The fields to ask, given the answers so far: without hidden ones and without those whose condition
+ * does not hold. A select that is not asked itself has no answer. Same rule as the api's.
+ */
+export function askedFields(
+  fields: readonly BookingFieldEntry[],
+  values: AnswerValues,
+): BookingFieldEntry[] {
+  const chosen = new Map<string, string>()
+  return fields.filter((field) => {
+    const { showIf } = field
+    if (field.hidden || (showIf && !showIf.options.includes(chosen.get(showIf.field) ?? '')))
+      return false
+    if (field.type === 'select') chosen.set(field.key, String(values[field.key] ?? ''))
+    return true
+  })
+}
+
 /** Whether anything but the (preselected) country was filled in. */
 export const addressTouched = (a: AddressValue) =>
   Object.entries(a).some(([key, value]) => key !== 'country' && value.trim() !== '')
@@ -122,7 +140,7 @@ export function validateAnswers(
 ): AnswerErrors {
   const errors: AnswerErrors = {}
   if (name.trim() === '') errors.name = { key: 'required' }
-  for (const field of fields) {
+  for (const field of askedFields(fields, values)) {
     const path = `answers.${field.key}`
     const value = values[field.key]
     if (typeof value === 'object') {
@@ -147,13 +165,13 @@ export function validateAnswers(
   return errors
 }
 
-/** Body `answers`: empty ones are left out. */
+/** Body `answers`: empty ones and those of another flow are left out. */
 export function answersBody(
   fields: readonly BookingFieldEntry[],
   values: AnswerValues,
 ): Record<string, unknown> {
   const body: Record<string, unknown> = {}
-  for (const field of fields) {
+  for (const field of askedFields(fields, values)) {
     const value = values[field.key]
     if (typeof value === 'object') {
       if (!addressTouched(value)) continue

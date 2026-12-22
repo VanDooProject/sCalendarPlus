@@ -62,7 +62,9 @@ Guests book a free time without an account, on the public page or embedded in a 
 
 A time is offered only if the calendar is free, including the time set before and after the appointment.
 
-![Form settings with email, phone, choice, address, billing address, long text and checkbox fields](screenshots/booking-form-builder.png)
+![Form builder with folded fields, the options of a choice and the fields they lead to, next to the live preview](screenshots/booking-form-builder.png)
+
+![Form builder on a phone, with the switch between editing and preview](screenshots/booking-form-builder-mobile.png)
 
 The form is put together from typed fields.
 

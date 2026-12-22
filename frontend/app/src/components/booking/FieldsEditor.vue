@@ -1,181 +1,157 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowDown, ArrowUp, Plus, Trash2 } from '@lucide/vue'
-import {
-  UiButton,
-  UiCheckbox,
-  UiField,
-  UiInput,
-  UiNativeSelect,
-  UiTextarea,
-} from '@scalenderplus/ui'
-import { fieldTypes, hasLength, newField, type FieldDraft, type FieldType } from '@/lib/bookingPage'
+import { UiButton } from '@scalenderplus/ui'
+import { useReorder } from '@/composables/reorder'
+import type { Locale } from '@/i18n'
+import { maxFields, newField, type FieldDraft, type FieldType } from '@/lib/bookingForm'
+import { emptyTexts, mainText, makeTexts } from '@/lib/bookingTexts'
+import AddFieldMenu from './AddFieldMenu.vue'
+import FieldRow from './FieldRow.vue'
 
-/** The form builder: fields in order with type, label and the checks of the type. */
-const props = defineProps<{ message: (path: string) => string | null }>()
+/** The fields of the form in order: folded to a line each, moved by a handle, hidden or removed. */
+const props = defineProps<{
+  language: Locale
+  active: Locale
+  message: (path: string) => string | null
+}>()
 const model = defineModel<FieldDraft[]>({ required: true })
+/** Ids of the unfolded fields. */
+const open = defineModel<number[]>('open', { required: true })
 const { t } = useI18n()
 
-const maxFields = 40
-const types = computed(() =>
-  fieldTypes.map((value) => ({ value, label: t(`bookingPages.fields.types.${value}`) })),
-)
+const nameOf = (field: FieldDraft) =>
+  mainText(field.label, props.language) ||
+  t('bookingPages.fields.unnamed', { type: t(`bookingPages.fields.types.${field.type}`) })
+const canAdd = computed(() => model.value.length < maxFields)
 
-const adding = ref<FieldType>('text')
 const list = ref<HTMLElement>()
+const inRow = (id: number, selector: string) =>
+  list.value?.querySelector<HTMLElement>(`[data-field="${id}"] ${selector}`)
+const unfold = (id: number, on = true) =>
+  (open.value = on ? [...new Set([...open.value, id])] : open.value.filter((o) => o !== id))
+const allOpen = computed(() => model.value.every((f) => open.value.includes(f.id)))
 
-async function add() {
-  const field = newField(adding.value)
-  // Types that ask for exactly one thing get their name as label; it can be changed.
-  if (['email', 'phone', 'address', 'billing_address'].includes(field.type))
-    field.label = t(`bookingPages.fields.types.${field.type}`)
-  model.value = [...model.value, field]
+/** Types that ask for exactly one thing get their name as label, in every language. */
+const labelOf = (type: FieldType) =>
+  ['email', 'phone', 'address', 'billing_address'].includes(type)
+    ? makeTexts((l) => t(`bookingPages.fields.types.${type}`, {}, { locale: l }))
+    : emptyTexts()
+async function add(type: FieldType, source?: FieldDraft, option?: number) {
+  const field = newField(type, labelOf(type))
+  let at = model.value.length
+  if (source && option !== undefined) {
+    field.showIf = { field: source.id, options: [option] }
+    // Behind the select and what already follows from it.
+    at = model.value.indexOf(source) + 1
+    const flow = new Set([source.id])
+    while (at < model.value.length && flow.has(model.value[at]!.showIf?.field ?? -1))
+      flow.add(model.value[at++]!.id)
+  }
+  model.value = [...model.value.slice(0, at), field, ...model.value.slice(at)]
+  unfold(field.id)
+  // The menu gives the focus back to its button first.
   await nextTick()
-  list.value?.querySelector<HTMLElement>(`[data-field="${field.id}"] input`)?.focus()
+  setTimeout(() => {
+    const input = inRow(field.id, 'input')
+    input?.focus()
+    input?.scrollIntoView?.({ block: 'center' })
+  })
 }
-const change = (id: number, patch: Partial<FieldDraft>) =>
-  (model.value = model.value.map((f) => (f.id === id ? { ...f, ...patch } : f)))
-const remove = (id: number) => (model.value = model.value.filter((f) => f.id !== id))
-function move(index: number, offset: number) {
-  const next = [...model.value]
-  const [field] = next.splice(index, 1)
-  next.splice(index + offset, 0, field!)
-  model.value = next
+async function show(id: number) {
+  unfold(id)
+  await nextTick()
+  const toggle = inRow(id, '[aria-expanded]')
+  toggle?.focus()
+  toggle?.scrollIntoView?.({ block: 'center' })
 }
-const error = (field: FieldDraft, member: string) => props.message(`fields.${field.id}.${member}`)
-const name = (field: FieldDraft) => field.label || t(`bookingPages.fields.types.${field.type}`)
+
+const announcement = ref('')
+function move(from: number, to: number) {
+  const field = model.value[from]
+  if (!field || to < 0 || to >= model.value.length) return
+  const others = model.value.filter((f) => f !== field)
+  model.value = [...others.slice(0, to), field, ...others.slice(to)]
+  announcement.value = t('bookingPages.fields.moved', {
+    name: nameOf(field),
+    position: to + 1,
+    count: model.value.length,
+  })
+}
+async function step(index: number, offset: number) {
+  const id = model.value[index]!.id
+  const byHandle = document.activeElement === inRow(id, '[aria-describedby]')
+  move(index, index + offset)
+  await nextTick()
+  // Moving the row in the document takes the focus from its handle.
+  if (byHandle) inRow(id, '[aria-describedby]')?.focus()
+}
+const { drag, line, begin } = useReorder({
+  rows: () => [...(list.value?.querySelectorAll<HTMLElement>(':scope > [data-field]') ?? [])],
+  move,
+})
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <p class="text-sm text-on-surface-muted">{{ t('bookingPages.fields.nameAlways') }}</p>
-    <ol ref="list" class="flex flex-col gap-3" data-testid="booking-fields">
-      <li
+  <div class="flex flex-col gap-3">
+    <div class="flex min-h-8 items-center justify-between gap-3">
+      <p class="text-sm text-on-surface-muted">{{ t('bookingPages.fields.nameAlways') }}</p>
+      <UiButton
+        v-if="model.length > 1"
+        variant="ghost"
+        size="sm"
+        data-testid="booking-fields-fold"
+        @click="open = allOpen ? [] : model.map((f) => f.id)"
+      >
+        {{ t(allOpen ? 'bookingPages.fields.foldAll' : 'bookingPages.fields.unfoldAll') }}
+      </UiButton>
+    </div>
+    <p id="booking-fields-drag-hint" class="sr-only">{{ t('bookingPages.fields.dragHint') }}</p>
+    <p class="sr-only" aria-live="polite" data-testid="booking-fields-status">
+      {{ announcement }}
+    </p>
+    <ol
+      ref="list"
+      class="relative flex flex-col gap-2"
+      :class="{ 'select-none': drag }"
+      data-testid="booking-fields"
+    >
+      <FieldRow
         v-for="(field, i) in model"
         :key="field.id"
-        :data-field="field.id"
-        :data-testid="`booking-field-${i}`"
-        class="flex flex-col gap-4 rounded-xl border border-border p-4"
-      >
-        <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_13rem]">
-          <UiField :label="t('bookingPages.fields.label')" :errors="error(field, 'label')" required>
-            <UiInput
-              :model-value="field.label"
-              maxlength="300"
-              autocomplete="off"
-              :data-testid="`booking-field-${i}-label`"
-              @update:model-value="change(field.id, { label: $event })"
-            />
-          </UiField>
-          <UiField :label="t('bookingPages.fields.type')">
-            <UiNativeSelect
-              :model-value="field.type"
-              :options="types"
-              :data-testid="`booking-field-${i}-type`"
-              @update:model-value="change(field.id, { type: $event as FieldType })"
-            />
-          </UiField>
-        </div>
-        <UiField :label="t('bookingPages.fields.help')">
-          <UiInput
-            :model-value="field.help"
-            maxlength="500"
-            autocomplete="off"
-            :data-testid="`booking-field-${i}-help`"
-            @update:model-value="change(field.id, { help: $event })"
-          />
-        </UiField>
-        <UiField
-          v-if="field.type === 'select'"
-          :label="t('bookingPages.fields.options')"
-          :hint="t('bookingPages.fields.optionsHint')"
-          :errors="error(field, 'options')"
-          required
-        >
-          <UiTextarea
-            :model-value="field.options"
-            rows="3"
-            :data-testid="`booking-field-${i}-options`"
-            @update:model-value="change(field.id, { options: $event })"
-          />
-        </UiField>
-        <div v-if="hasLength(field.type) || field.type === 'number'" class="grid grid-cols-2 gap-4">
-          <UiField
-            v-for="member in hasLength(field.type)
-              ? (['minLength', 'maxLength'] as const)
-              : (['min', 'max'] as const)"
-            :key="member"
-            :label="t(`bookingPages.fields.${member}`)"
-            :errors="error(field, member)"
-          >
-            <UiInput
-              :model-value="field[member]"
-              inputmode="decimal"
-              autocomplete="off"
-              :data-testid="`booking-field-${i}-${member}`"
-              @update:model-value="change(field.id, { [member]: $event })"
-            />
-          </UiField>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <UiCheckbox
-            :model-value="field.required"
-            :label="
-              t(
-                field.type === 'checkbox'
-                  ? 'bookingPages.fields.mustTick'
-                  : 'bookingPages.fields.required',
-              )
-            "
-            :data-testid="`booking-field-${i}-required`"
-            @update:model-value="change(field.id, { required: $event === true })"
-          />
-          <div class="flex gap-1">
-            <UiButton
-              variant="ghost"
-              size="icon"
-              :disabled="i === 0"
-              :aria-label="t('bookingPages.fields.up', { name: name(field) })"
-              :data-testid="`booking-field-${i}-up`"
-              @click="move(i, -1)"
-            >
-              <ArrowUp class="size-4" aria-hidden="true" />
-            </UiButton>
-            <UiButton
-              variant="ghost"
-              size="icon"
-              :disabled="i === model.length - 1"
-              :aria-label="t('bookingPages.fields.down', { name: name(field) })"
-              @click="move(i, 1)"
-            >
-              <ArrowDown class="size-4" aria-hidden="true" />
-            </UiButton>
-            <UiButton
-              variant="ghost"
-              size="icon"
-              :aria-label="t('bookingPages.fields.remove', { name: name(field) })"
-              :data-testid="`booking-field-${i}-remove`"
-              @click="remove(field.id)"
-            >
-              <Trash2 class="size-4" aria-hidden="true" />
-            </UiButton>
-          </div>
-        </div>
-      </li>
+        :model-value="field"
+        :open="open.includes(field.id)"
+        :fields="model"
+        :index="i"
+        :language="language"
+        :active="active"
+        :name-of="nameOf"
+        :message="message"
+        :can-add="canAdd"
+        :dragged="drag?.from === i"
+        :class="{
+          'before:absolute before:inset-x-0 before:-top-1.5 before:h-1 before:rounded-full before:bg-primary':
+            line === i,
+          'after:absolute after:inset-x-0 after:-bottom-1.5 after:h-1 after:rounded-full after:bg-primary':
+            line === model.length && i === model.length - 1,
+          relative: line !== null,
+        }"
+        :style="drag?.from === i ? { transform: `translateY(${drag.offset}px)` } : undefined"
+        @update:model-value="model = model.map((f) => (f.id === $event.id ? $event : f))"
+        @update:open="unfold(field.id, $event)"
+        @grab="begin($event, i)"
+        @move="step(i, $event)"
+        @remove="model = model.filter((f) => f.id !== field.id)"
+        @add-field="(option, type) => add(type, field, option)"
+        @open-field="show"
+      />
     </ol>
-    <div v-if="model.length < maxFields" class="flex flex-wrap items-end gap-2">
-      <UiField :label="t('bookingPages.fields.new')" class="w-56">
-        <UiNativeSelect
-          :model-value="adding"
-          :options="types"
-          data-testid="booking-field-new-type"
-          @update:model-value="adding = $event as FieldType"
-        />
-      </UiField>
-      <UiButton variant="secondary" data-testid="booking-field-add" @click="add">
-        <Plus class="size-4" aria-hidden="true" />{{ t('bookingPages.fields.add') }}
-      </UiButton>
+    <div v-if="canAdd">
+      <AddFieldMenu
+        :label="t('bookingPages.fields.add')"
+        testid="booking-field-add"
+        @add="add($event)"
+      />
     </div>
   </div>
 </template>

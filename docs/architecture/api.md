@@ -258,7 +258,8 @@ For `free_busy` events the API returns only `id`, `calendarId`, `start`, `end`, 
 Rules in [booking.md](booking.md). Management follows the calendar endpoints (`manage`, `ETag`/`If-Match`). `PUT` replaces all settings of a page.
 
 - `GET …/slots?from&to`: dates in the page's zone, at most 42 days → `{ timeZone, items: [{ start, end }] }` with instants.
-- `POST …/bookings { start, name, answers, locale?, timeZone? }` → `{ booking, token, url, emailSent }`; `url` is the guest's link. `answers` is an object by field key: text, `true`/`false` for a checkbox, an object of parts for addresses. Invalid answers: `400 validation_failed` with `errors["answers.{key}"]` or `errors["answers.{key}.{part}"]`; a time that is no longer free: `409 conflict`.
+- `POST …/bookings { start, name, answers, locale?, timeZone? }` → `{ booking, token, url, emailSent }`; `url` is the guest's link. `answers` is an object by field key: text, the option's key for a `select`, `true`/`false` for a checkbox, an object of parts for addresses. Invalid answers: `400 validation_failed` with `errors["answers.{key}"]` or `errors["answers.{key}.{part}"]`; a time that is no longer free: `409 conflict`.
+- Fields of a page: `{ key, type, label, required, hidden, help?, options?: [{ key, label, translations? }], showIf?: { field, options }, translations?: { de: { label, help } } }`; the page has `language` and `translations: { de: { title, description, location } }`. The public page leaves out hidden fields and carries all translations. A `showIf` that does not point at options of a select further up: `400` with `errors["fields[i].showIf"]`.
 - `POST /public/bookings/lookup` and `/cancel` take `{ token }` in the body, which keeps it out of access logs.
 - The CSRF header is required on the public `POST`s too, as on every unsafe request.
 
