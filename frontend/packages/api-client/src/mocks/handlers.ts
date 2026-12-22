@@ -5,6 +5,7 @@ import { calendarHandlers } from './calendars'
 import { eventHandlers } from './events'
 import { groupHandlers } from './groups'
 import { notificationHandlers } from './notifications'
+import { reminderHandlers } from './reminders'
 import { overrideHandlers } from './overrides'
 
 export {
@@ -38,6 +39,7 @@ export {
   resetMockNotifications,
   type MockNotificationsState,
 } from './notifications'
+export { mockReminders, resetMockReminders } from './reminders'
 export { mockConflictTitle } from './events'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
@@ -76,4 +78,6 @@ export const handlers = [
   ...overrideHandlers(http),
 
   ...notificationHandlers(http),
+
+  ...reminderHandlers(http),
 ]

@@ -17,7 +17,7 @@ internal sealed class UserDirectory(AppDbContext db) : IUserDirectory
         var idList = ids.Distinct().ToList();
         return await db.Users.AsNoTracking()
             .Where(u => idList.Contains(u.Id))
-            .Select(u => new UserSummary(u.Id, u.Email!, u.DisplayName, u.Locale, u.EmailConfirmed))
+            .Select(u => new UserSummary(u.Id, u.Email!, u.DisplayName, u.Locale, u.EmailConfirmed, u.TimeZone))
             .ToDictionaryAsync(u => u.Id, cancellationToken).ConfigureAwait(false);
     }
 
@@ -26,7 +26,7 @@ internal sealed class UserDirectory(AppDbContext db) : IUserDirectory
         var normalized = NormalizeEmail(email);
         return await db.Users.AsNoTracking()
             .Where(u => u.NormalizedEmail == normalized)
-            .Select(u => new UserSummary(u.Id, u.Email!, u.DisplayName, u.Locale, u.EmailConfirmed))
+            .Select(u => new UserSummary(u.Id, u.Email!, u.DisplayName, u.Locale, u.EmailConfirmed, u.TimeZone))
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
     }
 

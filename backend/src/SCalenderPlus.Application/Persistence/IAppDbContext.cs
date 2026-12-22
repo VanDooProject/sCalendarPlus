@@ -44,6 +44,9 @@ public interface IAppDbContext
     /// <summary>Event permission overrides (<c>event_overrides</c>), changed only by the override use cases and the membership lifecycle.</summary>
     DbSet<EventOverrideEntry> EventOverrides { get; }
 
+    /// <summary>Personal reminders (<c>event_reminders</c>).</summary>
+    DbSet<EventReminder> EventReminders { get; }
+
     /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
     DbSet<TelegramLink> TelegramLinks { get; }
 

@@ -477,7 +477,8 @@
         "off": "Off"
       },
       "types": {
-        "group_invite": "Group invitations"
+        "group_invite": "Group invitations",
+        "event_reminder": "Event reminders"
       },
       "telegram": {
         "title": "Telegram",
@@ -803,5 +804,22 @@
       "result": "Result: {level}.",
       "unknown": "Step “{kind}”."
     }
+  },
+  "reminders": {
+    "title": "My reminders",
+    "private": "Only you get them.",
+    "series": "Only you get them, for every date of this event.",
+    "add": "Add a reminder",
+    "addPlaceholder": "Add a reminder",
+    "remove": "Remove: {reminder}",
+    "atStart": "When it starts",
+    "minutes": "1 minute before | {n} minutes before",
+    "hours": "1 hour before | {n} hours before",
+    "days": "1 day before | {n} days before",
+    "weeks": "1 week before | {n} weeks before",
+    "sameDay": "On the day at {time}",
+    "dayBefore": "The day before at {time}",
+    "daysBefore": "{n} days before at {time}",
+    "where": "How reminders reach you"
   }
 }

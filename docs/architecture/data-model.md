@@ -17,7 +17,7 @@ users ─┬─< group_members >─ groups ─?─ organizations
                                │──< event_exceptions (recurrence instances)
                                │──< event_attendees
                                │──< event_revisions
-                               │──< reminders (per user)
+                               │──< event_reminders (per user)
 users ──< feed_tokens, api_tokens, user_calendar_prefs, telegram_links, notifications, passkeys (Identity)
 subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webhook_deliveries
 ```
@@ -201,9 +201,9 @@ FK `event_id → events` (cascade; events are soft-deleted, their overrides stay
 
 `id, event_id, revision int, snapshot jsonb, actor_user_id, actor_kind (user|import|api|caldav), created_at` — unique `(event_id, revision)`. Trimmed per plan retention.
 
-### `reminders`
+### `event_reminders`
 
-`id, event_id, user_id, offset_minutes, channel (email|push), next_fire_utc` — index `(next_fire_utc)`. Recomputed when the event changes; recurring events store only the next fire time.
+`event_id FK → events (cascade), user_id FK → users (cascade), minutes_before int, next_fire_at null` — PK `(event_id, user_id, minutes_before)`, partial index `(next_fire_at)` where not null. Recomputed when the event or the user's time zone changes; recurring events store only the next fire time. `null` = nothing left to send. Channels are chosen per user and type in the notification settings, not per reminder.
 
 ### `calendar_changes` (sync log)
 

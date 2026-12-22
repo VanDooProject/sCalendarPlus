@@ -27,6 +27,9 @@ public sealed record EventView(Event Event, Calendar Calendar, CalendarAcl Acl, 
 /// <param name="ExpandOccurrences">Series as their occurrences in the window (calendar views) instead of their masters (sync clients).</param>
 public sealed record EventWindowQuery(Instant From, Instant To, IReadOnlyCollection<Guid>? CalendarIds = null, DateTimeZone? ViewerZone = null, bool ExpandOccurrences = false);
 
+/// <summary>An event (exceptions loaded) with the levels of several users (<c>none</c> included).</summary>
+public sealed record EventAudience(Event Event, IReadOnlyDictionary<Guid, EventLevel> Levels);
+
 /// <summary>The events (or occurrences) of a window, ordered by start; <see cref="Truncated"/> when more than <see cref="EventQueryService.MaxWindowEvents"/> matched.</summary>
 public sealed record EventWindow(IReadOnlyList<EventView> Items, bool Truncated);
 
@@ -97,6 +100,24 @@ public sealed class EventQueryService(
         }
 
         return await events.ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The event and the current level of each of <paramref name="userIds"/>, for messages sent by the worker (no actor);
+    /// null when it is deleted. Callers check the recipient's level before they tell them anything about the event.
+    /// </summary>
+    public async Task<EventAudience?> AudienceAsync(Guid eventId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default)
+    {
+        var ev = await db.Events.Include(e => e.Exceptions).AsNoTracking()
+            .SingleOrDefaultAsync(e => e.Id == eventId && e.DeletedAt == null, cancellationToken).ConfigureAwait(false);
+        if (ev is null || await calendars.FindAclAsync(ev.CalendarId, cancellationToken).ConfigureAwait(false) is not { } calendar)
+        {
+            return null;
+        }
+
+        var principals = await calendars.PrincipalsAsync(userIds, cancellationToken).ConfigureAwait(false);
+        var acl = ev.ToAcl((await OverridesAsync([ev], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(ev.Id));
+        return new EventAudience(ev, principals.ToDictionary(p => p.Key, p => PermissionEngine.ResolveLevel(p.Value, calendar.Acl, acl)));
     }
 
     /// <summary>

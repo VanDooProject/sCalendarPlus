@@ -155,7 +155,7 @@ Queue mechanics (`Application/Jobs`, `Infrastructure/Jobs`, data-model.md §8): 
 |---|---|---|
 | `import.run` | cron per import source | See llm-import.md. |
 | `ics.sync` | cron per ICS subscription | Conditional GET. |
-| `reminder.dispatch` | every minute: due reminders | Email + web push. |
+| `reminder.process` | every 30 s per event with due reminders; every event change | Sends through `IUserNotifier` and computes the next due time (api.md "Reminders"). |
 | `email.send` | enqueued (`IEmailOutbox`) | Retries with backoff (8 attempts); invalid/rejected recipient → dead letter. |
 | `telegram.send` | enqueued (`IUserNotifier`) | Retries with backoff (8 attempts); chat gone → unlinked; rejected message → dead letter. |
 | `webhook.deliver` | enqueued on change | HMAC-signed, exponential backoff up to 24 h, auto-disable after 50 consecutive failures. |

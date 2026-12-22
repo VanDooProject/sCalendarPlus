@@ -11,6 +11,7 @@ using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Notifications;
+using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Telegram;
 
 namespace SCalenderPlus.Application;
@@ -76,6 +77,8 @@ public static class DependencyInjection
         services.AddScoped<EventService>();
         services.AddScoped<EventOverrideService>();
         services.AddScoped<EventAccessExplainer>();
+        services.AddScoped<ReminderService>();
+        services.AddSingleton<ReminderNotice>();
         services.AddScoped<EventMoveService>();
         services.AddScoped<EventOccurrenceService>();
         services.AddScoped<EventShareRevocation>();
@@ -93,6 +96,7 @@ public static class DependencyInjection
     {
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
         services.AddScoped<IJobHandler, SendTelegramJobHandler>();
+        services.AddScoped<IJobHandler, ProcessRemindersJobHandler>();
 
         return services;
     }

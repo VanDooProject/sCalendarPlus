@@ -23,4 +23,5 @@ public interface IUserDirectory
 }
 
 /// <param name="EmailVerified">The address is confirmed (<c>email_confirmed</c>).</param>
-public sealed record UserSummary(Guid Id, string Email, string DisplayName, string Locale, bool EmailVerified);
+/// <param name="TimeZone">IANA zone id of the profile.</param>
+public sealed record UserSummary(Guid Id, string Email, string DisplayName, string Locale, bool EmailVerified, string TimeZone = "UTC");
