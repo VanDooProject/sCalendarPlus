@@ -139,5 +139,8 @@
         "openGroup": "Use a shared chat instead (all its members see your notifications)"
       }
     }
+  },
+  "attendees": {
+    "personPlaceholder": "Choose someone from your constellations"
   }
 }
