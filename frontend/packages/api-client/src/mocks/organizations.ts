@@ -1,6 +1,7 @@
 import type { createOpenApiHttp } from 'openapi-msw'
 import type { components, paths } from '../schema'
 import { mockAuth, mockProblem, mockUser } from './auth'
+import { mockBilling } from './billing'
 import { mockEntitlements } from './entitlements'
 import { mockGroups } from './groups'
 
@@ -40,12 +41,19 @@ const teamBilling: Billing = {
   checkoutAvailable: false,
   portalAvailable: true,
   grant: null,
+  branding: {
+    ...mockBilling.branding,
+    active: true,
+    status: 'active',
+    currentPeriodEnd: '2026-11-01T08:00:00Z',
+  },
 }
 const noBilling: Billing = {
   subscription: null,
   checkoutAvailable: true,
   portalAvailable: false,
   grant: null,
+  branding: mockBilling.branding,
 }
 
 interface OrganizationRecord {
@@ -305,6 +313,11 @@ export function organizationHandlers(http: ReturnType<typeof createOpenApiHttp<p
       if (!record) return response('default').json(...error)
       record.organization.plan = 'team'
       return response(200).json(page(params.id, '?checkout=success'))
+    }),
+    http.post('/api/v1/orgs/{id}/branding/checkout-session', ({ params, response }) => {
+      const { record, error } = load(params.id, 'owner')
+      if (!record) return response('default').json(...error)
+      return response(200).json(page(params.id, '?checkout=branding'))
     }),
     http.post('/api/v1/orgs/{id}/portal-session', ({ params, response }) => {
       const { record, error } = load(params.id, 'owner')

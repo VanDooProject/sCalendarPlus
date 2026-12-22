@@ -76,10 +76,10 @@ public sealed partial class HistoryTrimJobHandler(
         if (billing.Value.Provider != BillingProvider.None)
         {
             var ended = await db.Subscriptions.AsNoTracking()
-                .Where(s => s.SubjectId == subjectId && s.EntitledUntil > graceStart)
+                .Where(s => s.SubjectId == subjectId && s.AddOn == null && s.EntitledUntil > graceStart)
                 .Select(s => s.Plan).ToListAsync(cancellationToken).ConfigureAwait(false);
             ended.AddRange(await db.PlanGrants.AsNoTracking()
-                .Where(g => g.SubjectId == subjectId && (g.RevokedAt ?? g.EndsAt) > graceStart)
+                .Where(g => g.SubjectId == subjectId && g.AddOn == null && (g.RevokedAt ?? g.EndsAt) > graceStart)
                 .Select(g => g.Plan).ToListAsync(cancellationToken).ConfigureAwait(false));
             days.AddRange(ended.Select(p => plans.Value.For(p).HistoryDays));
 

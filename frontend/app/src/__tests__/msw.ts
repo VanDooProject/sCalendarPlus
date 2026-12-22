@@ -10,6 +10,7 @@ import {
   resetMockAuth,
   resetMockBookings,
   resetMockCalDavAccounts,
+  resetMockBrands,
   resetMockCalendars,
   resetMockDataExport,
   resetMockFeeds,
@@ -51,6 +52,7 @@ export function useMockApi() {
     resetMockReminders()
     resetMockWebhooks()
     resetMockWebImports()
+    resetMockBrands()
   })
   afterAll(() => server.close())
   return server

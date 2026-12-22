@@ -192,6 +192,42 @@ public sealed class PlanGrantTests(PostgresFixture postgres) : IAsyncDisposable
     }
 
     [Fact]
+    public async Task An_admin_gives_a_reseller_own_branding_in_a_custom_size()
+    {
+        await StartAsync();
+        var (adaId, ada) = await PersonAsync("Ada");
+        await Host.ExecuteSqlAsync($"UPDATE users SET is_admin = true, two_factor_enabled = true WHERE id = {adaId}");
+        var (olgaId, olga) = await PersonAsync("Olga");
+        Task<HttpResponseMessage> GiveAsync(object body) => ada.SendJsonAsync(HttpMethod.Post, "/api/v1/admin/plan-grants", body);
+
+        using (var plan = await GiveAsync(new { subjectType = "user", subjectId = olgaId }))
+        using (var branding = await GiveAsync(new { subjectType = "user", subjectId = olgaId, addOn = "branding", maxBrands = 20, maxPagesPerBrand = 10 }))
+        {
+            Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (plan.StatusCode, branding.StatusCode));
+        }
+
+        var listed = await GetAsync(ada, $"/api/v1/admin/plan-grants?subjectType=user&subjectId={olgaId}");
+        Assert.False((bool)listed["brandingSubscribed"]!);
+        Assert.Equal(
+            [("branding", 20, 10, true), (null, null, null, true)],
+            listed["items"]!.AsArray().Select(g => ((string?)g!["addOn"], (int?)g["maxBrands"], (int?)g["maxPagesPerBrand"], (bool)g["active"]!)));
+        var brands = await GetAsync(olga, "/api/v1/brands");
+        Assert.Equal((20, 10), ((int?)brands["maxBrands"], (int?)brands["maxPagesPerBrand"]));
+        Assert.Equal("pro", await PlanAsync(olga));
+
+        foreach (var body in new object[]
+        {
+            new { subjectType = "user", subjectId = olgaId, addOn = "seats" },
+            new { subjectType = "user", subjectId = olgaId, maxBrands = 5 },
+            new { subjectType = "user", subjectId = olgaId, addOn = "branding", maxBrands = 0 },
+        })
+        {
+            using var bad = await GiveAsync(body);
+            await ProblemResponse.AssertProblemAsync(bad, HttpStatusCode.BadRequest, ErrorCodes.ValidationFailed);
+        }
+    }
+
+    [Fact]
     public async Task Deleting_the_account_deletes_its_grants_and_those_of_an_organization_it_was_alone_in()
     {
         await StartAsync();
@@ -238,8 +274,8 @@ public sealed class PlanGrantTests(PostgresFixture postgres) : IAsyncDisposable
         return ((await Host.FindUserAsync(email)).Id, client);
     }
 
-    private Task<PlanGrant> GrantAsync(BillingSubjectType type, Guid subjectId, Instant? endsAt = null, string? note = null) =>
-        UseAsync(s => s.GrantAsync(_admin, type, subjectId, endsAt, note, Ct));
+    private Task<PlanGrant> GrantAsync(BillingSubjectType type, Guid subjectId, Instant? endsAt = null, string? note = null, AddOn? addOn = null) =>
+        UseAsync(s => s.GrantAsync(_admin, type, subjectId, endsAt, note, addOn, cancellationToken: Ct));
 
     private async Task AssertRefusedAsync(string code, Guid userId, Instant? endsAt = null, string? note = null) =>
         Assert.Equal(code, (await Assert.ThrowsAsync<AppException>(() => GrantAsync(BillingSubjectType.User, userId, endsAt, note))).Code);

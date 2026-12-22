@@ -47,6 +47,8 @@ x-backend-env: &backend-env
   Brand__DiscreetMessages: ${BRAND_DISCREET_MESSAGES:-false}
   Billing__Stripe__Prices__TeamMonthly: ${STRIPE_PRICE_TEAM_MONTHLY:-}
   Billing__Stripe__Prices__TeamYearly: ${STRIPE_PRICE_TEAM_YEARLY:-}
+  Billing__Stripe__Prices__BrandingMonthly: ${STRIPE_PRICE_BRANDING_MONTHLY:-}
+  Billing__Stripe__Prices__BrandingTeamMonthly: ${STRIPE_PRICE_BRANDING_TEAM_MONTHLY:-}
 
 x-hardening: &hardening
   read_only: true

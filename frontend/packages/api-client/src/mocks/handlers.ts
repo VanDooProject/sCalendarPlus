@@ -10,6 +10,7 @@ import { bookingHandlers } from './bookings'
 import { billingHandlers } from './billing'
 import { calendarHandlers, mockCalendars } from './calendars'
 import { dataExportHandlers } from './dataExport'
+import { brandHandlers } from './brands'
 import { entitlementHandlers } from './entitlements'
 import { embedHandlers } from './embed'
 import { historyHandlers } from './history'
@@ -55,6 +56,13 @@ export {
   type MockAuthState,
 } from './auth'
 export { mockBilling } from './billing'
+export {
+  mockBrand,
+  mockBrands,
+  mockOrganizationBrand,
+  resetMockBrands,
+  type MockBrandsState,
+} from './brands'
 export {
   mockBooking,
   mockBookingPage,
@@ -225,4 +233,5 @@ export const handlers = [
   ...reminderHandlers(http),
   ...webhookHandlers(http),
   ...embedHandlers(http),
+  ...brandHandlers(http),
 ]

@@ -246,6 +246,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 meta: { title: 'settings.billing.title' },
               },
               {
+                path: 'branding',
+                name: 'settings-branding',
+                component: () => import('./views/settings/BrandingView.vue'),
+                meta: { title: 'branding.title' },
+              },
+              {
                 path: 'organizations',
                 name: 'settings-organizations',
                 component: () => import('./views/settings/OrganizationsView.vue'),

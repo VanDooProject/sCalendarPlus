@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NodaTime;
 using NodaTime.Text;
 using SCalenderPlus.Core.Bookings;
+using SCalenderPlus.Core.Branding;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
@@ -37,6 +38,7 @@ internal sealed class BookingConfiguration :
         builder.Property(p => p.Version).IsRowVersion();
         builder.HasIndex(p => p.Slug).IsUnique();
         builder.HasIndex(p => p.CalendarId);
+        builder.HasOne<Brand>().WithMany().HasForeignKey(p => p.BrandId).OnDelete(DeleteBehavior.SetNull);
 
         // Without the link the page stays remote-only and offers nothing; it never falls back to storing here.
         builder.HasOne<CalDavLink>().WithMany().HasForeignKey(p => p.RemoteLinkId).OnDelete(DeleteBehavior.SetNull);

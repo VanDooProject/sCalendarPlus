@@ -67,6 +67,8 @@ x-backend-env: &backend-env
   Billing__Stripe__Prices__ProYearly: ${STRIPE_PRICE_PRO_YEARLY:-}
   Billing__Stripe__Prices__TeamMonthly: ${STRIPE_PRICE_TEAM_MONTHLY:-}
   Billing__Stripe__Prices__TeamYearly: ${STRIPE_PRICE_TEAM_YEARLY:-}
+  Billing__Stripe__Prices__BrandingMonthly: ${STRIPE_PRICE_BRANDING_MONTHLY:-}
+  Billing__Stripe__Prices__BrandingTeamMonthly: ${STRIPE_PRICE_BRANDING_TEAM_MONTHLY:-}
   # true: emails and notifications name no event, group or person.
   Brand__DiscreetMessages: ${BRAND_DISCREET_MESSAGES:-false}
   Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}

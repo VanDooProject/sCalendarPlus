@@ -1990,7 +1990,15 @@
       "note": "Notiz",
       "noteHint": "Zum Beispiel die Rechnungsnummer. Nur Admins sehen sie.",
       "given": "{plan} ist vergeben.",
-      "revoked": "{plan} ist zurückgenommen."
+      "revoked": "{plan} ist zurückgenommen.",
+      "brandingTitle": "Manuell vergebenes Branding",
+      "brandingSubscribed": "Zahlt für eigenes Branding mit einem Abo. Es kann erst vergeben werden, wenn es beendet ist.",
+      "brandingNone": "Für Kunden, die außerhalb der App zahlen, und für Wiederverkäufer mit mehr Marken. Es wirkt, solange sie einen bezahlten oder vergebenen Tarif haben.",
+      "maxBrands": "Marken",
+      "maxPagesPerBrand": "Buchungsseiten pro Marke",
+      "sizeHint": "Leer: wie im Tarif.",
+      "size": "Marken: {brands}. Buchungsseiten pro Marke: {pages}.",
+      "asPlan": "wie im Tarif"
     },
     "reports": {
       "title": "Meldungen",
@@ -2591,7 +2599,8 @@
     },
     "tooMany": "Von deiner Verbindung wurden heute zu viele Termine gebucht. Bitte versuche es morgen noch einmal oder wende dich an den Gastgeber.",
     "unavailable": "Der Kalender ist gerade nicht erreichbar, daher können keine freien Zeiten angezeigt werden. Bitte versuche es später noch einmal.",
-    "notBooked": "Der Kalender ist gerade nicht erreichbar. Es wurde nichts gebucht. Deine Angaben bleiben erhalten, bitte versuche es später noch einmal."
+    "notBooked": "Der Kalender ist gerade nicht erreichbar. Es wurde nichts gebucht. Deine Angaben bleiben erhalten, bitte versuche es später noch einmal.",
+    "poweredBy": "Bereitgestellt mit {name}"
   },
   "websiteCode": {
     "builder": "Deine Website ist erstellt mit",
@@ -2665,6 +2674,14 @@
       "locationHint": "Ein Ort, eine Telefonnummer oder ein Videolink. Wird in das Ereignis übernommen.",
       "active": "Termine können gebucht werden",
       "activeHint": "Ausgeschaltet ist die Seite nicht verfügbar. Bestehende Termine bleiben."
+    },
+    "look": {
+      "title": "Aussehen",
+      "description": "Mit wessen Namen, Logo und Farbe Gäste diese Seite sehen.",
+      "brand": "Marke",
+      "none": "Standard",
+      "allUsed": "Alle deine Marken werden schon auf so vielen Buchungsseiten verwendet, wie das eigene Branding enthält.",
+      "otherOwner": "Marke eines anderen Eigentümers"
     },
     "availability": {
       "title": "Verfügbarkeit",
@@ -2950,5 +2967,66 @@
     "cancelled": "Abgesagt",
     "tentative": "Vorläufig",
     "link": "Mehr Informationen"
+  },
+  "branding": {
+    "title": "Branding",
+    "description": "Dein eigener Name, dein Logo und deine Farbe auf Buchungsseiten und in den E-Mails an Gäste.",
+    "manage": "Marken verwalten",
+    "new": "Neue Marke",
+    "edit": "Marke bearbeiten",
+    "editOne": "{name} bearbeiten",
+    "delete": "Marke löschen",
+    "deleteOne": "{name} löschen",
+    "deleteTitle": "{name} löschen?",
+    "deleteText": "Buchungsseiten mit dieser Marke bleiben online und bekommen das Standardaussehen.",
+    "deleted": "Marke gelöscht.",
+    "saved": "Marke gespeichert.",
+    "emptyTitle": "Noch keine Marken",
+    "emptyText": "Lege eine an und wähle sie dann in den Einstellungen einer Buchungsseite aus.",
+    "inactive": "Gäste sehen deine Marke noch nicht: Dafür brauchst du die Zusatzoption „Eigenes Branding“.",
+    "limitReached": "Du hast so viele Marken, wie dein Umfang des eigenen Brandings enthält.",
+    "pages": "Keine Buchungsseiten | {count} Buchungsseite | {count} Buchungsseiten",
+    "pagesOf": "{count} von {max} Buchungsseiten",
+    "form": {
+      "description": "Gilt für alle Buchungsseiten mit dieser Marke.",
+      "name": "Name",
+      "nameHint": "Gäste sehen ihn auf der Seite und als Absender der E-Mails.",
+      "logo": "Logo",
+      "logoPick": "Bild auswählen",
+      "logoChange": "Bild ändern",
+      "logoRemove": "Entfernen",
+      "logoHint": "PNG oder WebP, bis 256 KB und 2000 Pixel.",
+      "logoError": "Verwende ein PNG- oder WebP-Bild mit höchstens 256 KB.",
+      "color": "Farbe",
+      "colorHint": "Die Seiten verwenden ihren Farbton in gut lesbaren Abstufungen. Leer: die Standardfarbe.",
+      "colorPick": "Farbe auswählen",
+      "colorError": "Verwende eine Farbe wie #1a73e8.",
+      "theme": "Hell oder dunkel",
+      "themes": {
+        "system": "Wie am Gerät des Gastes eingestellt",
+        "light": "Immer hell",
+        "dark": "Immer dunkel"
+      },
+      "transparent": "Transparenter Hintergrund beim Einbetten",
+      "transparentHint": "Die Seite zeigt den Hintergrund deiner Website. Für eine dunkle Website wähle oben „Immer dunkel“, sonst ist die eingebettete Seite hell.",
+      "imprint": "Impressum",
+      "imprintHint": "Link unter der Seite. Optional.",
+      "replyTo": "Antwortadresse",
+      "replyToHint": "Antworten auf die E-Mails gehen hierhin, und sie steht in den E-Mails. Versendet werden sie weiterhin von unserer Adresse.",
+      "preview": "Vorschau"
+    },
+    "addOn": {
+      "title": "Eigenes Branding",
+      "description": "Buchungsseiten, eingebettete Formulare und E-Mails an Gäste mit deinem Namen, Logo und deiner Farbe statt unseren.",
+      "price": "{price} pro Monat",
+      "size": "Enthält {brands} Marke mit bis zu {pages} Buchungsseiten. | Enthält {brands} Marken mit je bis zu {pages} Buchungsseiten.",
+      "needsPlan": "Erhältlich zusätzlich zu einem bezahlten {plan}-Tarif.",
+      "reseller": "Du brauchst mehr Marken oder Buchungsseiten, zum Beispiel als Agentur? Schreib uns für ein individuelles Angebot.",
+      "active": "Aktiv.",
+      "renewsOn": "Aktiv, verlängert sich am {date}.",
+      "endsOn": "Gekündigt. Endet am {date}, danach sehen Gäste das Standardaussehen. Deine Marken bleiben gespeichert.",
+      "granted": "Aktiv ohne Abo.",
+      "grantedUntil": "Aktiv ohne Abo bis {date}."
+    }
   }
 }

@@ -36,6 +36,26 @@ How it is counted (`Core/Entitlements/Audience`, with the permission engine):
 - When the subscription ends, the groups stay in and the Free limits apply as after any downgrade. Which calendars and groups stay active cannot be chosen for an organization: the oldest do.
 - Organizations are offered only where the Team prices are configured.
 
+### Own branding
+
+A monthly add-on for booking pages: guests see the customer's name, logo and color on the page, in the embedded form, on the appointment's page and in emails, instead of ours. The domain and the sender address of emails stay ours.
+
+| | On top of Pro | On top of Team | Reseller |
+|---|---|---|---|
+| Price (EUR, excl. VAT) | **€10 / month** | **€25 / month** per organization | by arrangement |
+| Brands | 1 | 5 | custom |
+| Booking pages per brand | 3 | 3 | custom |
+
+- It needs a paid plan, or one given by an admin. The trial is none, and Free cannot buy it.
+- Only booking pages that use a brand count. Pages with the standard look are not limited by it.
+- It is a subscription of its own next to the plan's, always monthly. When the plan ends, the add-on is set to end with its period, so nobody pays for something they cannot use.
+- Without the add-on everything keeps working: pages show the standard look and the brands stay stored. Brands can be prepared before buying, up to the same numbers.
+- After a change to a smaller size the oldest brands, and the oldest pages of each, keep the look.
+- A reseller's size is given by an admin together with the add-on ("Plans given by an admin"); the app only says "contact us".
+- Booking pages name the product ("Powered by") on Free only.
+- Self-hosted instances have it without limits.
+- The numbers are configurable (`Plans__Branding__*`), and it is for sale only where its Stripe prices are set.
+
 ## Limits
 
 | Limit / feature | Free | Pro | Team (per organization) | Why this number |
@@ -67,6 +87,7 @@ How it is counted (`Core/Entitlements/Audience`, with the permission engine):
 | Personal API tokens | 1 (read-only scope) | 10 | 100 | Free can try the API. |
 | Webhooks | ✗ | 5 endpoints | 50 endpoints | Integrations = power. |
 | API rate limit (bearer tokens; web app sessions exempt, see api.md) | 60 req/min | 600 req/min | 1,200 req/min per org | |
+| Own branding of booking pages | ✗, "Powered by" | add-on | add-on | See [Own branding](#own-branding). |
 | Booking pages | ✓ | ✓ | ✓ | Not gated yet; a limit (e.g. 1 page on Free) is to be decided with billing. |
 | Attachments (later) | ✗ | 1 GB | 5 GB + 1 GB/seat | |
 | Admin console, org-wide audit export | ✗ | ✗ | ✓ | |
@@ -133,6 +154,7 @@ Freezing is done by `PlanEnforcementService` whenever a subscription changes, a 
 An instance admin can give a user Pro or an organization Team without a subscription, for customers who pay outside Stripe, such as by invoice (`PlanGrantService`, table `plan_grants`), in the admin console in the details of the account or organization:
 
 - With an end date or open-ended, and with a note for the admins that the customer never sees. A new grant replaces the current one, for example to extend it. It can be revoked at any time.
+- Own branding can be given the same way, separately from the plan and with a custom number of brands and pages per brand. It works while the customer has a paid or given plan.
 - It gives the whole plan. When it ends, the usual downgrade applies: limits at once, freezing within a day.
 - It is refused while a subscription is active, because the customer would go on paying, and there is no checkout while it lasts.
 - Team given this way has no seat charge: seats are shown, billing them is up to whoever writes the invoice.
