@@ -1075,7 +1075,7 @@
       "here": "Hier, im Kalender dieser Seite",
       "hereHint": "Das Ereignis, der Name des Gastes und die Antworten werden hier gespeichert.",
       "remote": "Nur in „{calendar}“ ({account})",
-      "remoteHint": "Name und Antworten kommen direkt in das Ereignis dort und sind für alle sichtbar, die diesen Kalender lesen können. Hier werden nur die Zeit und die Adresse des Ereignisses gespeichert. Ist der Kalender nicht erreichbar, kann nichts gebucht werden. Bestehende Termine bleiben, wo sie sind.",
+      "remoteHint": "Name und Antworten kommen direkt in das Ereignis dort und sind für alle sichtbar, die diesen Kalender lesen können. Hier werden nur die Zeit, die Adresse des Ereignisses und vorübergehend die IP-Adresse des Gastes gespeichert. Ist der Kalender nicht erreichbar, kann nichts gebucht werden. Bestehende Termine bleiben, wo sie sind.",
       "disconnected": "Nur in einem externen Kalender (getrennt)",
       "disconnectedText": "Der externe Kalender wurde getrennt, daher kann nichts gebucht werden. Wähle einen anderen Ort für neue Termine.",
       "reconnect": "Der externe Server lehnt die Anmeldung ab, daher kann nichts gebucht werden. Verbinde das Konto neu.",

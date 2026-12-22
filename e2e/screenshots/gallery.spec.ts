@@ -274,6 +274,14 @@ test.describe('booking form', () => {
   })
 })
 
+test('booking calendar on another server', async ({ page }) => {
+  await prepare(page)
+  await page.goto('/settings/feeds')
+  await page.getByRole('button', { name: 'Add calendar from Zoho Calendar' }).click()
+  await pick(page, page.getByTestId('caldav-link-mode'), 'For booking pages only, not copied')
+  await shot(page, 'booking-remote-calendar', page.getByTestId('caldav-link-dialog'))
+})
+
 test.describe('booking settings', () => {
   // High enough that the sticky header doesn't cover the cards.
   test.use({ viewport: { width: 1440, height: 5200 } })

@@ -1075,7 +1075,7 @@
       "here": "Here, in the calendar of this page",
       "hereHint": "The event, the guest's name and their answers are stored here.",
       "remote": "Only in “{calendar}” ({account})",
-      "remoteHint": "Name and answers go straight into the event there and are visible to everyone who can read that calendar. Only the time and the event's address are stored here. If that calendar cannot be reached, nothing can be booked. Existing appointments stay where they are.",
+      "remoteHint": "Name and answers go straight into the event there and are visible to everyone who can read that calendar. Only the time, the event's address and, for a while, the guest's IP address are stored here. If that calendar cannot be reached, nothing can be booked. Existing appointments stay where they are.",
       "disconnected": "Only in a remote calendar (disconnected)",
       "disconnectedText": "The remote calendar was disconnected, so nothing can be booked. Choose another place for new appointments.",
       "reconnect": "The remote server refuses the sign-in, so nothing can be booked. Reconnect the account.",
