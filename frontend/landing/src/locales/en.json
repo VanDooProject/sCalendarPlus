@@ -201,7 +201,7 @@
       },
       {
         "q": "Do I have to switch calendar apps?",
-        "a": "No. Everyone gets a personal feed for Apple Calendar, Google Calendar, Outlook or Thunderbird that only contains what they may see. Entries say in the app whether you may edit them. To change entries in the app itself, connect it with CalDAV, for example Apple Calendar or Thunderbird."
+        "a": "No. Everyone gets a personal feed for Apple Calendar, Google Calendar, Outlook or Thunderbird that only contains what they may see. Entries say in the app whether you may edit them. Apps with CalDAV support can also change entries."
       },
       {
         "q": "Is the Free plan really free?",

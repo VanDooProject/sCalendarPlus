@@ -201,7 +201,7 @@
       },
       {
         "q": "Muss ich die Kalender-App wechseln?",
-        "a": "Nein. Alle bekommen einen persönlichen Feed für Apple Kalender, Google Kalender, Outlook oder Thunderbird, der nur enthält, was sie sehen dürfen. Termine sagen in der App, ob Sie sie bearbeiten dürfen. Wer Termine direkt in der App ändern will, verbindet sie per CalDAV, zum Beispiel Apple Kalender oder Thunderbird."
+        "a": "Nein. Alle bekommen einen persönlichen Feed für Apple Kalender, Google Kalender, Outlook oder Thunderbird, der nur enthält, was sie sehen dürfen. Termine sagen in der App, ob Sie sie bearbeiten dürfen. Apps mit CalDAV-Unterstützung können Termine auch ändern."
       },
       {
         "q": "Ist der kostenlose Tarif wirklich kostenlos?",

@@ -33,7 +33,9 @@ const defaultMinSyncMinutes = Number(
 function limitProperties(): string[] {
   const body = /public sealed class PlanLimitOptions\s*\{([\s\S]*?)\n\}/.exec(source)?.[1]
   if (body === undefined) throw new Error('PlanLimitOptions not found in EntitlementOptions.cs')
-  return [...body.matchAll(/public (?:int\??|bool) (\w+) \{ get; set; \}/g)].map((m) => camel(m[1]!))
+  return [...body.matchAll(/public (?:int\??|bool) (\w+) \{ get; set; \}/g)].map((m) =>
+    camel(m[1]!),
+  )
 }
 
 /** `public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, … };` per plan. */
