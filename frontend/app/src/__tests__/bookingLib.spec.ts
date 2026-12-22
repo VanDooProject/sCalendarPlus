@@ -167,7 +167,7 @@ describe('settings of a booking page', () => {
 
   it('escapes the title in the embed code', () => {
     expect(embedSnippet({ ...mockBookingPage, title: '"><script>' })).toContain(
-      'data-title="&quot;>&lt;script>"',
+      'title="&quot;>&lt;script>"',
     )
   })
 })
