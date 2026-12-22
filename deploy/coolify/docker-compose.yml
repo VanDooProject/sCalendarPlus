@@ -23,6 +23,8 @@
 #   BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY, BACKUP_S3_SECRET_KEY, BACKUP_AGE_RECIPIENTS
 #                    encrypted backups (production): bucket and public age key(s), separated by spaces
 #   BACKUP_S3_REGION, BACKUP_S3_PREFIX (scalenderplus), BACKUP_INTERVAL_HOURS (6), BACKUP_KEEP_DAYS (180)
+#   TELEGRAM_BOT_TOKEN  optional: token from @BotFather, turns on Telegram notifications (also without
+#                    email). One bot per instance: a bot has a single webhook
 #   API_UPSTREAM     optional, default api-${COOLIFY_RESOURCE_UUID}:8080 – the api container name, unique
 #                    on the shared `coolify` network (the bare service name `api` may resolve to another
 #                    stack's api there). Coolify sets COOLIFY_RESOURCE_UUID itself.
@@ -32,6 +34,7 @@ x-backend-env: &backend-env
   App__PublicBaseUrl: ${APP_URL:?}
   Logging__Console__FormatterName: json
   Email__Enabled: ${EMAIL_ENABLED:-false}
+  Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
 
 x-hardening: &hardening
   read_only: true
