@@ -31,13 +31,19 @@ const fromInvite = computed(() => next.value?.startsWith('/invite') ?? false)
 const loginLink = computed(() => ({ name: 'login', query: next.value ? { next: next.value } : {} }))
 
 const form = useForm(
-  { displayName: '', email: '', password: '' },
+  { displayName: '', email: '', password: '', confirm: '' },
   {
     formRef,
     validate: (v) => ({
       displayName: rules.required(v.displayName),
       email: rules.email(v.email),
       password: rules.password(v.password),
+      confirm:
+        v.confirm === ''
+          ? t('validation.required')
+          : v.confirm !== v.password
+            ? t('validation.passwordMismatch')
+            : undefined,
     }),
   },
 )
@@ -130,6 +136,14 @@ async function submit() {
           name="password"
           autocomplete="new-password"
           data-testid="register-password"
+        />
+      </UiField>
+      <UiField :label="t('auth.repeatPassword')" :errors="form.errors('confirm')" required>
+        <PasswordInput
+          v-model="form.values.confirm"
+          name="confirm"
+          autocomplete="new-password"
+          data-testid="register-confirm"
         />
       </UiField>
       <i18n-t

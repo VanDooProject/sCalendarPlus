@@ -627,6 +627,7 @@
   "auth": {
     "email": "Email address",
     "password": "Password",
+    "repeatPassword": "Repeat the password",
     "currentPassword": "Current password",
     "newPassword": "New password",
     "confirmPassword": "Repeat the new password",
@@ -642,6 +643,7 @@
       "description": "Welcome back. Sign in to your calendars.",
       "forgot": "Forgot password?",
       "rememberMe": "Keep me signed in",
+      "rememberMeHint": "Also stores your next 14 days on this device, to read them offline.",
       "submit": "Sign in",
       "noAccount": "New here?",
       "register": "Create an account",
@@ -906,6 +908,12 @@
         "count": "Enter a whole number from 1 to 5000."
       }
     }
+  },
+  "offline": {
+    "title": "No connection",
+    "text": "Your next days as of {time}. Changes are not possible right now.",
+    "empty": "No events in the stored days.",
+    "untitled": "Untitled event"
   },
   "permissions": {
     "tabs": {
