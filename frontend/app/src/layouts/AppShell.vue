@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Menu, CloudOff } from '@lucide/vue'
 import { UiButton, UiSheet, UiSpinner } from '@scalenderplus/ui'
@@ -20,6 +20,7 @@ import TrialNotice from '@/components/TrialNotice.vue'
 import UserMenu from '@/components/UserMenu.vue'
 import { useLoadState } from '@/composables/loadState'
 import { useOfflineAgendaSync } from '@/composables/offlineAgenda'
+import { claimPushSubscription } from '@/composables/push'
 import { useEmailVerified, useSession } from '@/composables/session'
 import { useBrand } from '@/config'
 import { readOfflineAgenda } from '@/lib/offlineAgenda'
@@ -31,6 +32,13 @@ const verified = useEmailVerified()
 const brand = useBrand()
 const drawerOpen = ref(false)
 
+watch(
+  () => user.value?.id,
+  (id) => {
+    if (id) void claimPushSubscription()
+  },
+  { immediate: true },
+)
 useOfflineAgendaSync()
 const offlineAgenda = computed(() => (sessionState.failed.value ? readOfflineAgenda() : null))
 /** An app opened offline goes on by itself once the connection is back. */

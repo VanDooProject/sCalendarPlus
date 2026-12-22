@@ -9,7 +9,7 @@
 #   # external/Coolify-managed PostgreSQL: set DATABASE_URL, no profile.
 #
 # Variables (see deploy/.env.example): APP_URL, DATABASE_URL, POSTGRES_PASSWORD, IMAGE_TAG,
-# IMAGE_PREFIX, APP_ENVIRONMENT, WEB_PORT, EMAIL_ENABLED, SMTP_*, TELEGRAM_BOT_TOKEN, TRUSTED_PROXY_NETWORKS, MAILPIT_PORT. `build:` lets the stack run from a checkout; with IMAGE_TAG
+# IMAGE_PREFIX, APP_ENVIRONMENT, WEB_PORT, EMAIL_ENABLED, SMTP_*, TELEGRAM_BOT_TOKEN, WEB_PUSH_*, TRUSTED_PROXY_NETWORKS, MAILPIT_PORT. `build:` lets the stack run from a checkout; with IMAGE_TAG
 # set to a published tag the images are pulled from GHCR instead (`--pull always`, no `--build`).
 name: scalenderplus
 
@@ -18,9 +18,15 @@ x-backend-env: &backend-env
   App__PublicBaseUrl: ${APP_URL:-http://localhost:8080}
   # Mail is off unless EMAIL_ENABLED=true (then the worker requires working SMTP_* or Mailpit).
   Email__Enabled: ${EMAIL_ENABLED:-false}
+  # Encrypts the key ring in the database (docs/deployment/coolify.md §4); empty: stored in clear text.
+  DataProtection__Certificate: ${DATA_PROTECTION_CERTIFICATE:-}
+  DataProtection__PreviousCertificates: ${DATA_PROTECTION_PREVIOUS_CERTIFICATES:-}
   Outbound__AllowPrivateNetworks: ${ALLOW_PRIVATE_NETWORKS:-false}
   # Telegram notifications are off without a token; independent of email.
   Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
+  # Notifications of browsers and installed apps are off without a key pair.
+  WebPush__VapidPublicKey: ${WEB_PUSH_PUBLIC_KEY:-}
+  WebPush__VapidPrivateKey: ${WEB_PUSH_PRIVATE_KEY:-}
   Logging__Console__FormatterName: json
   # Product name and support address in emails and other server-rendered text (Brand__*).
   Brand__ProductName: ${BRAND_PRODUCT_NAME:-sCalendarPlus}
