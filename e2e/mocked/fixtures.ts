@@ -67,6 +67,13 @@ export const calendars = {
   planLimitName: 'Over the limit',
 } as const
 
+/** The booking page and appointment of the MSW booking mocks (frontend/packages/api-client/src/mocks/bookings.ts). */
+export const booking = {
+  pageId: '0192f2c4-0000-7000-8000-000000000801',
+  slug: 'first-call',
+  token: 'mock-booking-token',
+} as const
+
 /**
  * Feed links and share links of the stateful MSW feed mocks
  * (frontend/packages/api-client/src/mocks/feeds.ts): the aggregate link "iPhone", a calendar link

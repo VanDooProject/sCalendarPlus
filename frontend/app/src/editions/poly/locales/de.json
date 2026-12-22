@@ -58,6 +58,9 @@
     "tabs": {
       "label": "Bereiche der Konstellation"
     },
+    "availability": {
+      "groupRow": "Konstellation"
+    },
     "members": {
       "hidden": "Nur Mitglieder, Admins und Inhaber sehen die Mitgliederliste dieser Konstellation.",
       "remove": "Aus der Konstellation entfernen",

@@ -1,4 +1,5 @@
 import { readonly, ref } from 'vue'
+import { isEmbedPath } from './lib/embed'
 
 /**
  * The service worker of the installable app (vite.config.ts `VitePWA`): registered in production
@@ -14,7 +15,8 @@ export const updateAvailable = readonly(available)
 const updateCheckInterval = 60 * 60 * 1000
 
 export async function registerServiceWorker(): Promise<void> {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  // Pages inside other websites don't install the app there.
+  if (!import.meta.env.PROD || isEmbedPath() || !('serviceWorker' in navigator)) return
   let registerSW: typeof import('virtual:pwa-register').registerSW
   try {
     ;({ registerSW } = await import('virtual:pwa-register'))

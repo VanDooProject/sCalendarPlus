@@ -181,6 +181,24 @@ public sealed class IcsSubscriptionTests(PostgresFixture postgres) : IAsyncLifet
         Assert.Null(Assert.Single(await EventsAsync()).IcsSubscriptionId);
     }
 
+    [Fact]
+    public async Task Revisions_begin_with_the_first_change_made_here()
+    {
+        _fetcher.Serve(Event("a", "A"));
+        var id = (Guid)(await SubscribeAsync(_olga))["id"]!;
+        await SyncAsync(id);
+        _fetcher.Serve(Event("a", "A2"));
+        await SyncAsync(id);
+        var ev = Assert.Single(await EventsAsync()).Id;
+        Assert.Empty(await RevisionsAsync(ev));
+
+        using var patch = Request(HttpMethod.Patch, $"/api/v1/events/{ev}", new { title = "Mine" });
+        using var patched = await _ada.SendAsync(patch, Ct);
+        Assert.Equal(HttpStatusCode.OK, patched.StatusCode);
+
+        Assert.Equal([("A2", null), ("Mine", "ada")], await RevisionsAsync(ev));
+    }
+
     [Theory]
     [InlineData(false, 0)]
     [InlineData(true, 1)]
@@ -365,6 +383,13 @@ public sealed class IcsSubscriptionTests(PostgresFixture postgres) : IAsyncLifet
 
     private Task<List<Event>> EventsAsync() =>
         _host.QueryAsync(db => db.Set<Event>().AsNoTracking().Include(e => e.Exceptions).Where(e => e.CalendarId == _club && e.DeletedAt == null).ToListAsync(Ct));
+
+    /// <summary>Title and author, oldest first.</summary>
+    private async Task<IEnumerable<(string, string?)>> RevisionsAsync(Guid ev)
+    {
+        using var response = await _olga.GetAsync(new Uri($"/api/v1/events/{ev}/revisions", UriKind.Relative), Ct);
+        return (await response.JsonAsync())["items"]!.AsArray().Reverse().Select(r => ((string)r!["title"]!, (string?)r["changedBy"]?["displayName"])).ToList();
+    }
 
     private Task<HttpResponseMessage> PostAsync(HttpClient client, object body) =>
         client.PostAsJsonAsync($"/api/v1/calendars/{_club}/ics-subscriptions", body, Ct);

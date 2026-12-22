@@ -8,6 +8,7 @@ import {
   resetMockAttendees,
   resetMockAppPasswords,
   resetMockAuth,
+  resetMockBookings,
   resetMockCalDavAccounts,
   resetMockCalendars,
   resetMockDataExport,
@@ -34,6 +35,7 @@ export function useMockApi() {
     resetMockGroups()
     resetMockOrganizations()
     resetMockCalendars()
+    resetMockBookings()
     resetMockAccount()
     resetMockDataExport()
     resetMockFeeds()

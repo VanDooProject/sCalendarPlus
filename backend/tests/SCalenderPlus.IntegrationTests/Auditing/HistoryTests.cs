@@ -72,6 +72,26 @@ public sealed class HistoryTests(PostgresFixture postgres) : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_restored_version_shows_what_it_brought_back()
+    {
+        await StartAsync();
+        var (_, olga) = await PersonAsync("Olga");
+        await SubscribeAsync(olga, "active"); // restoring needs Pro
+        var calendar = await olga.CreateCalendarAsync("Club");
+        var id = await olga.CreateEventIdAsync(EventApi.Timed(calendar, title: "Match"));
+        await PatchAsync(olga, id, new { title = "Training" });
+        for (var i = 0; i < 2; i++)
+        {
+            using var restored = await olga.SendJsonAsync(HttpMethod.Post, $"/api/v1/events/{id}/revisions/1/restore", null, "*");
+            Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+            var entry = (await HistoryAsync(olga, "event", id))["items"]![0]!;
+            Assert.Equal("event.restored", (string?)entry["action"]);
+            Assert.Equal(i == 0 ? [("title", "Training", "Match")] : [], Changes(entry)); // the second one was deleted
+            using var deleted = await olga.SendJsonAsync(HttpMethod.Delete, $"/api/v1/events/{id}", null, "*");
+        }
+    }
+
+    [Fact]
     public async Task A_calendar_includes_its_events_also_deleted_ones()
     {
         await StartAsync();
@@ -194,6 +214,26 @@ public sealed class HistoryTests(PostgresFixture postgres) : IAsyncDisposable
         await Host.ExecuteSqlAsync($"UPDATE audit_events SET at = now() - interval '366 days' WHERE resource_type = 'user'");
         await RunJobAsync();
         Assert.Empty(await Host.AuditEventsAsync(miaId));
+    }
+
+    [Fact]
+    public async Task The_daily_job_deletes_earlier_versions_the_plan_no_longer_covers()
+    {
+        await StartAsync();
+        var (_, mia) = await PersonAsync("Mia");
+        var calendar = await mia.CreateCalendarAsync("Mia's");
+        var id = await mia.CreateEventIdAsync(EventApi.Timed(calendar, title: "One"));
+        foreach (var title in new[] { "Two", "Three", "Four" })
+        {
+            await PatchAsync(mia, id, new { title });
+        }
+
+        await AgeAsync(id, days: 8);
+        await Host.ExecuteSqlAsync($"UPDATE event_revisions SET created_at = now() - make_interval(days => CASE WHEN revision < 4 THEN 8 ELSE 1 END) WHERE event_id = {id}");
+        await RunJobAsync();
+
+        // "Three" was the event's content until yesterday.
+        Assert.Equal([3, 4], await Host.QueryAsync(db => db.EventRevisions.Where(r => r.EventId == id).Select(r => r.Revision).Order().ToListAsync(Ct)));
     }
 
     [Fact]
