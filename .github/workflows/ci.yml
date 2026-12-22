@@ -86,7 +86,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # Config and globs: .markdownlint-cli2.jsonc
-      - uses: DavidAnson/markdownlint-cli2-action@21c1be1b93ad9ed58fa840aacc3f279cde2a72ff # v24.2.0
+      - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
 
   # Workflows (actionlint, incl. shellcheck of run: blocks), .github/scripts and deploy/backup (shellcheck).
   actionlint:
