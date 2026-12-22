@@ -6,7 +6,7 @@ namespace SCalenderPlus.Infrastructure.Net;
 /// <summary>Which IP addresses count as public internet; everything reserved for other purposes does not.</summary>
 public static class PublicAddress
 {
-    private static readonly IPNetwork[] NotPublicV4 =
+    private static readonly IPNetwork[] _notPublicV4 =
     [
         IPNetwork.Parse("0.0.0.0/8"),
         IPNetwork.Parse("10.0.0.0/8"),
@@ -26,9 +26,9 @@ public static class PublicAddress
     ];
 
     /// <summary>Only global unicast is public, which leaves out loopback, ULA, link-local, multicast and NAT64.</summary>
-    private static readonly IPNetwork GlobalUnicastV6 = IPNetwork.Parse("2000::/3");
+    private static readonly IPNetwork _globalUnicastV6 = IPNetwork.Parse("2000::/3");
 
-    private static readonly IPNetwork[] NotPublicV6 =
+    private static readonly IPNetwork[] _notPublicV6 =
     [
         IPNetwork.Parse("2001::/23"), // Teredo and other protocol assignments
         IPNetwork.Parse("2001:db8::/32"),
@@ -36,7 +36,7 @@ public static class PublicAddress
         IPNetwork.Parse("3fff::/20"),
     ];
 
-    private static readonly IPNetwork[] PrivateNetworks =
+    private static readonly IPNetwork[] _privateNetworks =
     [
         IPNetwork.Parse("10.0.0.0/8"),
         IPNetwork.Parse("100.64.0.0/10"),
@@ -51,7 +51,7 @@ public static class PublicAddress
     public static bool IsPrivateNetwork(IPAddress address)
     {
         address = Unmap(address);
-        return PrivateNetworks.Any(n => n.Contains(address));
+        return _privateNetworks.Any(n => n.Contains(address));
     }
 
     public static bool IsPublic(IPAddress address)
@@ -59,8 +59,8 @@ public static class PublicAddress
         address = Unmap(address);
         return address.AddressFamily switch
         {
-            AddressFamily.InterNetwork => !NotPublicV4.Any(n => n.Contains(address)),
-            AddressFamily.InterNetworkV6 => GlobalUnicastV6.Contains(address) && !NotPublicV6.Any(n => n.Contains(address)),
+            AddressFamily.InterNetwork => !_notPublicV4.Any(n => n.Contains(address)),
+            AddressFamily.InterNetworkV6 => _globalUnicastV6.Contains(address) && !_notPublicV6.Any(n => n.Contains(address)),
             _ => false,
         };
     }

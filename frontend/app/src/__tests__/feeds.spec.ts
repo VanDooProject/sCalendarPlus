@@ -263,6 +263,16 @@ describe('share links', () => {
     expect(byTestId('share-link-create').hasAttribute('disabled')).toBe(true)
   })
 
+  it('needs no confirmed email on instances without email', async () => {
+    resetMockAuth({ user: { emailVerified: false } })
+    await mountApp(`/calendars/${mockShareLink.calendarId}/settings`, {
+      config: { environment: 'test', emailEnabled: false },
+    })
+    await until(() => queryTestId('share-links') !== null)
+    expect(queryTestId('share-links-verify')).toBeNull()
+    expect(byTestId('share-link-create').hasAttribute('disabled')).toBe(false)
+  })
+
   it('is only offered to managers', async () => {
     const readOnly = mockCalendars.calendars.find((c) => c.myLevel === 'read')!
     await mountApp(`/calendars/${readOnly.id}/settings`)
