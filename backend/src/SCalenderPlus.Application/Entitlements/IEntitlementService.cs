@@ -59,4 +59,7 @@ public interface IEntitlementService
 
     /// <summary>Before an event's overrides are replaced; <paramref name="subject"/> is the calendar's plan subject: <see cref="PlanLimit.OverridesPerEvent"/> and <see cref="PlanLimit.EventsWithOverrides"/>.</summary>
     Task EnsureCanChangeEventOverridesAsync(PlanSubject subject, OverrideUsage usage, CancellationToken cancellationToken = default);
+
+    /// <summary>Before a calendar of <paramref name="subject"/>, whose billing owner's calendars have <paramref name="subscriptions"/> now, subscribes to an external one: <see cref="PlanLimit.IcsSubscriptions"/>.</summary>
+    Task EnsureCanAddIcsSubscriptionAsync(PlanSubject subject, int subscriptions, CancellationToken cancellationToken = default);
 }

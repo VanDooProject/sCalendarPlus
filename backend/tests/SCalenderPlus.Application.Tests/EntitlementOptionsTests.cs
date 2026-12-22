@@ -18,9 +18,9 @@ public sealed class EntitlementOptionsTests
 
         Assert.Equal(BillingProvider.None, provider.GetRequiredService<IOptions<BillingOptions>>().Value.Provider);
         var plans = provider.GetRequiredService<IOptions<PlansOptions>>().Value;
-        Assert.Equal(new PlanLimitValues(3, 1, 15, 10, 3) { HistoryDays = 7 }, plans.For(Plan.Free).ToValues());
-        Assert.Equal(new PlanLimitValues(30, 10, 150, null, 25) { HistoryDays = 365 }, plans.For(Plan.Pro).ToValues());
-        Assert.Equal(new PlanLimitValues(300, null, 1000, null, 100) { HistoryDays = 1095 }, plans.For(Plan.Team).ToValues());
+        Assert.Equal(new PlanLimitValues(3, 1, 15, 10, 3) { IcsSubscriptions = 1, MinIcsSyncMinutes = 1440, ApiTokens = 1, ReadOnlyApiTokens = true, HistoryDays = 7 }, plans.For(Plan.Free).ToValues());
+        Assert.Equal(new PlanLimitValues(30, 10, 150, null, 25) { IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10, HistoryDays = 365 }, plans.For(Plan.Pro).ToValues());
+        Assert.Equal(new PlanLimitValues(300, null, 1000, null, 100) { IcsSubscriptions = 100, ApiTokens = 100, HistoryDays = 1095 }, plans.For(Plan.Team).ToValues());
         Assert.Equal(PlanLimitValues.Unlimited, plans.For(Plan.SelfHost).ToValues());
         Assert.Equal(90, plans.TrialDays);
         Assert.Throws<ArgumentOutOfRangeException>(() => plans.For((Plan)99));
@@ -98,7 +98,7 @@ public sealed class EntitlementOptionsTests
 
         Assert.Equal(BillingProvider.Stripe, provider.GetRequiredService<IOptions<BillingOptions>>().Value.Provider);
         var plans = provider.GetRequiredService<IOptions<PlansOptions>>().Value;
-        Assert.Equal(new PlanLimitValues(3, 1, 20, 10, 3) { HistoryDays = 7 }, plans.Free.ToValues());
+        Assert.Equal(new PlanLimitValues(3, 1, 20, 10, 3) { IcsSubscriptions = 1, MinIcsSyncMinutes = 1440, ApiTokens = 1, ReadOnlyApiTokens = true, HistoryDays = 7 }, plans.Free.ToValues());
         Assert.Equal(5, plans.SelfHost.OwnedGroups);
     }
 
@@ -127,6 +127,7 @@ public sealed class EntitlementOptionsTests
     [InlineData(PlanLimit.MembersPerGroup)]
     [InlineData(PlanLimit.EventsWithOverrides)]
     [InlineData(PlanLimit.OverridesPerEvent)]
+    [InlineData(PlanLimit.IcsSubscriptions)]
     public void Refusals_are_402_problems_with_the_limit(PlanLimit limit)
     {
         var ex = EntitlementErrors.LimitReached(new PlanEntitlements(Plan.Free, new PlansOptions().Free.ToValues()), new PlanLimitExceeded(limit, 10, 10));

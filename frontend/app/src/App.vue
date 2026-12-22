@@ -4,17 +4,25 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { UiToaster } from '@scalenderplus/ui'
 import PaywallDialog from '@/components/PaywallDialog.vue'
+import UpdatePrompt from '@/components/UpdatePrompt.vue'
+import QuickHideScreen from '@/components/QuickHideScreen.vue'
+import { useQuickHide } from '@/composables/quickHide'
 import { useBrand } from '@/config'
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const brand = useBrand()
+const { hidden } = useQuickHide({ listen: true })
 
 // Page title per route and language.
 watch(
-  [() => route.meta.title, locale],
+  [() => route.meta.title, locale, hidden],
   ([title]) => {
+    if (hidden.value) {
+      document.title = t('quickHide.title')
+      return
+    }
     const name = brand.name
     document.title = title ? `${t(title)} · ${name}` : name
   },
@@ -35,7 +43,11 @@ router.afterEach(async (to, from, failure) => {
 </script>
 
 <template>
-  <RouterView />
-  <PaywallDialog />
-  <UiToaster :label="t('a11y.notifications')" :close-label="t('common.close')" />
+  <QuickHideScreen v-if="hidden" />
+  <template v-else>
+    <RouterView />
+    <PaywallDialog />
+    <UpdatePrompt />
+    <UiToaster :label="t('a11y.notifications')" :close-label="t('common.close')" />
+  </template>
 </template>

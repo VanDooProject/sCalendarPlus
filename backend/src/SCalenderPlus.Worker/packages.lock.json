@@ -97,7 +97,7 @@
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
-          "SCalenderPlus.Core": "[0.0.0, )"
+          "SCalenderPlus.Core": "[0.1.0, )"
         }
       },
       "scalenderplus.core": {
@@ -120,7 +120,7 @@
           "OpenTelemetry.Extensions.Hosting": "[1.22.0, )",
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.22.0, )",
           "OpenTelemetry.Instrumentation.Http": "[1.22.0, )",
-          "SCalenderPlus.Application": "[0.0.0, )",
+          "SCalenderPlus.Application": "[0.1.0, )",
           "Stripe.net": "[53.3.0, )"
         }
       },

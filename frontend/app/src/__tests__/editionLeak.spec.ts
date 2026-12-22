@@ -261,6 +261,15 @@ describe('edition leak check', () => {
       expect(checkBuild({ ...dirs, edition: 'standard' })).toEqual([])
     })
 
+    it('leaves the license texts of the bundled packages alone', () => {
+      const dirs = tree({
+        ...sources,
+        'dist/assets/app.js': '"edition-standard-x"',
+        'dist/third-party-licenses.md': 'Copyright Metamour Ltd, edition-poly-x',
+      })
+      expect(checkBuild({ ...dirs, edition: 'standard' })).toEqual([])
+    })
+
     it('fails on leak words and unsupported files of the other edition', () => {
       const dirs = tree({
         ...sources,

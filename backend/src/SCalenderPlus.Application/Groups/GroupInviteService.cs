@@ -9,9 +9,11 @@ using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Errors;
+using SCalenderPlus.Application.Notifications;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Notifications;
 
 namespace SCalenderPlus.Application.Groups;
 
@@ -40,6 +42,7 @@ public sealed class GroupInviteService(
     IAuditLog audit,
     IUserDirectory users,
     IEmailOutbox outbox,
+    IUserNotifier notifier,
     GroupEmails emails,
     IEntitlementService entitlements,
     IEnumerable<IGroupMembershipObserver> observers,
@@ -114,6 +117,15 @@ public sealed class GroupInviteService(
             var inviter = (await users.GetAsync([actorId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(actorId);
             var recipient = await users.FindByEmailAsync(email!, cancellationToken).ConfigureAwait(false);
             outbox.Queue(emails.Invitation(email!, recipient?.Locale ?? inviter?.Locale ?? "en", inviter?.DisplayName ?? "Someone", group.Name, invite.Role, token, invite.ExpiresAt));
+            // The mail above goes to any address; an existing account is also notified in the app and in its Telegram chat.
+            if (recipient is { EmailVerified: true })
+            {
+                await notifier.QueueAsync(
+                    [recipient.Id],
+                    NotificationType.GroupInvite,
+                    _ => emails.InvitationNotice(recipient.Locale, inviter?.DisplayName ?? "Someone", group.Name, invite.Role, token),
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
         }
 
         db.GroupInvites.Add(invite);

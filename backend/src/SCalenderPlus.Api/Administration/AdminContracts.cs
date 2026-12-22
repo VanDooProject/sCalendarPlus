@@ -1,0 +1,127 @@
+using System.ComponentModel.DataAnnotations;
+using SCalenderPlus.Application.Administration;
+using SCalenderPlus.Core.Administration;
+
+namespace SCalenderPlus.Api.Administration;
+
+/// <param name="NewUsers">Accounts created in the last 7 days.</param>
+public sealed record AdminOverviewResponse(int Users, int NewUsers, int SuspendedUsers, int OpenAbuseReports);
+
+public sealed record AdminUserResponse(
+    Guid Id,
+    string Email,
+    bool EmailVerified,
+    string DisplayName,
+    bool TwoFactorEnabled,
+    bool IsAdmin,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? SuspendedAt,
+    string? SuspensionReason)
+{
+    internal static AdminUserResponse From(AdminUser u) => new(
+        u.Id, u.Email, u.EmailVerified, u.DisplayName, u.TwoFactorEnabled, u.IsAdmin, u.CreatedAt.ToDateTimeOffset(), u.SuspendedAt?.ToDateTimeOffset(), u.SuspensionReason);
+}
+
+public sealed record AdminUserListResponse(IReadOnlyList<AdminUserResponse> Items, string? NextCursor);
+
+/// <summary>An account with numbers of what it owns (never contents).</summary>
+/// <param name="Plan"><c>free</c>, <c>pro</c>, <c>team</c> or <c>selfhost</c>.</param>
+public sealed record AdminUserDetailsResponse(AdminUserResponse User, string Plan, int Calendars, int OwnedGroups, int Memberships, int ActiveShareLinks);
+
+public sealed class SuspendUserRequest
+{
+    /// <summary>Kept with the account and in the audit log.</summary>
+    [Required]
+    [StringLength(AdminService.ReasonMaxLength, MinimumLength = 1)]
+    public string Reason { get; init; } = string.Empty;
+}
+
+public sealed class CreateAbuseReportRequest
+{
+    /// <summary>The address of the shared calendar (<c>https</c> or <c>webcal</c>).</summary>
+    [Required]
+    [MaxLength(2048)]
+    public string Url { get; init; } = string.Empty;
+
+    /// <summary><c>spam</c>, <c>phishing</c>, <c>illegal</c> or <c>other</c>.</summary>
+    [Required]
+    public string Reason { get; init; } = string.Empty;
+
+    [StringLength(AbuseReport.DetailsMaxLength)]
+    public string? Details { get; init; }
+
+    /// <summary>For an answer; deleted when the report is resolved.</summary>
+    [EmailAddress]
+    [StringLength(AbuseReport.EmailMaxLength)]
+    public string? Email { get; init; }
+}
+
+public sealed record AbuseReportCreator(Guid Id, string Email, string DisplayName);
+
+/// <param name="LinkActive">The share link still works.</param>
+/// <param name="Creator">Who created the link; null when the account is gone.</param>
+/// <param name="Resolution"><c>dismissed</c> or <c>taken_down</c>; null while open.</param>
+public sealed record AbuseReportResponse(
+    Guid Id,
+    string Reason,
+    string? Details,
+    string? ReporterEmail,
+    DateTimeOffset CreatedAt,
+    string CalendarName,
+    string? LinkLabel,
+    bool LinkActive,
+    AbuseReportCreator? Creator,
+    DateTimeOffset? ResolvedAt,
+    string? Resolution,
+    string? Note)
+{
+    internal static AbuseReportResponse From(AbuseReportView v) => new(
+        v.Report.Id,
+        Format(v.Report.Reason),
+        v.Report.Details,
+        v.Report.ReporterEmail,
+        v.Report.CreatedAt.ToDateTimeOffset(),
+        v.CalendarName,
+        v.LinkLabel,
+        v.LinkActive,
+        v.Creator is { } c ? new AbuseReportCreator(c.Id, c.Email, c.DisplayName) : null,
+        v.Report.ResolvedAt?.ToDateTimeOffset(),
+        v.Report.Resolution switch { AbuseResolution.Dismissed => "dismissed", AbuseResolution.TakenDown => "taken_down", _ => null },
+        v.Report.Note);
+
+    private static string Format(AbuseReason reason) => reason switch
+    {
+        AbuseReason.Spam => "spam",
+        AbuseReason.Phishing => "phishing",
+        AbuseReason.Illegal => "illegal",
+        _ => "other",
+    };
+}
+
+public sealed record AbuseReportListResponse(IReadOnlyList<AbuseReportResponse> Items, string? NextCursor);
+
+public sealed class ResolveAbuseReportRequest
+{
+    /// <summary><c>dismissed</c> or <c>taken_down</c>.</summary>
+    [Required]
+    public string Resolution { get; init; } = string.Empty;
+
+    /// <summary>Required for <c>taken_down</c>.</summary>
+    [StringLength(AbuseReport.NoteMaxLength)]
+    public string? Note { get; init; }
+}
+
+/// <param name="Locked">Set by the deployment (<c>Features__{key}</c>): can't be switched here.</param>
+/// <param name="UpdatedAt">Last switch; null = never.</param>
+public sealed record FeatureFlagResponse(string Key, bool Enabled, bool Locked, DateTimeOffset? UpdatedAt)
+{
+    internal static FeatureFlagResponse From(FeatureState f) => new(f.Key, f.Enabled, f.Locked, f.UpdatedAt?.ToDateTimeOffset());
+}
+
+public sealed record FeatureFlagListResponse(IReadOnlyList<FeatureFlagResponse> Items);
+
+public sealed class SetFeatureFlagRequest
+{
+    [Required]
+    public bool? Enabled { get; init; }
+}

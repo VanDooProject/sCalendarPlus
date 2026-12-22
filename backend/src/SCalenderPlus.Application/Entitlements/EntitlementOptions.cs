@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using SCalenderPlus.Application.Billing;
+using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Entitlements;
 
 namespace SCalenderPlus.Application.Entitlements;
@@ -43,7 +44,24 @@ public sealed class PlanLimitOptions
     /// <summary>Days of history (<c>GET /audit</c>); older entries are deleted by the retention job.</summary>
     public int? HistoryDays { get; set; }
 
-    public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent) { HistoryDays = HistoryDays };
+    public int? ApiTokens { get; set; }
+
+    /// <summary>API tokens may only have read scopes.</summary>
+    public bool ReadOnlyApiTokens { get; set; }
+
+    public int? IcsSubscriptions { get; set; }
+
+    /// <summary>Shortest interval at which subscribed calendars sync, in minutes (1 to a week).</summary>
+    public int MinIcsSyncMinutes { get; set; } = PlanLimitValues.DefaultMinIcsSyncMinutes;
+
+    public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent)
+    {
+        IcsSubscriptions = IcsSubscriptions,
+        MinIcsSyncMinutes = MinIcsSyncMinutes,
+        ApiTokens = ApiTokens,
+        ReadOnlyApiTokens = ReadOnlyApiTokens,
+        HistoryDays = HistoryDays,
+    };
 }
 
 /// <summary>
@@ -65,11 +83,11 @@ public sealed class PlansOptions
     /// <summary>Upper bound of <see cref="TrialDays"/> (ten years): larger values overflow the trial's end and are surely typos.</summary>
     public const int MaxTrialDays = 3650;
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, HistoryDays = 7 };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true, HistoryDays = 7 };
 
-    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, HistoryDays = 365 };
+    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10, HistoryDays = 365 };
 
-    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, HistoryDays = 3 * 365 };
+    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, IcsSubscriptions = 100, ApiTokens = 100, HistoryDays = 3 * 365 };
 
     public PlanLimitOptions SelfHost { get; set; } = new();
 
@@ -108,6 +126,11 @@ internal sealed class PlansOptionsValidator : IValidateOptions<PlansOptions>
                 {
                     failures.Add($"{PlansOptions.SectionName}:{plan}:{limit} must be empty (unlimited) or ≥ 0.");
                 }
+            }
+
+            if (limits.MinIcsSyncMinutes is < 1 or > IcsSubscription.MaxIntervalMinutes)
+            {
+                failures.Add($"{PlansOptions.SectionName}:{plan}:{nameof(PlanLimitOptions.MinIcsSyncMinutes)} must be between 1 and {IcsSubscription.MaxIntervalMinutes}.");
             }
         }
 

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Billing;
+using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Errors;
@@ -31,6 +32,7 @@ public sealed record OrganizationGroupView(Guid Id, string Name, int MemberCount
 /// </summary>
 public sealed class OrganizationService(
     IAppDbContext db,
+    AccessFence fence,
     IAuditLog audit,
     IUserDirectory users,
     IEntitlementService entitlements,
@@ -233,7 +235,7 @@ public sealed class OrganizationService(
 
             await MoveAsync(group, organizationId, ct).ConfigureAwait(false);
             return true;
-        }, cancellationToken).ConfigureAwait(false);
+        }, cancellationToken, groupId).ConfigureAwait(false);
         if (changed)
         {
             await EnforceBothAsync(organizationId, actorId, cancellationToken).ConfigureAwait(false);
@@ -261,7 +263,7 @@ public sealed class OrganizationService(
 
             await MoveAsync(group, null, ct).ConfigureAwait(false);
             return group.OwnerUserId;
-        }, cancellationToken).ConfigureAwait(false);
+        }, cancellationToken, groupId).ConfigureAwait(false);
         await EnforceBothAsync(billingOwnerId, organizationId, cancellationToken).ConfigureAwait(false);
     }
 
@@ -352,9 +354,15 @@ public sealed class OrganizationService(
     private async Task<Plan> PlanAsync(Guid organizationId, CancellationToken cancellationToken) =>
         (await entitlements.GetAsync(organizationId, cancellationToken).ConfigureAwait(false)).Plan;
 
-    private Task<T> LockedAsync<T>(Guid organizationId, Func<CancellationToken, Task<T>> change, CancellationToken cancellationToken) =>
+    /// <param name="groupId">The group whose billing changes; rows are locked before subjects (<see cref="AccessFence"/>).</param>
+    private Task<T> LockedAsync<T>(Guid organizationId, Func<CancellationToken, Task<T>> change, CancellationToken cancellationToken, Guid? groupId = null) =>
         db.InTransactionAsync(async ct =>
         {
+            if (groupId is { } id)
+            {
+                await fence.ForChangeAsync([], [id], [], ct).ConfigureAwait(false);
+            }
+
             await db.LockAsync(organizationId, ct).ConfigureAwait(false);
             return await change(ct).ConfigureAwait(false);
         }, cancellationToken);
