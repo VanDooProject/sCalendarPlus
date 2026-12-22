@@ -36,7 +36,8 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | Public embeddable widget | 1 calendar, with "Powered by" | unlimited, no branding | unlimited | Free widget = acquisition loop. |
 | Personalised iCal feeds | ✓ unlimited | ✓ | ✓ | Native integration is the hook — never gate it. |
 | Custom feed labels (own text/emoji, per-feed mode) | default labels only | ✓ | ✓ | |
-| CalDAV (later) | read-only | read/write | read/write | Two-way sync is a classic paid power feature. |
+| CalDAV | read-only | read/write | read/write | Two-way sync is a classic paid power feature. |
+| External calendar accounts (CalDAV client) | receive only | two-way | two-way | Same line as for the CalDAV server. |
 | **LLM import sources** | 1 | 10 | 50 | One school or league website free. |
 | Minimum import interval | weekly | daily | hourly | Frequency drives cost. |
 | LLM-processed runs / month (unchanged pages are free) | 8 | 300 | 2,000 (pooled) | Hard cost cap; ~€0.01–0.05 per run → Free ≤ €0.40/user/month worst case. |

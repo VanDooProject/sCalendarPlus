@@ -127,6 +127,9 @@ public static class ErrorCodes
     /// <summary>The calendar at an external URL could not be loaded; carries <c>reason</c> (a stable code, see api.md "ICS subscriptions").</summary>
     public const string IcsFetchFailed = "ics_fetch_failed";
 
+    /// <summary>An external CalDAV server could not be used; carries <c>reason</c> (a stable code, see api.md "CalDAV").</summary>
+    public const string CalDavFailed = "caldav_failed";
+
     /// <summary>Sign-up with an email domain that is blocked (disposable-email providers, operator blocklist); carries <c>errors.email</c>.</summary>
     public const string EmailDomainNotAllowed = "email_domain_not_allowed";
 

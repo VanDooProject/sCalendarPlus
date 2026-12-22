@@ -173,6 +173,7 @@ public static class EntitlementErrors
         PlanLimit.OwnedGroups => $"Your plan allows {exceeded.Max} own groups.",
         PlanLimit.MembersPerGroup => $"This group's plan allows {exceeded.Max} members.",
         PlanLimit.EventsWithOverrides => $"This calendar's plan allows {exceeded.Max} upcoming events with custom permissions.",
+        PlanLimit.ApiTokens => $"Your plan allows {exceeded.Max} API tokens.",
         PlanLimit.IcsSubscriptions => $"This calendar's plan allows {exceeded.Max} calendar subscriptions.",
         _ => $"This calendar's plan allows {exceeded.Max} permission entries per event.",
     };

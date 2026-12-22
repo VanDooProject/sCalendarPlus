@@ -12,6 +12,7 @@ const errorCodeSet = {
   bad_request: true,
   billing_owner_must_be_owner: true,
   billing_owner_transfer_required: true,
+  caldav_failed: true,
   calendar_frozen: true,
   conflict: true,
   csrf_header_missing: true,

@@ -10,6 +10,7 @@ import {
   Repeat,
   FolderInput,
   Share2,
+  Tag,
   ShieldCheck,
   UserRound,
 } from '@lucide/vue'
@@ -214,6 +215,18 @@ function onTabKey(event: KeyboardEvent) {
           <dt class="sr-only">{{ t('calendar.details.location') }}</dt>
           <MapPin class="mt-0.5 size-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
           <dd>{{ event.location }}</dd>
+        </div>
+        <div v-if="event.categories?.length" class="flex items-start gap-3">
+          <dt class="sr-only">{{ t('calendar.details.categories') }}</dt>
+          <Tag class="mt-0.5 size-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
+          <dd class="flex flex-wrap gap-1.5" data-testid="event-details-categories">
+            <span
+              v-for="category in event.categories"
+              :key="category"
+              class="rounded-md bg-surface-hover px-2 py-0.5 text-xs font-medium"
+              >{{ category }}</span
+            >
+          </dd>
         </div>
         <div v-if="event.createdBy?.displayName" class="flex items-start gap-3">
           <dt class="sr-only">{{ t('calendar.details.createdBy') }}</dt>

@@ -411,6 +411,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "account:read"
+            ]
           }
         ]
       },
@@ -488,7 +493,7 @@
           "Me"
         ],
         "summary": "Schedule my account for deletion (14-day grace period; confirm with password or code)",
-        "description": "Body: { password } or { code } (403 reauthentication_failed when wrong; counts towards the lockout). Refused with 409 account_deletion_blocked (+ blockers: [{ type: group|calendar, id, name, reason: sole_owner|shared, count }]) while I am the only owner of a group with other members or own calendars shared with others: hand them over, stop sharing or delete them first. Then: my iCal feeds answer 410 at once, other sessions end, a confirmation email is sent, and after 14 days the account is purged — groups I am alone in and my personal calendars are deleted, my memberships, grants and event overrides removed (shared calendars survive), the audit trail pseudonymised, and a final email sent. Signing in stays possible until then to cancel. Already scheduled: 200 with the current state.",
+        "description": "Body: { password } or { code } (403 reauthentication_failed when wrong; counts towards the lockout). Refused with 409 account_deletion_blocked (+ blockers: [{ type: group|calendar, id, name, reason: sole_owner|shared, count }]) while I am the only owner of a group with other members or own calendars shared with others: hand them over, stop sharing or delete them first. Then: my iCal feeds answer 410 at once, API tokens and app passwords are refused, other sessions end, a confirmation email is sent, and after 14 days the account is purged — groups I am alone in and my personal calendars are deleted, my memberships, grants and event overrides removed (shared calendars survive), the audit trail pseudonymised, and a final email sent. Signing in stays possible until then to cancel. Already scheduled: 200 with the current state.",
         "operationId": "DeleteMe",
         "requestBody": {
           "content": {
@@ -571,7 +576,7 @@
           "Me"
         ],
         "summary": "Cancel the scheduled deletion of my account (idempotent)",
-        "description": "Clears the schedule; the pending purge does nothing, and the feeds work again with their old URLs. Not scheduled: 200 unchanged.",
+        "description": "Clears the schedule; the pending purge does nothing, and feeds, API tokens and app passwords work again unchanged. Not scheduled: 200 unchanged.",
         "operationId": "CancelAccountDeletion",
         "responses": {
           "200": {
@@ -815,6 +820,128 @@
         ]
       }
     },
+    "/api/v1/api-tokens": {
+      "get": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "My usable API tokens (never the secret)",
+        "description": "Oldest first, without expired and revoked ones. disabled: over the plan's limit after a downgrade; requests with it get 402 plan_limit_reached.",
+        "operationId": "ListApiTokens",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiTokenListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "Create an API token (the secret is shown once)",
+        "description": "scopes: account:read, calendars:read, calendars:write, events:read, events:write, groups:read, groups:write; a write scope does not include read. Scopes only narrow what I may do. expiresInDays: 1–366, or absent for no expiry. Over the plan's limit: 402 plan_limit_reached; write scopes on a read-only plan: 402 feature_not_in_plan.",
+        "operationId": "CreateApiToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateApiTokenResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/api-tokens/{id}": {
+      "delete": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "Revoke an API token (idempotent)",
+        "operationId": "RevokeApiToken",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/groups": {
       "get": {
         "tags": [
@@ -865,6 +992,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:read"
+            ]
           }
         ]
       },
@@ -909,6 +1041,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -957,6 +1094,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:read"
+            ]
           }
         ]
       },
@@ -1025,6 +1167,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       },
@@ -1070,6 +1217,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -1133,6 +1285,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:read"
+            ]
           }
         ]
       }
@@ -1214,6 +1371,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       },
@@ -1276,6 +1438,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -1392,6 +1559,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       },
@@ -1452,6 +1624,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:read"
+            ]
           }
         ]
       }
@@ -1493,6 +1670,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -1540,6 +1722,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -1636,6 +1823,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       },
@@ -1681,6 +1873,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       }
@@ -1729,6 +1926,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       },
@@ -1804,6 +2006,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       },
@@ -1849,6 +2056,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       }
@@ -1977,6 +2189,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       },
@@ -2033,6 +2250,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       }
@@ -2119,6 +2341,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       },
@@ -2181,6 +2408,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       }
@@ -2229,6 +2461,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       },
@@ -2292,6 +2529,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       }
@@ -2660,6 +2902,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       }
@@ -2701,6 +2948,107 @@
         "security": [
           {
             "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/event-filter": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "My category filter (with ETag)",
+        "description": "Clients show only events with one of these categories (ignoring case); empty: no filter. GET /events is not filtered.",
+        "operationId": "GetMyEventFilter",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventFilterResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Replace my category filter (requires If-Match)",
+        "description": "At most 50 names of up to 50 characters; an empty list removes the filter. If-Match: the ETag of GET /me/event-filter (or *).",
+        "operationId": "PutMyEventFilter",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutEventFilterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventFilterResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -2968,6 +3316,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
           }
         ]
       },
@@ -3013,6 +3366,112 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/events/search": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Full-text search in the events I may read",
+        "description": "q (2–200 characters, at most 10 words): every word must occur in title, description or location as a word prefix; case and accents are ignored. Upcoming events first (by start), then past ones (latest first). A series appears once, as its next occurrence (its last one when it is over) or as the one modified occurrence that matches. Events seen only as busy never match. limit: 1–100 (default 25); truncated: true when more match.",
+        "operationId": "SearchEvents",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventSearchResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/events/categories": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Categories of the events I may read",
+        "description": "Distinct names ignoring case, sorted, at most 500; categories of events seen only as busy are left out.",
+        "operationId": "ListEventCategories",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventCategoriesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
           }
         ]
       }
@@ -3061,6 +3520,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
           }
         ]
       },
@@ -3129,6 +3593,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       },
@@ -3175,6 +3644,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -3253,6 +3727,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       },
@@ -3307,6 +3786,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -3372,6 +3856,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -3437,6 +3926,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -3485,6 +3979,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
           }
         ]
       },
@@ -3548,6 +4047,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -3604,6 +4108,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
           }
         ]
       }
@@ -4325,6 +4834,568 @@
         ]
       }
     },
+    "/api/v1/app-passwords": {
+      "get": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "My app passwords for calendar apps (without secrets), and the CalDAV server address",
+        "operationId": "ListAppPasswords",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppPasswordListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Create an app password for a calendar app (shown once)",
+        "description": "For CalDAV only: sign in to the app with the account's email address and this password. It does not work for the web app or this api. At most 25 active ones (409 conflict). A password reset revokes all of them.",
+        "operationId": "CreateAppPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAppPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedAppPasswordResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app-passwords/{id}": {
+      "delete": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Revoke an app password",
+        "description": "The app using it can no longer sign in; what it already synced stays on the device.",
+        "operationId": "RevokeAppPassword",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/caldav-connections": {
+      "get": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "My accounts on external calendar servers, with their linked calendars",
+        "description": "Passwords are never returned.",
+        "operationId": "ListCalDavConnections",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalDavConnectionListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Connect an account on an external calendar server",
+        "description": "Signs in first; when that fails: 422 caldav_failed with reason (access_denied, not_caldav, unreachable, timeout, blocked_address, redirect, http_error, too_large). The password is stored encrypted. The same account again or more than 10: 409 conflict. Needs a verified email.",
+        "operationId": "CreateCalDavConnection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCalDavConnectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalDavConnectionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/caldav-connections/{id}": {
+      "patch": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Rename an account or enter its new password (JSON Merge Patch)",
+        "description": "Absent or null members stay unchanged. A new password is tried first (422 caldav_failed) and resumes the sync.",
+        "operationId": "UpdateCalDavConnection",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCalDavConnectionRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCalDavConnectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalDavConnectionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Disconnect an account",
+        "description": "Deletes the stored password and ends all syncs with it. Events stay where they are, on both sides.",
+        "operationId": "DeleteCalDavConnection",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/caldav-connections/{id}/calendars": {
+      "get": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "The calendars the account has now (asks the server)",
+        "description": "Failures: 422 caldav_failed with reason, as when connecting.",
+        "operationId": "ListRemoteCalendars",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteCalendarListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/caldav-connections/{id}/links": {
+      "post": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Link one of the account's calendars",
+        "description": "two_way and pull_only sync it with a calendar I manage (calendarId) and queue the first sync; live_only is for booking pages and never copies its events. Events with permissions of their own are not sent unless sendRestricted. two_way on the Free plan: 402 plan_limit_reached; either calendar linked already: 409 conflict; frozen: 409 calendar_frozen.",
+        "operationId": "CreateCalDavLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCalDavLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalDavLinkResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/caldav-links/{id}": {
+      "patch": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Change the direction of a synced calendar (JSON Merge Patch)",
+        "description": "Absent or null members stay unchanged. live_only cannot be changed to or from.",
+        "operationId": "UpdateCalDavLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCalDavLinkRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCalDavLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalDavLinkResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Unlink a calendar",
+        "description": "Ends the sync. Events stay where they are, on both sides.",
+        "operationId": "DeleteCalDavLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/caldav-links/{id}/sync": {
+      "post": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Sync now",
+        "description": "Queues a sync and answers 202; lastRunAt changes when it is done. confirmDeletions=true also deletes the pendingDeletions events that disappeared on the other server. live_only or needsReconnect: 409 conflict.",
+        "operationId": "SyncCalDavLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "confirmDeletions",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/ical/v1/{token}.ics": {
       "get": {
         "tags": [
@@ -4558,6 +5629,120 @@
           }
         }
       },
+      "ApiTokenListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiTokenResponse"
+            }
+          }
+        }
+      },
+      "ApiTokenResponse": {
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "scopes",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt",
+          "disabled"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AppPasswordListResponse": {
+        "required": [
+          "items",
+          "serverUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppPasswordResponse"
+            }
+          },
+          "serverUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "AppPasswordResponse": {
+        "required": [
+          "id",
+          "name",
+          "lastUsedAt",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "AttendeeResponse": {
         "required": [
           "userId",
@@ -4586,6 +5771,136 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "CalDavConnectionListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalDavConnectionResponse"
+            }
+          }
+        }
+      },
+      "CalDavConnectionResponse": {
+        "required": [
+          "id",
+          "name",
+          "serverUrl",
+          "username",
+          "needsReconnect",
+          "links",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "serverUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "username": {
+            "type": "string"
+          },
+          "needsReconnect": {
+            "type": "boolean"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalDavLinkResponse"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CalDavLinkResponse": {
+        "required": [
+          "id",
+          "url",
+          "name",
+          "mode",
+          "calendarId",
+          "sendRestricted",
+          "lastRunAt",
+          "lastSuccessAt",
+          "lastError",
+          "pendingDeletions",
+          "eventCount",
+          "skippedCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sendRestricted": {
+            "type": "boolean"
+          },
+          "lastRunAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastSuccessAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pendingDeletions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "eventCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skippedCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -4764,6 +6079,123 @@
           "token": {
             "maxLength": 2048,
             "type": "string"
+          }
+        }
+      },
+      "CreateApiTokenRequest": {
+        "required": [
+          "name",
+          "scopes"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scopes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "expiresInDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CreateApiTokenResponse": {
+        "required": [
+          "apiToken",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "apiToken": {
+            "$ref": "#/components/schemas/ApiTokenResponse"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateAppPasswordRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateCalDavConnectionRequest": {
+        "required": [
+          "serverUrl",
+          "username",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "serverUrl": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 320,
+            "minLength": 0,
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
+      "CreateCalDavLinkRequest": {
+        "required": [
+          "url",
+          "mode"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sendRestricted": {
+            "type": "boolean"
           }
         }
       },
@@ -5192,6 +6624,7 @@
           "bad_request",
           "billing_owner_must_be_owner",
           "billing_owner_transfer_required",
+          "caldav_failed",
           "calendar_frozen",
           "conflict",
           "csrf_header_missing",
@@ -5253,6 +6686,20 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AttendeeResponse"
+            }
+          }
+        }
+      },
+      "EventCategoriesResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -5347,6 +6794,24 @@
                 "$ref": "#/components/schemas/EventTimeResponse"
               }
             ]
+          }
+        }
+      },
+      "EventFilterResponse": {
+        "required": [
+          "categories",
+          "etag"
+        ],
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "etag": {
+            "type": "string"
           }
         }
       },
@@ -5635,6 +7100,24 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "EventSearchResponse": {
+        "required": [
+          "items",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventResponse"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
           }
         }
       },
@@ -6582,6 +8065,21 @@
           }
         }
       },
+      "IssuedAppPasswordResponse": {
+        "required": [
+          "appPassword",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "appPassword": {
+            "$ref": "#/components/schemas/AppPasswordResponse"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
       "IssuedFeedTokenListResponse": {
         "required": [
           "items"
@@ -7120,6 +8618,23 @@
           }
         }
       },
+      "PutEventFilterRequest": {
+        "required": [
+          "categories"
+        ],
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ReauthenticationRequest": {
         "type": "object",
         "properties": {
@@ -7188,6 +8703,40 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "RemoteCalendarListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemoteCalendarResponse"
+            }
+          }
+        }
+      },
+      "RemoteCalendarResponse": {
+        "required": [
+          "url",
+          "name",
+          "readOnly"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "name": {
+            "type": "string"
+          },
+          "readOnly": {
+            "type": "boolean"
           }
         }
       },
@@ -7608,6 +9157,44 @@
           }
         }
       },
+      "UpdateCalDavConnectionRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "password": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "UpdateCalDavLinkRequest": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sendRestricted": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "UpdateCalendarRequest": {
         "type": "object",
         "properties": {
@@ -7990,6 +9577,11 @@
         "description": "Session cookie set by POST /api/v1/auth/login (web app, same origin). Unsafe methods also need the header `X-Requested-With: scal`.",
         "name": "__Host-scal",
         "in": "cookie"
+      },
+      "apiToken": {
+        "type": "http",
+        "description": "Personal access token (`scal_pat_…`) created in the settings. Operations list the scope the token needs; operations without this scheme need a session.",
+        "scheme": "bearer"
       }
     }
   },
@@ -8002,6 +9594,9 @@
     },
     {
       "name": "Me"
+    },
+    {
+      "name": "API tokens"
     },
     {
       "name": "Groups"
@@ -8017,6 +9612,9 @@
     },
     {
       "name": "Notifications"
+    },
+    {
+      "name": "CalDAV"
     }
   ]
 }
