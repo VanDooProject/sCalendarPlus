@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SCalenderPlus.Core.Administration;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
@@ -58,6 +59,12 @@ public interface IAppDbContext
 
     /// <summary>Personal iCal feed tokens (<c>feed_tokens</c>): only the hash of the secret is stored.</summary>
     DbSet<FeedToken> FeedTokens { get; }
+
+    /// <summary>Reports about public share links (<c>abuse_reports</c>).</summary>
+    DbSet<AbuseReport> AbuseReports { get; }
+
+    /// <summary>Switches set by admins (<c>feature_flags</c>); read through <c>FeatureFlagService</c>.</summary>
+    DbSet<FeatureFlag> FeatureFlags { get; }
 
     /// <summary>External calendars that calendars subscribe to (<c>ics_subscriptions</c>).</summary>
     DbSet<IcsSubscription> IcsSubscriptions { get; }

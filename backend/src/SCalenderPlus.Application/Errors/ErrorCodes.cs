@@ -128,6 +128,12 @@ public static class ErrorCodes
     /// <summary>Sign-up with an email domain that is blocked (disposable-email providers, operator blocklist); carries <c>errors.email</c>.</summary>
     public const string EmailDomainNotAllowed = "email_domain_not_allowed";
 
+    /// <summary>An admin suspended the account; only told to who knows the password.</summary>
+    public const string AccountSuspended = "account_suspended";
+
+    /// <summary>An admin or the deployment switched the feature off (<c>feature_flags</c>).</summary>
+    public const string FeatureDisabled = "feature_disabled";
+
     // 429
     public const string RateLimited = "rate_limited";
 

@@ -61,6 +61,13 @@ public static class AuthorizationMatrix
             "/ical/v1/s/{token}.ics",
             "Anonymous share-link feed; the link's level is the ceiling for every event.",
             routeValues: s => Route(s, "share-secret:lions", "token")),
+
+        // Abuse reports: whoever got a share link can report it without an account (per-IP rate limit).
+        Anonymous(
+            "POST",
+            "/api/v1/abuse-reports",
+            "Report of a public share link; knowing the link is the only requirement, the answer says nothing about it.",
+            s => JsonContent.Create(new { url = $"https://localhost/ical/v1/s/{s.Get("share-secret:lions")}.ics", reason = "spam" })),
     ];
 
     public static IReadOnlyList<MatrixCase> Cases { get; } =
@@ -748,7 +755,7 @@ public static class AuthorizationMatrix
             .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
             .Expect(Actors.User, HttpStatusCode.Conflict, "conflict"),
         .. For("DELETE", "/api/v1/caldav-links/{id}")
-            .WithRoute(s => Route(s, "caldav-link:user"))
+            .WithRoute(s => Route(s, "caldav-link:user-link-deleted"))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
             .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
@@ -861,6 +868,69 @@ public static class AuthorizationMatrix
             .WithRoute(s => Route(s, "share-link:lions-revoked-by-owner"))
             .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
 
+        // Admin console: 404 for everybody but admins, 403 for admins without two-factor authentication.
+        .. For("GET", "/api/v1/admin/overview")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/admin/users")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/admin/users/{id}")
+            .WithRoute(s => Route(s, "user:suspendable"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/admin/users/{id}/suspend")
+            .WithRoute(s => Route(s, "user:suspendable"))
+            .WithBody(_ => JsonContent.Create(new { reason = "Spam" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/admin/users/{id}/unsuspend")
+            .WithRoute(s => Route(s, "user:suspendable"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/admin/abuse-reports")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/admin/abuse-reports/{id}/resolve")
+            .WithRoute(s => Route(s, "abuse-report"))
+            .WithBody(_ => JsonContent.Create(new { resolution = "dismissed" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/admin/features")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.OK),
+        .. For("PUT", "/api/v1/admin/features/{key}")
+            .WithRoute(_ => new Dictionary<string, string>(StringComparer.Ordinal) { ["key"] = "ics_import" })
+            .WithBody(_ => JsonContent.Create(new { enabled = true }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.OK),
         // ICS subscriptions (v1): calendar manage (permissions.md §4.5 "configure imports"); adding, changing and
         // syncing need a verified email. Previews of a loopback address end after authorization, without a request.
         .. For("GET", "/api/v1/calendars/{id}/ics-subscriptions")
