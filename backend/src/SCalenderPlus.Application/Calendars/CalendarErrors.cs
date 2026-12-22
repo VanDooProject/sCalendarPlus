@@ -58,4 +58,7 @@ public static class CalendarAuditActions
 
     /// <summary>The account a grant named was deleted: the grant went with it.</summary>
     public const string GrantRemovedWithUser = "calendar.grant.removed_with_user";
+
+    /// <summary>An ICS file was uploaded into the calendar (one record with the totals, not one per event).</summary>
+    public const string IcsImported = "calendar.ics_imported";
 }

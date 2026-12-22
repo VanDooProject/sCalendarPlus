@@ -163,5 +163,8 @@
         "openGroup": "Stattdessen einen gemeinsamen Chat verwenden (alle Mitglieder sehen deine Benachrichtigungen)"
       }
     }
+  },
+  "attendees": {
+    "personPlaceholder": "Person aus deinen Konstellationen wählen"
   }
 }

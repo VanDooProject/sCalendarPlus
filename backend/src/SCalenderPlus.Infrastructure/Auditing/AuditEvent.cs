@@ -31,7 +31,7 @@ internal sealed class AuditEvent
 
     public string? After { get; set; }
 
-    /// <summary><c>inet</c>.</summary>
+    /// <summary>No longer written: addresses of user actions are not stored. The cleanup job clears old values; the column goes in a later release.</summary>
     public IPAddress? Ip { get; set; }
 
     public string? UserAgent { get; set; }

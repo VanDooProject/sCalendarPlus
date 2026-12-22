@@ -15,6 +15,7 @@ using SCalenderPlus.Infrastructure.Email;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.Infrastructure.Persistence;
+using SCalenderPlus.Infrastructure.Retention;
 using SCalenderPlus.Infrastructure.Security;
 using SCalenderPlus.Infrastructure.Telegram;
 
@@ -39,7 +40,8 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Worker only: job processing (<see cref="JobRunner"/>, <c>Jobs__*</c>) and the senders job handlers
+    /// Worker only: job processing (<see cref="JobRunner"/>, <c>Jobs__*</c>), the daily cleanup
+    /// (<see cref="RetentionService"/>, <c>Retention__*</c>) and the senders job handlers
     /// need (SMTP, <c>Smtp__*</c> — validated on start, so the api does not need SMTP settings; not needed at all
     /// with <c>Email__Enabled=false</c>).
     /// </summary>
@@ -59,6 +61,14 @@ public static class DependencyInjection
             sp.GetRequiredService<IClock>(),
             sp.GetRequiredService<IOptions<JobQueueOptions>>(),
             sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<JobRunner>>()));
+
+        services.AddOptions<RetentionOptions>()
+            .Bind(configuration.GetSection(RetentionOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<RetentionService>();
+        services.AddScoped<IJobHandler, RetentionJobHandler>();
+        services.AddSingleton(new RecurringJob(RetentionJobHandler.JobType, new LocalTime(2, 30)));
 
         if (EmailOptions.IsEnabled(configuration))
         {
