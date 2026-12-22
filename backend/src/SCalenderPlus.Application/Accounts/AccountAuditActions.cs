@@ -27,4 +27,6 @@ public static class AccountAuditActions
     public const string ExternalLoginAdded = "user.external_login_added";
     public const string ExternalLoginRemoved = "user.external_login_removed";
     public const string ProfileUpdated = "user.profile_updated";
+    public const string TelegramLinked = "user.telegram_linked";
+    public const string TelegramUnlinked = "user.telegram_unlinked";
 }
