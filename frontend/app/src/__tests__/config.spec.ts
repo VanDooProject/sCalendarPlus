@@ -48,7 +48,7 @@ describe('parseBrand', () => {
       privacyUrl: null,
       termsUrl: null,
     })
-    expect(defaultBrand.name).toBe('sCalenderPlus')
+    expect(defaultBrand.name).toBe('sCalendarPlus')
     expect(defaultBrand.hue).toBe(268)
   })
 

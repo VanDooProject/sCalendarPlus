@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "sCalenderPlus API",
-    "description": "Public REST API of sCalenderPlus. See docs/architecture/api.md.",
+    "title": "sCalendarPlus API",
+    "description": "Public REST API of sCalendarPlus. See docs/architecture/api.md.",
     "version": "v1"
   },
   "paths": {

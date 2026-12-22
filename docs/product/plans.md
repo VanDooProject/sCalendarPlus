@@ -79,7 +79,7 @@ Set via `Plans__Free__EventsWithOverrides`, `Plans__Free__OverridesPerEvent`, `P
 | Inviting the 16th member into a group | "Your group is growing. Pro supports up to 150 members per group." |
 | Creating a 2nd import source or choosing daily schedule | "Keep calendars filled automatically: 10 sources, daily, auto-publish." |
 | Opening history older than 7 days | "See a year of changes with Pro." |
-| Adding a webhook / 2nd API token | "Connect sCalenderPlus to your tools with Pro." |
+| Adding a webhook / 2nd API token | "Connect sCalendarPlus to your tools with Pro." |
 | Org with > 1 Pro user in same group | Suggest Team (central billing, seats, admin console). |
 | Trial ends in 7 days (*planned*: email + in-app banner) | "Your Pro trial ends on {date}. Keep unlimited private entries and 150 members per group with Pro." |
 

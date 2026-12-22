@@ -22,7 +22,7 @@ public sealed class GroupEmailsTests
 
         Assert.Equal("vic@example.test", message.To);
         Assert.Equal("Invitation to the group “FC Lions”", message.Subject);
-        Assert.Contains("Olga invites you to join the group “FC Lions” on sCalenderPlus as an admin.", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("Olga invites you to join the group “FC Lions” on sCalendarPlus as an admin.", message.TextBody, StringComparison.Ordinal);
         Assert.Contains("2026-10-17 18:30 UTC", message.TextBody, StringComparison.Ordinal);
         Assert.Contains("Accept invitation: https://app.example.test/invite?token=tok", message.TextBody, StringComparison.Ordinal);
     }
@@ -51,6 +51,6 @@ public sealed class GroupEmailsTests
 
         Assert.Contains(expected, message.TextBody, StringComparison.Ordinal);
         Assert.EndsWith("-- \nLions Calendar\nhelp@lions.example\n", message.TextBody, StringComparison.Ordinal);
-        Assert.DoesNotContain("sCalenderPlus", message.Subject + message.TextBody + message.HtmlBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("sCalendarPlus", message.Subject + message.TextBody + message.HtmlBody, StringComparison.Ordinal);
     }
 }

@@ -1,6 +1,6 @@
-# sCalenderPlus Documentation
+# sCalendarPlus Documentation
 
-sCalenderPlus is a shared calendar SaaS whose core idea is **different permissions for different events in the same calendar**, usable from any native calendar app via personalised iCal feeds (CalDAV later), with groups and roles, scheduled LLM-assisted imports from event websites, and Free / Pro / Team plans.
+sCalendarPlus is a shared calendar SaaS whose core idea is **different permissions for different events in the same calendar**, usable from any native calendar app via personalised iCal feeds (CalDAV later), with groups and roles, scheduled LLM-assisted imports from event websites, and Free / Pro / Team plans.
 
 > Status: specification phase. These documents are the source of truth for the implementation; change them in the same PR as the behaviour they describe.
 
