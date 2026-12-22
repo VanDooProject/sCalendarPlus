@@ -24,6 +24,12 @@ public static class AccountAuditActions
     public const string ProfileUpdated = "user.profile_updated";
     public const string DataExportRequested = "user.data_export_requested";
     public const string DataExportDownloaded = "user.data_export_downloaded";
+    public const string Suspended = "user.suspended";
+    public const string Unsuspended = "user.unsuspended";
+    public const string AdminGranted = "user.admin_granted";
+    public const string AdminRevoked = "user.admin_revoked";
+    public const string ApiTokenCreated = "user.api_token_created";
+    public const string ApiTokenRevoked = "user.api_token_revoked";
     public const string TelegramLinked = "user.telegram_linked";
     public const string TelegramUnlinked = "user.telegram_unlinked";
 }

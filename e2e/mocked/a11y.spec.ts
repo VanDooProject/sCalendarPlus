@@ -17,6 +17,8 @@ const signedOutPages = [
     'Email address confirmed',
   ],
   ['invite (signed out)', `/invite?token=${groups.inviteToken}`, 'Join Choir'],
+  ['imprint', '/legal/imprint', 'Imprint'],
+  ['privacy policy', '/legal/privacy', 'Privacy policy'],
 ] as const
 
 const signedInPages = [
@@ -93,6 +95,12 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Share', exact: true }).click()
       await expect(page.getByRole('dialog', { name: 'Share the calendar' })).toBeVisible()
       await expectAccessible(page, 'add grant dialog')
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Subscribe to calendar' }).click()
+      await page.getByLabel('Calendar address').fill('https://example.org/team.ics')
+      await page.getByRole('button', { name: 'Check address' }).click()
+      await expect(page.getByTestId('ics-subscription-preview')).toBeVisible()
+      await expectAccessible(page, 'subscribe dialog')
       await page.keyboard.press('Escape')
       await page.getByTestId('sidebar-new-calendar').click()
       await expect(page.getByRole('dialog', { name: 'New calendar' })).toBeVisible()

@@ -219,3 +219,60 @@ for (const scheme of ['light', 'dark'] as const) {
     })
   })
 }
+
+test('connect a calendar app with an app password, then revoke it', async ({ page }) => {
+  await page.goto('/settings/feeds')
+  const card = page.getByTestId('app-passwords')
+  await expect(card.getByTestId('app-passwords-list')).toContainText('iPhone')
+  await card.getByRole('button', { name: 'New app password' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New app password' })
+  await dialog.getByLabel('Device or app').fill('Laptop')
+  await dialog.getByRole('button', { name: 'Create password' }).click()
+
+  const reveal = page.getByRole('dialog', { name: 'Connect Laptop' })
+  await expect(reveal.getByLabel('Server address', { exact: true })).toHaveValue(/\/dav\/$/)
+  await expect(reveal.getByLabel('App password', { exact: true })).toHaveValue(/^mock-/)
+  await expectAccessible(page, 'app password dialog')
+  await reveal.getByRole('button', { name: 'Done' }).click()
+
+  await card.getByRole('button', { name: 'Revoke Laptop' }).click()
+  await page
+    .getByRole('dialog', { name: 'Revoke Laptop?' })
+    .getByRole('button', { name: 'Revoke' })
+    .click()
+  await expect(card.getByTestId('app-passwords-list')).not.toContainText('Laptop')
+})
+
+test('connect an account at another provider and sync a calendar', async ({ page }) => {
+  await page.goto('/settings/feeds')
+  const card = page.getByTestId('caldav-accounts')
+  await expect(card).toContainText('Zoho Calendar')
+  await card.getByRole('button', { name: 'Connect account' }).click()
+  const connect = page.getByRole('dialog', { name: 'Connect calendar account' })
+  await expect(connect.getByLabel('Server address')).toHaveValue('https://calendar.zoho.com/')
+  await connect.getByLabel('Provider').click()
+  await page.getByRole('option', { name: 'iCloud' }).click()
+  await expect(connect.getByLabel('Server address')).toHaveValue('https://caldav.icloud.com/')
+  await connect.getByLabel('User name').fill('mia@example.com')
+  await connect.getByLabel('Password').fill('wrong')
+  await connect.getByRole('button', { name: 'Connect' }).click()
+  await expect(connect.getByRole('alert')).toContainText('app-specific password')
+  await expectAccessible(page, 'connect account dialog')
+  await connect.getByLabel('Password').fill('right')
+  await connect.getByRole('button', { name: 'Connect' }).click()
+
+  const link = page.getByRole('dialog', { name: 'Add calendar from iCloud' })
+  await link.getByLabel('Calendar', { exact: true }).click()
+  await page.getByRole('option', { name: 'Holidays' }).click()
+  await expect(link.getByLabel('Direction')).toContainText('Only receive changes')
+  await expectAccessible(page, 'link calendar dialog')
+  await link.getByRole('button', { name: 'Sync' }).click()
+  await expect(card).toContainText('With “Holidays” · Only receive changes')
+
+  await card.getByRole('button', { name: 'Disconnect iCloud' }).click()
+  await page
+    .getByRole('dialog', { name: 'Disconnect iCloud?' })
+    .getByRole('button', { name: 'Disconnect' })
+    .click()
+  await expect(card).not.toContainText('Holidays')
+})

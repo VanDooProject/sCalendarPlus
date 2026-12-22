@@ -160,6 +160,11 @@ public sealed class DataExportBuilder(
         var managed = views.Where(v => v.Level == EventLevel.Manage && v.Event.HasOverrides).Select(v => v.Event.Id).ToList();
         var overrides = (await db.EventOverrides.AsNoTracking().Where(o => managed.Contains(o.EventId)).OrderBy(o => o.Id)
             .ToListAsync(cancellationToken).ConfigureAwait(false)).ToLookup(o => o.EventId);
+
+        // Here instead of in a section: calendar apps repeat the event's title in them, so only with level read or above.
+        var ids = views.Select(v => v.Event.Id).ToHashSet();
+        var alarms = (await db.EventAlarms.AsNoTracking().Where(a => a.UserId == userId).ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Where(a => ids.Contains(a.EventId)).ToDictionary(a => a.EventId, a => a.Alarms);
         return views.Select(v =>
         {
             var e = v.Event;
@@ -171,6 +176,7 @@ public sealed class DataExportBuilder(
                 MyLevel = PermissionLevels.Format(v.Level),
                 e.Uid,
                 e.Title,
+                e.CoverTitle,
                 e.Description,
                 e.Location,
                 e.Url,
@@ -189,6 +195,7 @@ public sealed class DataExportBuilder(
                 Permissions = overrides[e.Id].Any()
                     ? overrides[e.Id].Select(o => new { Principal = o.Principal.ToString(), Level = PermissionLevels.Format(o.Level) })
                     : null,
+                MyCalendarAppReminders = alarms.GetValueOrDefault(e.Id),
                 CreatedAt = e.CreatedAt.ToDateTimeOffset(),
                 UpdatedAt = e.UpdatedAt.ToDateTimeOffset(),
             };
@@ -203,6 +210,7 @@ public sealed class DataExportBuilder(
             RecurrenceId = LocalDateTimePattern.GeneralIso.Format(entry.RecurrenceId),
             entry.Cancelled,
             occurrence?.Title,
+            occurrence?.CoverTitle,
             occurrence?.Description,
             occurrence?.Location,
         };

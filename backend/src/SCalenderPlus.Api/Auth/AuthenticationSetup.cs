@@ -1,6 +1,10 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using SCalenderPlus.Api.CalDav;
+using SCalenderPlus.Api.Hosting;
+using SCalenderPlus.Api.RateLimiting;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Api.Auth;
@@ -12,6 +16,7 @@ namespace SCalenderPlus.Api.Auth;
 /// forwarded headers), SameSite=Lax, path <c>/</c>, no domain; sliding expiry of <see cref="SessionLifetime"/>,
 /// re-validated against the security stamp every minute (password reset or 2FA change ends other sessions).</item>
 /// <item><c>__Host-scal-2fa</c>: the short-lived "password verified, second factor pending" cookie of a 2FA login.</item>
+/// <item>Requests with an API token instead of the cookie go to <see cref="ApiTokenAuthenticationHandler"/>.</item>
 /// <item>The api never redirects: unauthenticated → 401 <c>unauthenticated</c>, forbidden → 403 problem.</item>
 /// </list>
 /// </summary>
@@ -19,13 +24,29 @@ internal static class AuthenticationSetup
 {
     public const string SessionCookieName = "__Host-scal";
     public const string TwoFactorCookieName = "__Host-scal-2fa";
+
+    /// <summary>Picks the cookie or the API token handler per request; sign-in and sign-out stay with the cookie.</summary>
+    private const string SelectorScheme = "session-or-api-token";
     public static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(14);
     public static readonly TimeSpan TwoFactorLoginLifetime = TimeSpan.FromMinutes(5);
 
     public static IServiceCollection AddApiAuthentication(this IServiceCollection services)
     {
-        services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
-        services.AddAppIdentity().AddSignInManager();
+        var authentication = services.AddAuthentication(options =>
+        {
+            options.DefaultScheme = IdentityConstants.ApplicationScheme;
+            options.DefaultAuthenticateScheme = SelectorScheme;
+            options.DefaultChallengeScheme = SelectorScheme;
+            options.DefaultForbidScheme = SelectorScheme;
+        });
+        authentication.AddIdentityCookies();
+        authentication.AddScheme<AuthenticationSchemeOptions, ApiTokenAuthenticationHandler>(RateLimitingSetup.ApiTokenAuthenticationType, null);
+        authentication.AddPolicyScheme(SelectorScheme, null, options => options.ForwardDefaultSelector = static context =>
+            context.Request.Path.StartsWithSegments(ApiV1.BasePath, StringComparison.OrdinalIgnoreCase) && CsrfProtection.IsTokenRequest(context.Request)
+                ? RateLimitingSetup.ApiTokenAuthenticationType
+                : IdentityConstants.ApplicationScheme);
+        services.AddAppIdentity().AddSignInManager<AppSignInManager>();
+        services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, CalDavAuthenticationHandler>(CalDavAuthenticationHandler.SchemeName, null);
 
         services.ConfigureApplicationCookie(options =>
         {
@@ -42,7 +63,12 @@ internal static class AuthenticationSetup
         services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorRememberMeScheme, o => ConfigureCookie(o, "__Host-scal-2fa-device"));
         services.Configure<CookieAuthenticationOptions>(IdentityConstants.ExternalScheme, o => ConfigureCookie(o, "__Host-scal-external"));
 
-        services.AddAuthorization(options => options.AddPolicy(AuthPolicies.VerifiedEmail, AuthPolicies.BuildVerifiedEmailPolicy()));
+        services.AddAuthorization(options =>
+        {
+            options.DefaultPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().AddRequirements(new ScopeRequirement()).Build();
+            options.AddPolicy(AuthPolicies.VerifiedEmail, AuthPolicies.BuildVerifiedEmailPolicy());
+        });
+        services.AddApiTokenScopes();
         services.AddScoped<IAuthorizationHandler, VerifiedEmailHandler>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, ProblemAuthorizationResultHandler>();
         return services;

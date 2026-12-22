@@ -10,10 +10,13 @@ using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Core.CalDav;
+using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Permissions;
+using SCalenderPlus.Core.Users;
 using SCalenderPlus.IntegrationTests.Calendars;
 using SCalenderPlus.IntegrationTests.Events;
 using SCalenderPlus.IntegrationTests.Groups;
@@ -99,7 +102,7 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
 
         // Nothing of the events below read, not even by id; no secrets.
         var everything = string.Concat(files.Values);
-        foreach (var absent in new[] { "Masked meeting", masked.ToString(), "Busy only", "Invisible", "Secret calendar", "assword", "Hash", "SecurityStamp" })
+        foreach (var absent in new[] { "Masked meeting", masked.ToString(), "Busy only", "Invisible", "Secret calendar", "Hash", "SecurityStamp" })
         {
             Assert.DoesNotContain(absent, everything, StringComparison.Ordinal);
         }
@@ -143,6 +146,103 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         var invitation = Assert.Single(JsonNode.Parse((await ExportAsync(_mia))["data.json"])!["eventInvitations"]!.AsArray())!;
         Assert.Equal((party, "accepted"), ((Guid)invitation["eventId"]!, (string)invitation["answer"]!));
         Assert.Empty(JsonNode.Parse((await ExportAsync(_olga))["data.json"])!["eventInvitations"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task Access_credentials_and_subscriptions_are_exported_without_their_secrets()
+    {
+        var calendar = await _mia.CreateCalendarAsync("Mia");
+        var secret = Enumerable.Repeat((byte)9, 32).ToArray();
+        var now = SystemClock.Instance.GetCurrentInstant();
+        await _host.QueryAsync(async db =>
+        {
+            db.ApiTokens.Add(new ApiToken { Id = Guid.CreateVersion7(), UserId = _miaId, Name = "Backup script", Prefix = "scp_abcd", TokenHash = secret, Scopes = ["events:read"], CreatedAt = now });
+            db.AppPasswords.Add(new AppPassword { Id = Guid.CreateVersion7(), UserId = _miaId, Name = "iPhone", SecretHash = secret, CreatedAt = now });
+            db.EventFilters.Add(new EventFilter { UserId = _miaId, Categories = ["Sport"], UpdatedAt = now });
+            db.IcsSubscriptions.Add(new IcsSubscription
+            {
+                Id = Guid.CreateVersion7(),
+                CalendarId = calendar,
+                CreatedBy = _miaId,
+                Name = "Holidays",
+                Url = "https://ics.example.org/private-address",
+                IntervalMinutes = 1440,
+                Enabled = true,
+                NextRunAt = now,
+                CreatedAt = now,
+                UpdatedAt = now,
+            });
+            var connection = new CalDavConnection
+            {
+                Id = Guid.CreateVersion7(),
+                UserId = _miaId,
+                Name = "Work",
+                ServerUrl = "https://dav.example.org/",
+                Username = "mia.work",
+                ProtectedPassword = "protected-value",
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+            connection.Links.Add(new CalDavLink
+            {
+                Id = Guid.CreateVersion7(),
+                ConnectionId = connection.Id,
+                Url = "https://dav.example.org/cal/",
+                Name = "Team",
+                Mode = CalDavLinkMode.PullOnly,
+                CalendarId = calendar,
+                NextRunAt = now,
+                CreatedAt = now,
+                UpdatedAt = now,
+            });
+            db.CalDavConnections.Add(connection);
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var json = (await ExportAsync(_mia))["data.json"];
+
+        var data = JsonNode.Parse(json)!;
+        Assert.Equal("Backup script", (string)Assert.Single(data["apiTokens"]!.AsArray())!["name"]!);
+        Assert.Equal("iPhone", (string)Assert.Single(data["appPasswords"]!.AsArray())!["name"]!);
+        Assert.Equal("ics.example.org", (string)Assert.Single(data["icsSubscriptions"]!.AsArray())!["host"]!);
+        Assert.Equal("Sport", (string)Assert.Single(data["categoryFilter"]!.AsArray())!);
+        var account = Assert.Single(data["calDavAccounts"]!.AsArray())!;
+        Assert.Equal("mia.work", (string)account["username"]!);
+        Assert.Equal("pull_only", (string)Assert.Single(account["calendars"]!.AsArray())!["mode"]!);
+        foreach (var absent in new[] { Convert.ToBase64String(secret), "private-address", "protected-value" })
+        {
+            Assert.DoesNotContain(absent, json, StringComparison.Ordinal);
+        }
+
+        var other = JsonNode.Parse((await ExportAsync(_olga))["data.json"])!;
+        foreach (var section in new[] { "apiTokens", "appPasswords", "icsSubscriptions", "categoryFilter", "calDavAccounts" })
+        {
+            Assert.Empty(other[section]!.AsArray());
+        }
+    }
+
+    [Fact]
+    public async Task Calendar_app_reminders_are_exported_only_with_a_readable_event()
+    {
+        var groupId = await _olga.CreateGroupAsync();
+        await _host.AddMemberAsync(groupId, _miaId, GroupRole.Member);
+        var club = await _olga.CreateCalendarAsync("Club", groupId);
+        var open = await _olga.CreateEventIdAsync(EventApi.Timed(club, "Training"));
+        var masked = await _olga.CreateEventIdAsync(EventApi.Timed(club, "Board meeting"));
+        await _host.QueryAsync(async db =>
+        {
+            var now = SystemClock.Instance.GetCurrentInstant();
+            db.EventAlarms.Add(new EventAlarms { EventId = open, UserId = _miaId, Alarms = "DESCRIPTION:Training reminder", UpdatedAt = now });
+            db.EventAlarms.Add(new EventAlarms { EventId = masked, UserId = _miaId, Alarms = "DESCRIPTION:Board meeting", UpdatedAt = now });
+            return await db.SaveChangesAsync(Ct);
+        });
+        await _olga.SetOverridesAsync(masked, EventApi.Everyone("free_busy"));
+
+        var files = await ExportAsync(_mia);
+
+        var ev = Assert.Single(JsonNode.Parse(files["data.json"])!["events"]!.AsArray())!;
+        Assert.Equal("DESCRIPTION:Training reminder", (string?)ev["myCalendarAppReminders"]);
+        Assert.DoesNotContain("Board meeting", string.Concat(files.Values), StringComparison.Ordinal);
     }
 
     [Fact]

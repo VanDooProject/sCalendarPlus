@@ -1,5 +1,5 @@
 /**
- * sCalenderPlus API client: types generated from `backend/openapi/v1.json` by openapi-typescript
+ * sCalendarPlus API client: types generated from `backend/openapi/v1.json` by openapi-typescript
  * (`pnpm --filter @scalenderplus/api-client generate`) and a typed openapi-fetch client.
  * See docs/architecture/api.md §6.
  */
@@ -57,6 +57,8 @@ export const API_BASE_PATH = '/api/v1'
 export type TwoFactorStatus = components['schemas']['TwoFactorStatusResponse']
 export type DataExportResponse = components['schemas']['DataExportResponse']
 
+/** A personal API token (`GET /api/v1/api-tokens`); never contains the secret. */
+export type ApiTokenResponse = components['schemas']['ApiTokenResponse']
 /** Notification settings and the linked Telegram chat (`GET /api/v1/me/notifications`, with `ETag`). */
 export type NotificationSettingsResponse = components['schemas']['NotificationSettingsResponse']
 
@@ -68,6 +70,9 @@ export type InvitePreviewResponse = components['schemas']['InvitePreviewResponse
 
 /** An event, occurrence or busy block (`title: null`, times only) as the api returns it. */
 export type EventResponse = components['schemas']['EventResponse']
+
+/** My category filter (`GET /api/v1/me/event-filter`; `etag` is the `If-Match` of changing it). */
+export type EventFilterResponse = components['schemas']['EventFilterResponse']
 
 /** My personal overlay of a calendar (`hidden`, `color`; `etag` is the `If-Match` of changing it). */
 export type CalendarPrefsResponse = components['schemas']['CalendarPrefsResponse']

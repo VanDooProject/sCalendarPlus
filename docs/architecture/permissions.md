@@ -1,6 +1,6 @@
 # Permission Model
 
-> This is the core of sCalenderPlus: **different permissions for different events inside the same calendar.**
+> This is the core of sCalendarPlus: **different permissions for different events inside the same calendar.**
 > Everything else (UI, iCal, CalDAV, API) is a projection of the algorithm defined here.
 > The algorithm lives in one pure, dependency-free module (`SCalenderPlus.Core/Permissions`) and is the
 > single source of truth. No endpoint, feed or DAV handler may implement its own access logic.
@@ -25,7 +25,7 @@ Levels are totally ordered. A higher level includes every capability of the lowe
 | # | Level | Capabilities on the event |
 |---|---|---|
 | 0 | `none` | Event does not exist for this principal. Not listed, not in feeds, not counted, 404 on direct access. |
-| 1 | `free_busy` | Sees start/end, all-day flag and transparency only. Title rendered as "Busy" (localized). Opaque events only; transparent ("free") events are omitted entirely. |
+| 1 | `free_busy` | Sees start/end, all-day flag and transparency only. Title rendered as the event's cover title if set, else "Busy" (localized) — see [privacy-levels.md §5](privacy-levels.md#5-cover-titles). Opaque events only; transparent ("free") events are omitted entirely. |
 | 2 | `read` | Sees all details: title, description, location, attendees, attachments, reminders of their own. Can RSVP if invited. |
 | 3 | `edit` | Read + change fields, times, recurrence, attendees; delete the event or single occurrences. |
 | 4 | `manage` | Edit + change the event's permission overrides, move the event to another calendar (needs `contribute` on the target). **Only reachable through a floor** (calendar `manage`/`owner` or creator floor, §4.2); overrides can grant at most `edit`. |
@@ -173,7 +173,7 @@ Constraints:
 | **Removed from group / demoted / left / grant removed or lowered / role defaults lowered / group deleted** | User `acl_version` bumped (role defaults and group grants: the group's) → effective immediately incl. feeds. Creator floor lapses with `Lc < contribute`. `user:` overrides naming that user on events of the calendars where their `Lc` dropped are **deleted by default** when they are shares — their level exceeds `impliedEventLevel(new Lc)` — and removing them does not raise the user (another tier, e.g. a `group` share, would otherwise decide for them); restrictions such as `user:X → none` stay. The remover can untick "also revoke their individual event shares" (`?revokeEventShares=false`). A deleted group's own `group:` overrides are deleted with it. Audited per event (`event.overrides.revoked`, `event.overrides.removed_with_group`); `Application/Events/EventShareRevocation`. |
 | **User deleted** (after grace) | Their grants, overrides and tokens are deleted (feeds → `410`); `creator_user_id` becomes a tombstone (no floor); owned calendars/groups must be transferred first, otherwise deleted with notice to members; their import sources move to the calendar owner or pause. |
 | **Import source creator loses `manage`** | Next run pauses the source and notifies calendar managers. |
-| **Calendar / group ownership transfer** | New owner's plan applies immediately (downgrade rules in plans.md); UI warns before confirming. |
+| **Calendar / group ownership transfer** | New owner's plan applies immediately (downgrade rules in plans.md); UI warns before confirming. Calendars: only level `owner` transfers, to a group they administer or (from a group) to themselves; the former group keeps its access through grants unless the owner opts out, and whoever loses level loses their event shares as above (`CalendarTransferService`). |
 
 ## 5. Worked examples
 
@@ -262,13 +262,13 @@ Feeds are always personalised (token belongs to a user, or to an anonymous share
 | Effective level | iCal output |
 |---|---|
 | `none` | VEVENT omitted. |
-| `free_busy` | `SUMMARY:Busy` (localized), no DESCRIPTION/LOCATION/ATTENDEE/URL/CATEGORIES/X-SCALENDERPLUS-*, `CLASS:CONFIDENTIAL`, times + `TRANSP` kept; `UID` replaced by the opaque `{eventId}@scalenderplus` (imported UIDs can contain text). Exception VEVENTs are stripped the same way. Transparent events omitted. |
+| `free_busy` | `SUMMARY:` cover title if set, else `Busy` (localized), no DESCRIPTION/LOCATION/ATTENDEE/URL/CATEGORIES/X-SCALENDERPLUS-*, `CLASS:CONFIDENTIAL`, times + `TRANSP` kept; `UID` replaced by the opaque `{eventId}@scalenderplus` (imported UIDs can contain text). Exception VEVENTs are stripped the same way. Transparent events omitted. |
 | `read` | Full event; label "read-only" per feed label settings (default: title prefix `🔒` followed by a space). |
 | `edit` / `manage` | Full event; label "editable" (default: no title marker, description footer only). |
 
 Every non-busy VEVENT of a personal feed gets a description footer (unless the token's label mode is `none`), e.g.
 `✏️ You can edit this event: https://app.example.com/e/{id}/edit` or
-`🔒 Read-only for you · View in sCalenderPlus: https://app.example.com/e/{id}`, and a machine-readable `X-SCALENDERPLUS-ACCESS:read|edit|manage` property for our own native apps; share-link feeds carry neither (their holders have no account). Busy exceptions that change nothing busy viewers see are dropped, transparent occurrences become EXDATEs. Built in M4 (`Application/Feeds/FeedRenderer`, golden files); label modes, caching and the CalDAV mapping are specified in [ical-caldav.md](ical-caldav.md).
+`🔒 Read-only for you · View in sCalendarPlus: https://app.example.com/e/{id}`, and a machine-readable `X-SCALENDERPLUS-ACCESS:read|edit|manage` property for our own native apps; share-link feeds carry neither (their holders have no account). Busy exceptions that change nothing busy viewers see are dropped, transparent occurrences become EXDATEs. Built in M4 (`Application/Feeds/FeedRenderer`, golden files); label modes, caching and the CalDAV mapping are specified in [ical-caldav.md](ical-caldav.md).
 
 ## 8. Implementation notes
 
