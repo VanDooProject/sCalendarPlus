@@ -8,9 +8,11 @@ import {
   mockEvent,
   mockOccurrences,
   mockResolveWallTime,
+  mockSeriesDates,
   mockSeriesEtag,
   type SeriesRecord,
 } from './calendars'
+import { mockRuleDates, mockRuleWithEnd } from './recurrence'
 
 type CalendarEvent = components['schemas']['EventResponse']
 type EventTime = components['schemas']['EventTimeResponse']
@@ -107,6 +109,96 @@ function findSeries(id: string): SeriesRecord | undefined {
   return mockCalendars.series.find((s) => s.master.id === id)
 }
 
+type Recurrence = components['schemas']['EventRecurrenceRequest']
+
+/** The stored recurrence of a request: `UNTIL` dates of timed series mean the end of that day (UTC). */
+function storeRecurrence(value: Recurrence, start: EventTime): CalendarEvent['recurrence'] {
+  const rrule = (value.rrule ?? '').replace(/UNTIL=(\d{4})(\d{2})(\d{2})(?=;|$)/, (all, y, m, d) =>
+    start.date
+      ? all
+      : `UNTIL=${mockResolveWallTime(`${y}-${m}-${d}T23:59:59`, start.timeZone ?? 'UTC').utc.replace(/[-:]/g, '')}`,
+  )
+  return {
+    rrule,
+    ...(value.rdates?.length ? { rdates: value.rdates } : {}),
+    ...(value.exdates?.length ? { exdates: value.exdates } : {}),
+  }
+}
+
+const wallClock = (time: EventTime) => Date.parse(time.date ?? `${time.dateTime!.slice(0, 19)}Z`)
+
+/**
+ * A merge patch of a series like the api applies it: exceptions and cancellations move with the
+ * start; those that match no occurrence any more are dropped (their old recurrence ids returned).
+ * `recurrence: null` leaves a single event.
+ */
+function patchSeries(
+  series: SeriesRecord,
+  patch: components['schemas']['UpdateEventRequest'],
+  warnings: Warning[],
+): string[] {
+  const before = series.master
+  const zone = before.start.timeZone ?? mockCalendar.defaultTimeZone
+  const start = patch.start ? resolveTime(patch.start, zone, 'start', warnings) : before.start
+  const end = patch.end
+    ? resolveTime(patch.end, start.timeZone ?? zone, 'end', warnings)
+    : before.end
+  series.master = {
+    ...before,
+    title: patch.title ?? before.title,
+    description: text(patch.description, before.description),
+    location: text(patch.location, before.location),
+    start,
+    end,
+    allDay: Boolean(start.date),
+    recurrence: patch.recurrence ? storeRecurrence(patch.recurrence, start) : before.recurrence,
+    sequence: (before.sequence ?? 0) + 1,
+  }
+  series.version = (series.version ?? 1) + 1
+
+  const ids = new Set(mockSeriesDates(series).map((o) => o.recurrenceId))
+  const delta = wallClock(start) - wallClock(before.start)
+  const dropped: string[] = []
+  const move = (id: string): string | null => {
+    let moved: string | null = null
+    if (patch.recurrence !== null && Boolean(start.date) === Boolean(before.start.date)) {
+      if (start.date) moved = new Date(Date.parse(id) + delta).toISOString().slice(0, 10)
+      else {
+        const local = new Date(Date.parse(id)).toLocaleString('sv-SE', { timeZone: zone })
+        const wall = new Date(Date.parse(`${local.replace(' ', 'T')}Z`) + delta)
+        moved = mockResolveWallTime(wall.toISOString().slice(0, 19), start.timeZone ?? zone).utc
+      }
+    }
+    if (moved && ids.has(moved)) return moved
+    dropped.push(id)
+    return null
+  }
+  series.cancelled = series.cancelled.map(move).filter((id) => id !== null)
+  series.exceptions = Object.fromEntries(
+    Object.entries(series.exceptions ?? {})
+      .map(([id, exception]) => [move(id), exception] as const)
+      .filter(([id]) => id !== null),
+  )
+  if (patch.recurrence === null) {
+    const single: CalendarEvent = { ...series.master, etag: mockSeriesEtag(series) }
+    delete single.recurrence
+    mockCalendars.series = mockCalendars.series.filter((s) => s !== series)
+    mockCalendars.events.push(single)
+  }
+  return dropped.sort()
+}
+
+/** The api's answer to a series change (`master` without its rule after `recurrence: null`). */
+function seriesResult(series: SeriesRecord, warnings: Warning[], dropped: string[]): CalendarEvent {
+  const single = mockCalendars.events.find((e) => e.id === series.master.id)
+  return {
+    ...(single ?? series.master),
+    etag: mockSeriesEtag(series),
+    ...(warnings.length ? { warnings } : {}),
+    ...(dropped.length ? { droppedExceptions: dropped } : {}),
+  }
+}
+
 /**
  * Stateful handlers for single events and series (create, read, merge-patch, delete, occurrence
  * changes, split) with ETags and `If-Match`, levels, frozen calendars and DST-gap warnings.
@@ -146,6 +238,14 @@ export function eventHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
         sequence: 0,
         etag: nextEtag(id),
       }
+      if (body.recurrence) {
+        const series: SeriesRecord = {
+          master: { ...event, recurrence: storeRecurrence(body.recurrence, event.start) },
+          cancelled: [],
+        }
+        mockCalendars.series.push(series)
+        return json(seriesResult(series, warnings, []), 201, mockSeriesEtag(series))
+      }
       mockCalendars.events.push(event)
       return json({ ...event, warnings: warnings.length ? warnings : undefined }, 201, event.etag!)
     }),
@@ -183,6 +283,10 @@ export function eventHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
       if (failed) return failed
       const zone = event.start.timeZone ?? mockCalendar.defaultTimeZone
       const warnings: Warning[] = []
+      if (series) {
+        const dropped = patchSeries(series, patch, warnings)
+        return json(seriesResult(series, warnings, dropped), 200, mockSeriesEtag(series))
+      }
       const start = patch.start ? resolveTime(patch.start, zone, 'start', warnings) : event.start
       const end = patch.end
         ? resolveTime(patch.end, start.timeZone ?? zone, 'end', warnings)
@@ -199,11 +303,14 @@ export function eventHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
         sequence: (event.sequence ?? 0) + (patch.start || patch.end ? 1 : 0),
         etag: nextEtag(event.id),
       }
-      if (series) {
-        series.master = updated
-        series.version = (series.version ?? 1) + 1
-        const seriesEtag = mockSeriesEtag(series)
-        return json({ ...updated, etag: seriesEtag }, 200, seriesEtag)
+      if (patch.recurrence) {
+        const created: SeriesRecord = {
+          master: { ...updated, recurrence: storeRecurrence(patch.recurrence, start) },
+          cancelled: [],
+        }
+        mockCalendars.events.splice(index, 1)
+        mockCalendars.series.push(created)
+        return json(seriesResult(created, warnings, []), 200, mockSeriesEtag(created))
       }
       mockCalendars.events[index] = updated
       return json(
@@ -282,40 +389,65 @@ export function eventHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
       if (!series) return problem('not_found', 404, instance)
       const failed = checkIfMatch(request, mockSeriesEtag(series), instance)
       if (failed) return failed
-      // Every occurrence of the rule by index (cancelled ones included), as COUNT counts them.
-      const all = mockOccurrences({ ...series, cancelled: [], exceptions: {} })
-      const at = all.findIndex((o) => o.recurrenceId === body.recurrenceId)
-      if (at < 0) return problem('not_found', 404, instance)
-      if (at === 0) return problem('bad_request', 400, instance)
-      const occurrence = all[at]!
-      const zone = occurrence.start.timeZone ?? mockCalendar.defaultTimeZone
-      const warnings: Warning[] = []
-      const id = crypto.randomUUID()
-      const master: CalendarEvent = {
-        ...series.master,
-        id,
-        uid: `${id}@scalenderplus`,
-        relatedTo: series.master.uid,
-        title: body.title ?? series.master.title,
-        ...coverTitle(body, series.master.coverTitle),
-        description: text(body.description, series.master.description),
-        location: text(body.location, series.master.location),
-        start: body.start ? resolveTime(body.start, zone, 'start', warnings) : occurrence.start,
-        end: body.end ? resolveTime(body.end, zone, 'end', warnings) : occurrence.end,
-        recurrence: { rrule: `FREQ=WEEKLY;COUNT=${series.count - at}` },
+      const all = mockSeriesDates(series)
+      const recurrenceId = body.recurrenceId ?? ''
+      const occurrence = all.find((o) => o.recurrenceId === recurrenceId)
+      if (!occurrence) return problem('not_found', 404, instance)
+      const { start, recurrence } = series.master
+      const at = occurrence.start.date ?? occurrence.start.dateTime!
+      const time = (value: EventTime) => value.dateTime?.slice(10, 19)
+      const isExtra = recurrence!.rdates?.includes(at)
+      if (occurrence === all[0] || isExtra || time(occurrence.start) !== time(start)) {
+        return problem('bad_request', 400, instance)
       }
-      mockCalendars.series.push({
-        master,
-        everyDays: series.everyDays,
-        count: series.count - at,
-        cancelled: [],
-        version: 1,
-      })
-      series.count = at
-      series.master = { ...series.master, recurrence: { rrule: `FREQ=WEEKLY;COUNT=${at}` } }
+
+      const id = crypto.randomUUID()
+      const rrule = recurrence!.rrule
+      const count = /COUNT=(\d+)/.exec(rrule)?.[1]
+      const startDate = (start.date ?? start.dateTime!).slice(0, 10)
+      const earlier = mockRuleDates(rrule, startDate).filter((d) => d < at.slice(0, 10)).length
+      const until = start.date
+        ? new Date(Date.parse(at) - 86_400_000).toISOString().slice(0, 10)
+        : new Date(Date.parse(recurrenceId) - 1000).toISOString().replace('.000Z', 'Z')
+      const later = (key: string) => key >= recurrenceId
+      const part = (values: string[] | null | undefined, after: boolean) =>
+        (values ?? []).filter((v) => v >= at === after)
+      const exceptions = Object.entries(series.exceptions ?? {})
+      const created: SeriesRecord = {
+        master: {
+          ...series.master,
+          id,
+          uid: `${id}@scalenderplus`,
+          relatedTo: series.master.uid,
+          start: occurrence.start,
+          end: occurrence.end,
+          recurrence: {
+            rrule: count ? mockRuleWithEnd(rrule, `COUNT=${Number(count) - earlier}`) : rrule,
+            rdates: part(recurrence!.rdates, true),
+            exdates: part(recurrence!.exdates, true),
+          },
+        },
+        cancelled: series.cancelled.filter(later),
+        exceptions: Object.fromEntries(exceptions.filter(([key]) => later(key))),
+      }
+      series.master = {
+        ...series.master,
+        recurrence: {
+          rrule: mockRuleWithEnd(
+            rrule,
+            count ? `COUNT=${earlier}` : `UNTIL=${until.replace(/[-:]/g, '')}`,
+          ),
+          rdates: part(recurrence!.rdates, false),
+          exdates: part(recurrence!.exdates, false),
+        },
+      }
+      series.cancelled = series.cancelled.filter((key) => !later(key))
+      series.exceptions = Object.fromEntries(exceptions.filter(([key]) => !later(key)))
       series.version = (series.version ?? 1) + 1
-      const created = findSeries(id)!
-      return json({ ...master, etag: mockSeriesEtag(created) }, 201, mockSeriesEtag(created))
+      mockCalendars.series.push(created)
+      const warnings: Warning[] = []
+      const dropped = patchSeries(created, body, warnings)
+      return json(seriesResult(created, warnings, dropped), 201, mockSeriesEtag(created))
     }),
   ]
 }

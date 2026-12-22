@@ -143,5 +143,15 @@
       "owned_groups": "Mehrere Konstellationen? Mit Pro kannst du mehr davon besitzen.",
       "members_per_group": "Deine Konstellation wächst. Pro bietet Platz für viel mehr Mitglieder pro Konstellation."
     }
+  },
+  "settings": {
+    "notifications": {
+      "types": {
+        "group_invite": "Einladungen in Konstellationen"
+      },
+      "telegram": {
+        "openGroup": "Stattdessen einen gemeinsamen Chat verwenden (alle Mitglieder sehen deine Benachrichtigungen)"
+      }
+    }
   }
 }

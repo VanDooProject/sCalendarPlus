@@ -91,13 +91,20 @@ jobs:
       ACTIONLINT_VERSION: 1.7.12
     steps:
       - uses: actions/checkout@v7
+      # Coolify: docker-compose.yml builds on the server, docker-compose.images.yml pulls from GHCR.
+      - name: Compare the two Coolify compose files
+        run: |
+          cd deploy/coolify
+          diff <(yq 'del(.services[].build)' docker-compose.yml | yq '... comments=""') \
+               <(yq 'del(.services[].image)' docker-compose.images.yml | yq '... comments=""') \
+            || { echo "::error::deploy/coolify/docker-compose.yml and docker-compose.images.yml may only differ in image/build"; exit 1; }
       # Official download script, pinned version; shellcheck is preinstalled on ubuntu runners.
       - name: Install actionlint
         run: bash <(curl -sSfL "https://raw.githubusercontent.com/rhysd/actionlint/v${ACTIONLINT_VERSION}/scripts/download-actionlint.bash") "$ACTIONLINT_VERSION" "$RUNNER_TEMP"
       - name: Lint workflows
         run: '"$RUNNER_TEMP/actionlint" -color'
       - name: Lint workflow scripts
-        run: shellcheck .github/scripts/*.sh
+        run: shellcheck .github/scripts/*.sh deploy/docker/*.sh
 
   backend:
     name: backend
