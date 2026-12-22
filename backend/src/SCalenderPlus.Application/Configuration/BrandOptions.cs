@@ -10,7 +10,7 @@ namespace SCalenderPlus.Application.Configuration;
 public sealed class BrandOptions
 {
     public const string SectionName = "Brand";
-    public const string DefaultProductName = "sCalenderPlus";
+    public const string DefaultProductName = "sCalendarPlus";
     public const int ProductNameMaxLength = 100;
 
     /// <summary>The product name users see (<c>Brand__ProductName</c>); default <see cref="DefaultProductName"/>.</summary>

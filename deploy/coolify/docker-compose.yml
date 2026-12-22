@@ -1,4 +1,4 @@
-# sCalenderPlus on Coolify (Docker Compose build pack), built from source on the Coolify server, see
+# sCalendarPlus on Coolify (Docker Compose build pack), built from source on the Coolify server, see
 # docs/deployment/coolify.md §11. docker-compose.images.yml next to it pulls ready-made images instead.
 # The services of both files must stay the same except for `image`/`build` (checked in ci.yml).
 # Differences to deploy/docker-compose.yml (self-hosting/CI):
@@ -17,7 +17,7 @@
 #   APP_ENVIRONMENT  staging | production (shown in the SPA via /config.json)
 #   EDITION, WEB_IMAGE  edition of the web app, set as a pair (web refuses to start otherwise):
 #                    standard + scalenderplus-web (default) or poly + scalenderplus-poly-web
-#   BRAND_PRODUCT_NAME, BRAND_SUPPORT_EMAIL  optional: product name (default sCalenderPlus, also the
+#   BRAND_PRODUCT_NAME, BRAND_SUPPORT_EMAIL  optional: product name (default sCalendarPlus, also the
 #                    email sender name) and support address in emails
 #   EMAIL_ENABLED    false (default: no mail, no SMTP settings needed, accounts count as verified,
 #                    invites by link only) | true (real delivery via SMTP_*)
@@ -35,7 +35,7 @@ x-backend-env: &backend-env
   Logging__Console__FormatterName: json
   Email__Enabled: ${EMAIL_ENABLED:-false}
   # Product name and support address in emails and other server-rendered text (Brand__*).
-  Brand__ProductName: ${BRAND_PRODUCT_NAME:-sCalenderPlus}
+  Brand__ProductName: ${BRAND_PRODUCT_NAME:-sCalendarPlus}
   Brand__SupportEmail: ${BRAND_SUPPORT_EMAIL:-}
   Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
 

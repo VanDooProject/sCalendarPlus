@@ -90,7 +90,7 @@ Spec: [product/editions.md](product/editions.md), [architecture/privacy-levels.m
 - [x] **feat(web): runtime brand configuration** — `/config.json` `brand` object rendered by Caddy from `PUBLIC_BRAND_NAME`, `_LOGO_URL`, `_HUE`, `_SUPPORT_EMAIL`, `_IMPRINT_URL`, `_PRIVACY_URL`, `_TERMS_URL`; app name, logo, OKLCH hue palette and legal/support links from it, edition defaults when unset. *AC:* changing `PUBLIC_BRAND_HUE` and `PUBLIC_BRAND_NAME` on the same image changes palette and title after reload.
 - [x] **build(web): edition builds** — `VITE_EDITION=standard|poly` (default `standard`), edition code in `src/editions/<edition>/` imported only via the `@edition` alias. *AC:* `VITE_EDITION=poly` build contains poly code; standard build does not import the poly folder.
 - [x] **ci: edition leak check** — Build the standard edition and fail if a poly marker string appears in `dist/`. *AC:* adding a poly marker to shared code fails CI.
-- [x] **feat(api): product name in emails** — `Brand__ProductName` (default "sCalenderPlus") and `Brand__SupportEmail` in email subjects and bodies. *AC:* email tests render the configured name.
+- [x] **feat(api): product name in emails** — `Brand__ProductName` (default "sCalendarPlus") and `Brand__SupportEmail` in email subjects and bodies. *AC:* email tests render the configured name.
 - [x] **feat(billing): reverse trial and entitlements endpoint** — Pro limits for `Plans__TrialDays` (default 90, 0 disables) from `users.created_at`, only with `Billing__Provider=stripe`; resource owner governs; `GET /api/v1/me/entitlements` → `{ plan, trialEndsAt, limits }`. *AC:* new account on stripe creates the 11th override event; same account at day 91 → 402; `selfhost` unchanged.
 - [x] **feat(events): cover titles** — `coverTitle` (nullable, trimmed, ≤ 200) settable with `edit`; `free_busy` viewers get it instead of "Busy", `read`+ get title and cover title; web event dialog and busy rendering. *AC:* `free_busy` response contains `coverTitle` but no title/description/location (authz test).
 - [x] **feat(web): trial notice** — `GET /me/entitlements` as a query; "Pro trial: N days left" in the top bar while `trialEndsAt` is set (not for `selfhost`), dismissible per browser session, no checkout. *AC:* unit tests cover days left, plural forms (en/de), dismissal and no notice without a trial.
@@ -189,7 +189,7 @@ Later in this track:
 
 ## Open questions for the owner
 
-1. **Name**: keep "sCalenderPlus" (note: "Calender" spelling) or rename before the landing page/domains (M7)? Namespaces use `SCalenderPlus` until decided.
+1. **Name**: decided 2026-12-22: sCalendarPlus (corrected from "sCalenderPlus"). Namespaces, project folders and image names still have the old spelling and follow separately. Stored and protocol identifiers keep it: the Data Protection application name, the UID domain `@scalenderplus`, `PRODID`, `X-SCALENDERPLUS-*`, the problem `type` URIs, the Telegram webhook secret label and the compose project name (it names the database volume).
 2. **License / self-host**: decided 2026-12-22: proprietary, all rights reserved (`LICENSE`); self-hosting later with a paid license. Still open: its price and terms.
 3. **Pricing**: confirm Pro €12/month and Team €8/seat with free read-only people; non-profit discount yes/no.
 4. **Free override limit**: 10 active events with overrides — generous enough to hook, strict enough to convert? A family using "private" entries may hit it within weeks (Fiona persona). Validate in beta.

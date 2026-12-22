@@ -60,7 +60,7 @@ internal sealed class CalendarFetcher(IOptions<OutboundOptions> options) : ICale
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/calendar"));
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("*/*", 0.1));
-            request.Headers.UserAgent.Add(new ProductInfoHeaderValue("sCalenderPlus", "1.0"));
+            request.Headers.UserAgent.Add(new ProductInfoHeaderValue("sCalendarPlus", "1.0"));
             if (etag is not null)
             {
                 request.Headers.TryAddWithoutValidation("If-None-Match", etag);
