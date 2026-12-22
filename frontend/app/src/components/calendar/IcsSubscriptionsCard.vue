@@ -88,6 +88,14 @@ watch(url, () => (preview.value = null)) // another address must be checked agai
 const privateEvents = computed(
   () => preview.value?.warnings.find((w) => w.code === 'private_event')?.count ?? 0,
 )
+const previewText = computed(() => {
+  const counts = preview.value?.counts
+  if (!counts) return ''
+  const others = (['duplicates', 'skipped'] as const).filter((key) => counts[key] > 0)
+  return (['created', ...others] as const)
+    .map((key) => t(`icsImport.counts.${key}`, counts[key]))
+    .join(', ')
+})
 const intervalOptions = computed(() => {
   const minimum = query.data.value?.minIntervalMinutes ?? 0
   const offered = subscriptionIntervals.filter((m) => m >= minimum) as number[]
@@ -242,7 +250,7 @@ async function remove() {
       <UiAlert v-if="!verified" variant="warning" data-testid="ics-subscriptions-verify">
         {{ t('icsSubscriptions.verifyFirst') }}
       </UiAlert>
-      <FormAlert :message="listError" />
+      <FormAlert v-if="listError" :message="listError" />
       <p v-if="query.isPending.value" class="text-sm text-on-surface-muted">
         {{ t('common.loading') }}
       </p>
@@ -388,9 +396,7 @@ async function remove() {
       <template v-if="editing || preview">
         <UiAlert v-if="preview" data-testid="ics-subscription-preview">
           {{ t('icsSubscriptions.add.found') }}
-          {{ t('icsImport.counts.created', preview.counts.created) }},
-          {{ t('icsImport.counts.duplicates', preview.counts.duplicates) }},
-          {{ t('icsImport.counts.skipped', preview.counts.skipped) }}.
+          {{ previewText }}
         </UiAlert>
         <UiAlert v-if="privateEvents" variant="warning" data-testid="ics-subscription-private">
           {{ t('icsSubscriptions.add.private', privateEvents) }}
