@@ -385,7 +385,7 @@ public static class AuthorizationMatrix
             .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
             .Expect(Actors.GroupOwner, HttpStatusCode.OK),
         .. For("DELETE", "/api/v1/web-imports/{id}")
-            .WithRoute(s => Route(s, "web-import:lions-doomed"))
+            .WithRoute(s => Route(s, "web-import:lions"))
             .WithHeaders(IfMatchAny)
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
@@ -394,6 +394,7 @@ public static class AuthorizationMatrix
             .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
             .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
             .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .WithRoute(s => Route(s, "web-import:lions-doomed"))
             .Expect(Actors.GroupAdmin, HttpStatusCode.NoContent),
         .. For("POST", "/api/v1/web-imports/{id}/run")
             .WithRoute(s => Route(s, "web-import:lions"))
