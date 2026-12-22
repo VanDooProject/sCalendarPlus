@@ -88,10 +88,11 @@ public sealed class IcsSubscriptionService(
                 throw CalendarErrors.Frozen();
             }
 
-            var (owner, limits) = await LimitsAsync(loaded.Calendar, ct).ConfigureAwait(false);
+            var (subject, limits) = await LimitsAsync(loaded.Calendar, ct).ConfigureAwait(false);
             var interval = intervalMinutes ?? Math.Max(60, limits.MinIcsSyncMinutes);
             CheckInterval(interval, limits.MinIcsSyncMinutes);
 
+            var owner = subject.BillingOwnerId;
             await db.LockAsync(owner, ct).ConfigureAwait(false); // serializes the count of the plan subject
             if (await db.IcsSubscriptions.AnyAsync(s => s.CalendarId == calendarId && s.Url == parsed.AbsoluteUri, ct).ConfigureAwait(false))
             {
@@ -102,7 +103,7 @@ public sealed class IcsSubscriptionService(
                 s => db.Calendars.Any(c => c.Id == s.CalendarId
                     && (c.OwnerUserId == owner || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == owner))),
                 ct).ConfigureAwait(false);
-            await entitlements.EnsureCanAddIcsSubscriptionAsync(owner, used, ct).ConfigureAwait(false);
+            await entitlements.EnsureCanAddIcsSubscriptionAsync(subject, used, ct).ConfigureAwait(false);
 
             var now = clock.Now();
             var subscription = new IcsSubscription
@@ -137,7 +138,7 @@ public sealed class IcsSubscriptionService(
         {
             var (subscription, calendar) = await RequireAsync(actorId, subscriptionId, ct).ConfigureAwait(false);
             var before = State(subscription);
-            var (owner, limits) = await LimitsAsync(calendar, ct).ConfigureAwait(false);
+            var (subject, limits) = await LimitsAsync(calendar, ct).ConfigureAwait(false);
             if (changes.Name is not null)
             {
                 subscription.Name = CheckName(changes.Name);
@@ -171,7 +172,7 @@ public sealed class IcsSubscriptionService(
             if (after != before)
             {
                 subscription.UpdatedAt = now;
-                audit.Record(IcsSubscriptionAuditActions.Updated, CalendarAuditActions.ResourceType, calendar.Id.ToString(), before, after, owner);
+                audit.Record(IcsSubscriptionAuditActions.Updated, CalendarAuditActions.ResourceType, calendar.Id.ToString(), before, after, subject.BillingOwnerId);
             }
 
             await SaveAsync(ct).ConfigureAwait(false);
@@ -220,8 +221,8 @@ public sealed class IcsSubscriptionService(
             }
 
             db.IcsSubscriptions.Remove(subscription);
-            var (owner, _) = await LimitsAsync(calendar, ct).ConfigureAwait(false);
-            audit.Record(IcsSubscriptionAuditActions.Deleted, CalendarAuditActions.ResourceType, calendar.Id.ToString(), State(subscription), null, owner);
+            var (subject, _) = await LimitsAsync(calendar, ct).ConfigureAwait(false);
+            audit.Record(IcsSubscriptionAuditActions.Deleted, CalendarAuditActions.ResourceType, calendar.Id.ToString(), State(subscription), null, subject.BillingOwnerId);
             await SaveAsync(ct).ConfigureAwait(false);
             return true;
         }, cancellationToken);
@@ -240,10 +241,10 @@ public sealed class IcsSubscriptionService(
         return (subscription, loaded.Calendar);
     }
 
-    private async Task<(Guid Owner, Core.Entitlements.PlanLimitValues Limits)> LimitsAsync(Calendar calendar, CancellationToken cancellationToken)
+    private async Task<(PlanSubject Subject, Core.Entitlements.PlanLimitValues Limits)> LimitsAsync(Calendar calendar, CancellationToken cancellationToken)
     {
-        var owner = await CalendarAudit.BillingSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
-        return (owner, (await entitlements.GetAsync(owner, cancellationToken).ConfigureAwait(false)).Limits);
+        var subject = await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
+        return (subject, (await entitlements.GetAsync(subject, cancellationToken).ConfigureAwait(false)).Limits);
     }
 
     private async Task SaveAsync(CancellationToken cancellationToken)
