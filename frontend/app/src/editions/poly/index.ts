@@ -15,5 +15,5 @@ export const edition: EditionDefinition = {
   brand,
   messages: { en, de },
   signUpConsent,
-  features: { quickHide: true },
+  features: { quickHide: true, accessCheck: true },
 }

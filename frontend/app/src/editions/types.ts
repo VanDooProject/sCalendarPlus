@@ -44,5 +44,7 @@ export interface EditionDefinition {
   features: {
     /** Button and shortcut that switch to a neutral screen and sign out (composables/quickHide.ts). */
     quickHide?: boolean
+    /** Card at the top of the settings: sign out other devices, replace feed addresses (AccessCheckCard.vue). */
+    accessCheck?: boolean
   }
 }

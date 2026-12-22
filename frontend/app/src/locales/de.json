@@ -527,6 +527,14 @@
       "useCodeInstead": "Stattdessen einen Authenticator-Code verwenden",
       "usePasswordInstead": "Stattdessen das Passwort verwenden"
     },
+    "accessCheck": {
+      "title": "Wer kommt noch rein?",
+      "description": "Nach einer Trennung oder einem verlorenen Gerät: Nimm anderen den Zugriff, den sie vielleicht noch haben.",
+      "devices": "Kein anderes Gerät ist angemeldet. | Ein anderes Gerät ist angemeldet. | {n} andere Geräte sind angemeldet.",
+      "feeds": "Es gibt keine Kalender-Links. | Ein Kalender-Link ist aktiv. | {n} Kalender-Links sind aktiv.",
+      "more": "Prüfe auch deine {apps}, deine {tokens} und mit wem deine Kalender geteilt sind. Falls jemand dein Passwort kennen könnte, setze über „Passwort vergessen?“ auf der Anmeldeseite ein neues.",
+      "apps": "App-Passwörter und verbundenen Konten"
+    },
     "sessions": {
       "title": "Wo du angemeldet bist",
       "description": "Browser mit Zugriff auf dein Konto. Melde Geräte ab, die du nicht kennst, und ändere danach dein Passwort.",
