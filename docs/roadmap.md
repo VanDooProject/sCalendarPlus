@@ -155,7 +155,7 @@ Later in this track:
 - [x] **feat(api): Telegram notifications** — Linked chat per user (private or group), per-type setting, shared `IUserNotifier` for all channels. *AC:* invitation arrives in the linked chat; without a bot token nothing changes.
 - [ ] **feat(web): full-text search** — Within permissions, `Le ≥ read` only. *AC:* search never matches `none` or `free_busy` events (authz test).
 - [ ] **feat(web): categories and filters** — *AC:* category filter persists per user and appears in feeds as CATEGORIES.
-- [ ] **feat(api): personal API tokens** — Scoped PATs, plan limits. *AC:* scope without `events:write` → 403 on POST /events.
+- [x] **feat(api): personal API tokens** — Scoped PATs, plan limits. *AC:* scope without `events:write` → 403 on POST /events.
 - [ ] **feat(api): webhooks** — Signed webhooks with retries and delivery log, evaluated as owner. *AC:* signature verification sample passes; plan limits enforced.
 - [ ] **feat(auth): passkeys** — .NET 10 Identity passkeys. *AC:* Playwright virtual authenticator test passes.
 - [ ] **feat(auth): session management** — List/revoke sessions, "sign out everywhere" with feed-token rotation option. *AC:* revoked session cookie → 401.

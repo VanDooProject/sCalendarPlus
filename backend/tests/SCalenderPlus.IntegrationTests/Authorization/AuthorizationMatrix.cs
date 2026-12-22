@@ -276,6 +276,20 @@ public static class AuthorizationMatrix
             .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
             .Expect(Actors.GroupAdmin, HttpStatusCode.NoContent) // idempotent: either may run first
             .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
+        .. For("GET", "/api/v1/api-tokens")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.User, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/api-tokens")
+            .WithBody(_ => JsonContent.Create(new { name = "CLI", scopes = new[] { "events:read" } }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.User, HttpStatusCode.Created),
+        .. For("DELETE", "/api/v1/api-tokens/{id}")
+            .WithRoute(s => Route(s, "api-token:user"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.User, HttpStatusCode.NoContent),
         .. For("POST", "/api/v1/invites/accept")
             .WithBody(s => JsonContent.Create(new { token = s.Get("token:acceptable") }))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)

@@ -411,6 +411,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "account:read"
+            ]
           }
         ]
       },
@@ -697,6 +702,128 @@
         ]
       }
     },
+    "/api/v1/api-tokens": {
+      "get": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "My usable API tokens (never the secret)",
+        "description": "Oldest first, without expired and revoked ones. disabled: over the plan's limit after a downgrade; requests with it get 402 plan_limit_reached.",
+        "operationId": "ListApiTokens",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiTokenListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "Create an API token (the secret is shown once)",
+        "description": "scopes: account:read, calendars:read, calendars:write, events:read, events:write, groups:read, groups:write; a write scope does not include read. Scopes only narrow what I may do. expiresInDays: 1–366, or absent for no expiry. Over the plan's limit: 402 plan_limit_reached; write scopes on a read-only plan: 402 feature_not_in_plan.",
+        "operationId": "CreateApiToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateApiTokenResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/api-tokens/{id}": {
+      "delete": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "Revoke an API token (idempotent)",
+        "operationId": "RevokeApiToken",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/groups": {
       "get": {
         "tags": [
@@ -747,6 +874,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:read"
+            ]
           }
         ]
       },
@@ -791,6 +923,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -839,6 +976,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:read"
+            ]
           }
         ]
       },
@@ -907,6 +1049,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       },
@@ -952,6 +1099,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -1015,6 +1167,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:read"
+            ]
           }
         ]
       }
@@ -1096,6 +1253,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       },
@@ -1158,6 +1320,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -1274,6 +1441,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       },
@@ -1334,6 +1506,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:read"
+            ]
           }
         ]
       }
@@ -1375,6 +1552,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -1422,6 +1604,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -1518,6 +1705,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       },
@@ -1563,6 +1755,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       }
@@ -1611,6 +1808,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       },
@@ -1686,6 +1888,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       },
@@ -1731,6 +1938,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       }
@@ -1859,6 +2071,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       },
@@ -1915,6 +2132,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       }
@@ -2001,6 +2223,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       },
@@ -2063,6 +2290,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       }
@@ -2111,6 +2343,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       },
@@ -2174,6 +2411,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       }
@@ -2542,6 +2784,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       }
@@ -2850,6 +3097,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
           }
         ]
       },
@@ -2895,6 +3147,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -2943,6 +3200,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
           }
         ]
       },
@@ -3011,6 +3273,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       },
@@ -3057,6 +3324,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -3135,6 +3407,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       },
@@ -3189,6 +3466,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -3254,6 +3536,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -3319,6 +3606,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -3367,6 +3659,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
           }
         ]
       },
@@ -3430,6 +3727,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -3486,6 +3788,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
           }
         ]
       }
@@ -4364,6 +4671,72 @@
           }
         }
       },
+      "ApiTokenListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiTokenResponse"
+            }
+          }
+        }
+      },
+      "ApiTokenResponse": {
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "scopes",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt",
+          "disabled"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        }
+      },
       "AttendeeResponse": {
         "required": [
           "userId",
@@ -4569,6 +4942,52 @@
           },
           "token": {
             "maxLength": 2048,
+            "type": "string"
+          }
+        }
+      },
+      "CreateApiTokenRequest": {
+        "required": [
+          "name",
+          "scopes"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scopes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "expiresInDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CreateApiTokenResponse": {
+        "required": [
+          "apiToken",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "apiToken": {
+            "$ref": "#/components/schemas/ApiTokenResponse"
+          },
+          "token": {
             "type": "string"
           }
         }
@@ -7787,6 +8206,11 @@
         "description": "Session cookie set by POST /api/v1/auth/login (web app, same origin). Unsafe methods also need the header `X-Requested-With: scal`.",
         "name": "__Host-scal",
         "in": "cookie"
+      },
+      "apiToken": {
+        "type": "http",
+        "description": "Personal access token (`scal_pat_…`) created in the settings. Operations list the scope the token needs; operations without this scheme need a session.",
+        "scheme": "bearer"
       }
     }
   },
@@ -7799,6 +8223,9 @@
     },
     {
       "name": "Me"
+    },
+    {
+      "name": "API tokens"
     },
     {
       "name": "Groups"

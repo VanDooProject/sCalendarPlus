@@ -1,5 +1,6 @@
 import { createOpenApiHttp } from 'openapi-msw'
 import type { paths } from '../schema'
+import { apiTokenHandlers } from './apiTokens'
 import { attendeeHandlers } from './attendees'
 import { authHandlers, sessionGuard } from './auth'
 import { calendarHandlers } from './calendars'
@@ -12,6 +13,7 @@ import { subscriptionHandlers } from './subscriptions'
 import { notificationHandlers } from './notifications'
 import { overrideHandlers } from './overrides'
 
+export { mockApiTokens, resetMockApiTokens } from './apiTokens'
 export {
   mockAuth,
   mockCredentials,
@@ -88,6 +90,8 @@ export const handlers = [
   ),
   ...authHandlers(http),
   ...entitlementHandlers(http),
+
+  ...apiTokenHandlers(http),
 
   ...groupHandlers(http),
 

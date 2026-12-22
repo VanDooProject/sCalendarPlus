@@ -295,6 +295,47 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/api-tokens': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My usable API tokens (never the secret)
+     * @description Oldest first, without expired and revoked ones. disabled: over the plan's limit after a downgrade; requests with it get 402 plan_limit_reached.
+     */
+    get: operations['ListApiTokens']
+    put?: never
+    /**
+     * Create an API token (the secret is shown once)
+     * @description scopes: account:read, calendars:read, calendars:write, events:read, events:write, groups:read, groups:write; a write scope does not include read. Scopes only narrow what I may do. expiresInDays: 1–366, or absent for no expiry. Over the plan's limit: 402 plan_limit_reached; write scopes on a read-only plan: 402 feature_not_in_plan.
+     */
+    post: operations['CreateApiToken']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/api-tokens/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Revoke an API token (idempotent) */
+    delete: operations['RevokeApiToken']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/groups': {
     parameters: {
       query?: never
@@ -1252,6 +1293,23 @@ export interface components {
       hiddenAsTransparent?: null | boolean
       steps: components['schemas']['ExplainStepResponse'][]
     }
+    ApiTokenListResponse: {
+      items: components['schemas']['ApiTokenResponse'][]
+    }
+    ApiTokenResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      prefix: string
+      scopes: string[]
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      expiresAt: null | string
+      /** Format: date-time */
+      lastUsedAt: null | string
+      disabled: boolean
+    }
     AttendeeResponse: {
       /** Format: uuid */
       userId: string
@@ -1304,6 +1362,16 @@ export interface components {
     ConfirmEmailRequest: {
       /** Format: uuid */
       userId: string
+      token: string
+    }
+    CreateApiTokenRequest: {
+      name: null | string
+      scopes: null | string[]
+      /** Format: int32 */
+      expiresInDays?: null | number
+    }
+    CreateApiTokenResponse: {
+      apiToken: components['schemas']['ApiTokenResponse']
       token: string
     }
     CreateCalendarRequest: {
@@ -2632,6 +2700,97 @@ export interface operations {
         content: {
           'application/json': components['schemas']['RecoveryCodesResponse']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListApiTokens: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiTokenListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateApiToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateApiTokenRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreateApiTokenResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RevokeApiToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {

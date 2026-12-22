@@ -56,7 +56,7 @@ public sealed class RateLimitingOptions
     [Required]
     public WindowLimit ExternalFetch { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromHours(1) };
 
-    /// <summary>Per API token and minute, by plan (plans.md "API rate limit"); applied once API tokens exist (v1).</summary>
+    /// <summary>Per API token and minute, by plan (plans.md "API rate limit").</summary>
     [Required]
     public PlanLimits TokenPlans { get; set; } = new();
 }
@@ -95,10 +95,14 @@ public sealed class PlanLimits
     [Range(1, 1_000_000)]
     public int Team { get; set; } = 1200;
 
+    [Range(1, 1_000_000)]
+    public int SelfHost { get; set; } = 1200;
+
     public int For(string? plan) => plan switch
     {
         "pro" => Pro,
         "team" => Team,
+        "selfhost" => SelfHost,
         _ => Free,
     };
 }

@@ -122,6 +122,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 meta: { title: 'settings.security.title' },
               },
               {
+                path: 'api-tokens',
+                name: 'settings-api-tokens',
+                component: () => import('./views/settings/ApiTokensView.vue'),
+                meta: { title: 'apiTokens.title' },
+              },
+              {
                 path: 'feeds',
                 name: 'settings-feeds',
                 component: () => import('./views/settings/FeedsView.vue'),
