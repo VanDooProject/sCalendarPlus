@@ -33,6 +33,13 @@ public enum SubscriptionStatus
     Canceled,
 }
 
+public static class SubscriptionStatuses
+{
+    /// <summary>The name in the api and in data exports.</summary>
+    public static string Format(SubscriptionStatus status) =>
+        status == SubscriptionStatus.PastDue ? "past_due" : status.ToString().ToLowerInvariant();
+}
+
 /// <summary>The billing account of a subject at the payment provider (<c>billing_customers</c>); one per subject, kept after a subscription ends.</summary>
 public sealed class BillingCustomer
 {

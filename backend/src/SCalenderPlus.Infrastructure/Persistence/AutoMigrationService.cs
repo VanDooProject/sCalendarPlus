@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using SCalenderPlus.Infrastructure.Security;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
 
@@ -20,6 +21,7 @@ internal sealed class AutoMigrationService(IServiceScopeFactory scopeFactory, IO
 
         await using var scope = scopeFactory.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<DatabaseMigrator>().MigrateAsync(cancellationToken).ConfigureAwait(false);
+        await scope.ServiceProvider.GetRequiredService<KeyRingProtector>().ProtectAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;

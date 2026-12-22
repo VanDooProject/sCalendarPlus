@@ -8,6 +8,7 @@ using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Core.Users;
 using SCalenderPlus.Infrastructure.Identity;
 
@@ -27,12 +28,16 @@ internal static class MeEndpoints
     {
         var me = v1.MapGroup("/me").WithTags(Tag);
 
-        me.MapGet(string.Empty, GetMeAsync).WithName("GetMe").WithSummary("The signed-in user (with ETag)");
+        me.MapGet(string.Empty, GetMeAsync).WithName("GetMe").RequireScope(ApiScopes.AccountRead).WithSummary("The signed-in user (with ETag)");
         me.MapPatch(string.Empty, UpdateMeAsync).WithName("UpdateMe")
             .Accepts<UpdateProfileRequest>(MergePatchJson, "application/json")
             .WithSummary("Update profile settings (JSON Merge Patch, requires If-Match)")
             .WithDescription("Absent or null members stay unchanged. Unknown time zones are 422 time_zone_invalid, unsupported locales and week starts 400 validation_failed. If-Match: the ETag of GET /me (or *); missing → 428 precondition_required, stale → 412 precondition_failed.");
         me.MapTwoFactorEndpoints();
+        me.MapAccountDeletionEndpoints();
+        me.MapPasskeyEndpoints();
+        me.MapMyExternalLoginEndpoints();
+        me.MapDataExportEndpoints();
 
         return me;
     }
@@ -57,6 +62,7 @@ internal static class MeEndpoints
         UserManager<AppUser> users,
         IAppDbContext db,
         IAuditLog audit,
+        ReminderService reminders,
         HttpResponse response,
         CancellationToken cancellationToken)
     {
@@ -91,6 +97,14 @@ internal static class MeEndpoints
             });
         }
 
+        if (request.TimeFormat is not null && !UserPreferences.IsSupportedTimeFormat(request.TimeFormat))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
+            {
+                ["timeFormat"] = ["Use auto, 12h or 24h."],
+            });
+        }
+
         var displayName = request.DisplayName?.Trim();
         if (displayName is { Length: 0 })
         {
@@ -109,6 +123,7 @@ internal static class MeEndpoints
         user.Locale = request.Locale ?? user.Locale;
         user.TimeZone = request.TimeZone ?? user.TimeZone;
         user.WeekStart = weekStart;
+        user.TimeFormat = request.TimeFormat ?? user.TimeFormat;
         var after = user.ToMe();
 
         if (after != before)
@@ -123,6 +138,11 @@ internal static class MeEndpoints
                 }
 
                 audit.Record(AccountAuditActions.ProfileUpdated, AccountAuditActions.ResourceType, user.Id.ToString(), Profile(before), Profile(after), user.Id);
+                if (after.TimeZone != before.TimeZone)
+                {
+                    await reminders.RescheduleForUserAsync(user.Id, ct).ConfigureAwait(false);
+                }
+
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
                 return true;
             }, cancellationToken).ConfigureAwait(false);
@@ -135,5 +155,5 @@ internal static class MeEndpoints
     /// <summary>Strong ETag of the representation (hash of its JSON), so it only changes when the response does.</summary>
     internal static string ETagOf(MeResponse me) => ETags.Of(me);
 
-    private static object Profile(MeResponse me) => new { me.DisplayName, me.Locale, me.TimeZone, me.WeekStart };
+    private static object Profile(MeResponse me) => new { me.DisplayName, me.Locale, me.TimeZone, me.WeekStart, me.TimeFormat };
 }

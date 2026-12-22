@@ -3,17 +3,20 @@ using Microsoft.Extensions.Logging;
 using NodaTime;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Users;
+using SCalenderPlus.Core.Billing;
 
 namespace SCalenderPlus.Application.Billing;
 
 /// <summary>
 /// Daily comparison with the payment provider, so a lost webhook is repaired within a day. Customers fail
-/// independently; the job fails (and is retried) if any did. Also trims old event ids.
+/// independently; the job fails (and is retried) if any did. Subscriptions of deleted accounts are cancelled. Also trims old event ids.
 /// </summary>
 public sealed partial class BillingReconcileJobHandler(
     IAppDbContext db,
     IBillingProvider provider,
     SubscriptionSync sync,
+    IUserDirectory users,
     IClock clock,
     ILogger<BillingReconcileJobHandler> logger) : IJobHandler
 {
@@ -37,7 +40,14 @@ public sealed partial class BillingReconcileJobHandler(
         {
             try
             {
-                await sync.SyncAsync(customer, cancellationToken).ConfigureAwait(false);
+                if (await IsDeletedAsync(customer, cancellationToken).ConfigureAwait(false))
+                {
+                    await sync.CancelAllAsync(customer, cancellationToken).ConfigureAwait(false); // e.g. a checkout paid after the deletion
+                }
+                else
+                {
+                    await sync.SyncAsync(customer, cancellationToken).ConfigureAwait(false);
+                }
             }
 #pragma warning disable CA1031 // One customer's failure must not keep the others from being repaired.
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
@@ -47,7 +57,7 @@ public sealed partial class BillingReconcileJobHandler(
                 LogFailed(logger, ex, customer.SubjectId);
             }
 
-            db.ClearTracked();
+            db.StopTracking();
         }
 
         if (failed > 0)
@@ -55,6 +65,10 @@ public sealed partial class BillingReconcileJobHandler(
             throw new InvalidOperationException($"Reconciling {failed} of {customers.Count} billing customers failed.");
         }
     }
+
+    private async Task<bool> IsDeletedAsync(BillingCustomer customer, CancellationToken cancellationToken) =>
+        customer.SubjectType == BillingSubjectType.User
+        && await users.CreatedAtAsync(customer.SubjectId, cancellationToken).ConfigureAwait(false) is null;
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Reconciling the subscriptions of {SubjectId} failed")]
     private static partial void LogFailed(ILogger logger, Exception exception, Guid subjectId);

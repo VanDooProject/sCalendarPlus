@@ -62,6 +62,7 @@ public sealed class AccountFlowTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("de", (string?)me["locale"]);
         Assert.Equal("Europe/Berlin", (string?)me["timeZone"]);
         Assert.Equal("monday", (string?)me["weekStart"]);
+        Assert.Equal("auto", (string?)me["timeFormat"]);
         Assert.False((bool)me["twoFactorEnabled"]!);
 
         var actions = (await _host.AuditEventsAsync(userId)).Select(e => e.Action).ToList();

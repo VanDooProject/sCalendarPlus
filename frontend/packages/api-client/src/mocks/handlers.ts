@@ -1,13 +1,43 @@
 import { createOpenApiHttp } from 'openapi-msw'
 import type { paths } from '../schema'
-import { authHandlers, sessionGuard } from './auth'
+import { accountHandlers } from './account'
+import { adminHandlers } from './admin'
+import { apiTokenHandlers } from './apiTokens'
+import { attendeeHandlers } from './attendees'
+import { authHandlers, mockAuth, sessionGuard } from './auth'
 import { billingHandlers } from './billing'
-import { calendarHandlers } from './calendars'
+import { calendarHandlers, mockCalendars } from './calendars'
+import { dataExportHandlers } from './dataExport'
 import { entitlementHandlers } from './entitlements'
 import { eventHandlers } from './events'
-import { groupHandlers } from './groups'
+import { appPasswordHandlers } from './appPasswords'
+import { caldavAccountHandlers } from './caldavAccounts'
+import { feedHandlers, mockFeeds } from './feeds'
+import { groupHandlers, mockGroups } from './groups'
+import { importHandlers } from './imports'
+import { subscriptionHandlers } from './subscriptions'
+import { notificationHandlers } from './notifications'
+import { reminderHandlers } from './reminders'
 import { overrideHandlers } from './overrides'
 
+export { mockApiTokens, resetMockApiTokens } from './apiTokens'
+export {
+  mockAccount,
+  mockSharedCalendarBlocker,
+  mockSoleOwnerBlocker,
+  resetMockAccount,
+  type MockAccountState,
+} from './account'
+export {
+  mockAbuseReport,
+  mockAdmin,
+  mockReportableUrl,
+  mockSecondAbuseReport,
+  mockSpammer,
+  mockSuspendedUser,
+  resetMockAdmin,
+  type MockAdminState,
+} from './admin'
 export {
   mockAuth,
   mockCredentials,
@@ -29,14 +59,42 @@ export {
   mockPersonalCalendar,
   mockPlanLimitName,
   mockCalendarEtag,
+  mockOccurrences,
   mockReadOnlyCalendar,
   mockSeries,
   mockResolveWallTime,
   resetMockCalendars,
   type MockCalendarsState,
 } from './calendars'
+export { mockDataExport, resetMockDataExport } from './dataExport'
 export { mockEntitlements } from './entitlements'
+export { mockAttendees, resetMockAttendees } from './attendees'
+export {
+  mockNotifications,
+  resetMockNotifications,
+  type MockNotificationsState,
+} from './notifications'
+export { mockReminders, resetMockReminders } from './reminders'
+export { mockAppPassword, mockAppPasswords, resetMockAppPasswords } from './appPasswords'
+export {
+  mockCalDavAccount,
+  mockCalDavAccounts,
+  mockCalDavLink,
+  mockRemoteCalendars,
+  resetMockCalDavAccounts,
+} from './caldavAccounts'
 export { mockConflictTitle } from './events'
+export {
+  mockFeedToken,
+  mockFeeds,
+  mockResetFeedToken,
+  mockShareLink,
+  resetMockFeeds,
+  type MockFeedsState,
+} from './feeds'
+export { mockIcsReport, mockImports, resetMockImports } from './imports'
+export { mockSubscription, mockSubscriptions, resetMockSubscriptions } from './subscriptions'
+export { mockRuleDates } from './recurrence'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
   mockFullGroupEmail,
@@ -53,6 +111,29 @@ export {
 } from './groups'
 
 /**
+ * Turns the (freshly reset) mock state into a brand-new account: no calendars, events, feed links
+ * or share links, and a member of no group (the groups of others stay, so invite links still
+ * work). The onboarding checklist starts from here (mock mode: `localStorage['scal.mock.scenario']
+ * = 'new-user'`).
+ */
+export function mockNewUser(): void {
+  Object.assign(mockCalendars, {
+    calendars: [],
+    events: [],
+    series: [],
+    grants: [],
+    prefs: {},
+    versions: {},
+    overrides: {},
+  })
+  mockGroups.groups = mockGroups.groups.filter(
+    (g) => !g.members.some((m) => m.userId === mockAuth.user.id),
+  )
+  Object.assign(mockFeeds, { tokens: [], shareLinks: [] })
+  mockAuth.user = { ...mockAuth.user, createdAt: new Date().toISOString() }
+}
+
+/**
  * MSW handlers typed against the generated `paths`: a contract change that the mocks don't follow
  * fails `typecheck`. Shared by the app's mock mode (`pnpm --filter app dev:mock`), Vitest and the
  * Playwright `mocked` project.
@@ -66,7 +147,12 @@ export const handlers = [
     response(200).json({ status: 'Healthy', checks: { database: 'Healthy' } }),
   ),
   ...authHandlers(http),
+  ...accountHandlers(http),
   ...entitlementHandlers(http),
+
+  ...apiTokenHandlers(http),
+
+  ...dataExportHandlers(http),
 
   ...billingHandlers(http),
 
@@ -77,4 +163,21 @@ export const handlers = [
   ...eventHandlers(http),
 
   ...overrideHandlers(http),
+
+  ...feedHandlers(http),
+
+  ...appPasswordHandlers(http),
+  ...caldavAccountHandlers(http),
+
+  ...importHandlers(http),
+
+  ...adminHandlers(http),
+
+  ...subscriptionHandlers(http),
+
+  ...attendeeHandlers(http),
+
+  ...notificationHandlers(http),
+
+  ...reminderHandlers(http),
 ]
