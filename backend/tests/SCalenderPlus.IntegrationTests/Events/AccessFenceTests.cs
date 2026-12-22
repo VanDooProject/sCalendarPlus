@@ -47,7 +47,7 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
         await _host.DisposeAsync();
     }
 
-    public static TheoryData<string> Writes => ["update", "delete", "create", "overrides", "import", "share-link", "subscribe"];
+    public static TheoryData<string> Writes => ["update", "delete", "create", "invite", "overrides", "import", "share-link", "subscribe"];
 
     [Theory]
     [MemberData(nameof(Writes))]
@@ -193,6 +193,7 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
             "create" => _mia.SendJsonAsync(HttpMethod.Post, "/api/v1/events", EventApi.Timed(_club)),
             "import" => UploadAsync(_mia),
             "share-link" => _mia.SendJsonAsync(HttpMethod.Post, $"/api/v1/calendars/{_club}/share-links", new { level = "read" }),
+            "invite" => _mia.SendJsonAsync(HttpMethod.Post, $"/api/v1/events/{_event}/attendees", new { userIds = new[] { _miaId } }),
             "subscribe" => _mia.SendJsonAsync(HttpMethod.Post, $"/api/v1/calendars/{_club}/ics-subscriptions", new { url = "https://calendar.example.org/basic.ics" }),
             _ => _mia.PutOverridesAsync(_event, [EventApi.Everyone("read")]),
         };

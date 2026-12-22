@@ -54,6 +54,9 @@ public interface IAppDbContext
     /// <summary>External calendars that calendars subscribe to (<c>ics_subscriptions</c>).</summary>
     DbSet<IcsSubscription> IcsSubscriptions { get; }
 
+    /// <summary>Invited users and their answers (<c>event_attendees</c>).</summary>
+    DbSet<EventAttendee> EventAttendees { get; }
+
     /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
     DbSet<TelegramLink> TelegramLinks { get; }
 
