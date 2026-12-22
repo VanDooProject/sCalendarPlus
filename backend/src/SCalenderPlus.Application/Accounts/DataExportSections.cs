@@ -303,3 +303,13 @@ internal sealed class RemindersExportSection(IAppDbContext db) : IDataExportSect
             .OrderBy(r => r.EventId).ThenBy(r => r.MinutesBefore).Select(r => new { r.EventId, r.MinutesBefore })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 }
+
+/// <summary><c>emailNotifications</c>: the types of notifications the user does not want by email; null = nothing turned off.</summary>
+internal sealed class EmailNotificationsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "emailNotifications";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken) =>
+        await db.NotificationPreferences.AsNoTracking().Where(p => p.UserId == user.UserId).Select(p => new { OffTypes = p.EmailOffTypes })
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+}

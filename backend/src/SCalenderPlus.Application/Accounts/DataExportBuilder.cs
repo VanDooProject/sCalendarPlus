@@ -89,6 +89,9 @@ public sealed class DataExportBuilder(
         }
 
         data["events"] = await EventsAsync(userId, readable, cancellationToken).ConfigureAwait(false);
+        data["notifications"] = (await db.Notifications.AsNoTracking().Where(n => n.UserId == userId).OrderBy(n => n.Id).ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Where(n => n.EventId is not { } id || readableIds.Contains(id)) // as in the app: their texts name the event
+            .Select(n => new { n.Type, n.EventId, n.Title, n.Text, CreatedAt = n.CreatedAt.ToDateTimeOffset(), ReadAt = n.ReadAt?.ToDateTimeOffset() });
         data["createdEventsWithoutAccess"] = created.Where(e => !readableIds.Contains(e.Id)).Select(e => new { e.Id, CreatedAt = e.CreatedAt.ToDateTimeOffset() });
 
         using var buffer = new MemoryStream();

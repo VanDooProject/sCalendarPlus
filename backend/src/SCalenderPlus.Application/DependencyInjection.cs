@@ -73,8 +73,10 @@ public static class DependencyInjection
 
         services.AddScoped<IUserNotifier, UserNotifier>();
         services.AddScoped<INotificationChannel, EmailNotificationChannel>();
-        services.AddScoped<TelegramNotificationChannel>();
-        services.AddScoped<INotificationChannel>(sp => sp.GetRequiredService<TelegramNotificationChannel>());
+        services.AddScoped<INotificationChannel, TelegramNotificationChannel>();
+        services.AddScoped<INotificationChannel, InAppNotificationChannel>();
+        services.AddScoped<NotificationService>();
+        services.AddScoped<NotificationSettingsService>();
 
         services.AddScoped<GroupService>();
         services.AddScoped<GroupMembershipService>();
@@ -165,6 +167,7 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, FeedLinksExportSection>();
         services.AddScoped<IDataExportSection, ShareLinksExportSection>();
         services.AddScoped<IDataExportSection, TelegramExportSection>();
+        services.AddScoped<IDataExportSection, EmailNotificationsExportSection>();
         services.AddScoped<IDataExportSection, EventInvitationsExportSection>();
         services.AddScoped<IDataExportSection, RemindersExportSection>();
         services.AddScoped<IDataExportSection, ApiTokensExportSection>();

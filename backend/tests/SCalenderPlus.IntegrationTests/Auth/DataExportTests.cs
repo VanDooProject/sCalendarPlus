@@ -228,7 +228,7 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Calendar_app_reminders_are_exported_only_with_a_readable_event()
+    public async Task Notifications_and_calendar_app_reminders_are_exported_only_with_a_readable_event()
     {
         var groupId = await _olga.CreateGroupAsync();
         await _host.AddMemberAsync(groupId, _miaId, GroupRole.Member);
@@ -238,6 +238,9 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         await _host.QueryAsync(async db =>
         {
             var now = SystemClock.Instance.GetCurrentInstant();
+            db.NotificationPreferences.Add(new NotificationPreferences { UserId = _miaId, EmailOffTypes = ["event_reminder"], UpdatedAt = now });
+            db.Notifications.Add(new Notification { UserId = _miaId, Type = "event_reminder", EventId = open, Title = "Training soon", CreatedAt = now });
+            db.Notifications.Add(new Notification { UserId = _miaId, Type = "event_reminder", EventId = masked, Title = "Board meeting soon", CreatedAt = now });
             db.EventAlarms.Add(new EventAlarms { EventId = open, UserId = _miaId, Alarms = "DESCRIPTION:Training reminder", UpdatedAt = now });
             db.EventAlarms.Add(new EventAlarms { EventId = masked, UserId = _miaId, Alarms = "DESCRIPTION:Board meeting", UpdatedAt = now });
             return await db.SaveChangesAsync(Ct);
@@ -246,7 +249,10 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
 
         var files = await ExportAsync(_mia);
 
-        var ev = Assert.Single(JsonNode.Parse(files["data.json"])!["events"]!.AsArray())!;
+        var data = JsonNode.Parse(files["data.json"])!;
+        Assert.Equal("Training soon", (string)Assert.Single(data["notifications"]!.AsArray())!["title"]!);
+        Assert.Equal("event_reminder", (string)Assert.Single(data["emailNotifications"]!["offTypes"]!.AsArray())!);
+        var ev = Assert.Single(data["events"]!.AsArray())!;
         Assert.Equal("DESCRIPTION:Training reminder", (string?)ev["myCalendarAppReminders"]);
         Assert.DoesNotContain("Board meeting", string.Concat(files.Values), StringComparison.Ordinal);
     }

@@ -136,6 +136,26 @@ public sealed partial class EventQueryService(
         return new EventAudience(ev, principals.ToDictionary(p => p.Key, p => PermissionEngine.ResolveLevel(p.Value, calendar.Acl, acl)));
     }
 
+    /// <summary>The user's level on each of the events; unknown and deleted ones are missing.</summary>
+    public async Task<IReadOnlyDictionary<Guid, EventLevel>> LevelsAsync(Guid userId, IReadOnlyCollection<Guid> eventIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(eventIds);
+        if (eventIds.Count == 0)
+        {
+            return new Dictionary<Guid, EventLevel>();
+        }
+
+        var events = await db.Events.AsNoTracking().Where(e => eventIds.Contains(e.Id) && e.DeletedAt == null).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var calendarIds = events.Select(e => e.CalendarId).Distinct().ToList();
+        var acls = await calendars.AclsAsync(
+            await db.Calendars.AsNoTracking().Where(c => calendarIds.Contains(c.Id)).ToListAsync(cancellationToken).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
+        var rows = await OverridesAsync(events, cancellationToken).ConfigureAwait(false);
+        var principal = await calendars.PrincipalAsync(userId, cancellationToken).ConfigureAwait(false);
+        return events.Where(e => acls.ContainsKey(e.CalendarId))
+            .ToDictionary(e => e.Id, e => PermissionEngine.ResolveLevel(principal, acls[e.CalendarId], e.ToAcl(rows.GetValueOrDefault(e.Id))));
+    }
+
     /// <summary>
     /// Plan limit <c>events_with_overrides</c> (plans.md): live events with overrides that are still active at
     /// <paramref name="now"/> (<see cref="Core.Entitlements.PlanLimits.IsActive"/> of <see cref="Event.OccursUntil"/>)

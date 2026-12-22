@@ -1505,8 +1505,8 @@ export interface paths {
     options?: never
     head?: never
     /**
-     * Change how notification types arrive in Telegram (requires If-Match)
-     * @description Only the listed types change. telegram: on, silent (no sound) or off. Emails are not affected.
+     * Change which notification types arrive by email and in Telegram (requires If-Match)
+     * @description Only the listed types change. telegram: on, silent (no sound) or off. email: true or false.
      */
     patch: operations['UpdateNotificationSettings']
     trace?: never
@@ -1546,6 +1546,46 @@ export interface paths {
      * @description Queued, so it arrives a moment later. No linked chat: 409 conflict.
      */
     post: operations['SendTelegramTest']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/notifications': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My notifications, newest first
+     * @description Kept for 90 days. Those about an event I can no longer read are left out, so a page can be shorter than its limit although nextCursor is set.
+     */
+    get: operations['ListNotifications']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/notifications/read': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Mark notifications as read (idempotent)
+     * @description Either ids, or upTo: that notification and all older ones.
+     */
+    post: operations['MarkNotificationsRead']
     delete?: never
     options?: never
     head?: never
@@ -2535,6 +2575,11 @@ export interface components {
       recoveryCode?: null | string
       rememberMe?: boolean
     }
+    MarkNotificationsReadRequest: {
+      ids?: null | string[]
+      /** Format: uuid */
+      upTo?: null | string
+    }
     MemberListResponse: {
       items: components['schemas']['MemberResponse'][]
       nextCursor: null | string
@@ -2568,6 +2613,23 @@ export interface components {
       /** Format: uuid */
       targetCalendarId: null | string
     }
+    NotificationListResponse: {
+      items: components['schemas']['NotificationResponse'][]
+      nextCursor: null | string
+      /** Format: int32 */
+      unread: number
+    }
+    NotificationResponse: {
+      /** Format: uuid */
+      id: string
+      type: string
+      title: string
+      text: string
+      link: null | string
+      /** Format: date-time */
+      createdAt: string
+      read: boolean
+    }
     NotificationSettingsResponse: {
       telegram: components['schemas']['TelegramStatusResponse']
       types: components['schemas']['NotificationTypeResponse'][]
@@ -2575,6 +2637,12 @@ export interface components {
     NotificationTypeResponse: {
       type: string
       telegram: string
+      email: null | boolean
+    }
+    NotificationTypeUpdate: {
+      type: string
+      telegram?: null | string
+      email?: null | boolean
     }
     OverrideRequest: {
       principal: components['schemas']['PrincipalRequest']
@@ -2826,7 +2894,7 @@ export interface components {
       enabled?: null | boolean
     }
     UpdateNotificationSettingsRequest: {
-      types: null | components['schemas']['NotificationTypeResponse'][]
+      types: null | components['schemas']['NotificationTypeUpdate'][]
     }
     UpdateOccurrenceRequest: {
       title?: null | string
@@ -6281,6 +6349,69 @@ export interface operations {
     responses: {
       /** @description Accepted */
       202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListNotifications: {
+    parameters: {
+      query?: {
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NotificationListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  MarkNotificationsRead: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MarkNotificationsReadRequest']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
         headers: {
           [name: string]: unknown
         }
