@@ -20,6 +20,7 @@ import EventAccessExplain from '@/components/calendar/EventAccessExplain.vue'
 import EventAttendees from '@/components/calendar/EventAttendees.vue'
 import EventPermissions from '@/components/calendar/EventPermissions.vue'
 import EventReminders from '@/components/calendar/EventReminders.vue'
+import { useClock } from '@/composables/timeFormat'
 import { levelAtLeast } from '@/lib/calendarLevels'
 import { isEditable } from '@/lib/calendarView'
 import { originalStart } from '@/lib/eventForm'
@@ -39,9 +40,11 @@ const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ edit: []; move: [] }>()
 
 const { t, locale } = useI18n()
+const clock = useClock()
 
+/** In the user's zone and clock. */
 const when = computed(() =>
-  props.event ? formatWhen(props.event, props.timeZone, locale.value) : '',
+  props.event ? formatWhen(props.event, props.timeZone, locale.value, clock.value) : '',
 )
 
 const level = computed(() => {

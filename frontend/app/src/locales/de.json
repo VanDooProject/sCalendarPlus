@@ -110,6 +110,31 @@
     "busyCover": "{title} (belegt)",
     "filteredBy": "Nur Termine in: {categories}"
   },
+  "accountDeletion": {
+    "title": "Konto löschen",
+    "description": "Dein Konto wird {days} Tage nach deinem Antrag gelöscht. Bis dahin kannst du es dir anders überlegen.",
+    "effects": {
+      "personal": "Deine persönlichen Kalender mit ihren Terminen, deine Feed-Links und deine Einstellungen werden gelöscht. Deine Kalender-Abos, API-Tokens und App-Passwörter funktionieren ab sofort nicht mehr.",
+      "shared": "Gruppenkalender bleiben bei ihren Gruppen; Termine, die du dort eingetragen hast, bleiben ohne deinen Namen. Deine Mitgliedschaften und Freigaben für dich enden.",
+      "grace": "Du kannst dich {days} Tage lang anmelden und abbrechen; danach ist die Löschung endgültig."
+    },
+    "blockedIntro": "Bevor dein Konto gelöscht werden kann, übergib diese oder beende das Teilen:",
+    "blockedNow": "In der Zwischenzeit hat sich etwas geändert: übergib zuerst, was aufgeführt ist, oder beende das Teilen.",
+    "blockers": {
+      "group": "Du bist einziger Inhaber dieser Gruppe | Einziger Inhaber, 1 weiteres Mitglied: mache zuerst jemand anderen zum Inhaber | Einziger Inhaber, {n} weitere Mitglieder: mache zuerst jemand anderen zum Inhaber",
+      "calendar": "Dein Kalender, nicht geteilt | Dein Kalender, geteilt mit 1 Person oder Gruppe: übertrage ihn, beende das Teilen oder lösche ihn | Dein Kalender, geteilt mit {n} Personen oder Gruppen: übertrage ihn, beende das Teilen oder lösche ihn"
+    },
+    "delete": "Konto löschen",
+    "confirmTitle": "Dein Konto löschen?",
+    "confirmText": "Bestätige mit deinem Passwort oder einem Code aus der Authenticator-App. Dein Konto wird in {days} Tagen gelöscht; bis dahin kannst du abbrechen.",
+    "scheduled": "Dein Konto wird am {date} gelöscht. Bis dahin kannst du die Löschung hier abbrechen.",
+    "cancel": "Löschung abbrechen",
+    "scheduledToast": "Dein Konto wird gelöscht. Wir haben dir eine E-Mail geschickt.",
+    "scheduledToastNoEmail": "Dein Konto ist zur Löschung vorgemerkt.",
+    "cancelledToast": "Löschung abgebrochen. Dein Konto bleibt bestehen.",
+    "banner": "Dein Konto wird am {date} gelöscht.",
+    "bannerAction": "Löschung abbrechen"
+  },
   "calendarSettings": {
     "title": "{name}: Einstellungen",
     "back": "Zurück zum Kalender",
@@ -384,7 +409,8 @@
       "revokeText": "Der Link oder die E-Mail-Einladung funktioniert dann sofort nicht mehr.",
       "revoked": "Einladung widerrufen.",
       "noPermission": "Nur Admins und Inhaber können Leute einladen und offene Einladungen sehen.",
-      "verifyFirst": "Bestätige deine E-Mail-Adresse, um Leute einzuladen."
+      "verifyFirst": "Bestätige deine E-Mail-Adresse, um Leute einzuladen.",
+      "linkQr": "QR-Code des Einladungslinks"
     },
     "settings": {
       "title": "Gruppendetails",
@@ -460,6 +486,12 @@
       "timeZoneShowAll": "Zeitzonen anzeigen",
       "timeZoneNone": "Keine passende Zeitzone.",
       "weekStart": "Woche beginnt am",
+      "timeFormat": "Zeitformat",
+      "timeFormats": {
+        "auto": "Wie die Sprache ({example})",
+        "12h": "12 Stunden ({example})",
+        "24h": "24 Stunden ({example})"
+      },
       "saved": "Profil gespeichert."
     },
     "security": {
@@ -476,6 +508,7 @@
       "manualKey": "Scannen klappt nicht? Gib diesen Schlüssel von Hand ein:",
       "copyKey": "Schlüssel kopieren",
       "step2": "2. Gib den 6-stelligen Code aus der App und dein Passwort ein",
+      "step2NoPassword": "2. Gib den 6-stelligen Code aus der App ein",
       "enable": "Einschalten",
       "enabled": "Zwei-Faktor-Authentifizierung ist aktiv.",
       "disable": "Ausschalten",
@@ -495,11 +528,70 @@
       "useCodeInstead": "Stattdessen einen Authenticator-Code verwenden",
       "usePasswordInstead": "Stattdessen das Passwort verwenden"
     },
+    "accessCheck": {
+      "title": "Wer kommt noch rein?",
+      "description": "Nach einer Trennung oder einem verlorenen Gerät: Nimm anderen den Zugriff, den sie vielleicht noch haben.",
+      "devices": "Kein anderes Gerät ist angemeldet. | Ein anderes Gerät ist angemeldet. | {n} andere Geräte sind angemeldet.",
+      "feeds": "Es gibt keine Kalender-Links. | Ein Kalender-Link ist aktiv. | {n} Kalender-Links sind aktiv.",
+      "more": "Prüfe auch deine {apps}, deine {tokens} und mit wem deine Kalender geteilt sind. Falls jemand dein Passwort kennen könnte, setze über „Passwort vergessen?“ auf der Anmeldeseite ein neues.",
+      "apps": "App-Passwörter und verbundenen Konten"
+    },
+    "sessions": {
+      "title": "Wo du angemeldet bist",
+      "description": "Browser mit Zugriff auf dein Konto. Melde Geräte ab, die du nicht kennst, und ändere danach dein Passwort.",
+      "current": "Dieses Gerät",
+      "device": "{browser} auf {os}",
+      "unknownDevice": "Unbekanntes Gerät",
+      "signedIn": "angemeldet am {date}",
+      "lastSeen": "zuletzt aktiv am {date}",
+      "revoke": "Abmelden",
+      "revokeLabel": "{device} abmelden",
+      "revoked": "Das Gerät wurde abgemeldet.",
+      "revokeOthers": "Alle anderen Geräte abmelden",
+      "othersRevoked": "Alle anderen Geräte wurden abgemeldet."
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "description": "Melde dich mit Fingerabdruck, Gesicht oder Geräte-PIN statt mit deinem Passwort an. Ein zweiter Faktor ist nicht nötig.",
+      "none": "Du hast noch keine Passkeys.",
+      "add": "Passkey hinzufügen",
+      "addTitle": "Passkey hinzufügen",
+      "addText": "Bestätige, dass du es bist. Danach fragt dein Browser, wo er den Passkey speichern soll.",
+      "added": "Passkey hinzugefügt.",
+      "addedOn": "hinzugefügt am {date}",
+      "synced": "zwischen deinen Geräten synchronisiert",
+      "exists": "Dieses Gerät hat schon einen Passkey für dein Konto.",
+      "remove": "Entfernen",
+      "removeLabel": "Passkey {name} entfernen",
+      "removeTitle": "Passkey „{name}“ entfernen?",
+      "removeText": "Du kannst dich dann nicht mehr damit anmelden. Lösche ihn auch in deinem Browser oder Passwortmanager.",
+      "removed": "Passkey entfernt.",
+      "unsupported": "Dieser Browser unterstützt keine Passkeys.",
+      "verifyFirst": "Bestätige deine E-Mail-Adresse, bevor du einen Passkey hinzufügst.",
+      "continue": "Weiter"
+    },
+    "externalLogins": {
+      "title": "Google und Microsoft",
+      "description": "Melde dich mit diesen Konten statt mit deinem Passwort an. {app} erfährt nur deinen Namen und deine E-Mail-Adresse.",
+      "connected": "Verbunden",
+      "notConnected": "Nicht verbunden",
+      "connect": "Verbinden",
+      "connectLabel": "{provider} verbinden",
+      "linkTitle": "{provider} verbinden?",
+      "linkText": "Du kannst dich dann mit diesem {provider}-Konto anmelden. Bestätige, dass du es bist.",
+      "linked": "{provider} ist verbunden.",
+      "remove": "Trennen",
+      "removeLabel": "{provider} trennen",
+      "removeTitle": "{provider} trennen?",
+      "removeText": "Du kannst dich dann nicht mehr damit anmelden. Andere Geräte werden abgemeldet.",
+      "removed": "Das Konto wurde getrennt.",
+      "verifyFirst": "Bestätige deine E-Mail-Adresse, bevor du ein Konto verbindest."
+    },
     "notifications": {
       "title": "Benachrichtigungen",
       "saved": "Benachrichtigungen gespeichert.",
-      "typesTitle": "Was Telegram sendet",
-      "typesDescription": "E-Mails sind davon nicht betroffen.",
+      "typesTitle": "Wo Benachrichtigungen ankommen",
+      "typesDescription": "Die Glocke oben zeigt alle, außer der Zusammenfassung.",
       "modeLabel": "Telegram: {type}",
       "modes": {
         "on": "An",
@@ -508,7 +600,10 @@
       },
       "types": {
         "group_invite": "Einladungen in Gruppen",
-        "event_reminder": "Erinnerungen an Termine"
+        "event_reminder": "Erinnerungen an Termine",
+        "event_invite": "Einladungen zu Terminen",
+        "event_change": "Änderungen an Terminen, zu denen du eingeladen bist",
+        "digest": "Zusammenfassung der Änderungen"
       },
       "telegram": {
         "title": "Telegram",
@@ -529,6 +624,27 @@
         "unlink": "Verknüpfung aufheben",
         "unlinkedToast": "Die Verknüpfung mit Telegram ist aufgehoben.",
         "unavailable": "Telegram ist auf dieser Instanz nicht eingerichtet. Der Betreiber kann einen Bot hinterlegen."
+      },
+      "email": "E-Mail",
+      "emailAlways": "Immer per E-Mail",
+      "digest": {
+        "title": "Zusammenfassung der Änderungen",
+        "description": "Neue, geänderte und abgesagte Termine in deinen Kalendern, um 6:00 Uhr in deiner Zeitzone. Sie kommt per E-Mail oder Telegram, nicht in der Glocke. Ausgeblendete Kalender sind nicht dabei.",
+        "label": "Wie oft",
+        "off": "Nie",
+        "daily": "Jeden Tag",
+        "weekly": "Jeden Montag",
+        "notInPlan": "Dein Tarif enthält nur die wöchentliche Zusammenfassung."
+      },
+      "push": {
+        "title": "Dieses Gerät",
+        "description": "Erhalte Benachrichtigungen auf diesem Gerät, auch wenn die App geschlossen ist.",
+        "on": "Benachrichtigungen sind an.",
+        "enable": "Einschalten",
+        "disable": "Ausschalten",
+        "blocked": "Benachrichtigungen sind für diese Website blockiert. Erlaube sie in den Einstellungen des Browsers und lade die Seite neu.",
+        "unsupported": "Dieser Browser kann keine Benachrichtigungen empfangen. Füge die App auf einem iPhone oder iPad zum Home-Bildschirm hinzu und öffne sie von dort.",
+        "type": "Geräte"
       }
     }
   },
@@ -554,6 +670,9 @@
       "noAccount": "Neu hier?",
       "register": "Konto erstellen",
       "secondFactorExpired": "Die Anmeldung hat zu lange gedauert. Bitte gib dein Passwort erneut ein.",
+      "passkey": "Passkey verwenden",
+      "passkeyRefused": "Dieser Passkey ist hier nicht bekannt. Melde dich auf anderem Weg an.",
+      "or": "oder",
       "rememberMeHint": "Speichert auch deine nächsten 14 Tage auf diesem Gerät, damit du sie offline lesen kannst."
     },
     "twoFactor": {
@@ -579,7 +698,8 @@
       "doneHint": "Du kannst dich schon jetzt anmelden. Keine E-Mail bekommen? Sieh im Spam-Ordner nach oder fordere nach der Anmeldung einen neuen Link an.",
       "toLogin": "Weiter zur Anmeldung",
       "doneNoEmailTitle": "Konto erstellt",
-      "doneNoEmailText": "Du kannst dich jetzt mit {email} anmelden. Diese Instanz verschickt keine E-Mails, es gibt also nichts zu bestätigen."
+      "doneNoEmailText": "Du kannst dich jetzt mit {email} anmelden. Diese Instanz verschickt keine E-Mails, es gibt also nichts zu bestätigen.",
+      "consentRequired": "Bitte stimme zu, um fortzufahren. Ohne diese Einwilligung können wir kein Konto anlegen."
     },
     "forgot": {
       "title": "Passwort zurücksetzen",
@@ -615,6 +735,18 @@
       "action": "Abmelden",
       "done": "Du bist abgemeldet."
     },
+    "external": {
+      "continueWith": "Weiter mit {provider}",
+      "pending": "Du wirst angemeldet …",
+      "consentText": "Zu dieser Anmeldung gibt es noch kein Konto. Um eines anzulegen, brauchen wir deine Einwilligung.",
+      "sentTitle": "Bestätige deine E-Mail-Adresse",
+      "sentText": "Wir haben einen Link an {email} geschickt. Öffne ihn innerhalb einer Stunde in diesem Browser.",
+      "failedTitle": "Das hat nicht geklappt",
+      "cancelled": "Die Anmeldung wurde abgebrochen oder ist fehlgeschlagen. Bitte versuche es erneut.",
+      "expired": "Die Anmeldung ist abgelaufen oder wurde in einem anderen Browser begonnen. Bitte beginne von vorn.",
+      "linkInSettings": "Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich mit deinem Passwort an und verbinde die Anmeldung unter Einstellungen, Sicherheit.",
+      "otherLinked": "Dein Konto ist schon mit einer anderen Anmeldung dieses Anbieters verbunden. Nutze diese oder melde dich auf anderem Weg an."
+    },
     "repeatPassword": "Passwort wiederholen"
   },
   "validation": {
@@ -623,6 +755,7 @@
     "passwordLength": "Verwende mindestens {min} Zeichen.",
     "passwordMismatch": "Die Passwörter stimmen nicht überein.",
     "code": "Gib den 6-stelligen Code ein.",
+    "time": "Gib eine Uhrzeit ein, zum Beispiel {example}.",
     "maxLength": "Höchstens {max} Zeichen."
   },
   "errors": {
@@ -633,15 +766,17 @@
     "apiUnavailableTitle": "Der Server ist nicht erreichbar",
     "apiUnavailable": "{app} ist vorübergehend nicht verfügbar. Bitte versuche es gleich noch einmal.",
     "code": {
+      "account_deletion_blocked": "Übergib zuerst die Gruppen, die nur dir gehören, und beende das Teilen deiner Kalender.",
       "bad_request": "Die Anfrage konnte nicht verarbeitet werden.",
       "billing_owner_must_be_owner": "Die Rechnungsverantwortung muss bei einem Gruppeninhaber liegen.",
       "billing_owner_transfer_required": "Übertrage die Rechnungsverantwortung zuerst an einen anderen Inhaber.",
       "calendar_frozen": "Dieser Kalender ist schreibgeschützt, weil das Tariflimit überschritten ist.",
       "conflict": "Das widerspricht dem aktuellen Stand. Lade neu und versuche es erneut.",
       "csrf_header_missing": "Die Anfrage wurde aus Sicherheitsgründen blockiert. Lade die Seite neu und versuche es erneut.",
+      "email_disabled": "Diese Instanz verschickt keine E-Mails. Lass dir stattdessen einen Einladungslink geben oder wende dich zum Zurücksetzen des Passworts an die Administration.",
       "email_domain_not_allowed": "Bitte verwende eine dauerhafte E-Mail-Adresse.",
       "email_not_verified": "Bestätige zuerst deine E-Mail-Adresse.",
-      "email_disabled": "Diese Instanz verschickt keine E-Mails. Lass dir stattdessen einen Einladungslink geben oder wende dich zum Zurücksetzen des Passworts an die Administration.",
+      "external_email_missing": "Diese Anmeldung gibt keine E-Mail-Adresse weiter. Nutze eine andere oder erstelle ein Konto mit Passwort.",
       "external_sharing_not_allowed": "Teilen außerhalb der Gruppe ist für diesen Kalender nicht erlaubt.",
       "feature_not_in_plan": "Diese Funktion ist in deinem Tarif nicht enthalten.",
       "group_frozen": "Diese Gruppe ist schreibgeschützt, weil das Tariflimit überschritten ist.",
@@ -651,6 +786,7 @@
       "invalid_credentials": "E-Mail-Adresse oder Passwort ist falsch.",
       "invite_email_mismatch": "Diese Einladung wurde an eine andere E-Mail-Adresse geschickt.",
       "last_owner": "Eine Gruppe braucht mindestens einen Inhaber.",
+      "last_sign_in_method": "Das ist dein einziger Weg, dich anzumelden. Füge zuerst einen anderen hinzu oder lege über „Passwort vergessen?“ auf der Anmeldeseite ein Passwort fest.",
       "method_not_allowed": "Diese Aktion wird nicht unterstützt.",
       "not_found": "Nicht gefunden oder kein Zugriff.",
       "override_invalid": "Diese Berechtigungen sind für diesen Termin nicht gültig.",
@@ -662,6 +798,7 @@
       "precondition_required": "Lade die Seite neu und versuche es erneut.",
       "rate_limited": "Zu viele Versuche. Bitte warte einen Moment und versuche es erneut.",
       "reauthentication_failed": "Das Passwort oder der Code ist falsch.",
+      "recent_login_required": "Bitte melde dich ab und wieder an und wiederhole das innerhalb von zehn Minuten.",
       "recurrence_invalid": "Die Wiederholungsregel ist ungültig.",
       "recurrence_not_supported": "Diese Wiederholungsregel wird nicht unterstützt.",
       "service_unavailable": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuche es gleich noch einmal.",
@@ -680,7 +817,8 @@
       "ics_too_many_events": "Die Datei enthält mehr als 5.000 Termine. Teile sie in kleinere Dateien auf.",
       "transfer_would_freeze": "Im Tarif des neuen Eigentümers ist kein Platz für diesen Kalender; er würde eingefroren.",
       "ics_fetch_failed": "Der Kalender konnte von dieser Adresse nicht geladen werden.",
-      "caldav_failed": "Der andere Kalenderserver konnte nicht verwendet werden."
+      "caldav_failed": "Der andere Kalenderserver konnte nicht verwendet werden.",
+      "consent_required": "Bitte stimme dem Einwilligungstext zu. Falls du das schon getan hast, lade die Seite neu und versuche es noch einmal."
     }
   },
   "notFound": {
@@ -720,7 +858,7 @@
       "categories": "Kategorien",
       "categoriesHint": "Mehrere mit Enter oder Komma trennen.",
       "coverTitle": "Ersatztitel",
-      "coverTitleHint": "Optional. Wird allen statt „Belegt“ angezeigt, die nur sehen dürfen, dass du belegt bist."
+      "coverTitleHint": "Optional. Wird statt „Belegt“ angezeigt: für alle, die nur sehen dürfen, dass du belegt bist, und in Kalender-Feeds, die nur belegte Zeiten zeigen."
     },
     "scope": {
       "label": "Änderung anwenden auf",
@@ -928,6 +1066,16 @@
     "daysBefore": "{n} Tage vorher um {time}",
     "where": "Wie Erinnerungen ankommen"
   },
+  "notifications": {
+    "title": "Benachrichtigungen",
+    "open": "Benachrichtigungen",
+    "openUnread": "Benachrichtigungen, {n} ungelesen",
+    "unreadMark": "(ungelesen)",
+    "empty": "Nichts Neues.",
+    "failed": "Benachrichtigungen konnten nicht geladen werden.",
+    "readAll": "Alle als gelesen markieren",
+    "settings": "Einstellungen für Benachrichtigungen"
+  },
   "attendees": {
     "title": "Teilnehmende",
     "yourAnswer": "Deine Antwort",
@@ -1120,6 +1268,13 @@
     "comingSoon": "Upgrades kommen bald: In der Beta gibt es noch keinen Bezahlvorgang.",
     "notNow": "Nicht jetzt",
     "ok": "OK"
+  },
+  "quickHide": {
+    "action": "Schnell ausblenden",
+    "hint": "Ausblenden und abmelden (dreimal Umschalttaste)",
+    "title": "Uhr",
+    "continue": "Weiter",
+    "offline": "Keine Verbindung. Versuche es noch einmal."
   },
   "icsImport": {
     "cardTitle": "Termine importieren",
@@ -1356,7 +1511,7 @@
     "levels": {
       "free_busy": {
         "label": "Nur belegte Zeiten",
-        "hint": "Zeigt, wann der Kalender belegt ist, ohne Titel oder Details."
+        "hint": "Zeigt, wann der Kalender belegt ist (mit Ersatztiteln, wo gesetzt), ohne Titel oder Details."
       },
       "read": {
         "label": "Termine mit Details",
@@ -1450,7 +1605,7 @@
         "title": "Gut zu wissen",
         "delay": "Änderungen erreichen eine Kalender-App erst bei ihrer Aktualisierung; {app} selbst zeigt immer den aktuellen Stand.",
         "recall": "Entziehst du jemandem den Zugriff, enden künftige Aktualisierungen, aber Kopien, die eine Kalender-App schon geladen hat, bleiben dort bis zu ihrer nächsten Aktualisierung. Niemand kann sie früher zurückholen.",
-        "busy": "Termine, bei denen du nur siehst, dass jemand belegt ist, erscheinen auch in Kalender-Apps als „Belegt“; ausgeblendete Termine erscheinen gar nicht.",
+        "busy": "Termine, bei denen du nur siehst, dass jemand belegt ist, erscheinen auch in Kalender-Apps als „Belegt“ (oder mit ihrem Ersatztitel); ausgeblendete Termine erscheinen gar nicht.",
         "rate": "Sehr häufig abgerufene Links werden gebremst; einmal alle 15 Minuten genügt."
       },
       "caldav": {
@@ -1836,6 +1991,46 @@
     "updateAvailable": "Eine neue Version ist verfügbar.",
     "reload": "Neu laden",
     "later": "Später"
+  },
+  "onboarding": {
+    "title": "Los geht’s",
+    "description": "Drei Schritte, bis dein Kalender geteilt ist – etwa zwei Minuten.",
+    "progress": "{done} von {total} erledigt",
+    "progressLabel": "Fortschritt der Einrichtung",
+    "stepDone": "Erledigt",
+    "stepOpen": "Offen",
+    "optional": "Optional",
+    "hide": "Checkliste ausblenden",
+    "hidden": "Checkliste ausgeblendet. Du kannst sie im Kontomenü wieder öffnen.",
+    "reopen": "Erste Schritte",
+    "finishedTitle": "Alles eingerichtet",
+    "finishedText": "Dein Kalender ist bereit, Leute sind eingeladen und deine Kalender-App zeigt alles an.",
+    "close": "Checkliste schließen",
+    "steps": {
+      "calendar": {
+        "title": "Lege deinen ersten Kalender an",
+        "text": "Ein persönlicher Kalender für deine Termine. Weitere kannst du jederzeit anlegen.",
+        "action": "Kalender anlegen"
+      },
+      "group": {
+        "title": "Lade deine Gruppe ein",
+        "text": "Lege eine Gruppe an und teile einen Einladungslink oder seinen QR-Code mit den Leuten, mit denen du planst.",
+        "create": "Gruppe anlegen",
+        "invite": "Einladungslink erstellen",
+        "verifyFirst": "Bestätige zuerst deine E-Mail-Adresse: Einladungen brauchen eine bestätigte Adresse."
+      },
+      "feed": {
+        "title": "In deiner Kalender-App abonnieren",
+        "text": "Ein persönlicher Link zeigt alle deine Kalender in Apple Kalender, Google Kalender, Outlook oder Thunderbird.",
+        "action": "Feed-Link holen"
+      },
+      "event": {
+        "title": "Probiere Rechte pro Termin aus",
+        "text": "Lege einen Termin mit Ersatztitel an: Wer nur sieht, wann du belegt bist, sieht ihn statt „Belegt“. Wer was sieht, stellst du pro Termin unter Berechtigungen ein.",
+        "action": "Termin anlegen",
+        "needsCalendar": "Lege zuerst einen Kalender an."
+      }
+    }
   },
   "webhooks": {
     "title": "Webhooks",

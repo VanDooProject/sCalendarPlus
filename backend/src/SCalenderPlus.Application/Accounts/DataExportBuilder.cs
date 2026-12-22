@@ -45,6 +45,7 @@ public sealed class DataExportBuilder(
     EventQueryService events,
     IEnumerable<IDataExportSection> sections,
     IOptions<AppOptions> app,
+    IOptions<BrandOptions> brand,
     IClock clock)
 {
     public const string DataFile = "data.json";
@@ -89,6 +90,10 @@ public sealed class DataExportBuilder(
         }
 
         data["events"] = await EventsAsync(userId, readable, cancellationToken).ConfigureAwait(false);
+        // Only those of readable events, like the app, since their texts name the event. No links: that of a group invite holds its secret.
+        data["notifications"] = (await db.Notifications.AsNoTracking().Where(n => n.UserId == userId).OrderBy(n => n.Id).ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Where(n => n.EventId is not { } id || readableIds.Contains(id))
+            .Select(n => new { n.Type, n.EventId, n.Title, n.Text, CreatedAt = n.CreatedAt.ToDateTimeOffset(), ReadAt = n.ReadAt?.ToDateTimeOffset() });
         data["createdEventsWithoutAccess"] = created.Where(e => !readableIds.Contains(e.Id)).Select(e => new { e.Id, CreatedAt = e.CreatedAt.ToDateTimeOffset() });
 
         using var buffer = new MemoryStream();
@@ -146,7 +151,7 @@ public sealed class DataExportBuilder(
             FeedLabelMode.None,
             NativeUids: path != SharedWithMeFile, // UIDs are unique per calendar only
             AccessProperties: false,
-            FeedTexts.ProductName,
+            brand.Value.ProductName,
             new Uri(url.EndsWith('/') ? url : url + "/", UriKind.Absolute),
             now,
             [.. views.Select(v => new FeedItem(v.Event, v.Level))]);

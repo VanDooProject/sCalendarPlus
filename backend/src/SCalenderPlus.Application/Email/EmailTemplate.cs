@@ -13,9 +13,24 @@ namespace SCalenderPlus.Application.Email;
 /// </summary>
 public sealed record EmailTemplate(BrandOptions Brand, string Subject, IReadOnlyList<string> Paragraphs, EmailAction? Action = null)
 {
+    /// <summary>
+    /// What a notification says outside the app when messages are discreet: no title, place, calendar, group or person.
+    /// Without one, <see cref="OutsideApp"/> only says that there is something new.
+    /// </summary>
+    public EmailTemplate? Discreet { get; init; }
+
+    /// <summary>
+    /// The notification as it may leave the app (email, messenger, push): itself, or with
+    /// <see cref="BrandOptions.DiscreetMessages"/> its discreet version. Every channel that sends has to use it.
+    /// </summary>
+    public EmailTemplate OutsideApp(bool german) => !Brand.DiscreetMessages ? this : Discreet ?? new EmailTemplate(
+        Brand,
+        german ? "Du hast eine neue Benachrichtigung" : "You have a new notification",
+        [german ? "Worum es geht, siehst du in der App." : "Open the app to see what it is about."],
+        Action is null ? null : new EmailAction(german ? "App öffnen" : "Open the app", Action.Url));
 
     public EmailMessage Render(string to, string? toName = null) =>
-        new(to, toName, Subject, RenderText(), RenderHtml());
+        new(to, Brand.DiscreetMessages ? null : toName, Subject, RenderText(), RenderHtml());
 
     private string RenderText()
     {

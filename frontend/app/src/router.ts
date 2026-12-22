@@ -190,6 +190,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
             meta: { title: 'auth.login.title', guestOnly: true },
           },
           {
+            path: 'login/external',
+            name: 'login-external',
+            component: () => import('./views/auth/ExternalLoginView.vue'),
+            meta: { title: 'auth.login.title' },
+          },
+          {
             path: 'register',
             name: 'register',
             component: () => import('./views/auth/RegisterView.vue'),

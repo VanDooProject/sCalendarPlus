@@ -1,10 +1,11 @@
 import type { EventResponse } from '@scalenderplus/api-client'
 
-/** "Mon, 2 Nov · 18:00 – 20:00" in `timeZone`; all-day events as dates (their end is exclusive). */
+/** "Mon, 2 Nov · 18:00 – 20:00" in `timeZone`; all-day events as dates (their end is exclusive). `clock`: see `useClock`. */
 export function formatWhen(
   event: Pick<EventResponse, 'start' | 'end' | 'allDay'>,
   timeZone: string,
   locale: string,
+  clock: Pick<Intl.DateTimeFormatOptions, 'hourCycle'> = {},
 ): string {
   if (event.allDay && event.start.date && event.end.date) {
     const format = new Intl.DateTimeFormat(locale, {
@@ -26,6 +27,7 @@ export function formatWhen(
     hour: 'numeric',
     minute: '2-digit',
     timeZone,
+    ...clock,
   })
   return format.formatRange(new Date(event.start.utc), new Date(event.end.utc))
 }

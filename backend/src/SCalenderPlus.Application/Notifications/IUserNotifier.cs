@@ -1,4 +1,7 @@
+using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Email;
+using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Notifications;
 
@@ -26,7 +29,8 @@ public interface IUserNotifier
 /// <summary>
 /// One way to reach users (email, Telegram, …). A channel decides itself which of the users it reaches: address or
 /// chat known, instance configured, type not turned off. It gets all recipients at once, so it can load their
-/// settings in one query and send once to a shared address.
+/// settings in one query and send once to a shared address. What leaves the app goes through
+/// <see cref="EmailTemplate.OutsideApp"/>.
 /// </summary>
 public interface INotificationChannel
 {
@@ -63,21 +67,34 @@ internal sealed class UserNotifier(IUserDirectory users, IEnumerable<INotificati
     }
 }
 
-/// <summary>Email to confirmed addresses; the outbox drops everything on instances without email.</summary>
-internal sealed class EmailNotificationChannel(IEmailOutbox outbox) : INotificationChannel
+/// <summary>
+/// Email to confirmed addresses, unless the user turned the type off; the outbox drops everything on instances
+/// without email.
+/// </summary>
+internal sealed class EmailNotificationChannel(IAppDbContext db, IEmailOutbox outbox) : INotificationChannel
 {
-    public Task QueueAsync(
+    /// <summary>Group invites have their own email, which also goes to addresses without an account (<c>GroupInviteService</c>).</summary>
+    public static bool Covers(NotificationType type) => type != NotificationType.GroupInvite;
+
+    public async Task QueueAsync(
         IReadOnlyCollection<UserSummary> users,
         NotificationType type,
         Func<UserSummary, EmailTemplate> render,
         NotificationSubject? subject,
         CancellationToken cancellationToken)
     {
-        foreach (var user in users.Where(u => u.EmailVerified))
+        if (!Covers(type))
         {
-            outbox.Queue(render(user).Render(user.Email, user.DisplayName));
+            return;
         }
 
-        return Task.CompletedTask;
+        var ids = users.Where(u => u.EmailVerified).Select(u => u.Id).ToList();
+        var preferences = await db.NotificationPreferences.AsNoTracking()
+            .Where(p => ids.Contains(p.UserId))
+            .ToDictionaryAsync(p => p.UserId, cancellationToken).ConfigureAwait(false);
+        foreach (var user in users.Where(u => u.EmailVerified && (!preferences.TryGetValue(u.Id, out var p) || p.WantsEmail(type))))
+        {
+            outbox.Queue(render(user).OutsideApp(ReminderNotice.IsGerman(user)).Render(user.Email, user.DisplayName));
+        }
     }
 }

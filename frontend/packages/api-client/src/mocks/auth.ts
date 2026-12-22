@@ -3,6 +3,9 @@ import type { createOpenApiHttp } from 'openapi-msw'
 import type { components, paths } from '../schema'
 
 type MeResponse = components['schemas']['MeResponse']
+type LinkedLoginResponse = components['schemas']['LinkedLoginResponse']
+type PasskeyResponse = components['schemas']['PasskeyResponse']
+type SessionResponse = components['schemas']['SessionResponse']
 type ErrorCode = components['schemas']['ErrorCode']
 type ProblemDetails = components['schemas']['ProblemDetails']
 
@@ -15,9 +18,12 @@ export const mockUser: MeResponse = {
   locale: 'en',
   timeZone: 'Europe/Berlin',
   weekStart: 'monday',
+  timeFormat: 'auto',
   twoFactorEnabled: false,
+  hasPassword: true,
   isAdmin: false,
   createdAt: '2026-10-01T08:00:00Z',
+  deletionScheduledFor: null,
 }
 
 /**
@@ -50,6 +56,13 @@ export interface MockAuthState {
   /** Bumped on each profile change; the `ETag` of `/me` is derived from it. */
   version: number
   recoveryCodesLeft: number
+  sessions: SessionResponse[]
+  passkeys: PasskeyResponse[]
+  /** Login providers of the instance; none by default, like a self-hosted one. */
+  externalProviders: string[]
+  externalLogins: LinkedLoginResponse[]
+  /** The browser is back from a provider (`__Host-scal-external`), and what the api makes of it. */
+  externalLogin: 'none' | 'known' | 'confirm' | 'two-factor'
 }
 
 function initialState(): MockAuthState {
@@ -59,7 +72,34 @@ function initialState(): MockAuthState {
     user: { ...mockUser },
     version: 1,
     recoveryCodesLeft: 0,
+    sessions: mockSessions(),
+    passkeys: [],
+    externalProviders: [],
+    externalLogins: [],
+    externalLogin: 'none',
   }
+}
+
+/** This browser and a phone. */
+function mockSessions(): SessionResponse[] {
+  return [
+    {
+      id: '0192f2c4-0000-7000-8000-0000000005e1',
+      current: true,
+      createdAt: '2026-10-05T07:30:00Z',
+      lastSeenAt: '2026-10-05T09:00:00Z',
+      userAgent:
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+    },
+    {
+      id: '0192f2c4-0000-7000-8000-0000000005e2',
+      current: false,
+      createdAt: '2026-10-01T18:12:00Z',
+      lastSeenAt: '2026-10-04T20:45:00Z',
+      userAgent:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1',
+    },
+  ]
 }
 
 /**
@@ -222,6 +262,156 @@ export function authHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) 
       return response(204).empty()
     }),
 
+    http.post('/api/v1/auth/passkeys/options', ({ response }) =>
+      response(200).json({ options: { challenge: 'bW9jaw', rpId: 'localhost' } }),
+    ),
+
+    /** Any passkey signs in; mock credentials are not verified. */
+    http.post('/api/v1/auth/passkeys/login', ({ response }) => {
+      mockAuth.signedIn = true
+      return response(200).json({ twoFactorRequired: false, user: mockAuth.user })
+    }),
+
+    http.get('/api/v1/me/passkeys', ({ response }) =>
+      response(200).json({ items: mockAuth.passkeys }),
+    ),
+
+    http.post('/api/v1/me/passkeys/options', async ({ request, response }) => {
+      const body = await request.json()
+      if (body.password !== mockCredentials.password && body.code !== mockCredentials.totpCode) {
+        return response('default').json(
+          mockProblem('reauthentication_failed', 403, '/api/v1/me/passkeys/options'),
+          { status: 403 },
+        )
+      }
+      return response(200).json({
+        options: {
+          challenge: 'bW9jaw',
+          rp: { id: 'localhost', name: 'localhost' },
+          user: { id: 'bWlh', name: mockAuth.user.email, displayName: mockAuth.user.displayName },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+        },
+      })
+    }),
+
+    http.post('/api/v1/me/passkeys', async ({ request, response }) => {
+      const { name } = await request.json()
+      const passkey: PasskeyResponse = {
+        id: `mock-passkey-${mockAuth.passkeys.length + 1}`,
+        name,
+        synced: true,
+        createdAt: '2026-10-05T09:00:00Z',
+      }
+      mockAuth.passkeys = [...mockAuth.passkeys, passkey]
+      return response(201).json(passkey)
+    }),
+
+    http.delete('/api/v1/me/passkeys/{id}', ({ params, response }) => {
+      mockAuth.passkeys = mockAuth.passkeys.filter((p) => p.id !== params.id)
+      return response(204).empty()
+    }),
+
+    http.get('/api/v1/auth/external/providers', ({ response }) =>
+      response(200).json({ providers: mockAuth.externalProviders }),
+    ),
+
+    http.post('/api/v1/auth/external/complete', ({ response }) => {
+      const outcome = mockAuth.externalLogin
+      if (outcome === 'none') {
+        return response('default').json(
+          mockProblem('token_invalid', 400, '/api/v1/auth/external/complete'),
+          { status: 400 },
+        )
+      }
+      if (outcome === 'confirm') {
+        return response(200).json({
+          twoFactorRequired: false,
+          confirmationSentTo: mockAuth.user.email,
+          user: null,
+        })
+      }
+      if (outcome === 'two-factor') {
+        mockAuth.pendingTwoFactor = true
+        return response(200).json({ twoFactorRequired: true, confirmationSentTo: null, user: null })
+      }
+      mockAuth.signedIn = true
+      return response(200).json({
+        twoFactorRequired: false,
+        confirmationSentTo: null,
+        user: mockAuth.user,
+      })
+    }),
+
+    http.post('/api/v1/auth/external/confirm', async ({ request, response }) => {
+      const { token } = await request.json()
+      if (mockAuth.externalLogin === 'none' || token !== mockCredentials.linkToken) {
+        return response('default').json(
+          mockProblem('token_invalid', 400, '/api/v1/auth/external/confirm'),
+          { status: 400 },
+        )
+      }
+      mockAuth.signedIn = true
+      return response(200).json({
+        twoFactorRequired: false,
+        confirmationSentTo: null,
+        user: mockAuth.user,
+      })
+    }),
+
+    http.get('/api/v1/me/external-logins', ({ response }) =>
+      response(200).json({ items: mockAuth.externalLogins }),
+    ),
+
+    /** Links a Google login. */
+    http.post('/api/v1/me/external-logins', async ({ request, response }) => {
+      const body = await request.json()
+      if (mockAuth.user.hasPassword && body.password !== mockCredentials.password) {
+        return response('default').json(
+          mockProblem('reauthentication_failed', 403, '/api/v1/me/external-logins'),
+          { status: 403 },
+        )
+      }
+      const login = { provider: 'google', email: 'mia@gmail.com' }
+      mockAuth.externalLogins = [...mockAuth.externalLogins, login]
+      return response(201).json(login)
+    }),
+
+    http.delete('/api/v1/me/external-logins/{provider}', ({ params, response }) => {
+      if (!mockAuth.user.hasPassword) {
+        return response('default').json(
+          mockProblem('last_sign_in_method', 409, `/api/v1/me/external-logins/${params.provider}`),
+          { status: 409 },
+        )
+      }
+      mockAuth.externalLogins = mockAuth.externalLogins.filter(
+        (l) => l.provider !== params.provider,
+      )
+      return response(204).empty()
+    }),
+
+    http.get('/api/v1/auth/sessions', ({ response }) =>
+      mockAuth.signedIn
+        ? response(200).json({ items: mockAuth.sessions })
+        : response('default').json(unauthenticated('/api/v1/auth/sessions'), { status: 401 }),
+    ),
+
+    http.post('/api/v1/auth/sessions/revoke-others', ({ response }) => {
+      mockAuth.sessions = mockAuth.sessions.filter((s) => s.current)
+      return response(204).empty()
+    }),
+
+    http.delete('/api/v1/auth/sessions/{id}', ({ params, response }) => {
+      const session = mockAuth.sessions.find((s) => s.id === params.id)
+      if (!session) {
+        return response('default').json(
+          mockProblem('not_found', 404, `/api/v1/auth/sessions/${params.id}`),
+          { status: 404 },
+        )
+      }
+      mockAuth.sessions = mockAuth.sessions.filter((s) => s !== session)
+      return response(204).empty()
+    }),
+
     http.post('/api/v1/auth/confirm-email', async ({ request, response }) => {
       const body = await request.json()
       if (body.token !== mockCredentials.linkToken) {
@@ -305,7 +495,7 @@ export function authHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) 
         )
       }
       const updated = { ...mockAuth.user }
-      for (const key of ['displayName', 'locale', 'timeZone', 'weekStart'] as const) {
+      for (const key of ['displayName', 'locale', 'timeZone', 'weekStart', 'timeFormat'] as const) {
         const value = patch[key]
         if (typeof value === 'string') updated[key] = key === 'displayName' ? value.trim() : value
       }
@@ -343,7 +533,7 @@ export function authHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) 
     http.post('/api/v1/me/two-factor/enable', async ({ request, response }) => {
       const instance = '/api/v1/me/two-factor/enable'
       const body = await request.json()
-      if (body.password !== mockCredentials.password) {
+      if (mockAuth.user.hasPassword && body.password !== mockCredentials.password) {
         return response('default').json(mockProblem('reauthentication_failed', 403, instance), {
           status: 403,
         })

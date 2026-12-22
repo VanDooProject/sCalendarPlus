@@ -80,6 +80,7 @@ internal static class FeedFixtures
         string recurrenceId,
         bool cancelled = false,
         string? title = null,
+        string? coverTitle = null,
         string? description = null,
         EventTransparency? transparency = null,
         (string Start, string End)? moveTo = null)
@@ -91,6 +92,7 @@ internal static class FeedFixtures
             RecurrenceId = Local(recurrenceId),
             Cancelled = cancelled,
             Title = title,
+            CoverTitle = coverTitle,
             Description = description,
             Transparency = transparency,
             CreatedAt = Updated,

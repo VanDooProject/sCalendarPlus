@@ -35,25 +35,28 @@ The edition is chosen at **build time** so poly-only code, wording and assets **
 - Static shell before `/config.json` loads: the build writes the edition's default name (`brand.json`) into `index.html`'s `<title>` and emits the edition's `favicon.svg` (default: `src/assets/favicon.svg`) as `/favicon.svg`. The poly favicon is a plain, discreet calendar glyph in the poly hue; the leak check matches it by content hash, so it can't end up in a standard build.
 - Installable app (PWA): the build also emits the edition's PNG icons (`icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, renderings of its favicon; default: `src/assets/icons/`) and `/manifest.webmanifest` with the edition's name, the theme colour of its hue (palette step 600) and those icons (`src/lib/webManifest.ts`). No description, so the home screen doesn't say what the app is for. The poly icons are matched by hash like the favicon; the manifest is one of the build's text files the leak check searches.
 
+The landing (`frontend/landing`) follows the same pattern: `VITE_EDITION`, `src/editions/<edition>/` behind `@edition` (the `scal/editions` lint rule covers it), a locale overlay per edition (the poly one replaces hero, demo, features, FAQ and pricing taglines and adds the Art. 9 section to the privacy template), the edition's favicon, OG images and hue, its plan overrides and whether it markets the importer. Poly landing content is discreet: a calendar for partners, metamours, constellations and co-parents, no explicit content and no mention of the adult add-on (§7.2; a unit test rejects explicit words in the poly overlay).
+
 ### 2.2 CI leak check
 
 A CI step builds the **standard** edition and fails if anything of the poly edition appears anywhere in `dist/` (`frontend/app/scripts/check-edition-leak.mjs`, unit tests in `editionLeak.spec.ts`). It combines:
 
 - **Derived markers.** The markers come from the other edition's folder itself, so new poly wording is covered without maintaining a list: every string literal of its code (`.ts`/`.js`/`.vue`) and stylesheets (`.css`: `content:` values, custom property strings), every message of its JSON and the text of its `.svg` files, cut at placeholders and kept when it is not shared with the base locales or the built edition. The folder path (`editions/poly/`) must not appear either.
 - **Assets in every encoding.** Asset files (`.svg`, `.css`, images, fonts) are matched as a whole: by content hash (copied files), as base64 and inside `data:` URIs, base64 or URL-encoded (Vite inlines small assets; SVGs also with collapsed whitespace and `'` quotes). Any other file type in an edition folder fails the check with an error, so nothing in it is skipped silently.
-- **Word denylist.** `src/editions/poly/leak-words.json` lists words that must never appear in the standard build (constellation, konstellation, metamour, polycule, polyamor, kink, swinger, bdsm and the edition marker). They are matched case-insensitively at the start of a word in the build's text files and decoded `data:` URIs: `polyamor` finds "Polyamorous", while "polyfill" or "polyline" don't trip. The list lives in the poly folder, so it never ships in the standard build itself, and it is not used as markers.
+- **Word denylist.** `src/editions/poly/leak-words.json` lists words that must never appear in the standard build (constellation, konstellation, metamour, polycule, polyamor, kink, swinger, bdsm and the edition marker). They are matched case-insensitively at the start of a word in the build's text files and decoded `data:` URIs: `polyamor` finds "Polyamorous", while "polyfill" or "polyline" don't trip. The generated `third-party-licenses.md` is not searched: it holds other projects' license texts. The list lives in the poly folder, so it never ships in the standard build itself, and it is not used as markers.
 - **Self-test.** The built edition's own markers must all be found in its build (and at least one of its own leak words, if it has a list), so a change in how strings are bundled cannot make the check pass blindly.
 
-The poly build is checked the same way against the standard edition (`check:edition-leak --edition poly`). The lint rule of §2.1 keeps edition folders from being imported in the first place; the leak check catches what slips through anyway.
+The poly build is checked the same way against the standard edition (`check:edition-leak --edition poly`). The landing runs the same script on its own build with `--root` (`node ../app/scripts/check-edition-leak.mjs --root .`, in CI and in `landing.Dockerfile`); its poly folder has its own `leak-words.json`, a superset of the app's (unit-tested). String literals in an edition folder are markers, so edition code uses flags rather than shared identifiers (e.g. `importer: false`, not a list of pricing row keys). The lint rule of §2.1 keeps edition folders from being imported in the first place; the leak check catches what slips through anyway.
 
 ### 2.3 Images
 
 - The web image is built per edition with build arg `EDITION`: `scalenderplus-web` (standard) and `scalenderplus-poly-web` (poly). Its build stage runs the leak check of §2.2 on exactly the assets the image ships. The image takes its name (OCI title, `SCAL_WEB_IMAGE`) from `EDITION` and refuses to start when the deployment's `WEB_IMAGE` names the other edition ([coolify.md §3](../deployment/coolify.md#3-docker-composeyml)).
+- The landing image is built per edition the same way: `scalenderplus-landing` and `scalenderplus-poly-landing` (`landing.Dockerfile`, leak check in its build stage).
 - `scalenderplus-api` and `scalenderplus-worker` are shared until poly-only backend modules exist (event directory, adult add-on). Those then go into **separate assemblies** that only the edition-specific api/worker images (`scalenderplus-poly-api`, `scalenderplus-poly-worker`) reference. *Spec only; not built yet.*
 
 ## 3. Runtime branding (white-label, no rebuild)
 
-Per deployment, without rebuilding the image. All keys are optional; unset keys fall back to the edition defaults.
+Per deployment, without rebuilding the image (web app and backend). The landing is the exception: it is static HTML with absolute URLs, so its name, hue, URLs and legal links are build args and a white-label deployment builds its own landing image ([coolify.md §13](../deployment/coolify.md#13-landing-page)). All keys are optional; unset keys fall back to the edition defaults.
 
 ### 3.1 Web (`/config.json`)
 
@@ -62,6 +65,7 @@ Caddy renders `brand: { name, logoUrl, hue, supportEmail, imprintUrl, privacyUrl
 | Variable | `brand.` key | Default |
 |---|---|---|
 | `PUBLIC_BRAND_NAME` | `name` | edition default (standard: "sCalendarPlus"); also the installed app's name (`/manifest.webmanifest`, rendered by Caddy from the build's manifest) |
+| `PUBLIC_APP_NAME` | – (manifest only) | name of the installed app on the home screen; default `PUBLIC_BRAND_NAME` |
 | `PUBLIC_BRAND_LOGO_URL` | `logoUrl` | built-in logo |
 | `PUBLIC_BRAND_HUE` | `hue` | `268` — OKLCH hue (0–360) of the brand palette; the app sets the browser's theme colour (`<meta name="theme-color">`) from it, the manifest keeps the edition's |
 | `PUBLIC_BRAND_SUPPORT_EMAIL` | `supportEmail` | none (support link hidden) |
@@ -75,6 +79,7 @@ Caddy renders `brand: { name, logoUrl, hue, supportEmail, imprintUrl, privacyUrl
 |---|---|---|
 | `Brand__ProductName` | "sCalendarPlus" | Email subjects and bodies, any product name rendered server-side (later: iCal `PRODID`, feed footer) |
 | `Brand__SupportEmail` | none | Support contact in emails |
+| `Brand__DiscreetMessages` | `false` | Emails and notifications without names of events, groups and people (§6.1) |
 
 ### 3.3 Identifiers that stay unbranded
 
@@ -112,11 +117,11 @@ Status: **built** = on the current branch; otherwise the roadmap priority.
 | Edition build + leak check | ✓ | ✓ | built |
 | Cover titles ([privacy-levels.md §5](../architecture/privacy-levels.md#5-cover-titles)) | ✓ | ✓ | built (API + web) |
 | Reverse trial + `GET /me/entitlements` ([plans.md](plans.md)) | ✓ | ✓ | built |
+| Explicit consent at sign-up (§7.1) | – | ✓ | built |
 | Poly wording overlay ("constellation") | – | ✓ | planned (ME) |
 | More generous Free limits (`Plans__Free__*`, §9) | – | ✓ | configuration only |
-| Discretion features (§6) | – | ✓ | later |
-| Privacy level B (content encrypted) | ✓ | ✓ (default) | later |
-| Privacy level A (end-to-end) | ✓ | ✓ | later, maybe |
+| Discretion features (§6.1) | – | ✓ | built |
+| Privacy levels 1 to 3 (end-to-end encryption, opt-in) | ✓ | ✓ | later |
 | Google / Microsoft sync and import ([sync.md](../architecture/sync.md)) | ✓ | ✓ | later |
 | Event directory ([event-directory.md](event-directory.md)) | – | ✓ | later |
 | Adult add-on (§7.2) | – | ✓ | later |
@@ -140,11 +145,11 @@ Market analysis of the target group (size, willingness to pay) is the customer's
 
 | Feature | Purpose |
 |---|---|
-| Neutral app name and icon option (PWA manifest) | Home screen does not reveal what the app is for. |
-| Discreet notification and email texts | "You have 1 new update" instead of event titles or names on lock screens and in inboxes. |
-| Quick-hide | One tap/shortcut switches to a neutral screen and locks the session. |
-| Session revoke | List and revoke sessions (shared core feature, M7), prominent in poly settings. |
-| Feed token rotation | Rotate all feed URLs at once (core feature, M4), prominent after a breakup or lost device. |
+| Neutral app name and icon option (PWA manifest) | Home screen does not reveal what the app is for. Built: `PUBLIC_APP_NAME` names the installed app only (e.g. "Calendar"); the edition's icon is a plain calendar glyph. Per deployment, not per user. |
+| Discreet notification and email texts | "You have 1 new update" instead of event titles or names on lock screens and in inboxes. Built for emails, push and Telegram messages, including reminders (only the time), digests and notices about entries: `Brand__DiscreetMessages=true` for the whole deployment, because invited people have no settings yet. The list inside the app keeps the full text. Every channel that sends notifications outside the app has to use `EmailTemplate.OutsideApp`, which says no more than "You have a new notification" unless the notification has a discreet version; other emails check `BrandOptions.DiscreetMessages`. |
+| Quick-hide | Built (`features.quickHide`): a header button or three quick presses of Shift show a clock, forget the loaded data and end the session, in all tabs. A reload keeps the clock; "Continue" leads to the login once the sign-out went through. |
+| Session revoke | Core feature; in poly also in the card "Who can still get in?" at the top of the settings (`features.accessCheck`, `AccessCheckCard.vue`): signs out all other devices, leads to app passwords and API tokens. |
+| Feed token rotation | Core feature; the same card shows how many feed links are active and leads to replacing all their addresses. |
 
 ## 7. Legal and platform obligations (poly)
 
@@ -154,11 +159,11 @@ Calendar entries in the poly edition reveal data about sex life and relationship
 
 | Obligation | Implementation |
 |---|---|
-| Explicit consent (Art. 9(2)(a)) | Separate, unticked consent at sign-up naming the data category; withdrawable (= account deletion). |
-| DPIA (Art. 35) | Data protection impact assessment before launch; owner on the customer side (open question). |
-| Minimal sub-processors | Hosting, database backups and SMTP only; no analytics, no error tracking with payloads, no third-party fonts or CDNs. |
+| Explicit consent (Art. 9(2)(a)) | Built: separate, unticked consent at sign-up (also before a Google or Microsoft login creates an account) naming the data category (`src/editions/poly/consent.ts`, draft wording); the api requires its version (`SignUp__ConsentVersion`, else `422 consent_required`) and stores version and time with the account (part of the data export). Withdrawn by deleting the account. Changing the text only asks new accounts; asking existing ones again is not built. |
+| DPIA (Art. 35) | Draft: [poly-dpia.md](poly-dpia.md); to be completed and signed before launch by the owner on the customer side (open question). |
+| Minimal sub-processors | List: [poly-dpia.md §3](poly-dpia.md#3-sub-processors). Hosting, database backups and SMTP only; no analytics, no error tracking with payloads, no third-party fonts or CDNs. |
 | No LLM processing of private events | The LLM importer only reads public web pages (e.g. for the event directory); users' private events are never sent to an LLM provider. |
-| Data minimisation | Privacy level B as default once built ([privacy-levels.md](../architecture/privacy-levels.md)); discreet notifications (§6.1). |
+| Data minimisation | Privacy levels 1 to 3 as a clearly visible opt-in once built ([privacy-levels.md](../architecture/privacy-levels.md)); not the default, because lost keys mean lost data; discreet notifications (§6.1). |
 
 ### 7.2 Adult add-on
 

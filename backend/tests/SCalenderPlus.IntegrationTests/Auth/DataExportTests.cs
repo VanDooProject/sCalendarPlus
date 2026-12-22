@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,6 +38,7 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
     private HttpClient _olga = null!;
     private HttpClient _mia = null!;
     private Guid _miaId;
+    private Guid _olgaId;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -45,7 +47,7 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         _host = await ApiTestHost.StartAsync(postgres);
         var database = _host.Api.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default")!;
         _worker = await JobTestHost.StartAsync(database, SystemClock.Instance);
-        (_, _olga) = await PersonAsync("olga");
+        (_olgaId, _olga) = await PersonAsync("olga");
         (_miaId, _mia) = await PersonAsync("mia");
     }
 
@@ -107,6 +109,55 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         {
             Assert.DoesNotContain(absent, everything, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public async Task Sessions_are_exported_without_their_ids()
+    {
+        var session = await _host.QueryAsync(db => db.UserSessions.AsNoTracking().SingleAsync(s => s.UserId == _miaId, Ct));
+
+        var json = (await ExportAsync(_mia))["data.json"];
+
+        var exported = Assert.Single(JsonNode.Parse(json)!["sessions"]!.AsArray())!;
+        Assert.Equal(session.CreatedAt.ToDateTimeOffset(), (DateTimeOffset)exported["createdAt"]!);
+        Assert.DoesNotContain(session.Id.ToString(), json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Passkeys_are_exported_by_name_without_their_keys()
+    {
+        var key = Enumerable.Repeat((byte)5, 32).ToArray();
+        await _host.QueryAsync(async db =>
+        {
+            db.UserPasskeys.Add(new IdentityUserPasskey<Guid>
+            {
+                UserId = _miaId,
+                CredentialId = key,
+                Data = new IdentityPasskeyData { Name = "Laptop", PublicKey = key, CreatedAt = DateTimeOffset.UtcNow, AttestationObject = key, ClientDataJson = key },
+            });
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var json = (await ExportAsync(_mia))["data.json"];
+
+        Assert.Equal("Laptop", (string?)Assert.Single(JsonNode.Parse(json)!["passkeys"]!.AsArray())!["name"]);
+        Assert.DoesNotContain(Convert.ToBase64String(key).TrimEnd('='), json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Linked_logins_are_exported_with_their_address_but_not_the_providers_id()
+    {
+        await _host.QueryAsync(async db =>
+        {
+            db.UserLogins.Add(new IdentityUserLogin<Guid> { UserId = _miaId, LoginProvider = "google", ProviderKey = "subject-4711", ProviderDisplayName = "mia@gmail.com" });
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var json = (await ExportAsync(_mia))["data.json"];
+
+        var login = Assert.Single(JsonNode.Parse(json)!["account"]!["signInProviders"]!.AsArray())!;
+        Assert.Equal(("google", "mia@gmail.com"), ((string)login["provider"]!, (string)login["email"]!));
+        Assert.DoesNotContain("subject-4711", json, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -242,7 +293,7 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Calendar_app_reminders_are_exported_only_with_a_readable_event()
+    public async Task Notifications_and_calendar_app_reminders_are_exported_only_with_a_readable_event()
     {
         var groupId = await _olga.CreateGroupAsync();
         await _host.AddMemberAsync(groupId, _miaId, GroupRole.Member);
@@ -252,6 +303,11 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         await _host.QueryAsync(async db =>
         {
             var now = SystemClock.Instance.GetCurrentInstant();
+            db.NotificationPreferences.Add(new NotificationPreferences { UserId = _miaId, EmailOffTypes = ["event_reminder"], PushOffTypes = ["group_invite"], Digest = DigestFrequency.Weekly, UpdatedAt = now });
+            db.Notifications.Add(new Notification { UserId = _miaId, Type = "event_reminder", EventId = open, Title = "Training soon", Link = "/invite-secret", CreatedAt = now });
+            db.Notifications.Add(new Notification { UserId = _miaId, Type = "event_reminder", EventId = masked, Title = "Board meeting soon", CreatedAt = now });
+            db.PushSubscriptions.Add(new PushSubscription { UserId = _miaId, Endpoint = "https://push.example.test/secret-address", CreatedAt = now });
+            db.PushSubscriptions.Add(new PushSubscription { UserId = _olgaId, Endpoint = "https://other.example.test/x", CreatedAt = now });
             db.EventAlarms.Add(new EventAlarms { EventId = open, UserId = _miaId, Alarms = "DESCRIPTION:Training reminder", UpdatedAt = now });
             db.EventAlarms.Add(new EventAlarms { EventId = masked, UserId = _miaId, Alarms = "DESCRIPTION:Board meeting", UpdatedAt = now });
             return await db.SaveChangesAsync(Ct);
@@ -260,7 +316,15 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
 
         var files = await ExportAsync(_mia);
 
-        var ev = Assert.Single(JsonNode.Parse(files["data.json"])!["events"]!.AsArray())!;
+        var data = JsonNode.Parse(files["data.json"])!;
+        Assert.Equal("Training soon", (string)Assert.Single(data["notifications"]!.AsArray())!["title"]!);
+        Assert.Equal("event_reminder", (string)Assert.Single(data["emailNotifications"]!["offTypes"]!.AsArray())!);
+        Assert.Equal("weekly", (string)data["emailNotifications"]!["digest"]!);
+        Assert.Equal("group_invite", (string)Assert.Single(data["pushNotifications"]!["offTypes"]!.AsArray())!);
+        Assert.Equal("push.example.test", (string)Assert.Single(data["pushNotifications"]!["devices"]!.AsArray())!["service"]!);
+        Assert.DoesNotContain("secret-address", files["data.json"], StringComparison.Ordinal);
+        Assert.DoesNotContain("invite-secret", files["data.json"], StringComparison.Ordinal);
+        var ev = Assert.Single(data["events"]!.AsArray())!;
         Assert.Equal("DESCRIPTION:Training reminder", (string?)ev["myCalendarAppReminders"]);
         Assert.DoesNotContain("Board meeting", string.Concat(files.Values), StringComparison.Ordinal);
     }

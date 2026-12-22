@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Menu, CloudOff } from '@lucide/vue'
+import { Menu, CloudOff, EyeOff } from '@lucide/vue'
 import { UiButton, UiSheet, UiSpinner } from '@scalenderplus/ui'
 import AppSidebar from '@/components/AppSidebar.vue'
 import BrandMark from '@/components/BrandMark.vue'
+import AccountDeletionBanner from '@/components/AccountDeletionBanner.vue'
 import EmailVerificationBanner from '@/components/EmailVerificationBanner.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import EventSearch from '@/components/calendar/EventSearch.vue'
@@ -12,13 +13,17 @@ import OfflineAgenda from '@/components/calendar/OfflineAgenda.vue'
 import EnvironmentBadge from '@/components/EnvironmentBadge.vue'
 import LegalLinks from '@/components/LegalLinks.vue'
 import LocaleMenu from '@/components/LocaleMenu.vue'
+import NotificationMenu from '@/components/NotificationMenu.vue'
+import OnboardingChecklist from '@/components/onboarding/OnboardingChecklist.vue'
 import SkipLink from '@/components/SkipLink.vue'
 import ThemeMenu from '@/components/ThemeMenu.vue'
 import TrialNotice from '@/components/TrialNotice.vue'
 import UserMenu from '@/components/UserMenu.vue'
 import { useLoadState } from '@/composables/loadState'
 import { useOfflineAgendaSync } from '@/composables/offlineAgenda'
+import { claimPushSubscription } from '@/composables/push'
 import { useEmailVerified, useSession } from '@/composables/session'
+import { useQuickHide } from '@/composables/quickHide'
 import { useBrand } from '@/config'
 import { readOfflineAgenda } from '@/lib/offlineAgenda'
 
@@ -27,8 +32,16 @@ const { query, user } = useSession()
 const sessionState = useLoadState(query)
 const verified = useEmailVerified()
 const brand = useBrand()
+const quickHide = useQuickHide()
 const drawerOpen = ref(false)
 
+watch(
+  () => user.value?.id,
+  (id) => {
+    if (id) void claimPushSubscription()
+  },
+  { immediate: true },
+)
 useOfflineAgendaSync()
 const offlineAgenda = computed(() => (sessionState.failed.value ? readOfflineAgenda() : null))
 /** An app opened offline goes on by itself once the connection is back. */
@@ -75,15 +88,30 @@ onBeforeUnmount(() => window.removeEventListener('online', onOnline))
         <RouterLink
           :to="{ name: 'calendar' }"
           class="rounded-lg focus-visible:outline-2 focus-visible:outline-focus lg:hidden"
+          :class="{ 'max-[359px]:hidden': quickHide.available }"
           :aria-label="brand.name"
         >
           <BrandMark :show-name="false" />
         </RouterLink>
         <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
-          <TrialNotice v-if="user" />
+          <!-- On phones the header has no room for it next to quick-hide, on the smallest ones not for the logo either. -->
+          <TrialNotice v-if="user" :class="{ 'max-sm:hidden': quickHide.available }" />
           <EnvironmentBadge />
           <EventSearch v-if="user" />
-          <LocaleMenu />
+          <UiButton
+            v-if="quickHide.available && user"
+            variant="ghost"
+            size="icon"
+            :aria-label="t('quickHide.action')"
+            :title="t('quickHide.hint')"
+            data-testid="quick-hide"
+            @click="quickHide.hide()"
+          >
+            <EyeOff class="size-5" aria-hidden="true" />
+          </UiButton>
+          <NotificationMenu v-if="user" />
+          <!-- No room on phones; signed-in users also find the language in their profile. -->
+          <div :class="user && 'hidden sm:block'"><LocaleMenu /></div>
           <ThemeMenu />
           <span class="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
           <UserMenu v-if="user" :user="user" />
@@ -91,6 +119,10 @@ onBeforeUnmount(() => window.removeEventListener('online', onOnline))
       </header>
 
       <EmailVerificationBanner v-if="user && !verified" :email="user.email" />
+      <AccountDeletionBanner
+        v-if="user?.deletionScheduledFor"
+        :purge-at="user.deletionScheduledFor"
+      />
 
       <main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div v-if="sessionState.loading.value" class="flex justify-center py-24">
@@ -114,7 +146,10 @@ onBeforeUnmount(() => window.removeEventListener('online', onOnline))
             {{ t('common.retry') }}
           </UiButton>
         </EmptyState>
-        <RouterView v-else />
+        <template v-else>
+          <OnboardingChecklist v-if="user" />
+          <RouterView />
+        </template>
       </main>
       <footer class="px-4 pb-4 text-center text-xs text-on-surface-muted sm:px-6 lg:px-8">
         <LegalLinks>
