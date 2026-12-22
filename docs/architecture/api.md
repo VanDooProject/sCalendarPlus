@@ -111,8 +111,8 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 | **Events** | `GET /events?from&to&calendarIds&expand=occurrences` (window), `POST /events`, `GET/PATCH/DELETE /events/{id}`, `POST /events/{id}/move` (`{targetCalendarId}`, permissions §4.6, implemented), `GET /events/search?q=` (v1, only `Le ≥ read`) |
 | **Occurrences** | `PATCH /events/{id}/occurrences/{recurrenceId}` (this), `POST /events/{id}/split` (this and following), `DELETE /events/{id}/occurrences/{recurrenceId}` (implemented, see "Recurring events") |
 | **Event overrides** | `GET /events/{id}/overrides`, `PUT /events/{id}/overrides` (replace full set, atomic), `GET /events/{id}/access/explain?userId=` (implemented); `GET /events/{id}/access` (my level + capabilities, later) |
-| **Attendees/RSVP** (v1) | `POST/DELETE /events/{id}/attendees`, `POST /events/{id}/rsvp` |
 | **Reminders** | `GET/PUT /events/{id}/reminders` (mine; implemented, see "Reminders") |
+| **Attendees/RSVP** | `GET/POST /events/{id}/attendees`, `DELETE /events/{id}/attendees/{userId}`, `POST /events/{id}/rsvp` (implemented) |
 | **Revisions** (v1) | `GET /events/{id}/revisions`, `POST /events/{id}/revisions/{rev}/restore` |
 | **Availability** (v1) | `POST /availability` (principals + window → busy blocks, respecting permissions) |
 | **Feeds** | `GET/POST /feed-tokens`, `PATCH/DELETE /feed-tokens/{id}`, `POST /feed-tokens/{id}/rotate` |
@@ -136,7 +136,7 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 
 Notifications go through `IUserNotifier` (`Application/Notifications`) to every registered `INotificationChannel`: the list in the app (always), email (confirmed addresses, type not turned off) and Telegram (linked chat, type not turned off). Each works without the others. Group invites have their own email, which also goes to addresses without an account, so the email channel skips that type. Account emails (confirm address, reset password) are not notifications and never go to Telegram.
 
-- `GET /me/notifications` → `{ telegram: { available, linked, chatName, linkedAt }, types: [{ type, telegram, email }], digest }` with an `ETag` that does not cover the chat. `available`: the instance has a bot token and an `https` public URL. `type`: `group_invite`, `event_reminder`, `digest`; `telegram`: `on`, `silent` (no sound), `off`; `email`: `true`, `false`, or `null` when its email cannot be turned off (`group_invite`).
+- `GET /me/notifications` → `{ telegram: { available, linked, chatName, linkedAt }, types: [{ type, telegram, email }], digest }` with an `ETag` that does not cover the chat. `available`: the instance has a bot token and an `https` public URL. `type`: `group_invite`, `event_reminder`, `event_invite`, `event_change`, `digest`; `telegram`: `on`, `silent` (no sound), `off`; `email`: `true`, `false`, or `null` when its email cannot be turned off (`group_invite`).
 - `PATCH /me/notifications { types?: [{ type, telegram?, email? }], digest? }` changes the listed types and members (`If-Match` as usual; unknown values → `400`).
 - `POST /me/telegram/link` → `{ url, groupUrl, command, botUsername, expiresAt }`: one-time deep links (15 minutes, a new one replaces the old) for the private chat or a group. Opening one sends `/start <code>` to the bot, which links the chat. No bot → `409 conflict`, Telegram unreachable → `503`. `DELETE` unlinks; so does `/stop` in the chat (in a group: for everyone who linked it), and blocking or removing the bot when the next message fails.
 - `POST /me/telegram/test` → `202`, queues a test message (`409` without a chat).
@@ -250,6 +250,19 @@ Use cases: `Application/Events/EventOverrideService`, rules in `Core/Permissions
 - Without `userId` (or with one's own id): everyone who sees the event explains their own level; level `none` → `404`.
 - Another user: the caller needs calendar `manage`/`owner` on the event's calendar (they see its grants and overrides anyway; creators with only the creator floor do not) → else `403 insufficient_permission` with calendar levels. The user must be someone the caller can see — in the calendar's audience (`Lc ≥ free_busy`), named by a `user` override of the event, or sharing a group with the caller; anyone else and unknown ids → `404` (no account or membership leaks). The trace only contains what matched the explained user (their grants and role default, overrides matching them).
 - The UI renders it as "Why can X see this?" (M3). Floors stop the trace (engine review P5): the floor step is the answer for managers and creators.
+
+### Attendees and RSVP (implemented, M7)
+
+Internal users only (`Application/Events/EventAttendeeService`). An invitation covers the whole event; for a series, all occurrences. Splitting a series copies attendees with their answers; moving an event keeps them.
+
+- `GET /events/{id}/attendees` (event level `read`) → `{ eventId, items: [{ userId, displayName, optional, status, respondedAt? }] }`, by name; `status`: `needs_action`, `accepted`, `declined`, `tentative`.
+- `POST /events/{id}/attendees` `{ userIds, optional? }` (event level `edit`, verified email) → the list. People already invited are left as they are; at most 200 per event. Anyone who cannot read the event gets a `user → read` override with the invitation. That needs event level `manage`, otherwise `403 insufficient_permission` with `required: manage` (the same for unknown ids), and follows the rules of `PUT …/overrides` (`422 override_invalid`, `403 external_sharing_not_allowed`, `402 plan_limit_reached`). The request is atomic. Frozen calendars: `409 calendar_frozen`.
+- `DELETE /events/{id}/attendees/{userId}` (event level `edit`, or oneself) → `204`. The override that came with the invitation goes too if the caller has event level `manage` and the entry is still `read`; otherwise it stays. An entry that existed before the invitation always stays.
+- `POST /events/{id}/rsvp` `{ response: accepted | declined | tentative }` → the list; can be repeated, also in frozen calendars. `404` when not invited.
+
+Attendees are not part of the event representation and do not change its `ETag`. Changing the event's time keeps the answers.
+
+Notifications (`IUserNotifier`): the invited person gets `event_invite`. Everyone invited who has not declined gets `event_change` when the time, repetition or location of the event or of one date changes, or when it is cancelled or deleted. Whoever made the change gets nothing, and nothing is sent for past events, moves to another calendar or people who can no longer read the event.
 
 ### Event representation (excerpt)
 

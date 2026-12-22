@@ -64,6 +64,7 @@ public sealed class EventService(
     CalendarAccessLoader calendars,
     EventQueryService queries,
     EventWriter writer,
+    AttendeeNotifier notifier,
     IAuditLog audit,
     IClock clock)
 {
@@ -141,6 +142,7 @@ public sealed class EventService(
         var view = await RequireAsync(actorId, eventId, EventAction.Edit, precondition, cancellationToken).ConfigureAwait(false);
         var ev = view.Event;
         var before = EventAudit.State(ev);
+        var old = EventNotice.Of(ev);
         var outcome = Apply(ev, changes, view.Calendar.DefaultTimeZone);
         var after = EventAudit.State(ev);
         if (after == before)
@@ -155,6 +157,7 @@ public sealed class EventService(
 
         ev.UpdatedAt = clock.Now();
         writer.Changed(ev);
+        await notifier.ChangedAsync(actorId, ev.Id, old, EventNotice.Of(ev), cancellationToken: cancellationToken).ConfigureAwait(false);
         audit.Record(EventAuditActions.Updated, EventAuditActions.ResourceType, ev.Id.ToString(), before, after, await SubjectAsync(view.Calendar, cancellationToken).ConfigureAwait(false));
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         return new EventResult(
@@ -170,6 +173,7 @@ public sealed class EventService(
         var ev = view.Event;
         ev.DeletedAt = ev.UpdatedAt = clock.Now();
         writer.Changed(ev);
+        await notifier.ChangedAsync(actorId, ev.Id, EventNotice.Of(ev), null, eventDeleted: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         audit.Record(EventAuditActions.Deleted, EventAuditActions.ResourceType, ev.Id.ToString(), EventAudit.State(ev), null, await SubjectAsync(view.Calendar, cancellationToken).ConfigureAwait(false));
         await SaveAsync(cancellationToken).ConfigureAwait(false);
     }

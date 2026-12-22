@@ -40,6 +40,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
 
     public DbSet<EventReminder> EventReminders => Set<EventReminder>();
+    public DbSet<EventAttendee> EventAttendees => Set<EventAttendee>();
 
     public DbSet<EventExceptionEntry> EventExceptions => Set<EventExceptionEntry>();
 

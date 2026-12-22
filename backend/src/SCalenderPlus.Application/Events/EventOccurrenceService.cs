@@ -45,6 +45,7 @@ public sealed class EventOccurrenceService(
     EventService events,
     EventWriter writer,
     AclVersions aclVersions,
+    AttendeeNotifier notifier,
     IAuditLog audit,
     IJobScheduler jobs,
     IClock clock)
@@ -63,6 +64,7 @@ public sealed class EventOccurrenceService(
         var now = clock.Now();
         var exception = occurrence.Exception ?? new EventExceptionEntry { Id = Guid.CreateVersion7(), RecurrenceId = occurrence.RecurrenceId, CreatedAt = now };
         var before = OccurrenceAudit.State(occurrence.Exception);
+        var old = EventNotice.Of(occurrence);
 
         // Values equal to the series' inherit (null), so later changes of the series reach the occurrence.
         if (changes.Title is not null)
@@ -114,6 +116,7 @@ public sealed class EventOccurrenceService(
             series.Sequence++;
         }
 
+        await notifier.ChangedAsync(actorId, series.Id, old, EventNotice.Of(occurrence with { Exception = exception }), cancellationToken: cancellationToken).ConfigureAwait(false);
         await SaveSeriesAsync(view, EventAuditActions.OccurrenceUpdated, before, after, now, cancellationToken).ConfigureAwait(false);
         var changed = await queries.ViewAsync(actorId, series, view.Calendar, view.Acl, cancellationToken).ConfigureAwait(false);
         return new OccurrenceResult(Occurrence(changed, occurrence.RecurrenceId), adjustments);
@@ -127,6 +130,7 @@ public sealed class EventOccurrenceService(
         var occurrence = EventRecurrences.Find(series, recurrenceId);
         var now = clock.Now();
         var before = OccurrenceAudit.State(occurrence.Exception);
+        await notifier.ChangedAsync(actorId, series.Id, EventNotice.Of(occurrence), null, cancellationToken: cancellationToken).ConfigureAwait(false);
         var exception = occurrence.Exception ?? new EventExceptionEntry { Id = Guid.CreateVersion7(), RecurrenceId = occurrence.RecurrenceId, CreatedAt = now };
         exception.Cancelled = true;
         exception.Title = exception.Description = exception.Location = null;
@@ -230,9 +234,12 @@ public sealed class EventOccurrenceService(
             series.UpdatedAt = now;
             writer.Changed(series);
 
+            var old = EventNotice.Of(created);
             var outcome = events.Apply(created, changes, view.Calendar.DefaultTimeZone);
+            await notifier.ChangedAsync(actorId, series.Id, old, EventNotice.Of(created), created.Id, cancellationToken: ct).ConfigureAwait(false);
             await CopyOverridesAsync(series, created, ct).ConfigureAwait(false);
             await CopyRemindersAsync(series, created, ct).ConfigureAwait(false);
+            await CopyAttendeesAsync(series, created, ct).ConfigureAwait(false);
 
             var subject = await CalendarAudit.BillingSubjectAsync(db, view.Calendar, ct).ConfigureAwait(false);
             audit.Record(EventAuditActions.Split, EventAuditActions.ResourceType, series.Id.ToString(), before, new SplitState(RecurrenceValues.Audit(series), created.Id), subject);
@@ -289,6 +296,13 @@ public sealed class EventOccurrenceService(
             db.EventReminders.AddRange(rows.Select(r => new EventReminder { EventId = created.Id, UserId = r.UserId, MinutesBefore = r.MinutesBefore, NextFireAt = r.NextFireAt }));
             jobs.Enqueue(ProcessRemindersJob.Type, new ProcessRemindersJob(created.Id));
         }
+    }
+
+    /// <summary>The attendees of <paramref name="series"/> are invited to <paramref name="created"/> too, with their answers.</summary>
+    private async Task CopyAttendeesAsync(Event series, Event created, CancellationToken cancellationToken)
+    {
+        var rows = await db.EventAttendees.AsNoTracking().Where(a => a.EventId == series.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        db.EventAttendees.AddRange(rows.Select(r => r.CopyTo(created.Id)));
     }
 
     /// <summary>Records an occurrence change on the series: bounds, <c>updated_at</c>, sync log, audit; saves (concurrent change → 412).</summary>

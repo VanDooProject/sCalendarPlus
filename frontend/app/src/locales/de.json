@@ -479,6 +479,8 @@
       "types": {
         "group_invite": "Einladungen in Gruppen",
         "event_reminder": "Erinnerungen an Termine",
+        "event_invite": "Einladungen zu Terminen",
+        "event_change": "Änderungen an Terminen, zu denen du eingeladen bist",
         "digest": "Zusammenfassung der Änderungen"
       },
       "telegram": {
@@ -843,5 +845,30 @@
     "failed": "Benachrichtigungen konnten nicht geladen werden.",
     "readAll": "Alle als gelesen markieren",
     "settings": "Einstellungen für Benachrichtigungen"
+  },
+  "attendees": {
+    "title": "Teilnehmende",
+    "yourAnswer": "Deine Antwort",
+    "answers": {
+      "accepted": "Ja",
+      "tentative": "Vielleicht",
+      "declined": "Nein"
+    },
+    "status": {
+      "needs_action": "Noch keine Antwort",
+      "accepted": "Zugesagt",
+      "tentative": "Vielleicht",
+      "declined": "Abgesagt"
+    },
+    "optionalMark": "(optional)",
+    "remove": "{name} entfernen",
+    "invite": "Einladen",
+    "person": "Person",
+    "personPlaceholder": "Person aus deinen Gruppen wählen",
+    "hint": "Die Einladung gilt für den ganzen Termin mit allen Wiederholungen. Wer ihn noch nicht sieht, darf ihn dadurch ansehen.",
+    "optional": "Teilnahme ist optional",
+    "errors": {
+      "cannotShare": "Diese Person sieht den Termin nicht, und du darfst ihn nicht freigeben. Frag jemanden, der den Kalender verwaltet."
+    }
   }
 }

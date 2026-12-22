@@ -55,6 +55,8 @@ public interface IAppDbContext
 
     /// <summary>Notification types turned off per user (<c>notification_preferences</c>).</summary>
     DbSet<NotificationPreferences> NotificationPreferences { get; }
+    /// <summary>Invited users and their answers (<c>event_attendees</c>).</summary>
+    DbSet<EventAttendee> EventAttendees { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

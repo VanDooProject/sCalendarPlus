@@ -479,6 +479,8 @@
       "types": {
         "group_invite": "Group invitations",
         "event_reminder": "Event reminders",
+        "event_invite": "Event invitations",
+        "event_change": "Changes to events you are invited to",
         "digest": "Summary of changes"
       },
       "telegram": {
@@ -843,5 +845,30 @@
     "failed": "Notifications could not be loaded.",
     "readAll": "Mark all as read",
     "settings": "Notification settings"
+  },
+  "attendees": {
+    "title": "Attendees",
+    "yourAnswer": "Your answer",
+    "answers": {
+      "accepted": "Yes",
+      "tentative": "Maybe",
+      "declined": "No"
+    },
+    "status": {
+      "needs_action": "No answer yet",
+      "accepted": "Accepted",
+      "tentative": "Maybe",
+      "declined": "Declined"
+    },
+    "optionalMark": "(optional)",
+    "remove": "Remove {name}",
+    "invite": "Invite",
+    "person": "Person",
+    "personPlaceholder": "Choose someone from your groups",
+    "hint": "They are invited to the whole event, including all repeats. If they can't see it yet, the invitation lets them view it.",
+    "optional": "Attendance is optional",
+    "errors": {
+      "cannotShare": "This person can't see the event, and you may not share it. Ask someone who manages the calendar."
+    }
   }
 }
