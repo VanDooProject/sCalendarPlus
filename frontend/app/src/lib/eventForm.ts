@@ -24,6 +24,8 @@ type EventTimeRequest = components['schemas']['EventTimeRequest']
  */
 export interface EventFormValues {
   title: string
+  /** What busy-only viewers see instead of "Busy" (privacy-levels.md §5); empty: none. */
+  coverTitle: string
   calendarId: string
   allDay: boolean
   startDate: string
@@ -33,6 +35,7 @@ export interface EventFormValues {
   timeZone: string
   location: string
   description: string
+  categories: string[]
   recurrence: RecurrenceValues
 }
 
@@ -67,7 +70,13 @@ export function newEventValues(input: {
   end?: string
   allDay: boolean
 }): EventFormValues {
-  const base = { title: '', calendarId: input.calendarId, timeZone: input.timeZone }
+  const base = {
+    title: '',
+    coverTitle: '',
+    calendarId: input.calendarId,
+    timeZone: input.timeZone,
+    categories: [],
+  }
   const startDate = input.start.slice(0, 10)
   const recurrence = noRecurrence(startDate)
   if (input.allDay) {
@@ -107,15 +116,17 @@ export type EventContent = Pick<
   EventResponse,
   'title' | 'calendarId' | 'location' | 'description' | 'allDay' | 'start' | 'end'
 > &
-  Partial<Pick<EventResponse, 'recurrence' | 'recurrenceId'>>
+  Partial<Pick<EventResponse, 'coverTitle' | 'categories' | 'recurrence' | 'recurrenceId'>>
 
 /** Values of an existing event (or occurrence) in its own zone. */
 export function eventValues(event: EventContent, fallbackZone: string): EventFormValues {
   const base = {
     title: event.title ?? '',
+    coverTitle: event.coverTitle ?? '',
     calendarId: event.calendarId,
     location: event.location ?? '',
     description: event.description ?? '',
+    categories: [...(event.categories ?? [])],
   }
   const recurrenceFrom = (startDate: string) => {
     if (!event.recurrence?.rrule) return noRecurrence(startDate)
@@ -176,26 +187,38 @@ export function toCreateRequest(v: EventFormValues): CreateEventRequest {
   return {
     calendarId: v.calendarId,
     title: v.title.trim(),
+    ...(v.coverTitle.trim() ? { coverTitle: v.coverTitle.trim() } : {}),
     ...eventTimes(v),
     ...(v.location.trim() ? { location: v.location.trim() } : {}),
     ...(v.description.trim() ? { description: v.description.trim() } : {}),
+    ...(v.categories.length ? { categories: v.categories } : {}),
     ...(rrule ? { recurrence: { rrule } } : {}),
   }
+}
+
+/** Whether two category lists differ (in any order: the order has no meaning). */
+export function categoriesChanged(a: readonly string[], b: readonly string[]): boolean {
+  return a.length !== b.length || a.some((c) => !b.includes(c))
 }
 
 const timeFields = ['allDay', 'startDate', 'startTime', 'endDate', 'endTime', 'timeZone'] as const
 
 /**
  * JSON Merge Patch of the changed members (api.md: absent members stay; an empty `description` or
- * `location` removes it). Times are sent as a pair whenever one of them changed (switching between
- * timed and all-day needs both). `recurrence` is the new rule alone, `null` to stop repeating; for
- * a series see {@link toSeriesPatch} and {@link toSplitRequest}.
+ * `location` or an empty list of `categories` removes them, a cleared cover title is sent as
+ * `null`). Times are sent as a pair whenever one of them changed (switching between timed and
+ * all-day needs both). `recurrence` is the new rule alone, `null` to stop repeating; for a series
+ * see {@link toSeriesPatch} and {@link toSplitRequest}.
  */
 export function toMergePatch(initial: EventFormValues, v: EventFormValues): UpdateEventRequest {
   const patch: UpdateEventRequest = {}
   if (v.title.trim() !== initial.title.trim()) patch.title = v.title.trim()
+  if (v.coverTitle.trim() !== initial.coverTitle.trim()) {
+    patch.coverTitle = v.coverTitle.trim() || null
+  }
   if (v.location.trim() !== initial.location.trim()) patch.location = v.location.trim()
   if (v.description.trim() !== initial.description.trim()) patch.description = v.description.trim()
+  if (categoriesChanged(initial.categories, v.categories)) patch.categories = v.categories
   const timesChanged = v.allDay
     ? (['allDay', 'startDate', 'endDate'] as const).some((k) => v[k] !== initial[k])
     : timeFields.some((k) => v[k] !== initial[k])
@@ -207,14 +230,19 @@ export function toMergePatch(initial: EventFormValues, v: EventFormValues): Upda
   return patch
 }
 
-/** The patch of one occurrence (the members `PATCH …/occurrences/{rid}` takes). */
+/**
+ * The patch of one occurrence (the members `PATCH …/occurrences/{rid}` takes; categories belong to
+ * the series, so the dialog doesn't offer "this event" once they changed).
+ */
 export function toOccurrencePatch(
   initial: EventFormValues,
   v: EventFormValues,
 ): UpdateOccurrenceRequest {
-  const { title, location, description, start, end } = toMergePatch(initial, v)
+  const { title, coverTitle, location, description, start, end } = toMergePatch(initial, v)
   return Object.fromEntries(
-    Object.entries({ title, location, description, start, end }).filter(([, x]) => x !== undefined),
+    Object.entries({ title, coverTitle, location, description, start, end }).filter(
+      ([, x]) => x !== undefined,
+    ),
   )
 }
 

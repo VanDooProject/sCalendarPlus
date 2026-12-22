@@ -76,7 +76,7 @@ internal sealed partial class ImportRunJobHandler(
         var (calendar, acl) = await access.FindAclAsync(source.CalendarId, cancellationToken).ConfigureAwait(false)
             ?? throw new PermanentJobFailureException("The calendar is gone.");
         var billingOwner = await CalendarAudit.BillingSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
-        var limits = plans.Value.For((await entitlements.GetAsync(billingOwner, cancellationToken).ConfigureAwait(false)).Plan).Import;
+        var limits = plans.Value.For((await entitlements.GetAsync(billingOwner, cancellationToken).ConfigureAwait(false)).ImportPlan).Import;
         var mayConfigure = await MayConfigureAsync(source, acl, cancellationToken).ConfigureAwait(false);
 
         var run = new ImportRun { Id = Guid.CreateVersion7(), SourceId = source.Id, BillingOwnerId = billingOwner, StartedAt = clock.Now() };

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Entitlements;
 
 namespace SCalenderPlus.Application.Entitlements;
@@ -9,7 +10,10 @@ public enum BillingProvider
     /// <summary>Self-host: every subject has plan <see cref="Plan.SelfHost"/> (unlimited unless <c>Plans__SelfHost__*</c> says otherwise). Default.</summary>
     None,
 
-    /// <summary>SaaS: plans come from Stripe subscriptions; until billing lands every subject has plan <see cref="Plan.Free"/>.</summary>
+    /// <summary>
+    /// SaaS: plans come from Stripe subscriptions; until billing lands every subject has plan <see cref="Plan.Free"/>,
+    /// after the reverse trial (<see cref="PlansOptions.TrialDays"/>) with <see cref="Plan.Pro"/>'s limits.
+    /// </summary>
     Stripe,
 }
 
@@ -37,7 +41,23 @@ public sealed class PlanLimitOptions
     /// <summary>Limits of web page imports (<c>Plans__{Plan}__Import__*</c>).</summary>
     public ImportLimitOptions Import { get; set; } = new();
 
-    public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent);
+    public int? ApiTokens { get; set; }
+
+    /// <summary>API tokens may only have read scopes.</summary>
+    public bool ReadOnlyApiTokens { get; set; }
+
+    public int? IcsSubscriptions { get; set; }
+
+    /// <summary>Shortest interval at which subscribed calendars sync, in minutes (1 to a week).</summary>
+    public int MinIcsSyncMinutes { get; set; } = PlanLimitValues.DefaultMinIcsSyncMinutes;
+
+    public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent)
+    {
+        IcsSubscriptions = IcsSubscriptions,
+        MinIcsSyncMinutes = MinIcsSyncMinutes,
+        ApiTokens = ApiTokens,
+        ReadOnlyApiTokens = ReadOnlyApiTokens,
+    };
 }
 
 /// <summary>Import limits of one plan (docs/product/plans.md); empty (null) = unlimited.</summary>
@@ -67,11 +87,21 @@ public sealed class PlansOptions
 {
     public const string SectionName = "Plans";
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, Import = new() { Sources = 1, LlmRunsPerMonth = 8, EventsPerRun = 25, MinIntervalHours = 168, AutoPublish = false } };
+    /// <summary>
+    /// Reverse trial (<c>Plans__TrialDays</c>): with a billing provider, every account has <see cref="Plan.Pro"/> for
+    /// this many days from its creation, then falls back to <see cref="Plan.Free"/> (over-limit usage stays, only
+    /// growth is refused). 0 disables the trial; at most <see cref="MaxTrialDays"/>. Self-host is not affected.
+    /// </summary>
+    public int TrialDays { get; set; } = 90;
 
-    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, Import = new() { Sources = 10, LlmRunsPerMonth = 300, EventsPerRun = 200, MinIntervalHours = 24 } };
+    /// <summary>Upper bound of <see cref="TrialDays"/> (ten years): larger values overflow the trial's end and are surely typos.</summary>
+    public const int MaxTrialDays = 3650;
 
-    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, Import = new() { Sources = 50, LlmRunsPerMonth = 2000, EventsPerRun = 500 } };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true, Import = new() { Sources = 1, LlmRunsPerMonth = 8, EventsPerRun = 25, MinIntervalHours = 168, AutoPublish = false } };
+
+    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10, Import = new() { Sources = 10, LlmRunsPerMonth = 300, EventsPerRun = 200, MinIntervalHours = 24 } };
+
+    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, IcsSubscriptions = 100, ApiTokens = 100, Import = new() { Sources = 50, LlmRunsPerMonth = 2000, EventsPerRun = 500 } };
 
     public PlanLimitOptions SelfHost { get; set; } = new();
 
@@ -85,12 +115,17 @@ public sealed class PlansOptions
     };
 }
 
-/// <summary>Fails start-up on negative limits (a typo must not silently lock everyone out or open everything).</summary>
+/// <summary>Fails start-up on negative limits and on trial days outside 0 … 3650 (a typo must not silently lock everyone out or open everything).</summary>
 internal sealed class PlansOptionsValidator : IValidateOptions<PlansOptions>
 {
     public ValidateOptionsResult Validate(string? name, PlansOptions options)
     {
         var failures = new List<string>();
+        if (options.TrialDays is < 0 or > PlansOptions.MaxTrialDays)
+        {
+            failures.Add($"{PlansOptions.SectionName}:{nameof(PlansOptions.TrialDays)} must be 0 … {PlansOptions.MaxTrialDays} (0 disables the trial).");
+        }
+
         foreach (var plan in Enum.GetValues<Plan>())
         {
             var limits = options.For(plan).ToValues();
@@ -105,6 +140,11 @@ internal sealed class PlansOptionsValidator : IValidateOptions<PlansOptions>
             if (options.For(plan).Import is { Sources: < 0 } or { LlmRunsPerMonth: < 0 } or { EventsPerRun: < 1 } or { MinIntervalHours: < 1 })
             {
                 failures.Add($"{PlansOptions.SectionName}:{plan}:Import needs limits ≥ 0, EventsPerRun and MinIntervalHours ≥ 1.");
+            }
+
+            if (limits.MinIcsSyncMinutes is < 1 or > IcsSubscription.MaxIntervalMinutes)
+            {
+                failures.Add($"{PlansOptions.SectionName}:{plan}:{nameof(PlanLimitOptions.MinIcsSyncMinutes)} must be between 1 and {IcsSubscription.MaxIntervalMinutes}.");
             }
         }
 

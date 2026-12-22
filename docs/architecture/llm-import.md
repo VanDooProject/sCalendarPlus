@@ -67,7 +67,7 @@ Each import has an approval mode and a list of approvers.
 
 **Notification:** when a run adds or changes waiting entries, approvers with *notify* get one message per run (at most 10 entries listed, at most 50 recipients) with a link to the list, by mail and, if linked, in Telegram (type `import_approval`). Without approvers the managers get it. Access is checked when the message is queued. Without mail and Telegram, approvals work through the list and its count.
 
-Accepting, rejecting and changes of imports are audited (`web_import.*`).
+Accepting, rejecting and changes of imports are audited (`web_import.*`). The titles in decisions are cleared with the contents of the audit log (`Retention__AuditContentDays`).
 
 ## 7. Prompt injection and abuse
 
@@ -75,7 +75,7 @@ The model has no tools and no authority: it can only return entries in the schem
 
 ## 8. Limits per plan
 
-See [plans.md](../product/plans.md): imports, shortest interval, language model runs per month, entries per run, publishing without approval. Over the monthly limit runs fail with `quota_exceeded` and go on in the next month.
+See [plans.md](../product/plans.md): imports, shortest interval, language model runs per month, entries per run, publishing without approval. During the reverse trial the Free values apply. Over the monthly limit runs fail with `quota_exceeded` and go on in the next month.
 
 ## 9. Not implemented
 

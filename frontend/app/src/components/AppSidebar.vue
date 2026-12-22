@@ -5,8 +5,10 @@ import { computed, ref } from 'vue'
 import { CalendarDays, ClipboardCheck, Plus, Settings, Users } from '@lucide/vue'
 import { useGroups } from '@/composables/groups'
 import { useApprovalCount } from '@/composables/webImports'
+import { useLoadState } from '@/composables/loadState'
 import BrandMark from './BrandMark.vue'
 import CalendarLayerList from './calendar/CalendarLayerList.vue'
+import CategoryFilter from './calendar/CategoryFilter.vue'
 import CreateCalendarDialog from './calendar/CreateCalendarDialog.vue'
 
 defineEmits<{ navigate: [] }>()
@@ -41,6 +43,7 @@ const isCurrent = (prefix: string) => route.path === prefix || route.path.starts
 
 /** The user's groups (links to their pages). */
 const groups = useGroups()
+const groupsState = useLoadState(groups)
 const isCurrentGroup = (id: string) => route.path.startsWith(`/groups/${id}`)
 </script>
 
@@ -113,6 +116,8 @@ const isCurrentGroup = (id: string) => route.path.startsWith(`/groups/${id}`)
         <CreateCalendarDialog v-model:open="createOpen" />
       </section>
 
+      <CategoryFilter />
+
       <section aria-labelledby="sidebar-groups">
         <h2
           id="sidebar-groups"
@@ -120,14 +125,15 @@ const isCurrentGroup = (id: string) => route.path.startsWith(`/groups/${id}`)
         >
           {{ t('sidebar.groups') }}
         </h2>
-        <ul v-if="groups.isPending.value" class="flex flex-col gap-2 px-3" aria-hidden="true">
+        <ul v-if="groupsState.loading.value" class="flex flex-col gap-2 px-3" aria-hidden="true">
           <li v-for="i in 2" :key="i" class="h-5 animate-pulse rounded bg-surface-hover" />
         </ul>
-        <p v-else-if="groups.isError.value" class="px-3 text-sm text-on-surface-muted">
+        <p v-else-if="groupsState.failed.value" class="px-3 text-sm text-on-surface-muted">
           {{ t('sidebar.groupsError') }}
           <button
             type="button"
-            class="font-medium text-primary underline-offset-2 hover:underline"
+            class="font-medium text-primary underline-offset-2 hover:underline aria-busy:opacity-60"
+            :aria-busy="groups.isFetching.value"
             @click="groups.refetch()"
           >
             {{ t('common.retry') }}

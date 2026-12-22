@@ -16,7 +16,7 @@ using Calendar = SCalenderPlus.Core.Calendars.Calendar;
 namespace SCalenderPlus.Application.WebImport;
 
 /// <summary>Finds the people who approve a source's entries and tells them that some are waiting.</summary>
-public sealed class ImportApprovers(IAppDbContext db, CalendarAccessLoader access, IUserNotifier notifier, IOptions<AppOptions> app)
+public sealed class ImportApprovers(IAppDbContext db, CalendarAccessLoader access, IUserNotifier notifier, IOptions<AppOptions> app, IOptions<BrandOptions> brand)
 {
     public const string ReviewPath = "/approvals";
 
@@ -39,7 +39,7 @@ public sealed class ImportApprovers(IAppDbContext db, CalendarAccessLoader acces
         await notifier.QueueAsync(
             recipients,
             NotificationType.ImportApproval,
-            user => Render(user.Locale, source, calendar, waiting, link),
+            user => Render(brand.Value, user.Locale, source, calendar, waiting, link),
             new NotificationSubject(CalendarId: calendar.Id),
             cancellationToken).ConfigureAwait(false);
     }
@@ -86,7 +86,7 @@ public sealed class ImportApprovers(IAppDbContext db, CalendarAccessLoader acces
         return ids;
     }
 
-    internal static EmailTemplate Render(string locale, WebImportSource source, Calendar calendar, IReadOnlyList<ImportCandidate> waiting, Uri link)
+    internal static EmailTemplate Render(BrandOptions brand, string locale, WebImportSource source, Calendar calendar, IReadOnlyList<ImportCandidate> waiting, Uri link)
     {
         var german = string.Equals(locale, "de", StringComparison.Ordinal);
         var culture = CultureInfo.GetCultureInfo(german ? "de-DE" : "en-GB");
@@ -100,10 +100,12 @@ public sealed class ImportApprovers(IAppDbContext db, CalendarAccessLoader acces
 
         return german
             ? new EmailTemplate(
+                brand,
                 count == 1 ? $"1 importierter Eintrag wartet auf Freigabe: {calendar.Name}" : $"{count} importierte Einträge warten auf Freigabe: {calendar.Name}",
                 ["Hallo,", $"der Import „{source.Name}“ hat Einträge für den Kalender „{calendar.Name}“ gefunden. Sie erscheinen erst nach deiner Freigabe.", .. lines],
                 new EmailAction("Einträge prüfen", link))
             : new EmailTemplate(
+                brand,
                 count == 1 ? $"1 imported entry is waiting for approval: {calendar.Name}" : $"{count} imported entries are waiting for approval: {calendar.Name}",
                 ["Hi,", $"the import “{source.Name}” found entries for the calendar “{calendar.Name}”. They only appear there once you approve them.", .. lines],
                 new EmailAction("Review entries", link));

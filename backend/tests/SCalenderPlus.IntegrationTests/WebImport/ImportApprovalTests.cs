@@ -367,7 +367,7 @@ public sealed class ImportApprovalTests(PostgresFixture postgres) : IAsyncLifeti
     {
         await using var host = await ImportHost.StartAsync(postgres, s =>
         {
-            s["Billing:Provider"] = "stripe"; // everybody is on Free
+            s["Billing:Provider"] = "stripe"; // everybody is in the trial, which keeps the import limits of Free
             s["Plans:Free:Import:LlmRunsPerMonth"] = "1";
         });
         var olga = await host.PersonAsync("olga");
@@ -377,6 +377,7 @@ public sealed class ImportApprovalTests(PostgresFixture postgres) : IAsyncLifeti
         var import = await olga.CreateImportAsync(calendar);
         refused = await olga.CreateImportAsync(calendar, expected: HttpStatusCode.PaymentRequired);
         Assert.Equal((ErrorCodes.PlanLimitReached, "web_imports"), ((string?)refused["code"], (string?)refused["limit"]!["key"]));
+        Assert.Equal("free", (string?)refused["plan"]);
         using (var faster = await olga.Client.SendJsonAsync(HttpMethod.Patch, $"/api/v1/web-imports/{import["id"]}", new { intervalHours = 1 }, "*"))
         {
             await ProblemResponse.AssertProblemAsync(faster, HttpStatusCode.PaymentRequired, ErrorCodes.FeatureNotInPlan);

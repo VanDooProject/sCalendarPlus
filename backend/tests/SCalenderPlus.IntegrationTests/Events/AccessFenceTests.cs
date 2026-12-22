@@ -1,11 +1,10 @@
 using System.Net;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 using SCalenderPlus.Core.Calendars;
+using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.IntegrationTests.Auth;
+using SCalenderPlus.IntegrationTests.CalDav;
 using SCalenderPlus.IntegrationTests.Calendars;
 using SCalenderPlus.IntegrationTests.Groups;
 using SCalenderPlus.IntegrationTests.Infrastructure;
@@ -21,9 +20,13 @@ namespace SCalenderPlus.IntegrationTests.Events;
 [Trait(PostgresFixture.Category, PostgresFixture.Docker)]
 public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
 {
+    private const string IcsFile = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:fence@test\r\nDTSTAMP:20261001T080000Z\r\n"
+        + "DTSTART:20261005T080000Z\r\nDTEND:20261005T090000Z\r\nSUMMARY:Imported\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+
     private ApiTestHost _host = null!;
     private HttpClient _olga = null!;
     private HttpClient _mia = null!;
+    private CalDavClient _miaDav = null!;
     private Guid _miaId;
     private Guid _lions;
     private Guid _club;
@@ -35,8 +38,9 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         _host = await ApiTestHost.StartAsync(postgres);
-        (_, _olga) = await PersonAsync("olga");
-        (_miaId, _mia) = await PersonAsync("mia");
+        (_, _, _olga) = await PersonAsync("olga");
+        (_miaId, var miaEmail, _mia) = await PersonAsync("mia");
+        (_miaDav, _) = await CalDavClient.ConnectAsync(_host, _mia, _miaId, miaEmail);
         _lions = await _olga.CreateGroupAsync("Lions");
         await _host.AddMemberAsync(_lions, _miaId, GroupRole.Member);
         _club = await _olga.CreateCalendarAsync("Club", _lions);
@@ -47,10 +51,11 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
     {
         _olga.Dispose();
         _mia.Dispose();
+        _miaDav.Dispose();
         await _host.DisposeAsync();
     }
 
-    public static TheoryData<string> Writes => ["update", "delete", "create", "overrides"];
+    public static TheoryData<string> Writes => ["update", "delete", "create", "invite", "overrides", "import", "share-link", "subscribe", "caldav-create", "caldav-update"];
 
     [Theory]
     [MemberData(nameof(Writes))]
@@ -113,16 +118,16 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
         }
 
         var shared = revocation == "group" ? await _olga.CreateEventIdAsync(EventApi.Timed(club)) : _event;
-        await using var blocker = await BlockAsync($"SELECT 1 FROM events WHERE id = '{shared}' FOR UPDATE");
+        await using var blocker = await _host.BlockAsync($"SELECT 1 FROM events WHERE id = '{shared}' FOR UPDATE");
         var share = _olga.PutOverridesAsync(shared, [EventApi.Everyone("none"), EventApi.User(_miaId, "edit")]);
-        await WaitForLockWaitsAsync(1);
+        await _host.WaitForLockWaitsAsync(1);
         var revoke = revocation switch
         {
             "grant" => _olga.SendJsonAsync(HttpMethod.Delete, $"/api/v1/calendars/{club}/grants/{_grant}", ifMatch: "*"),
             "member" => _olga.SendJsonAsync(HttpMethod.Delete, $"/api/v1/groups/{_lions}/members/{_miaId}", ifMatch: "*"),
             _ => _olga.SendJsonAsync(HttpMethod.Delete, $"/api/v1/groups/{_lions}", ifMatch: "*"),
         };
-        await WaitForLockWaitsAsync(2);
+        await _host.WaitForLockWaitsAsync(2);
         await blocker.CommitAsync();
 
         await AssertStatusAsync(HttpStatusCode.OK, share);
@@ -135,9 +140,9 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Writes_of_different_people_do_not_wait_for_each_other()
     {
         await RoleDefaultsAsync("edit");
-        await using var blocker = await BlockAsync($"SELECT 1 FROM events WHERE id = '{_event}' FOR UPDATE");
+        await using var blocker = await _host.BlockAsync($"SELECT 1 FROM events WHERE id = '{_event}' FOR UPDATE");
         var blocked = _olga.SendJsonAsync(HttpMethod.Patch, $"/api/v1/events/{_event}", new { title = "Olga" }, ifMatch: "*");
-        await WaitForLockWaitsAsync(1);
+        await _host.WaitForLockWaitsAsync(1);
 
         await _mia.CreateEventIdAsync(EventApi.Timed(_club, title: "Mia")); // completes while Olga's write is open
 
@@ -186,17 +191,23 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
         var before = (await _host.StoredEventAsync(_event))!;
         var changes = (await _host.ChangesAsync(_club)).Count;
 
-        await using var blocker = await BlockAsync("LOCK TABLE audit_events IN SHARE MODE"); // stops the INSERT of the audit row
+        await using var blocker = await _host.BlockAsync("LOCK TABLE audit_events IN SHARE MODE"); // stops the INSERT of the audit row
         var revoking = revoke();
-        await WaitForLockWaitsAsync(1);
+        await _host.WaitForLockWaitsAsync(1);
         var writing = write switch
         {
             "update" => _mia.SendJsonAsync(HttpMethod.Patch, $"/api/v1/events/{_event}", new { title = "Too late" }, ifMatch: "*"),
             "delete" => _mia.SendJsonAsync(HttpMethod.Delete, $"/api/v1/events/{_event}", ifMatch: "*"),
             "create" => _mia.SendJsonAsync(HttpMethod.Post, "/api/v1/events", EventApi.Timed(_club)),
+            "import" => UploadAsync(_mia),
+            "share-link" => _mia.SendJsonAsync(HttpMethod.Post, $"/api/v1/calendars/{_club}/share-links", new { level = "read" }),
+            "invite" => _mia.SendJsonAsync(HttpMethod.Post, $"/api/v1/events/{_event}/attendees", new { userIds = new[] { _miaId } }),
+            "subscribe" => _mia.SendJsonAsync(HttpMethod.Post, $"/api/v1/calendars/{_club}/ics-subscriptions", new { url = "https://calendar.example.org/basic.ics" }),
+            "caldav-create" => _miaDav.SendAsync("PUT", $"{_miaDav.Calendar(_club)}fence.ics", IcsFile),
+            "caldav-update" => _miaDav.SendAsync("PUT", $"{_miaDav.Calendar(_club)}{_event}.ics", IcsFile.Replace("fence@test", Event.NativeUid(_event), StringComparison.Ordinal)),
             _ => _mia.PutOverridesAsync(_event, [EventApi.Everyone("read")]),
         };
-        await WaitForLockWaitsAsync(2);
+        await _host.WaitForLockWaitsAsync(2);
         await blocker.CommitAsync();
 
         using (var revoked = await revoking)
@@ -208,6 +219,16 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
         var after = (await _host.StoredEventAsync(_event))!;
         Assert.Equal((before.Title, before.DeletedAt, before.HasOverrides), (after.Title, after.DeletedAt, after.HasOverrides));
         Assert.Equal(changes, (await _host.ChangesAsync(_club)).Count);
+        Assert.False(await _host.QueryAsync(db => Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(
+            db.ShareLinks.Where(l => l.CalendarId == _club), Ct)));
+        Assert.False(await _host.QueryAsync(db => Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(
+            db.IcsSubscriptions.Where(i => i.CalendarId == _club), Ct)));
+    }
+
+    private async Task<HttpResponseMessage> UploadAsync(HttpClient client)
+    {
+        using var content = new StringContent(IcsFile, System.Text.Encoding.UTF8, "text/calendar");
+        return await client.PostAsync(new Uri($"/api/v1/calendars/{_club}/ics-upload?dryRun=false", UriKind.Relative), content, Ct);
     }
 
     private async Task GrantMiaAsync()
@@ -220,60 +241,16 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
     private async Task RoleDefaultsAsync(string member) =>
         await AssertStatusAsync(HttpStatusCode.OK, _olga.SendJsonAsync(HttpMethod.Patch, $"/api/v1/calendars/{_club}", new { groupRoleDefaults = new { member } }, ifMatch: "*"));
 
-    private async Task<(Guid Id, HttpClient Client)> PersonAsync(string name)
+    private async Task<(Guid Id, string Email, HttpClient Client)> PersonAsync(string name)
     {
         var email = ApiTestHost.UniqueEmail(name);
         var id = await _host.CreateUserAsync(email, displayName: name);
-        return (id, await _host.SignedInClientAsync(email));
+        return (id, email, await _host.SignedInClientAsync(email));
     }
 
     private static async Task AssertStatusAsync(HttpStatusCode expected, Task<HttpResponseMessage> request)
     {
         using var response = await request;
         Assert.True(response.StatusCode == expected, $"{(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(Ct)}");
-    }
-
-    private string ConnectionString =>
-        _host.Api.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default")!;
-
-    /// <summary>A second session holding the locks of <paramref name="sql"/> until <see cref="Blocker.CommitAsync"/>.</summary>
-    private async Task<Blocker> BlockAsync(string sql)
-    {
-        var connection = new NpgsqlConnection(ConnectionString);
-        await connection.OpenAsync(Ct);
-        var transaction = await connection.BeginTransactionAsync(Ct);
-        await using var command = new NpgsqlCommand(sql, connection, transaction);
-        await command.ExecuteNonQueryAsync(Ct);
-        return new Blocker(connection, transaction);
-    }
-
-    /// <summary>Waits until <paramref name="count"/> sessions of this test's database wait for a lock (fails after 15 s: the request did not wait).</summary>
-    private async Task WaitForLockWaitsAsync(int count)
-    {
-        await using var connection = new NpgsqlConnection(ConnectionString);
-        await connection.OpenAsync(Ct);
-        await using var command = new NpgsqlCommand("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", connection);
-        for (var i = 0; i < 300; i++)
-        {
-            if ((long)(await command.ExecuteScalarAsync(Ct))! >= count)
-            {
-                return;
-            }
-
-            await Task.Delay(50, Ct);
-        }
-
-        Assert.Fail($"Expected {count} requests waiting for a lock.");
-    }
-
-    private sealed class Blocker(NpgsqlConnection connection, NpgsqlTransaction transaction) : IAsyncDisposable
-    {
-        public Task CommitAsync() => transaction.CommitAsync(Ct);
-
-        public async ValueTask DisposeAsync()
-        {
-            await transaction.DisposeAsync();
-            await connection.DisposeAsync();
-        }
     }
 }

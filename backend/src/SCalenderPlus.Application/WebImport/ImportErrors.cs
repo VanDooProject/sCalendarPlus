@@ -25,6 +25,7 @@ public static class ImportErrors
     {
         ["limit"] = new Dictionary<string, object?>(StringComparer.Ordinal) { ["key"] = "web_imports", ["max"] = max, ["used"] = used },
         ["plan"] = EntitlementErrors.PlanName(plan),
+        ["trialEndsAt"] = null, // the trial does not change this limit
     });
 
     /// <param name="feature"><c>import_interval</c> or <c>import_auto_publish</c>.</param>
@@ -40,6 +41,8 @@ public static class ImportAuditActions
     public const string Created = "web_import.created";
     public const string Updated = "web_import.updated";
     public const string Deleted = "web_import.deleted";
+    /// <summary>Prefix of decisions about entries, whose snapshots hold the event's title.</summary>
+    public const string EntryPrefix = "web_import.entry.";
     public const string Accepted = "web_import.entry.accepted";
     public const string Rejected = "web_import.entry.rejected";
 

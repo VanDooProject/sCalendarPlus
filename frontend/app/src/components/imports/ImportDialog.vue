@@ -23,6 +23,7 @@ import TimeZonePicker from '@/components/TimeZonePicker.vue'
 import { useGrants } from '@/composables/calendarSettings'
 import { useForm, useValidators } from '@/composables/form'
 import { useGroups, useMembers } from '@/composables/groups'
+import { offerUpgrade } from '@/composables/paywall'
 import { refreshImports } from '@/composables/webImports'
 import { call } from '@/lib/apiError'
 import { levelAtLeast } from '@/lib/calendarLevels'
@@ -164,6 +165,7 @@ async function submit() {
     open.value = false
     toast.success(item ? t('imports.saved') : t('imports.added'))
   })
+  if (!ok) offerUpgrade(form.lastError.value)
   if (ok || isApiError(form.lastError.value, 'precondition_failed'))
     await refreshImports(queryClient)
 }

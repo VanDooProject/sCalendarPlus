@@ -326,7 +326,7 @@ public sealed class ImportSourceService(
 
     private async Task<(Core.Entitlements.Plan Plan, ImportLimitOptions Limits)> LimitsAsync(Guid billingOwner, CancellationToken cancellationToken)
     {
-        var plan = (await entitlements.GetAsync(billingOwner, cancellationToken).ConfigureAwait(false)).Plan;
+        var plan = (await entitlements.GetAsync(billingOwner, cancellationToken).ConfigureAwait(false)).ImportPlan;
         return (plan, plans.Value.For(plan).Import);
     }
 
