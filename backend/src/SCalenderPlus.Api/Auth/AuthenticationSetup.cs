@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using SCalenderPlus.Api.CalDav;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Api.Auth;
@@ -26,6 +28,7 @@ internal static class AuthenticationSetup
     {
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
         services.AddAppIdentity().AddSignInManager();
+        services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, CalDavAuthenticationHandler>(CalDavAuthenticationHandler.SchemeName, null);
 
         services.ConfigureApplicationCookie(options =>
         {

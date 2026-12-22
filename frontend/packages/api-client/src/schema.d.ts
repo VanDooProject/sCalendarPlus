@@ -940,6 +940,47 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/app-passwords': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** My app passwords for calendar apps (without secrets), and the CalDAV server address */
+    get: operations['ListAppPasswords']
+    put?: never
+    /**
+     * Create an app password for a calendar app (shown once)
+     * @description For CalDAV only: sign in to the app with the account's email address and this password. It does not work for the web app or this api. At most 25 active ones (409 conflict). A password reset revokes all of them.
+     */
+    post: operations['CreateAppPassword']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/app-passwords/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Revoke an app password
+     * @description The app using it can no longer sign in; what it already synced stays on the device.
+     */
+    delete: operations['RevokeAppPassword']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/ical/v1/{token}.ics': {
     parameters: {
       query?: never
@@ -998,6 +1039,20 @@ export interface components {
       hiddenAsTransparent?: null | boolean
       steps: components['schemas']['ExplainStepResponse'][]
     }
+    AppPasswordListResponse: {
+      items: components['schemas']['AppPasswordResponse'][]
+      /** Format: uri */
+      serverUrl: string
+    }
+    AppPasswordResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      /** Format: date-time */
+      lastUsedAt: null | string
+      /** Format: date-time */
+      createdAt: string
+    }
     CalendarListResponse: {
       items: components['schemas']['CalendarResponse'][]
       nextCursor: null | string
@@ -1042,6 +1097,9 @@ export interface components {
       /** Format: uuid */
       userId: string
       token: string
+    }
+    CreateAppPasswordRequest: {
+      name: string
     }
     CreateCalendarRequest: {
       name: string
@@ -1440,6 +1498,10 @@ export interface components {
       createdBy: string
       /** Format: date-time */
       createdAt: string
+    }
+    IssuedAppPasswordResponse: {
+      appPassword: components['schemas']['AppPasswordResponse']
+      password: string
     }
     IssuedFeedTokenListResponse: {
       items: components['schemas']['IssuedFeedTokenResponse'][]
@@ -3895,6 +3957,97 @@ export interface operations {
         content: {
           'application/json': components['schemas']['IssuedFeedTokenResponse']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListAppPasswords: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AppPasswordListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateAppPassword: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateAppPasswordRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IssuedAppPasswordResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RevokeAppPassword: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {

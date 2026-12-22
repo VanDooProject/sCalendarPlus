@@ -582,7 +582,7 @@
     },
     "reset": {
       "title": "Neues Passwort wählen",
-      "description": "Mit dem neuen Passwort wirst du auf allen anderen Geräten abgemeldet.",
+      "description": "Mit dem neuen Passwort wirst du auf allen anderen Geräten abgemeldet, und die App-Passwörter deiner Kalender-Apps werden widerrufen.",
       "submit": "Neues Passwort speichern",
       "doneTitle": "Passwort geändert",
       "doneText": "Du kannst dich jetzt mit deinem neuen Passwort anmelden.",
@@ -1051,7 +1051,51 @@
         "recall": "Entziehst du jemandem den Zugriff, enden künftige Aktualisierungen, aber Kopien, die eine Kalender-App schon geladen hat, bleiben dort bis zu ihrer nächsten Aktualisierung. Niemand kann sie früher zurückholen.",
         "busy": "Termine, bei denen du nur siehst, dass jemand belegt ist, erscheinen auch in Kalender-Apps als „Belegt“; ausgeblendete Termine erscheinen gar nicht.",
         "rate": "Sehr häufig abgerufene Links werden gebremst; einmal alle 15 Minuten genügt."
+      },
+      "caldav": {
+        "title": "Synchronisation in beide Richtungen mit CalDAV",
+        "intro": "Um Termine auch in einer Kalender-App zu ändern, verbinde sie mit einem App-Passwort statt mit einem Feed-Link. Erstelle es unter Einstellungen → Kalender-Feeds; du bekommst Serveradresse, Benutzername und Passwort.",
+        "mac": "Auf dem Mac: Kalender → Einstellungen → Accounts → + → Anderer CalDAV-Account, Accounttyp Manuell.",
+        "ios": "Auf iPhone oder iPad: Einstellungen → Kalender (iOS 18: Einstellungen → Apps → Kalender) → Kalenderaccounts → Account hinzufügen → Andere → CalDAV-Account hinzufügen.",
+        "thunderbird": "Thunderbird: Neuen Kalender anlegen, Im Netzwerk wählen, Benutzername und Serveradresse eingeben und auf Kalender suchen klicken.",
+        "android": "Android unterstützt CalDAV nicht von Haus aus. Installiere eine App wie DAVx⁵, füge ein Konto mit Serveradresse und Benutzername hinzu und wähle die Kalender aus.",
+        "unsupported": "Google Kalender und Outlook lassen sich so nicht verbinden. Verwende dort einen Feed-Link.",
+        "limits": "Es gelten dieselben Berechtigungen wie in {app}: Ausgeblendete Termine erscheinen nicht, Frei/belegt-Termine stehen als „Belegt“ da, und Änderungen an Terminen, die du nicht bearbeiten darfst, werden abgelehnt. Einladungen, Farben und neue Kalender verwaltest du nur in {app}."
       }
+    }
+  },
+  "caldav": {
+    "title": "Synchronisation in beide Richtungen (CalDAV)",
+    "description": "Verbinde eine Kalender-App, die CalDAV unterstützt, zum Beispiel Apple Kalender, Thunderbird oder DAVx⁵ auf Android. Änderungen dort werden in {app} gespeichert, soweit du den Termin bearbeiten darfst.",
+    "server": "Serveradresse",
+    "user": "Benutzername",
+    "password": "App-Passwort",
+    "listTitle": "App-Passwörter",
+    "empty": "Noch keine App verbunden.",
+    "lastUsed": "Zuletzt verwendet {when}",
+    "neverUsed": "Noch nicht verwendet",
+    "created": "erstellt {when}",
+    "help": "So verbindest du deine Kalender-App",
+    "create": {
+      "action": "Neues App-Passwort",
+      "title": "Neues App-Passwort",
+      "description": "Verwende ein Passwort pro Gerät, dann kannst du jedes einzeln trennen.",
+      "name": "Gerät oder App",
+      "namePlaceholder": "z. B. iPhone",
+      "submit": "Passwort erstellen"
+    },
+    "reveal": {
+      "title": "{name} verbinden",
+      "text": "Gib diese drei Werte in deiner Kalender-App ein.",
+      "once": "Kopiere das Passwort jetzt: Es wird nur dieses eine Mal angezeigt. Es gilt nur für die Kalendersynchronisation, nicht für die Anmeldung bei {app}.",
+      "done": "Fertig"
+    },
+    "revoke": {
+      "action": "Widerrufen",
+      "actionFor": "{name} widerrufen",
+      "title": "{name} widerrufen?",
+      "text": "Die App kann nicht mehr synchronisieren. Bereits geladene Termine bleiben auf dem Gerät.",
+      "done": "{name} widerrufen."
     }
   }
 }

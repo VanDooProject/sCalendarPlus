@@ -70,7 +70,7 @@ Implementation:
 | Integrators, CLI | `Authorization: Bearer scal_pat_<random>` personal access tokens with scopes. |
 | Native apps (later) | OAuth 2.1 authorization code + PKCE via OpenIddict; access token (15 min) + rotating refresh token. |
 | iCal feeds | Secret token in URL (see ical-caldav.md). |
-| CalDAV (later) | Basic auth with app passwords. |
+| CalDAV | Basic auth with an app password, on `/dav` only ([ical-caldav.md §3](ical-caldav.md#3-caldav-server)). |
 
 Token scopes: `calendars:read`, `calendars:write`, `events:read`, `events:write`, `groups:read`, `groups:write`, `imports:write`, `webhooks:write`, `account:read`. Token actions are additionally limited by the user's permissions (scopes never elevate).
 
@@ -281,6 +281,16 @@ Personal iCal feed links (`Application/Feeds/FeedTokenService`) and the feeds (`
 - `POST /auth/reset-password { …, rotateFeedTokens: true }` rotates every link without showing the secrets (§3.1): `needsNewLink: true` until rotated.
 - Audit (resource `feed_token`, subject = the owner): `feed_token.created`, `feed_token.updated`, `feed_token.revoked`, `feed_token.rotated` (`after.reason`: `user`, `rotate_all`, `password_reset`) — never secrets or hashes.
 - The feeds `GET /ical/v1/{token}.ics` and `GET /ical/v1/s/{token}.ics` are anonymous (the secret is the credential; listed in the authorization matrix as public), outside `/api/v1`: `200 text/calendar; charset=utf-8` with a weak `ETag` (the hash of the body, [ical-caldav.md §1.4](ical-caldav.md#14-caching-etags-and-performance)), `Last-Modified`, `Cache-Control: private, max-age=300` (gzip/brotli), `304` for a matching `If-None-Match` / `If-Modified-Since`, `404` (unknown, revoked, expired, malformed) and `410` (owner being deleted) as short `text/plain` bodies — not problem details, whose `instance` would echo the secret —, `429 rate_limited` (problem, `Retry-After`) beyond 60 requests per hour per feed token (burst 10) or 600 per hour per client IP over all feeds.
+
+### App passwords
+
+Credentials of calendar apps that connect over CalDAV (`Application/CalDav/AppPasswordService`, [ical-caldav.md §3](ical-caldav.md#3-caldav-server)). Every signed-in user manages only their own (others' and revoked ones are `404`).
+
+- `GET /app-passwords` → `{ items: [{ id, name, lastUsedAt, createdAt }], serverUrl }`; `serverUrl` is what the user enters in the app, together with their email address.
+- `POST /app-passwords { name }` → `201 { appPassword, password }` (`Cache-Control: no-store`): `name` 1–100 characters. The secret is returned only here. At most 25 active ones (`409 conflict`).
+- `DELETE /app-passwords/{id}` → `204`: the app can't sign in any more.
+- `POST /auth/reset-password` revokes all of them.
+- Audit (resource `app_password`, subject = the owner): `app_password.created`, `app_password.revoked`.
 
 ## 5. OpenAPI generation
 

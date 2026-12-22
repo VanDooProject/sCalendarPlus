@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Feeds;
@@ -155,6 +156,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
             await SeedFeedTokenAsync(name, Actors.User.Name);
         }
 
+        await SeedAppPasswordAsync("user", Actors.User.Name);
         foreach (var name in new[] { "lions", "lions-revoked-by-admin", "lions-revoked-by-owner" })
         {
             await SeedShareLinkAsync(name, "lions");
@@ -169,6 +171,14 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
             .CreateAsync(Guid.Parse(Get("user:" + actor)), new NewFeedToken(FeedScope.Aggregate));
         Set("feed-token:" + name, issued.Token.Id.ToString());
         Set("feed-secret:" + name, issued.Secret);
+    }
+
+    /// <summary>An app password of <paramref name="actor"/>: resource <c>app-password:{name}</c>.</summary>
+    private async Task SeedAppPasswordAsync(string name, string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var issued = await scope.ServiceProvider.GetRequiredService<AppPasswordService>().CreateAsync(Guid.Parse(Get("user:" + actor)), "Phone");
+        Set("app-password:" + name, issued.Password.Id.ToString());
     }
 
     /// <summary>A read share link of the calendar, created by the group admin: resources <c>share-link:{name}</c> and <c>share-secret:{name}</c>.</summary>

@@ -6,6 +6,7 @@ using SCalenderPlus.Api.Problems;
 using SCalenderPlus.Api.RateLimiting;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Feeds;
@@ -364,6 +365,7 @@ internal static partial class AuthEndpoints
         IAuditLog audit,
         GroupInviteService invites,
         FeedTokenService feedTokens,
+        AppPasswordService appPasswords,
         CancellationToken cancellationToken)
     {
         var user = await users.FindByIdAsync(request.UserId.ToString()).ConfigureAwait(false);
@@ -387,6 +389,7 @@ internal static partial class AuthEndpoints
             await users.SetLockoutEndDateAsync(user, null).ConfigureAwait(false);
             await users.ResetAccessFailedCountAsync(user).ConfigureAwait(false);
             audit.Record(AccountAuditActions.PasswordReset, AccountAuditActions.ResourceType, user.Id.ToString(), null, null, user.Id);
+            await appPasswords.RevokeAllAsync(user.Id, ct).ConfigureAwait(false);
             if (request.RotateFeedTokens == true)
             {
                 await feedTokens.RotateAllForPasswordResetAsync(user.Id, ct).ConfigureAwait(false);

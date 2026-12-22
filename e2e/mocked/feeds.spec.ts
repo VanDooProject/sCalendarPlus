@@ -219,3 +219,26 @@ for (const scheme of ['light', 'dark'] as const) {
     })
   })
 }
+
+test('connect a calendar app with an app password, then revoke it', async ({ page }) => {
+  await page.goto('/settings/feeds')
+  const card = page.getByTestId('app-passwords')
+  await expect(card.getByTestId('app-passwords-list')).toContainText('iPhone')
+  await card.getByRole('button', { name: 'New app password' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New app password' })
+  await dialog.getByLabel('Device or app').fill('Laptop')
+  await dialog.getByRole('button', { name: 'Create password' }).click()
+
+  const reveal = page.getByRole('dialog', { name: 'Connect Laptop' })
+  await expect(reveal.getByLabel('Server address', { exact: true })).toHaveValue(/\/dav\/$/)
+  await expect(reveal.getByLabel('App password', { exact: true })).toHaveValue(/^mock-/)
+  await expectAccessible(page, 'app password dialog')
+  await reveal.getByRole('button', { name: 'Done' }).click()
+
+  await card.getByRole('button', { name: 'Revoke Laptop' }).click()
+  await page
+    .getByRole('dialog', { name: 'Revoke Laptop?' })
+    .getByRole('button', { name: 'Revoke' })
+    .click()
+  await expect(card.getByTestId('app-passwords-list')).not.toContainText('Laptop')
+})
