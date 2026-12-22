@@ -128,7 +128,7 @@ describe('notifications on this device', () => {
   it('can be turned off per type, except the summary', async () => {
     await mountApp('/settings/notifications')
     expect(queryTestId('push-digest')).toBeNull()
-    await click('push-event_reminder')
+    byTestId('push-event_reminder').querySelector<HTMLElement>('[role=checkbox]')!.click()
     await settle()
     expect(mockNotifications.types.find((t) => t.type === 'event_reminder')?.push).toBe(false)
   })
