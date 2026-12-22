@@ -8,6 +8,7 @@ using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Users;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -23,6 +24,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     /// <summary>ASP.NET Core Data Protection key ring shared by every api and worker replica (<c>data_protection_keys</c>).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
+    public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
+
     public DbSet<Group> Groups => Set<Group>();
 
     public DbSet<GroupMember> GroupMembers => Set<GroupMember>();
@@ -34,6 +37,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<CalendarGrantEntry> CalendarGrants => Set<CalendarGrantEntry>();
 
     public DbSet<CalendarPrefs> CalendarPrefs => Set<CalendarPrefs>();
+
+    public DbSet<EventFilter> EventFilters => Set<EventFilter>();
 
     public DbSet<Event> Events => Set<Event>();
 
@@ -120,6 +125,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
         base.OnModelCreating(builder);
         builder.HasPostgresExtension("btree_gist"); // GiST (calendar_id, occurs_range) of events
+        builder.HasPostgresExtension("unaccent"); // full-text search of events (functions and indexes: migration AddEventSearch)
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }

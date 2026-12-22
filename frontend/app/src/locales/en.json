@@ -50,7 +50,8 @@
     "groups": "My groups",
     "noGroups": "No groups yet.",
     "groupsError": "Groups could not be loaded.",
-    "newCalendar": "New calendar"
+    "newCalendar": "New calendar",
+    "categories": "Categories"
   },
   "verifyBanner": {
     "text": "Please confirm your email address {email} to invite others and accept invitations.",
@@ -71,6 +72,7 @@
     },
     "allDay": "All day",
     "busy": "Busy",
+    "busyCover": "{title} (busy)",
     "readOnly": "read-only",
     "sharedWithMe": "Shared with me",
     "emptyRange": "No events in this period.",
@@ -108,152 +110,12 @@
       "access": "Your access",
       "description": "Description",
       "recurring": "Repeats",
+      "categories": "Categories",
       "coverTitle": "Others who only see busy time see: {coverTitle}"
     },
     "settings": "Calendar settings",
     "settingsOf": "Settings of {name}",
-    "busyCover": "{title} (busy)"
-  },
-  "icsImport": {
-    "cardTitle": "Import events",
-    "cardDescription": "Bring your events from Google Calendar, Outlook or Apple Calendar: export them as an .ics file and upload it here. You see what will be added before anything changes.",
-    "open": "Import .ics file",
-    "frozen": "Importing is paused while the calendar is frozen.",
-    "title": "Import into {name}",
-    "description": "Recurring events keep their rules, changed and cancelled dates. Events this calendar already has are left out, so importing the same file again adds nothing.",
-    "noFile": "No file chosen",
-    "choose": "Choose file",
-    "chooseAnother": "Choose another file",
-    "hint": "An .ics file of up to 5 MB and 5,000 events. In Google Calendar: Settings → Import & export → Export. In Outlook: save the calendar as an iCalendar file.",
-    "tooLarge": "The file is larger than 5 MB. Export a shorter period or split the calendar.",
-    "counts": {
-      "created": "Nothing new | 1 new event | {n} new events",
-      "duplicates": "None already here | 1 already here | {n} already here",
-      "skipped": "None skipped | 1 can't be imported | {n} can't be imported",
-      "series": "{series} with {modified} and {cancelled}.",
-      "seriesCount": "No recurring events | 1 recurring event | {n} recurring events"
-    },
-    "recurring": "Recurring",
-    "modified": "no changed dates | 1 changed date | {n} changed dates",
-    "cancelled": "no cancelled dates | 1 cancelled date | {n} cancelled dates",
-    "listLabel": "Events in the file",
-    "more": "and {n} more",
-    "nothing": "There is nothing new to import: every event of this file is already in the calendar or can't be imported.",
-    "submit": "Import | Import 1 event | Import {n} events",
-    "done": "Nothing imported | 1 event imported | {n} events imported",
-    "actions": {
-      "create": "New",
-      "duplicate": "Already here",
-      "skip": "Skipped"
-    },
-    "reasons": {
-      "exists": "already in this calendar",
-      "duplicate_in_file": "appears twice in the file",
-      "start_missing": "has no start",
-      "time_invalid": "its time can't be read",
-      "recurrence_not_supported": "this kind of repetition isn't supported (e.g. hourly)",
-      "recurrence_invalid": "its repeat rule is invalid",
-      "cancelled": "cancelled"
-    },
-    "warnings": {
-      "time_zone_unknown": "1 event has an unknown time zone: its times were read in the calendar's time zone. | {n} events have an unknown time zone: their times were read in the calendar's time zone.",
-      "floating_time": "1 event has no time zone: its times were read in the calendar's time zone. | {n} events have no time zone: their times were read in the calendar's time zone.",
-      "title_missing": "1 event has no title and is imported as \"(No title)\". | {n} events have no title and are imported as \"(No title)\".",
-      "truncated": "1 event has texts that are too long; they are shortened. | {n} events have texts that are too long; they are shortened.",
-      "url_invalid": "1 event has an invalid link, which is left out. | {n} events have an invalid link, which is left out.",
-      "private_event": "1 event is marked private in the file. Everyone who sees this calendar will see it – restrict it after the import if needed. | {n} events are marked private in the file. Everyone who sees this calendar will see them – restrict them after the import if needed.",
-      "end_before_start": "1 event ends before it starts; it gets no duration. | {n} events end before they start; they get no duration.",
-      "time_adjusted_dst": "1 event starts at a time that doesn't exist (clock change); it is moved forward. | {n} events start at a time that doesn't exist (clock change); they are moved forward.",
-      "uid_generated": "1 event has no usable ID; it gets one, so importing the file again still adds nothing. | {n} events have no usable ID; they get one, so importing the file again still adds nothing.",
-      "dates_capped": "1 recurring event has too many extra or excluded dates; only the first are kept. | {n} recurring events have too many extra or excluded dates; only the first are kept.",
-      "rdate_period_ignored": "1 recurring event has extra dates given as periods; they are left out. | {n} recurring events have extra dates given as periods; they are left out.",
-      "occurrence_not_found": "1 recurring event has changes for dates it doesn't have; they are left out. | {n} recurring events have changes for dates they don't have; they are left out.",
-      "occurrence_ignored": "1 event has changes of single dates that can't be imported; they are left out. | {n} events have changes of single dates that can't be imported; they are left out.",
-      "orphan_occurrence": "1 changed date has no recurring event in the file; it is imported on its own. | {n} changed dates have no recurring event in the file; they are imported on their own.",
-      "unsupported_components": "The file also contains tasks or notes; only events are imported. | The file also contains tasks or notes; only events are imported."
-    }
-  },
-  "icsSubscriptions": {
-    "title": "Subscribed calendars",
-    "description": "Show the events of another calendar here, for example a team schedule or your work calendar. Paste its address and the events stay up to date on their own.",
-    "verifyFirst": "Confirm your email address to subscribe to calendars.",
-    "frozenHint": "Subscriptions are paused while the calendar is frozen.",
-    "empty": "This calendar does not subscribe to any other calendar.",
-    "events": "No events | 1 event | {n} events",
-    "status": {
-      "waiting": "First update is running",
-      "paused": "Paused",
-      "updated": "Updated {when}",
-      "failed": "Last update failed: {reason}"
-    },
-    "interval": {
-      "label": "Update",
-      "minutes": "Every minute | Every {n} minutes",
-      "hours": "Every hour | Every {n} hours",
-      "days": "Every day | Every {n} days"
-    },
-    "actions": {
-      "add": "Subscribe to calendar",
-      "sync": "Update now",
-      "syncFor": "Update {name} now",
-      "edit": "Edit",
-      "editFor": "Edit {name}",
-      "pause": "Pause",
-      "pauseFor": "Pause {name}",
-      "resume": "Resume",
-      "resumeFor": "Resume {name}",
-      "remove": "Remove",
-      "removeFor": "Remove {name}"
-    },
-    "add": {
-      "title": "Subscribe to calendar",
-      "description": "Paste the calendar's address (iCal link, ends with .ics or starts with webcal://).",
-      "url": "Calendar address",
-      "urlHint": "Treat private addresses like a password. Only the server name is shown here afterwards.",
-      "name": "Name",
-      "nameHint": "Optional. Shown in this list only.",
-      "check": "Check address",
-      "submit": "Subscribe",
-      "found": "The calendar can be loaded:",
-      "private": "1 event is marked private there. Everyone who can see this calendar will see it. | {n} events are marked private there. Everyone who can see this calendar will see them.",
-      "done": "Subscribed. The events appear in a moment."
-    },
-    "edit": {
-      "title": "Edit {name}",
-      "done": "Saved."
-    },
-    "editing": "If you change or delete a subscribed event here, later updates leave it alone.",
-    "syncStarted": "Updating {name}.",
-    "remove": {
-      "title": "Remove {name}?",
-      "text": "The calendar stops updating these events.",
-      "keep": "Keep the events",
-      "keepHint": "Otherwise they are deleted, except events that were changed here.",
-      "done": "{name} was removed."
-    },
-    "errors": {
-      "limit": "The plan doesn't allow more subscribed calendars. Remove one or upgrade the plan of the calendar's owner.",
-      "exists": "This calendar already subscribes to that address.",
-      "address": "Enter the https:// or webcal:// address of a calendar from outside this app, without user name and password.",
-      "notIcs": "There is no calendar at this address. Look for an iCal or .ics link.",
-      "fetch": "The calendar could not be loaded: {reason}"
-    },
-    "reasons": {
-      "unreachable": "the server can't be reached.",
-      "timeout": "the server took too long to answer.",
-      "blocked_address": "this server is not on the public internet.",
-      "redirect": "the address redirects to a place that can't be used.",
-      "access_denied": "the server refuses access. The calendar may have to be shared publicly or by secret link.",
-      "not_found": "there is nothing at this address any more.",
-      "http_error": "the server reported an error.",
-      "too_large": "the calendar is larger than 5 MB.",
-      "not_ics": "there is no calendar at this address.",
-      "too_many_events": "the calendar has more than 5,000 events.",
-      "too_complex": "the calendar takes too long to process.",
-      "calendar_frozen": "this calendar is frozen.",
-      "creator_lost_access": "whoever added it can no longer manage this calendar. Resume it to take over.",
-      "unknown": "unknown reason."
-    }
+    "filteredBy": "Only events in: {categories}"
   },
   "calendarSettings": {
     "title": "{name}: settings",
@@ -361,22 +223,6 @@
       "grantHint": "Removes event permissions given personally to people who lose access through {name}. Uncheck to keep them.",
       "roleDefaultsHint": "Removes event permissions given personally to members who lose access. Uncheck to keep them."
     },
-    "transfer": {
-      "title": "Transfer",
-      "description": "Give the calendar to a group you manage, or take it over from its group. Events and sharing stay.",
-      "open": "Transfer calendar",
-      "noTargets": "You can transfer calendars to groups where you are an admin or owner.",
-      "dialogTitle": "Transfer {name}",
-      "dialogDescription": "The new owner decides about the calendar, and it counts against their plan.",
-      "to": "New owner",
-      "me": "Me (personal calendar)",
-      "keepAccess": "Members of {group} keep their access",
-      "keepAccessHint": "Untick to remove their access, including events shared with them personally.",
-      "wouldFreeze": "The new owner's plan has no room for another calendar. The calendar would be frozen: everyone can still see it, but nobody can add or change events until the plan is upgraded or another calendar is removed.",
-      "submit": "Transfer",
-      "submitFreeze": "Transfer and freeze",
-      "done": "Calendar {name} transferred."
-    },
     "danger": {
       "title": "Danger zone",
       "description": "Deleting the calendar removes all its events and sharing for everyone. This cannot be undone.",
@@ -393,6 +239,22 @@
       "changed": "Someone else changed this calendar. The current version was loaded; your edits are kept, please check and save again.",
       "forbidden": "You are not allowed to do that in this calendar.",
       "grantExists": "This person or group already has access. Change their level in the list instead."
+    },
+    "transfer": {
+      "title": "Transfer",
+      "description": "Give the calendar to a group you manage, or take it over from its group. Events and sharing stay.",
+      "open": "Transfer calendar",
+      "noTargets": "You can transfer calendars to groups where you are an admin or owner.",
+      "dialogTitle": "Transfer {name}",
+      "dialogDescription": "The new owner decides about the calendar, and it counts against their plan.",
+      "to": "New owner",
+      "me": "Me (personal calendar)",
+      "keepAccess": "Members of {group} keep their access",
+      "keepAccessHint": "Untick to remove their access, including events shared with them personally.",
+      "wouldFreeze": "The new owner's plan has no room for another calendar. The calendar would be frozen: everyone can still see it, but nobody can add or change events until the plan is upgraded or another calendar is removed.",
+      "submit": "Transfer",
+      "submitFreeze": "Transfer and freeze",
+      "done": "Calendar {name} transferred."
     }
   },
   "groups": {
@@ -778,11 +640,6 @@
       "feature_not_in_plan": "This feature is not included in your plan.",
       "group_frozen": "This group is read-only because the plan limit was exceeded.",
       "group_has_calendars": "Delete or move the group's calendars first.",
-      "transfer_would_freeze": "The new owner's plan has no room for this calendar; it would be frozen.",
-      "ics_fetch_failed": "The calendar could not be loaded from this address.",
-      "ics_invalid": "The file is not a valid calendar (.ics) file.",
-      "ics_too_complex": "The file takes too long to process. Split it into smaller files (for example by year).",
-      "ics_too_many_events": "The file has more than 5,000 events. Split it into smaller files.",
       "insufficient_permission": "You don't have permission to do this.",
       "internal_error": "Something went wrong on our side. Please try again.",
       "invalid_credentials": "Email address or password is incorrect.",
@@ -809,7 +666,12 @@
       "uid_conflict": "An event with this identifier already exists.",
       "unauthenticated": "Please sign in to continue.",
       "unsupported_media_type": "This file type is not supported.",
-      "validation_failed": "Please check your input."
+      "validation_failed": "Please check your input.",
+      "ics_invalid": "The file is not a valid calendar (.ics) file.",
+      "ics_too_complex": "The file takes too long to process. Split it into smaller files (for example by year).",
+      "ics_too_many_events": "The file has more than 5,000 events. Split it into smaller files.",
+      "transfer_would_freeze": "The new owner's plan has no room for this calendar; it would be frozen.",
+      "ics_fetch_failed": "The calendar could not be loaded from this address."
     }
   },
   "notFound": {
@@ -846,6 +708,8 @@
       "timeZone": "Time zone",
       "timeZoneHint": "The event keeps this zone's wall-clock time.",
       "endBeforeStart": "The end must be after the start.",
+      "categories": "Categories",
+      "categoriesHint": "Separate several with Enter or a comma.",
       "coverTitle": "Cover title",
       "coverTitleHint": "Optional. Shown instead of “Busy” to people who may only see that you're busy."
     },
@@ -856,6 +720,7 @@
       "all": "All events",
       "deleteThis": "Delete this event only",
       "deleteAll": "Delete all events of the series",
+      "categoriesHint": "Categories apply to the whole series, so they can’t be changed for one event only.",
       "ruleHint": "A new repeat rule can't apply to a single event.",
       "countHint": "The new series has {n} events, counted from this one.",
       "deleteFollowing": "Delete this and following events"
@@ -1036,6 +901,165 @@
       "unknown": "Step “{kind}”."
     },
     "busyPreview": "People with “Busy only” see “{title}” instead of the title, and no details."
+  },
+  "trial": {
+    "daysLeft": "Pro trial: {n} day left | Pro trial: {n} days left",
+    "until": "Your account has the Pro plan's limits until {date}, then the Free plan's.",
+    "dismiss": "Hide the trial notice"
+  },
+  "paywall": {
+    "title": {
+      "owned_calendars": "Calendar limit reached",
+      "owned_groups": "Group limit reached",
+      "members_per_group": "This group is full",
+      "events_with_overrides": "Limit for custom permissions reached",
+      "overrides_per_event": "Too many custom permissions on this event",
+      "ics_subscriptions": "Limit for subscribed calendars reached",
+      "unknown": "Plan limit reached",
+      "feature": "Not included in this plan"
+    },
+    "label": {
+      "owned_calendars": "Calendars",
+      "owned_groups": "Groups you own",
+      "members_per_group": "Members of this group",
+      "events_with_overrides": "Upcoming events with custom permissions",
+      "overrides_per_event": "Custom permission entries on this event",
+      "ics_subscriptions": "Subscribed calendars",
+      "unknown": "Used"
+    },
+    "used": "{used} of {max}",
+    "max": "Limit: {max}",
+    "plan": {
+      "free": "This is the limit of the Free plan.",
+      "trial": "This is the limit of Pro, which applies during the trial until {date}.",
+      "pro": "This is the limit of the Pro plan.",
+      "team": "This is the limit of the Team plan.",
+      "selfhost": "The operator of this server has set this limit.",
+      "unknown": "This is the limit of the current plan."
+    },
+    "feature": "This feature isn't part of the {plan} plan.",
+    "featureUnknownPlan": "This feature isn't part of the current plan.",
+    "planNames": {
+      "free": "Free",
+      "pro": "Pro",
+      "team": "Team",
+      "selfhost": "self-hosted"
+    },
+    "benefit": {
+      "owned_calendars": "Pro has room for many more calendars.",
+      "owned_groups": "Running several groups? Pro lets you own more of them.",
+      "members_per_group": "Your group is growing. Pro has room for many more members per group.",
+      "events_with_overrides": "Private and locked entries are Pro's superpower: unlimited with Pro.",
+      "overrides_per_event": "Pro allows many more custom permission entries per event.",
+      "ics_subscriptions": "Pro lets your calendars follow many more external calendars, and updates them every hour.",
+      "unknown": "Pro raises this limit.",
+      "feature": "Pro includes it.",
+      "trial": "After the trial ends on {date}, the Free plan's limits apply unless you upgrade to Pro."
+    },
+    "ownerOnly": "This limit comes from the owner's plan, so only the owner can upgrade it.",
+    "comingSoon": "Upgrades are coming soon: there is no checkout during the beta.",
+    "notNow": "Not now",
+    "ok": "OK"
+  },
+  "icsImport": {
+    "cardTitle": "Import events",
+    "cardDescription": "Bring your events from Google Calendar, Outlook or Apple Calendar: export them as an .ics file and upload it here. You see what will be added before anything changes.",
+    "open": "Import .ics file",
+    "frozen": "Importing is paused while the calendar is frozen.",
+    "title": "Import into {name}",
+    "description": "Recurring events keep their rules, changed and cancelled dates. Events this calendar already has are left out, so importing the same file again adds nothing.",
+    "noFile": "No file chosen",
+    "choose": "Choose file",
+    "chooseAnother": "Choose another file",
+    "hint": "An .ics file of up to 5 MB and 5,000 events. In Google Calendar: Settings → Import & export → Export. In Outlook: save the calendar as an iCalendar file.",
+    "tooLarge": "The file is larger than 5 MB. Export a shorter period or split the calendar.",
+    "counts": {
+      "created": "Nothing new | 1 new event | {n} new events",
+      "duplicates": "None already here | 1 already here | {n} already here",
+      "skipped": "None skipped | 1 can't be imported | {n} can't be imported",
+      "series": "{series} with {modified} and {cancelled}.",
+      "seriesCount": "No recurring events | 1 recurring event | {n} recurring events"
+    },
+    "recurring": "Recurring",
+    "modified": "no changed dates | 1 changed date | {n} changed dates",
+    "cancelled": "no cancelled dates | 1 cancelled date | {n} cancelled dates",
+    "listLabel": "Events in the file",
+    "more": "and {n} more",
+    "nothing": "There is nothing new to import: every event of this file is already in the calendar or can't be imported.",
+    "submit": "Import | Import 1 event | Import {n} events",
+    "done": "Nothing imported | 1 event imported | {n} events imported",
+    "actions": {
+      "create": "New",
+      "duplicate": "Already here",
+      "skip": "Skipped"
+    },
+    "reasons": {
+      "exists": "already in this calendar",
+      "duplicate_in_file": "appears twice in the file",
+      "start_missing": "has no start",
+      "time_invalid": "its time can't be read",
+      "recurrence_not_supported": "this kind of repetition isn't supported (e.g. hourly)",
+      "recurrence_invalid": "its repeat rule is invalid",
+      "cancelled": "cancelled"
+    },
+    "warnings": {
+      "time_zone_unknown": "1 event has an unknown time zone: its times were read in the calendar's time zone. | {n} events have an unknown time zone: their times were read in the calendar's time zone.",
+      "floating_time": "1 event has no time zone: its times were read in the calendar's time zone. | {n} events have no time zone: their times were read in the calendar's time zone.",
+      "title_missing": "1 event has no title and is imported as \"(No title)\". | {n} events have no title and are imported as \"(No title)\".",
+      "truncated": "1 event has texts that are too long; they are shortened. | {n} events have texts that are too long; they are shortened.",
+      "url_invalid": "1 event has an invalid link, which is left out. | {n} events have an invalid link, which is left out.",
+      "private_event": "1 event is marked private in the file. Everyone who sees this calendar will see it – restrict it after the import if needed. | {n} events are marked private in the file. Everyone who sees this calendar will see them – restrict them after the import if needed.",
+      "end_before_start": "1 event ends before it starts; it gets no duration. | {n} events end before they start; they get no duration.",
+      "time_adjusted_dst": "1 event starts at a time that doesn't exist (clock change); it is moved forward. | {n} events start at a time that doesn't exist (clock change); they are moved forward.",
+      "uid_generated": "1 event has no usable ID; it gets one, so importing the file again still adds nothing. | {n} events have no usable ID; they get one, so importing the file again still adds nothing.",
+      "dates_capped": "1 recurring event has too many extra or excluded dates; only the first are kept. | {n} recurring events have too many extra or excluded dates; only the first are kept.",
+      "rdate_period_ignored": "1 recurring event has extra dates given as periods; they are left out. | {n} recurring events have extra dates given as periods; they are left out.",
+      "occurrence_not_found": "1 recurring event has changes for dates it doesn't have; they are left out. | {n} recurring events have changes for dates they don't have; they are left out.",
+      "occurrence_ignored": "1 event has changes of single dates that can't be imported; they are left out. | {n} events have changes of single dates that can't be imported; they are left out.",
+      "orphan_occurrence": "1 changed date has no recurring event in the file; it is imported on its own. | {n} changed dates have no recurring event in the file; they are imported on their own.",
+      "unsupported_components": "The file also contains tasks or notes; only events are imported. | The file also contains tasks or notes; only events are imported."
+    }
+  },
+  "apiTokens": {
+    "title": "API tokens",
+    "description": "Let scripts and other tools use the API as you. A token never has more access than you do.",
+    "create": "New token",
+    "createTitle": "New API token",
+    "name": "Name",
+    "nameHint": "What the token is for, e.g. “Backup script”.",
+    "expiry": "Expires after",
+    "expiryDays": "{n} days",
+    "expiryNever": "Never",
+    "access": "Access",
+    "accessHint": "Give the token only what it needs.",
+    "accessRequired": "Choose access for at least one area.",
+    "areas": {
+      "calendars": "Calendars and sharing",
+      "events": "Events",
+      "groups": "Groups and members",
+      "account": "Your profile"
+    },
+    "levels": {
+      "none": "No access",
+      "read": "Read",
+      "write": "Read and change"
+    },
+    "none": "You have no API tokens.",
+    "createdOn": "Created {date}",
+    "expiresOn": "Expires {date}",
+    "noExpiry": "Does not expire",
+    "lastUsed": "Last used {date}",
+    "neverUsed": "Never used",
+    "disabled": "Disabled: your plan allows fewer tokens. Revoke older ones or upgrade.",
+    "revoke": "Revoke",
+    "revokeOf": "Revoke {name}",
+    "revokeTitle": "Revoke “{name}”?",
+    "revokeText": "Tools that use this token lose access at once. This can’t be undone.",
+    "revoked": "Token revoked.",
+    "secretTitle": "Copy your token",
+    "secretText": "This is the only time the token is shown. Store it like a password.",
+    "secretLabel": "API token",
+    "secretDone": "I’ve stored it"
   },
   "feeds": {
     "title": "Calendar feeds",
@@ -1292,6 +1316,106 @@
       "cannotShare": "This person can't see the event, and you may not share it. Ask someone who manages the calendar."
     }
   },
+  "icsSubscriptions": {
+    "title": "Subscribed calendars",
+    "description": "Show the events of another calendar here, for example a team schedule or your work calendar. Paste its address and the events stay up to date on their own.",
+    "verifyFirst": "Confirm your email address to subscribe to calendars.",
+    "frozenHint": "Subscriptions are paused while the calendar is frozen.",
+    "empty": "This calendar does not subscribe to any other calendar.",
+    "events": "No events | 1 event | {n} events",
+    "status": {
+      "waiting": "First update is running",
+      "paused": "Paused",
+      "updated": "Updated {when}",
+      "failed": "Last update failed: {reason}"
+    },
+    "interval": {
+      "label": "Update",
+      "minutes": "Every minute | Every {n} minutes",
+      "hours": "Every hour | Every {n} hours",
+      "days": "Every day | Every {n} days"
+    },
+    "actions": {
+      "add": "Subscribe to calendar",
+      "sync": "Update now",
+      "syncFor": "Update {name} now",
+      "edit": "Edit",
+      "editFor": "Edit {name}",
+      "pause": "Pause",
+      "pauseFor": "Pause {name}",
+      "resume": "Resume",
+      "resumeFor": "Resume {name}",
+      "remove": "Remove",
+      "removeFor": "Remove {name}"
+    },
+    "add": {
+      "title": "Subscribe to calendar",
+      "description": "Paste the calendar's address (iCal link, ends with .ics or starts with webcal://).",
+      "url": "Calendar address",
+      "urlHint": "Treat private addresses like a password. Only the server name is shown here afterwards.",
+      "name": "Name",
+      "nameHint": "Optional. Shown in this list only.",
+      "check": "Check address",
+      "submit": "Subscribe",
+      "found": "The calendar can be loaded:",
+      "private": "1 event is marked private there. Everyone who can see this calendar will see it. | {n} events are marked private there. Everyone who can see this calendar will see them.",
+      "done": "Subscribed. The events appear in a moment."
+    },
+    "edit": {
+      "title": "Edit {name}",
+      "done": "Saved."
+    },
+    "editing": "If you change or delete a subscribed event here, later updates leave it alone.",
+    "syncStarted": "Updating {name}.",
+    "remove": {
+      "title": "Remove {name}?",
+      "text": "The calendar stops updating these events.",
+      "keep": "Keep the events",
+      "keepHint": "Otherwise they are deleted, except events that were changed here.",
+      "done": "{name} was removed."
+    },
+    "errors": {
+      "limit": "The plan doesn't allow more subscribed calendars. Remove one or upgrade the plan of the calendar's owner.",
+      "exists": "This calendar already subscribes to that address.",
+      "address": "Enter the https:// or webcal:// address of a calendar from outside this app, without user name and password.",
+      "notIcs": "There is no calendar at this address. Look for an iCal or .ics link.",
+      "fetch": "The calendar could not be loaded: {reason}"
+    },
+    "reasons": {
+      "unreachable": "the server can't be reached.",
+      "timeout": "the server took too long to answer.",
+      "blocked_address": "this server is not on the public internet.",
+      "redirect": "the address redirects to a place that can't be used.",
+      "access_denied": "the server refuses access. The calendar may have to be shared publicly or by secret link.",
+      "not_found": "there is nothing at this address any more.",
+      "http_error": "the server reported an error.",
+      "too_large": "the calendar is larger than 5 MB.",
+      "not_ics": "there is no calendar at this address.",
+      "too_many_events": "the calendar has more than 5,000 events.",
+      "too_complex": "the calendar takes too long to process.",
+      "calendar_frozen": "this calendar is frozen.",
+      "creator_lost_access": "whoever added it can no longer manage this calendar. Resume it to take over.",
+      "unknown": "unknown reason."
+    }
+  },
+  "categories": {
+    "clear": "Clear filter",
+    "add": "Add a category",
+    "remove": "Remove {name}",
+    "changed": "Your filter was changed elsewhere. We loaded the latest one; please try again.",
+    "loadError": "Categories could not be loaded."
+  },
+  "search": {
+    "open": "Search events",
+    "title": "Search events",
+    "label": "Search",
+    "placeholder": "Title, description or location",
+    "hint": "Enter at least two characters.",
+    "results": "{n} event | {n} events",
+    "none": "No events found for “{query}”.",
+    "truncated": "Only the first {n} results are shown. Add a word to narrow the search.",
+    "error": "The search failed."
+  },
   "caldav": {
     "title": "Two-way sync (CalDAV)",
     "description": "Connect a calendar app that supports CalDAV, such as Apple Calendar, Thunderbird or DAVx⁵ on Android. Changes you make there are saved in {app}, as far as you may edit the event.",
@@ -1325,64 +1449,5 @@
       "text": "The app can no longer sync. Events it has already downloaded stay on the device.",
       "done": "{name} revoked."
     }
-  },
-  "trial": {
-    "daysLeft": "Pro trial: {n} day left | Pro trial: {n} days left",
-    "until": "Your account has the Pro plan's limits until {date}, then the Free plan's.",
-    "dismiss": "Hide the trial notice"
-  },
-  "paywall": {
-    "title": {
-      "owned_calendars": "Calendar limit reached",
-      "owned_groups": "Group limit reached",
-      "members_per_group": "This group is full",
-      "events_with_overrides": "Limit for custom permissions reached",
-      "overrides_per_event": "Too many custom permissions on this event",
-      "ics_subscriptions": "Limit for subscribed calendars reached",
-      "unknown": "Plan limit reached",
-      "feature": "Not included in this plan"
-    },
-    "label": {
-      "owned_calendars": "Calendars",
-      "owned_groups": "Groups you own",
-      "members_per_group": "Members of this group",
-      "events_with_overrides": "Upcoming events with custom permissions",
-      "overrides_per_event": "Custom permission entries on this event",
-      "ics_subscriptions": "Subscribed calendars",
-      "unknown": "Used"
-    },
-    "used": "{used} of {max}",
-    "max": "Limit: {max}",
-    "plan": {
-      "free": "This is the limit of the Free plan.",
-      "trial": "This is the limit of Pro, which applies during the trial until {date}.",
-      "pro": "This is the limit of the Pro plan.",
-      "team": "This is the limit of the Team plan.",
-      "selfhost": "The operator of this server has set this limit.",
-      "unknown": "This is the limit of the current plan."
-    },
-    "feature": "This feature isn't part of the {plan} plan.",
-    "featureUnknownPlan": "This feature isn't part of the current plan.",
-    "planNames": {
-      "free": "Free",
-      "pro": "Pro",
-      "team": "Team",
-      "selfhost": "self-hosted"
-    },
-    "benefit": {
-      "owned_calendars": "Pro has room for many more calendars.",
-      "owned_groups": "Running several groups? Pro lets you own more of them.",
-      "members_per_group": "Your group is growing. Pro has room for many more members per group.",
-      "events_with_overrides": "Private and locked entries are Pro's superpower: unlimited with Pro.",
-      "overrides_per_event": "Pro allows many more custom permission entries per event.",
-      "ics_subscriptions": "Pro lets your calendars follow many more external calendars, and updates them every hour.",
-      "unknown": "Pro raises this limit.",
-      "feature": "Pro includes it.",
-      "trial": "After the trial ends on {date}, the Free plan's limits apply unless you upgrade to Pro."
-    },
-    "ownerOnly": "This limit comes from the owner's plan, so only the owner can upgrade it.",
-    "comingSoon": "Upgrades are coming soon: there is no checkout during the beta.",
-    "notNow": "Not now",
-    "ok": "OK"
   }
 }

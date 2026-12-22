@@ -15,7 +15,7 @@ The web app, future native apps and third-party integrators use **the same publi
 | Idempotency (v1) | `POST` accepts optional `Idempotency-Key` header (stored 24 h per principal) — needed once native/mobile clients exist; not in MVP. |
 | Pagination | Cursor-based: `?limit=50&cursor=…` → response `{ "items": [...], "nextCursor": "…" \| null }`. Max limit 200. Opaque cursor = base64url of (sort key, id). Exception: event window queries return the whole window (bounded by window size limits). |
 | Filtering/sorting | Explicit query params per endpoint (`?calendarIds=…&q=…`); no generic query language. |
-| Rate limits | Plan limits (plans.md) apply to **bearer tokens** only; cookie sessions (the web app) get a generous per-user abuse limit (600/min, sliding) so normal UI use never hits Free's 60/min; auth endpoints per client IP (login, 2FA, confirmation, password reset: 10/min; sign-up: 5/h; IPv6 grouped by /64); group invites per user (creating: 50/h, accepting: 10/min) and invite previews per client IP (30/min); iCal feeds per feed URL (60/h, bursts of 10). `429 rate_limited` + `Retry-After` (seconds). Limits are in memory per api replica and configurable (`RateLimiting__*`, `Api/RateLimiting`). `RateLimit-Limit`/`-Remaining`/`-Reset` headers come with the token limits (v1). Sign-up also rejects disposable-email domains (`422 email_domain_not_allowed`; bundled list + `SignUp__BlockedEmailDomains`). |
+| Rate limits | Plan limits (plans.md) apply to **bearer tokens** only; cookie sessions (the web app) get a generous per-user abuse limit (600/min, sliding) so normal UI use never hits Free's 60/min; auth endpoints per client IP (login, 2FA, confirmation, password reset: 10/min; sign-up: 5/h; IPv6 grouped by /64); group invites per user (creating: 50/h, accepting: 10/min) and invite previews per client IP (30/min); iCal feeds per feed URL (60/h, bursts of 10). `429 rate_limited` + `Retry-After` (seconds). Limits are in memory per api replica and configurable (`RateLimiting__*`, `Api/RateLimiting`). Responses to API tokens carry `RateLimit-Limit` (per minute) and `RateLimit-Remaining`. Sign-up also rejects disposable-email domains (`422 email_domain_not_allowed`; bundled list + `SignUp__BlockedEmailDomains`). |
 | Deprecation | `Deprecation` and `Sunset` headers; listed in changelog. |
 | Localization | `Accept-Language` affects problem `title`/`detail` texts only; data is never localized. |
 
@@ -68,12 +68,12 @@ Implementation:
 | Client | Mechanism |
 |---|---|
 | Web app (same-origin) | Cookie session (`__Host-scal`, HttpOnly, Secure, SameSite=Lax) issued by Identity; CSRF: unsafe methods require header `X-Requested-With: scal` (cannot be set cross-site without CORS preflight; CORS is closed). |
-| Integrators, CLI | `Authorization: Bearer scal_pat_<random>` personal access tokens with scopes. |
+| Integrators, CLI | `Authorization: Bearer scal_pat_<random>` personal access tokens with scopes (§3.3). |
 | Native apps (later) | OAuth 2.1 authorization code + PKCE via OpenIddict; access token (15 min) + rotating refresh token. |
 | iCal feeds | Secret token in URL (see ical-caldav.md). |
 | CalDAV | Basic auth with an app password, on `/dav` only ([ical-caldav.md §3](ical-caldav.md#3-caldav-server)). |
 
-Token scopes: `calendars:read`, `calendars:write`, `events:read`, `events:write`, `groups:read`, `groups:write`, `imports:write`, `webhooks:write`, `account:read`. Token actions are additionally limited by the user's permissions (scopes never elevate).
+Token scopes: `calendars:read`, `calendars:write`, `events:read`, `events:write`, `groups:read`, `groups:write`, `account:read`; `imports:write` and `webhooks:write` come with their endpoints. Token actions are additionally limited by the user's permissions (scopes never elevate).
 
 Unverified accounts can sign in and use their own calendars, but cannot accept email invites/pending shares, invite others, create share links or import sources (`403 email_not_verified`). Endpoints opt in with `.RequireVerifiedEmail()` (authorization policy `verified-email`, `Api/Auth/AuthPolicies.cs`), which reads the confirmation state from the database, so it applies right after confirming.
 
@@ -85,7 +85,7 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 
 - **Identity in Infrastructure**: `AppUser : IdentityUser<Guid>` (`Infrastructure/Identity`) with the profile columns of data-model.md §2; the user store also maintains `created_at`/`updated_at`. Core only sees `UserPreferences` (locale, zone, week start); Application only sees ids and the email templates (`Accounts/AccountEmails`). The api uses `UserManager`/`SignInManager`.
 - **Cookies**: `__Host-scal` (session) — `HttpOnly`, `Secure` (always; the api sees `https` through trusted forwarded headers), `SameSite=Lax`, `Path=/`, no `Domain` (local development over `http://localhost` works: browsers treat localhost as a secure context). Without "remember me" it is a browser-session cookie; with it, persistent. Either way the ticket expires after **14 days of inactivity** (sliding). Every minute the session is re-validated against the user's security stamp, so a password reset or 2FA change ends other sessions within a minute. `__Host-scal-2fa` (5 min) carries a login whose second factor is pending. The api never redirects: no session → `401 unauthenticated`, forbidden → `403` problem.
-- **CSRF** (`Api/Auth/CsrfProtection.cs`): every unsafe request (not GET/HEAD/OPTIONS/TRACE) below `/api` needs `X-Requested-With: scal` (exact value), otherwise `403 csrf_header_missing` — also on anonymous endpoints (login CSRF). Browsers send such a header cross-site only after a CORS preflight, and CORS is closed (no CORS middleware, no `Access-Control-*` headers). Exempt: endpoints marked `.DisableCsrfProtection()` (e.g. signed provider webhooks) and API-token requests (`Authorization: Bearer …` without the session cookie; hook `CsrfProtection.IsTokenRequest` for the v1 token handler). The typed client sets the header on unsafe methods.
+- **CSRF** (`Api/Auth/CsrfProtection.cs`): every unsafe request (not GET/HEAD/OPTIONS/TRACE) below `/api` needs `X-Requested-With: scal` (exact value), otherwise `403 csrf_header_missing` — also on anonymous endpoints (login CSRF). Browsers send such a header cross-site only after a CORS preflight, and CORS is closed (no CORS middleware, no `Access-Control-*` headers). Exempt: endpoints marked `.DisableCsrfProtection()` (e.g. signed provider webhooks) and API-token requests (`Authorization: Bearer …` without the session cookie, `CsrfProtection.IsTokenRequest`). The typed client sets the header on unsafe methods.
 - **Secure by default**: the `/api/v1` group requires an authenticated user; public endpoints opt out explicitly (`AllowAnonymous`) and are listed with a reason in the authorization matrix.
 - **Passwords**: at least 10 characters, no composition rules (NIST 800-63B), at least 4 distinct characters. **Lockout**: 5 failed attempts in a row lock the account for 15 minutes (the response stays `invalid_credentials`); a password reset lifts it.
 - **No user enumeration**: `register` always answers `202` — a new address gets the confirmation email, a registered one a "you already have an account" email (no second account, no cookie); `forgot-password` always answers `202`; failed logins are always `401 invalid_credentials` (unknown emails and locked-out accounts, which Identity refuses before checking the password, are hashed against a dummy for equal timing). `register` does not sign in: the web app calls `login` next.
@@ -99,6 +99,15 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 - **Codes**: RFC 6238 (HMAC-SHA1, 30 s, 6 digits; ±2 steps clock tolerance, Identity's `AuthenticatorTokenProvider`). Recovery codes (`XXXXX-XXXXX`) are stored only as SHA-256 hashes (`AppUserStore`), each works once; case, spaces and the dash are ignored when redeeming.
 - Changes rotate the security stamp: other sessions end within a minute, the current one gets a fresh cookie.
 
+### 3.3 API tokens (implemented, M7)
+
+- **Format**: `scal_pat_` + 32 random bytes (base64url), sent as `Authorization: Bearer …` to `/api/v1`. Only the SHA-256 hash is stored; the secret is in the response of `POST /api-tokens` once. A request that also carries the session cookie counts as a session request.
+- **Endpoints** (sessions only): `GET /api-tokens` → `{ items: [{ id, name, prefix, scopes, createdAt, expiresAt, lastUsedAt, disabled }] }` (usable ones, oldest first; `lastUsedAt` is accurate to 5 minutes); `POST /api-tokens { name, scopes, expiresInDays? }` (1–366 days, absent = no expiry; needs a verified email) → `201 { apiToken, token }`; `DELETE /api-tokens/{id}` → `204` (idempotent). Tokens never change after creation, so there is no `ETag`.
+- **Scopes**: an operation is closed to tokens until its endpoint declares one with `.RequireScope(…)` (`Api/Auth/ApiTokenAuthentication.cs`); a new endpoint without it answers tokens `403`. Password, 2FA, profile changes, the tokens themselves and billing transfer stay session-only. A missing scope is `403 insufficient_permission` with `requiredScope`. A write scope does not include read. The OpenAPI document lists the `apiToken` scheme with the scope of every open operation.
+- **Refusals**: unknown or revoked `401 unauthenticated`, expired `401 token_expired`, over the plan's token limit `402 plan_limit_reached`.
+- **Plan** (`ApiTokenService`, evaluated on every request, so nothing is stored on a downgrade and an upgrade restores access): the oldest tokens up to `api_tokens` work, newer ones are refused; with `ReadOnlyApiTokens` (Free) write scopes have no effect and cannot be chosen (`402 feature_not_in_plan`).
+- A password reset revokes all tokens of the account. Audited: `user.api_token_created`, `user.api_token_revoked`.
+
 ## 4. Resource overview
 
 | Resource | Endpoints |
@@ -108,8 +117,8 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 | **Calendars** | `GET /calendars` (all visible, with `myLevel`), `POST /calendars`, `GET/PATCH/DELETE /calendars/{id}`, `POST /calendars/{id}/transfer`, `POST /calendars/{id}/archive` |
 | **Calendar grants** | `GET/POST /calendars/{id}/grants`, `PATCH/DELETE /calendars/{id}/grants/{grantId}` |
 | **Share links** | `GET/POST /calendars/{id}/share-links`, `DELETE /share-links/{id}` (implemented, M4, see "Share links") |
-| **My calendar prefs** | `GET /me/calendar-prefs`, `GET/PUT /calendars/{id}/prefs` (hidden, color; implemented M3, default reminders with reminders) |
-| **Events** | `GET /events?from&to&calendarIds&expand=occurrences` (window), `POST /events`, `GET/PATCH/DELETE /events/{id}`, `POST /events/{id}/move` (`{targetCalendarId}`, permissions §4.6, implemented), `GET /events/search?q=` (v1, only `Le ≥ read`) |
+| **My calendar prefs** | `GET /me/calendar-prefs`, `GET/PUT /calendars/{id}/prefs` (hidden, color; implemented M3, default reminders with reminders); `GET/PUT /me/event-filter` (categories) |
+| **Events** | `GET /events?from&to&calendarIds&expand=occurrences` (window), `POST /events`, `GET/PATCH/DELETE /events/{id}`, `POST /events/{id}/move` (`{targetCalendarId}`, permissions §4.6, implemented), `GET /events/search?q=&limit=` and `GET /events/categories` (only `Le ≥ read`; implemented, see "Search and categories") |
 | **Occurrences** | `PATCH /events/{id}/occurrences/{recurrenceId}` (this), `POST /events/{id}/split` (this and following), `DELETE /events/{id}/occurrences/{recurrenceId}` (implemented, see "Recurring events") |
 | **Event overrides** | `GET /events/{id}/overrides`, `PUT /events/{id}/overrides` (replace full set, atomic), `GET /events/{id}/access/explain?userId=` (implemented); `GET /events/{id}/access` (my level + capabilities, later) |
 | **Attendees/RSVP** | `GET/POST /events/{id}/attendees`, `DELETE /events/{id}/attendees/{userId}`, `POST /events/{id}/rsvp` (implemented) |
@@ -122,7 +131,7 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 | **Changes** (later, with CalDAV/native apps) | `GET /changes?since={seq}&calendarIds=` (incremental sync; must also emit deletes when an event becomes `none` for the caller) |
 | **Notifications** (v1) | `GET /notifications`, `POST /notifications/read`, `PUT /me/push-subscriptions` |
 | **Notification settings** | `GET/PATCH /me/notifications`, `POST/DELETE /me/telegram/link`, `POST /me/telegram/test` (implemented, see "Notification settings and Telegram") |
-| **API tokens** (v1) | `GET/POST /api-tokens`, `DELETE /api-tokens/{id}` |
+| **API tokens** (v1) | `GET/POST /api-tokens`, `DELETE /api-tokens/{id}` (implemented, §3.3) |
 | **Webhooks** (v1) | `GET/POST /webhooks`, `PATCH/DELETE /webhooks/{id}`, `GET /webhooks/{id}/deliveries`, `POST /webhooks/{id}/test` |
 | **Billing** (v1) | `GET /billing/subscription`, `POST /billing/checkout-session`, `POST /billing/portal-session`; `POST /billing/webhooks/stripe` (provider callback, outside `/api/v1` versioning) |
 | **Audit** | `GET /audit?resourceType&resourceId&cursor` (managers; retention per plan) |
@@ -212,6 +221,14 @@ Use cases: `Application/Events/EventService`; reads only through the permission-
 - `POST /events/{id}/move { targetCalendarId }` (`If-Match` with the event's ETag: 428/412) → `200` with the event as seen in its new calendar (`Application/Events/EventMoveService`, permissions.md §4.6): event level `manage` (else `403`), the target visible (else `404`) with `Lc ≥ contribute` (else `403` with calendar levels), not the same calendar (`400`), the target not frozen (`409 calendar_frozen`; moving **out** of a frozen calendar is allowed — cleanup, plans.md "no move-in"). The overrides travel and are re-validated with `OverridePolicy.InvalidInTarget` as if the mover set them in the target → `409 override_invalid_in_target` with `violations: [{ principal, level, reason: no_override_rights_in_target | external_sharing }]` (the mover removes them first or asks a manager of the target). A target with another plan subject counts them (`402 plan_limit_reached`, under its lock); the UID must be free among the target's live events (`409 uid_conflict`, under the calendar's advisory lock). Effects: `calendar_changes` `delete` in the source and `upsert` in the target, both calendars' `acl_version` and those of the principals the overrides name bumped, audit `event.moved` (before/after `{ calendarId }`, recorded for both plan subjects when they differ). The creator stays the creator.
 - **Sync log**: every create/update/delete appends `calendar_changes (calendar_id, event_id, change: upsert|delete)` in the same transaction, every change of an event's overrides an `acl` row (the future `/changes`, CalDAV `sync-collection` and webhooks read it).
 - Audit (resource `event`, subject = the calendar's billing subject): `event.created`, `event.updated` (before/after), `event.deleted`, `event.moved`, `event.overrides.changed`.
+
+### Search and categories (implemented, M7)
+
+- `GET /events/search?q=&limit=` → `{ items: [event], truncated }`. `q` has 2–200 characters and at most 10 words; every word must occur in title, description or location as a word **prefix**, ignoring case and accents (no stemming, no matches inside a word). `limit` 1–100 (default 25). Upcoming events come first (by start), then past ones (latest first). A series appears once: as its next occurrence (its last one when it is over), or as the modified occurrence when only that one matches.
+- Only events with `Le ≥ read` match (`EventQueryService.SearchAsync`): the SQL narrows the candidates, the engine decides. Events seen as busy neither appear nor change `truncated`, so a query cannot probe their titles.
+- `GET /events/categories` → `{ items: [name] }`: distinct names ignoring case, sorted, at most 500, from events with `Le ≥ read`.
+- `GET/PUT /me/event-filter` → `{ categories, etag }` (`If-Match` required on `PUT`: 428/412; at most 50 names of ≤ 50 characters, an empty list removes the filter). It is a view setting stored in the account: clients apply it (ignoring case; busy events are hidden while it is active), `GET /events` is not filtered.
+- Categories belong to the event or series; a single occurrence cannot have its own.
 
 ### Recurring events (implemented, M2-E)
 

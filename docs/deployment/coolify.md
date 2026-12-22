@@ -79,7 +79,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `RateLimiting__ExternalFetch__PermitLimit`, `RateLimiting__ExternalFetch__Window` | api | | `30`, `01:00:00` — per signed-in user: requests that load external calendars |
 | `Outbound__AllowPrivateNetworks` | api, worker | | `false` — `true` lets calendar subscriptions reach your own network and any port. Only when you trust every user with that |
 | `Subscriptions__TickInterval` | worker | | `00:01:00` — how often due calendar subscriptions are looked up |
-| `RateLimiting__TokenPlans__Free`, `__Pro`, `__Team` | api | | `60`, `600`, `1200` requests/min per API token (v1, API tokens) |
+| `RateLimiting__TokenPlans__Free`, `__Pro`, `__Team`, `__SelfHost` | api | | `60`, `600`, `1200`, `1200` requests/min per API token |
 | `SignUp__BlockDisposableEmailDomains`, `SignUp__BlockedEmailDomains` | api | | `true` (bundled list of disposable-email providers), extra comma-separated domains (subdomains included) |
 | `Smtp__Host`, `Smtp__From` | worker | ✓ | `smtp.example.com`, `noreply@example.com`. The api only queues emails (`email.send` jobs) and needs no SMTP settings |
 | `Smtp__Port`, `Smtp__Security`, `Smtp__User`, `Smtp__Password`, `Smtp__FromName`, `Smtp__Timeout` | worker | | `587`, `Auto` (implicit TLS on 465, STARTTLS when offered; also `StartTls`, `SslOnConnect`, `None`), auth only when `User` is set, sender name = `Brand__ProductName` when unset, `00:00:30` |
@@ -91,7 +91,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `Llm__Provider` | worker, api (dry run) | | `anthropic` / `openai_compatible` / `none` (default) |
 | `Llm__ApiKey`, `Llm__Model`, `Llm__BaseUrl` | worker, api | if provider | |
 | `Import__Enabled`, `Import__BlockedDomains` | worker | | `true`, `` |
-| `Plans__{Free,Pro,Team,SelfHost}__{OwnedCalendars,OwnedGroups,MembersPerGroup,EventsWithOverrides,OverridesPerEvent}` | api, worker | | limit overrides (empty = unlimited, negative fails start); defaults are the numbers of plans.md, `SelfHost` unlimited |
+| `Plans__{Free,Pro,Team,SelfHost}__{OwnedCalendars,OwnedGroups,MembersPerGroup,EventsWithOverrides,OverridesPerEvent,ApiTokens}`, `Plans__{…}__ReadOnlyApiTokens` | api, worker | | limit overrides (empty = unlimited, negative fails start); defaults are the numbers of plans.md, `SelfHost` unlimited |
 | `Plans__TrialDays` | api, worker | | `90` — reverse trial: Pro limits for this many days from account creation; `0` disables; only with `Billing__Provider=stripe` ([plans.md](../product/plans.md)) |
 | `Brand__ProductName` | api, worker | | `sCalenderPlus` — product name in email subjects/bodies, the email sender name (unless `Smtp__FromName`), the 2FA issuer and other server-rendered text ([editions.md §3.2](../product/editions.md#32-backend)); compose: `BRAND_PRODUCT_NAME` |
 | `Brand__SupportEmail` | api, worker | | support address shown in emails (optional); compose: `BRAND_SUPPORT_EMAIL` |

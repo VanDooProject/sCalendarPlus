@@ -5,6 +5,7 @@ using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Application.Persistence;
 
@@ -15,6 +16,9 @@ namespace SCalenderPlus.Application.Persistence;
 /// </summary>
 public interface IAppDbContext
 {
+    /// <summary>Personal access tokens (<c>api_tokens</c>); used only by <c>Accounts.ApiTokenService</c>.</summary>
+    DbSet<ApiToken> ApiTokens { get; }
+
     DbSet<Group> Groups { get; }
 
     DbSet<GroupMember> GroupMembers { get; }
@@ -27,6 +31,9 @@ public interface IAppDbContext
 
     /// <summary>Personal overlays of calendars (<c>user_calendar_prefs</c>): hidden, color.</summary>
     DbSet<CalendarPrefs> CalendarPrefs { get; }
+
+    /// <summary>Personal category filters (<c>user_event_filters</c>).</summary>
+    DbSet<EventFilter> EventFilters { get; }
 
     /// <summary>
     /// Events: read only through <c>Events.EventQueryService</c> (permission-aware) and added only through

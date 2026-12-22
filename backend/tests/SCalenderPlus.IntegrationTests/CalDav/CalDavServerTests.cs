@@ -332,7 +332,7 @@ public sealed class CalDavServerTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Calendars_of_the_free_plan_are_read_only()
     {
         await _host.DisposeAsync();
-        await StartAsync(settings => settings["Billing:Provider"] = "stripe");
+        await StartAsync(settings => (settings["Billing:Provider"], settings["Plans:TrialDays"]) = ("stripe", "0"));
         var id = await _olga.CreateEventIdAsync(EventApi.Timed(_club));
         var collection = _olgaDav.Calendar(_club);
         Assert.Contains("SUMMARY:Board meeting", (await _olgaDav.GetAsync($"{collection}{id}.ics")).Text, StringComparison.Ordinal);

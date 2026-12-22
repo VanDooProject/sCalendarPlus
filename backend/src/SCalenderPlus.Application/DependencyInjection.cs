@@ -55,6 +55,7 @@ public static class DependencyInjection
 
         services.AddSingleton<AccountEmails>();
         services.AddSingleton<EmailDomainPolicy>();
+        services.AddScoped<ApiTokenService>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
 
         services.AddOptions<TelegramOptions>()
@@ -80,6 +81,7 @@ public static class DependencyInjection
         services.AddScoped<CalendarGrantService>();
         services.AddScoped<CalendarTransferService>();
         services.AddScoped<CalendarPrefsService>();
+        services.AddScoped<EventFilterService>();
         services.AddScoped<CalendarGroupLifecycle>();
         services.AddScoped<ShareLinkService>();
 

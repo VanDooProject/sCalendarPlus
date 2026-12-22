@@ -7,6 +7,7 @@ import AppSidebar from '@/components/AppSidebar.vue'
 import BrandMark from '@/components/BrandMark.vue'
 import EmailVerificationBanner from '@/components/EmailVerificationBanner.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import EventSearch from '@/components/calendar/EventSearch.vue'
 import EnvironmentBadge from '@/components/EnvironmentBadge.vue'
 import LocaleMenu from '@/components/LocaleMenu.vue'
 import SkipLink from '@/components/SkipLink.vue'
@@ -68,6 +69,7 @@ const drawerOpen = ref(false)
         <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
           <TrialNotice v-if="user" />
           <EnvironmentBadge />
+          <EventSearch v-if="user" />
           <LocaleMenu />
           <ThemeMenu />
           <span class="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
