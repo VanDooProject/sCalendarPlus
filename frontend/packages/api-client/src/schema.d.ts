@@ -49,7 +49,7 @@ export interface paths {
     put?: never
     /**
      * Create an account
-     * @description Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login. With email turned off on the instance no emails are sent and the account needs no confirmation.
+     * @description Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed) and, where the instance asks for explicit consent, the current consentVersion (else 422 consent_required): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login. With email turned off on the instance no emails are sent and the account needs no confirmation.
      */
     post: operations['Register']
     delete?: never
@@ -1001,6 +1001,7 @@ export interface components {
       | 'billing_owner_transfer_required'
       | 'calendar_frozen'
       | 'conflict'
+      | 'consent_required'
       | 'csrf_header_missing'
       | 'email_disabled'
       | 'email_domain_not_allowed'
@@ -1376,6 +1377,7 @@ export interface components {
       displayName: string
       locale?: null | string
       timeZone?: null | string
+      consentVersion?: null | string
     }
     ReplaceOverridesRequest: {
       overrides: null | components['schemas']['OverrideRequest'][]

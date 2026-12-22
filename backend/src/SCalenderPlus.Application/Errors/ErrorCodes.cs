@@ -115,6 +115,7 @@ public static class ErrorCodes
 
     /// <summary>Sign-up with an email domain that is blocked (disposable-email providers, operator blocklist); carries <c>errors.email</c>.</summary>
     public const string EmailDomainNotAllowed = "email_domain_not_allowed";
+    public const string ConsentRequired = "consent_required";
 
     // 429
     public const string RateLimited = "rate_limited";

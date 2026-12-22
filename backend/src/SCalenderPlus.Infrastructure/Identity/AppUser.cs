@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NodaTime;
+using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Infrastructure.Identity;
@@ -38,6 +39,12 @@ public sealed class AppUser : IdentityUser<Guid>
     /// <summary>Set when the user requested deletion (14-day grace period, later milestone).</summary>
     public Instant? DeletedAt { get; set; }
 
+    /// <summary>Version of the explicit consent text agreed to at sign-up (<c>SignUp:ConsentVersion</c>); null when none was asked.</summary>
+    public string? ConsentVersion { get; set; }
+
+    /// <summary>When that consent was given.</summary>
+    public Instant? ConsentedAt { get; set; }
+
     public UserPreferences Preferences => new(Locale, TimeZone, WeekStart);
 }
 
@@ -51,6 +58,7 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.Property(u => u.Locale).HasMaxLength(10);
         builder.Property(u => u.TimeZone).HasMaxLength(64);
         builder.Property(u => u.WeekStart).HasConversion<short>();
+        builder.Property(u => u.ConsentVersion).HasMaxLength(SignUpOptions.ConsentVersionMaxLength);
 
         // Identity's indexes, with conventional names; one account per email (data-model.md §2).
         builder.HasIndex(u => u.NormalizedEmail).IsUnique().HasDatabaseName("ix_users_normalized_email");

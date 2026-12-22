@@ -52,6 +52,7 @@ public static class ProblemCatalogue
         [ErrorCodes.RecurrenceNotSupported] = new(StatusCodes.Status422UnprocessableEntity, "Recurrence not supported"),
         [ErrorCodes.OverrideInvalid] = new(StatusCodes.Status422UnprocessableEntity, "Invalid permission entries"),
         [ErrorCodes.EmailDomainNotAllowed] = new(StatusCodes.Status422UnprocessableEntity, "Email domain not allowed"),
+        [ErrorCodes.ConsentRequired] = new(StatusCodes.Status422UnprocessableEntity, "Consent required"),
         [ErrorCodes.RateLimited] = new(StatusCodes.Status429TooManyRequests, "Too many requests"),
         [ErrorCodes.InternalError] = new(StatusCodes.Status500InternalServerError, "Internal server error"),
         [ErrorCodes.ServiceUnavailable] = new(StatusCodes.Status503ServiceUnavailable, "Service unavailable"),

@@ -31,6 +31,8 @@ public static class DependencyInjection
 
         services.AddOptions<SignUpOptions>()
             .Bind(configuration.GetSection(SignUpOptions.SectionName))
+            .PostConfigure(o => o.Normalize())
+            .ValidateDataAnnotations()
             .ValidateOnStart();
 
         services.AddOptions<BillingOptions>()

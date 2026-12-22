@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { MailCheck } from '@lucide/vue'
-import { UiButton, UiField, UiInput } from '@scalenderplus/ui'
+import { UiButton, UiCheckbox, UiField, UiInput } from '@scalenderplus/ui'
+import { edition } from '@edition'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
 import FormAlert from '@/components/FormAlert.vue'
@@ -20,10 +21,19 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const rules = useValidators()
 /** Without email on the instance the account is usable right away: no confirmation step. */
-const { emailEnabled } = useConfig()
+const { emailEnabled, brand } = useConfig()
 const formRef = ref<HTMLFormElement>()
 /** The address the confirmation went to; set once the api accepted the registration. */
 const sentTo = ref<string | null>(null)
+
+/** The edition's explicit consent (its own, unticked checkbox), in the current language. */
+const consent = edition.signUpConsent
+const consentText = computed(() => {
+  if (!consent) return null
+  const { label, description } = consent.text[locale.value === 'de' ? 'de' : 'en']
+  const named = (text: string) => text.replaceAll('{app}', brand.name)
+  return { label: named(label), description: named(description) }
+})
 
 const next = computed(() => safeNext(route.query.next))
 /** Signing up from an invitation: say how joining continues after confirming. */
@@ -31,13 +41,14 @@ const fromInvite = computed(() => next.value?.startsWith('/invite') ?? false)
 const loginLink = computed(() => ({ name: 'login', query: next.value ? { next: next.value } : {} }))
 
 const form = useForm(
-  { displayName: '', email: '', password: '' },
+  { displayName: '', email: '', password: '', consentVersion: false },
   {
     formRef,
     validate: (v) => ({
       displayName: rules.required(v.displayName),
       email: rules.email(v.email),
       password: rules.password(v.password),
+      consentVersion: consent && !v.consentVersion ? t('auth.register.consentRequired') : '',
     }),
   },
 )
@@ -53,6 +64,7 @@ async function submit() {
           password: v.password,
           locale: locale.value,
           timeZone: browserTimeZone(),
+          ...(consent ? { consentVersion: consent.version } : {}),
         },
       }),
     )
@@ -132,6 +144,14 @@ async function submit() {
           data-testid="register-password"
         />
       </UiField>
+      <UiCheckbox
+        v-if="consentText"
+        v-model="form.values.consentVersion"
+        :label="consentText.label"
+        :description="consentText.description"
+        :error="form.errors('consentVersion')[0]"
+        data-testid="register-consent"
+      />
       <i18n-t
         keypath="legal.agreement"
         tag="p"

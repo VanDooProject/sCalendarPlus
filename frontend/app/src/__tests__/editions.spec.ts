@@ -67,6 +67,16 @@ describe('editions', () => {
     )
   })
 
+  it('asks for a versioned consent in both languages at sign-up in the poly edition only', () => {
+    const poly = editions.find((e) => e.id === 'poly')!
+    expect(poly.signUpConsent?.version).toMatch(/^\S{1,50}$/)
+    for (const text of Object.values(poly.signUpConsent!.text)) {
+      expect(text.label).toContain('{app}')
+      expect(text.description.trim()).not.toBe('')
+    }
+    expect(editions.find((e) => e.id === 'standard')!.signUpConsent).toBeUndefined()
+  })
+
   it('calls groups constellations everywhere in the poly edition', () => {
     const poly = editions.find((e) => e.id === 'poly')!
     const leftovers = (messages: object, pattern: RegExp) =>

@@ -49,7 +49,7 @@ All errors are `application/problem+json`:
 | 402 | `plan_limit_reached` (+ `limit`, `plan`, `trialEndsAt`), `feature_not_in_plan` (+ `feature`) |
 | 412 / 428 | `precondition_failed`, `precondition_required` |
 | 413 / 415 | `payload_too_large`, `unsupported_media_type` |
-| 422 | `recurrence_invalid` (malformed RRULE/RDATE/EXDATE, UNTIL before the start), `recurrence_not_supported` (valid RFC 5545 outside the supported subset, naming the part), `time_zone_invalid`, `email_domain_not_allowed`, `override_invalid` (+ `violations`) (all + `errors` with the field, like `validation_failed`) |
+| 422 | `recurrence_invalid` (malformed RRULE/RDATE/EXDATE, UNTIL before the start), `recurrence_not_supported` (valid RFC 5545 outside the supported subset, naming the part), `time_zone_invalid`, `email_domain_not_allowed`, `consent_required` (sign-up without the instance's current consent text), `override_invalid` (+ `violations`) (all + `errors` with the field, like `validation_failed`) |
 | 429 | `rate_limited` |
 | 500 / 503 | `internal_error` (no details; correlate via `traceId`), `service_unavailable` |
 

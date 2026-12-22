@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using NodaTime;
 using SCalenderPlus.Api.Problems;
 using SCalenderPlus.Api.RateLimiting;
 using SCalenderPlus.Application.Accounts;
@@ -38,7 +39,7 @@ internal static partial class AuthEndpoints
 
         auth.MapPost("/register", RegisterAsync).WithName("Register").AllowAnonymous().RequireRateLimiting(RateLimitingSetup.SignUp)
             .WithSummary("Create an account")
-            .WithDescription("Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login. With email turned off on the instance no emails are sent and the account needs no confirmation.");
+            .WithDescription("Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed) and, where the instance asks for explicit consent, the current consentVersion (else 422 consent_required): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login. With email turned off on the instance no emails are sent and the account needs no confirmation.");
         auth.MapPost("/login", LoginAsync).WithName("Login").AllowAnonymous().RequireRateLimiting(RateLimitingSetup.Auth)
             .WithSummary("Sign in with email and password")
             .WithDescription("Sets the session cookie, or answers twoFactorRequired (second step: POST /auth/login/2fa). Failures are 401 invalid_credentials; after 5 failures in a row the account is locked for 15 minutes (still answered as invalid_credentials).");
@@ -78,6 +79,8 @@ internal static partial class AuthEndpoints
         IEmailOutbox outbox,
         AccountEmails emails,
         EmailDomainPolicy domains,
+        IOptions<SignUpOptions> signUp,
+        IClock clock,
         CancellationToken cancellationToken)
     {
         var locale = request.Locale ?? UserPreferences.DefaultLocale;
@@ -90,6 +93,14 @@ internal static partial class AuthEndpoints
         if (!UserPreferences.IsValidTimeZone(timeZone))
         {
             return ProfileValidation.TimeZoneInvalid("timeZone", timeZone);
+        }
+
+        if (!signUp.Value.ConsentSatisfiedBy(request.ConsentVersion))
+        {
+            return ApiProblems.Create(
+                ErrorCodes.ConsentRequired,
+                "Creating an account here needs your explicit consent to the current consent text.",
+                ProfileValidation.Errors("consentVersion", "Agree to the current consent text to create an account."));
         }
 
         var email = request.Email.Trim();
@@ -120,6 +131,8 @@ internal static partial class AuthEndpoints
                 DisplayName = request.DisplayName.Trim(),
                 Locale = locale,
                 TimeZone = timeZone,
+                ConsentVersion = string.IsNullOrWhiteSpace(request.ConsentVersion) ? null : request.ConsentVersion,
+                ConsentedAt = string.IsNullOrWhiteSpace(request.ConsentVersion) ? null : clock.GetCurrentInstant(),
             };
             var created = await users.CreateAsync(user, request.Password).ConfigureAwait(false);
             if (!created.Succeeded)

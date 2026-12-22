@@ -38,6 +38,7 @@ subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webh
 | acl_version | bigint | bumped on membership/role change and on grants/overrides naming the user (permission caches) |
 | created_at, updated_at | timestamptz | maintained by the user store |
 | deleted_at | timestamptz null | deletion requested (14-day grace period; feeds answer 410); the `account.purge` job deletes the row after it (api.md "Account deletion") |
+| consent_version, consented_at | text ≤ 50 null, timestamptz null | explicit consent given at sign-up ([editions.md §7.1](../product/editions.md#71-gdpr-art-9)); null when none was asked |
 | email_confirmed, password_hash, security_stamp, concurrency_stamp, lockout_end, lockout_enabled, access_failed_count, two_factor_enabled, phone_number, phone_number_confirmed | | ASP.NET Core Identity columns; `concurrency_stamp` changes on every update |
 
 Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator key; recovery codes as SHA-256 hashes, never in clear text) — `IdentityUserContext<AppUser, Guid>`, no Identity roles (roles are per group). `user_passkeys` follows with passkeys (v1).

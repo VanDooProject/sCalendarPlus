@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Api.Auth;
@@ -24,6 +25,13 @@ public sealed class RegisterRequest
 
     /// <summary>IANA time zone id (default <c>UTC</c>); the web app sends the browser's zone.</summary>
     public string? TimeZone { get; init; }
+
+    /// <summary>
+    /// Version of the consent text the user explicitly agreed to; required (and compared) on instances with
+    /// <c>SignUp:ConsentVersion</c>, stored with the time of the sign-up.
+    /// </summary>
+    [StringLength(SignUpOptions.ConsentVersionMaxLength)]
+    public string? ConsentVersion { get; init; }
 }
 
 public sealed class LoginRequest

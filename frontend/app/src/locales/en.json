@@ -641,7 +641,8 @@
       "doneHint": "You can already sign in. Didn't get an email? Check your spam folder or request a new link after signing in.",
       "toLogin": "Continue to sign in",
       "doneNoEmailTitle": "Account created",
-      "doneNoEmailText": "You can sign in with {email} now. This instance sends no emails, so there is nothing to confirm."
+      "doneNoEmailText": "You can sign in with {email} now. This instance sends no emails, so there is nothing to confirm.",
+      "consentRequired": "Please agree to continue. Without this consent we cannot create an account."
     },
     "forgot": {
       "title": "Reset your password",
@@ -731,7 +732,8 @@
       "uid_conflict": "An event with this identifier already exists.",
       "unauthenticated": "Please sign in to continue.",
       "unsupported_media_type": "This file type is not supported.",
-      "validation_failed": "Please check your input."
+      "validation_failed": "Please check your input.",
+      "consent_required": "Please agree to the consent text. If you already did, reload the page and try again."
     }
   },
   "notFound": {
