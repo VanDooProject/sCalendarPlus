@@ -63,8 +63,15 @@ services:
     environment:
       <<: *backend-env
       Database__AutoMigrate: 'false'
+      # Gets an email when a shared calendar is reported (needs EMAIL_ENABLED=true); empty = nobody.
+      Abuse__NotifyEmail: ${ABUSE_NOTIFY_EMAIL:-}
       # Trust X-Forwarded-* only from private networks (web/Caddy and Traefik); the api has no public port.
       ReverseProxy__KnownNetworks: ${TRUSTED_PROXY_NETWORKS:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
+      # Login with Google/Microsoft: off unless both values of a provider are set (docs/deployment/coolify.md §14).
+      Auth__External__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Auth__External__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Auth__External__Microsoft__ClientId: ${MICROSOFT_CLIENT_ID:-}
+      Auth__External__Microsoft__ClientSecret: ${MICROSOFT_CLIENT_SECRET:-}
       # Per-IP limits of the auth endpoints (defaults as in production); the fullstack e2e suite signs up and
       # in several users from one address and raises them.
       RateLimiting__Auth__PermitLimit: ${RATE_LIMIT_AUTH_PER_MINUTE:-10}
@@ -159,6 +166,38 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # Marketing site (`--profile with-landing`; separate Coolify resource in production, deploy/coolify/landing.yml).
+  # Static: its site settings are build args (docs/deployment/coolify.md §13), set here for local builds.
+  landing:
+    profiles: ['with-landing']
+    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/${LANDING_IMAGE:-scalenderplus-landing}:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/docker/landing.Dockerfile
+      args:
+        EDITION: ${EDITION:-standard}
+        SITE_URL: ${LANDING_SITE_URL:-}
+        APP_URL: ${APP_URL:-}
+        SUPPORT_EMAIL: ${BRAND_SUPPORT_EMAIL:-}
+    ports:
+      - '127.0.0.1:${LANDING_PORT:-8090}:8080'
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/healthz']
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /data:uid=10001,gid=10001
+      - /config:uid=10001,gid=10001
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
   # SMTP sink for local runs and e2e tests (no mail leaves the machine): web UI and API on 127.0.0.1:8025.
   mailpit:
     profiles: ['with-mailpit']
@@ -166,6 +205,34 @@ services:
     ports:
       - '127.0.0.1:${MAILPIT_PORT:-8025}:8025'
     restart: unless-stopped
+
+  # Encrypted off-site backups (docs/deployment/coolify.md §8); `--profile with-backup`.
+  backup:
+    profiles: ['with-backup']
+    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-backup:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/docker/backup.Dockerfile
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-Host=postgres;Port=5432;Database=scal;Username=scal;Password=${POSTGRES_PASSWORD:-scal}}
+      BACKUP_AGE_RECIPIENTS: ${BACKUP_AGE_RECIPIENTS:-}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-scalenderplus}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-6}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-180}
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+    init: true
+    volumes:
+      - backup-work:/backup # the encrypted dump during an upload, and when the last one succeeded
+    restart: unless-stopped
+    <<: *hardening
 
   # Bundled database for self-hosting/local/CI. Coolify uses a Coolify-managed PostgreSQL instead.
   postgres:
@@ -185,4 +252,5 @@ services:
       retries: 10
 
 volumes:
+  backup-work:
   postgres-data:

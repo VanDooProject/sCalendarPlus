@@ -9,6 +9,7 @@ type ErrorCode = components['schemas']['ErrorCode']
  */
 const errorCodeSet = {
   account_deletion_blocked: true,
+  account_suspended: true,
   bad_request: true,
   billing_owner_must_be_owner: true,
   billing_owner_transfer_required: true,
@@ -19,7 +20,9 @@ const errorCodeSet = {
   email_disabled: true,
   email_domain_not_allowed: true,
   email_not_verified: true,
+  external_email_missing: true,
   external_sharing_not_allowed: true,
+  feature_disabled: true,
   feature_not_in_plan: true,
   group_frozen: true,
   group_has_calendars: true,
@@ -33,6 +36,7 @@ const errorCodeSet = {
   invalid_credentials: true,
   invite_email_mismatch: true,
   last_owner: true,
+  last_sign_in_method: true,
   method_not_allowed: true,
   not_found: true,
   override_invalid: true,
@@ -44,6 +48,7 @@ const errorCodeSet = {
   precondition_required: true,
   rate_limited: true,
   reauthentication_failed: true,
+  recent_login_required: true,
   recurrence_invalid: true,
   recurrence_not_supported: true,
   service_unavailable: true,

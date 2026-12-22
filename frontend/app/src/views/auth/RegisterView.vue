@@ -6,10 +6,13 @@ import { MailCheck } from '@lucide/vue'
 import { UiButton, UiField, UiInput } from '@scalenderplus/ui'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
+import ExternalLoginButtons from '@/components/auth/ExternalLoginButtons.vue'
+import OrDivider from '@/components/auth/OrDivider.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import LegalLink from '@/components/LegalLink.vue'
 import PasswordInput from '@/components/PasswordInput.vue'
 import TextLink from '@/components/TextLink.vue'
+import { useExternalProviders } from '@/composables/externalLogin'
 import { useForm, useValidators } from '@/composables/form'
 import { call } from '@/lib/apiError'
 import { safeNext } from '@/lib/redirect'
@@ -21,6 +24,7 @@ const route = useRoute()
 const rules = useValidators()
 /** Without email on the instance the account is usable right away: no confirmation step. */
 const { emailEnabled } = useConfig()
+const providers = useExternalProviders()
 const formRef = ref<HTMLFormElement>()
 /** The address the confirmation went to; set once the api accepted the registration. */
 const sentTo = ref<string | null>(null)
@@ -31,13 +35,19 @@ const fromInvite = computed(() => next.value?.startsWith('/invite') ?? false)
 const loginLink = computed(() => ({ name: 'login', query: next.value ? { next: next.value } : {} }))
 
 const form = useForm(
-  { displayName: '', email: '', password: '' },
+  { displayName: '', email: '', password: '', confirm: '' },
   {
     formRef,
     validate: (v) => ({
       displayName: rules.required(v.displayName),
       email: rules.email(v.email),
       password: rules.password(v.password),
+      confirm:
+        v.confirm === ''
+          ? t('validation.required')
+          : v.confirm !== v.password
+            ? t('validation.passwordMismatch')
+            : undefined,
     }),
   },
 )
@@ -132,6 +142,14 @@ async function submit() {
           data-testid="register-password"
         />
       </UiField>
+      <UiField :label="t('auth.repeatPassword')" :errors="form.errors('confirm')" required>
+        <PasswordInput
+          v-model="form.values.confirm"
+          name="confirm"
+          autocomplete="new-password"
+          data-testid="register-confirm"
+        />
+      </UiField>
       <i18n-t
         keypath="legal.agreement"
         tag="p"
@@ -163,6 +181,10 @@ async function submit() {
         {{ t('auth.register.submit') }}
       </UiButton>
     </form>
+    <div v-if="providers.length" class="mt-6 flex flex-col gap-4">
+      <OrDivider />
+      <ExternalLoginButtons :providers="providers" :next="next" />
+    </div>
     <p class="mt-6 text-center text-sm text-on-surface-muted">
       {{ t('auth.register.haveAccount') }}
       <TextLink :to="loginLink">{{ t('auth.register.login') }}</TextLink>
