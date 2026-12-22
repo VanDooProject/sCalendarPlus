@@ -168,6 +168,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedAppPasswordAsync("user", Actors.User.Name);
         await SeedCalDavConnectionAsync("user", Actors.User.Name);
         await SeedCalDavConnectionAsync("user-deleted", Actors.User.Name);
+        await SeedCalDavConnectionAsync("user-link-deleted", Actors.User.Name);
         foreach (var name in new[] { "lions", "lions-revoked-by-admin", "lions-revoked-by-owner" })
         {
             await SeedShareLinkAsync(name, "lions");
