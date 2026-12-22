@@ -3,8 +3,9 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { ArrowLeft, Copy, ExternalLink, SearchX } from '@lucide/vue'
-import { UiButton } from '@scalenderplus/ui'
+import { UiAlert, UiButton } from '@scalenderplus/ui'
 import EmptyState from '@/components/EmptyState.vue'
+import { useDateTime } from '@/composables/admin'
 import { useBookingPage } from '@/composables/booking'
 import { provideBookingPage } from '@/composables/currentBookingPage'
 import { isApiError } from '@/lib/errorMessages'
@@ -12,6 +13,7 @@ import { isApiError } from '@/lib/errorMessages'
 /** A booking page of a calendar I manage: appointments, settings, link and embedding. */
 const { t } = useI18n()
 const route = useRoute()
+const dateTime = useDateTime()
 const id = computed(() => String(route.params.pageId ?? ''))
 const query = useBookingPage(id)
 const page = computed(() => query.data.value?.page ?? null)
@@ -77,14 +79,14 @@ const tabs = computed(() =>
             {{ page.title }}
           </h1>
           <span
-            v-if="!page.active"
+            v-if="page.takenDownAt || !page.active"
             class="rounded-full bg-surface-hover px-2 py-0.5 text-xs font-medium text-on-surface-muted"
           >
-            {{ t('bookingPages.inactive') }}
+            {{ t(page.takenDownAt ? 'bookingPages.takenDown' : 'bookingPages.inactive') }}
           </span>
         </div>
         <div class="flex flex-wrap gap-2">
-          <UiButton as-child variant="ghost">
+          <UiButton v-if="!page.takenDownAt" as-child variant="ghost">
             <RouterLink
               :to="{ name: 'booking-new', query: { copy: id } }"
               data-testid="booking-page-copy"
@@ -92,13 +94,16 @@ const tabs = computed(() =>
               <Copy class="size-4" aria-hidden="true" />{{ t('bookingPages.duplicate') }}
             </RouterLink>
           </UiButton>
-          <UiButton v-if="page.active" as-child variant="secondary">
+          <UiButton v-if="page.active && !page.takenDownAt" as-child variant="secondary">
             <a :href="page.url" target="_blank" rel="noopener">
               <ExternalLink class="size-4" aria-hidden="true" />{{ t('bookingPages.open') }}
             </a>
           </UiButton>
         </div>
       </header>
+      <UiAlert v-if="page.takenDownAt" variant="warning" data-testid="booking-page-taken-down">
+        {{ t('bookingPages.takenDownText', { when: dateTime(page.takenDownAt) }) }}
+      </UiAlert>
 
       <nav :aria-label="t('bookingPages.tabs.label')" class="border-b border-border">
         <ul class="-mb-px flex gap-6 overflow-x-auto">

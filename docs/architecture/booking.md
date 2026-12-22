@@ -174,6 +174,8 @@ Security:
 
 The public endpoints are rate limited per client IP: reading and cancelling 120/min, booking 20 and uploading files 30 per 10 minutes (`RateLimiting__BookingRead__*`, `RateLimiting__BookingCreate__*`, `RateLimiting__BookingUpload__*`). A page holds at most `Booking__Files__MaxPendingPerPage` (100) uploaded files that nobody has booked with yet. One address can also book at most 20 appointments a day (§5). There is no captcha; `max per day` limits the damage of someone filling a calendar.
 
+"Report this page" below the page (also embedded) and below the guest's appointment opens the public report form in a new tab, filled in with the page's address. It names no product, so it also stands on pages with a customer's brand. An admin who takes the page down sets `taken_down_at`: the page answers 404 like a switched-off one and embedded calendars stop offering its registrations, but its managers can't undo it with `active`, a new address or any other setting. They see since when in the web app. Existing appointments stay, and guests can still look them up and cancel. What to do with a report: [abuse-takedown.md](../deployment/abuse-takedown.md).
+
 ## 10. Brands
 
 A brand (`brands`, `Application/Branding`) is a customer's name, logo, color, light/dark, transparent background, imprint link and reply address. It belongs to a user (managed by them alone) or an organization (its admins and owners). A page picks one of whoever pays for its calendar (`brandId`). Plans and sizes: [plans.md](../product/plans.md#own-branding).

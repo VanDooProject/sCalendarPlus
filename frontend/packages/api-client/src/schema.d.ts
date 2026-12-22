@@ -1276,8 +1276,8 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Report a publicly shared calendar
-     * @description url: the address of the share link. 404 when no active link has it. Stored without the address and without the sender's IP; details and email are deleted when an admin resolves the report.
+     * Report a publicly shared calendar or a booking page
+     * @description url: the address of the share link or booking page. 404 when no active one has it. Stored without the address and without the sender's IP; details and email are deleted when an admin resolves the report.
      */
     post: operations['CreateAbuseReport']
     delete?: never
@@ -2621,8 +2621,8 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Dismiss a report or take the share link down
-     * @description taken_down revokes the link and closes all open reports about it. Already resolved: 409.
+     * Dismiss a report or take the share link or booking page down
+     * @description taken_down revokes the link, or switches the booking page off for good, and closes all open reports about it. Already resolved: 409.
      */
     post: operations['AdminResolveAbuseReport']
     delete?: never
@@ -3475,6 +3475,12 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    AbuseReportBookingPage: {
+      /** Format: uuid */
+      id: string
+      title: string
+      url: string
+    }
     AbuseReportCreator: {
       /** Format: uuid */
       id: string
@@ -3496,6 +3502,7 @@ export interface components {
       calendarName: string
       linkLabel: null | string
       linkActive: boolean
+      bookingPage: null | components['schemas']['AbuseReportBookingPage']
       creator: null | components['schemas']['AbuseReportCreator']
       /** Format: date-time */
       resolvedAt: null | string
@@ -3907,6 +3914,8 @@ export interface components {
         [key: string]: components['schemas']['BookingPageTextsEntry']
       }
       active: boolean
+      /** Format: date-time */
+      takenDownAt: null | string
       timeZone: string
       /** Format: int32 */
       durationMinutes: number

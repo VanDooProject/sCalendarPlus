@@ -72,6 +72,7 @@ public static class BookingAuditActions
     public const string PageCreated = "booking_page.created";
     public const string PageUpdated = "booking_page.updated";
     public const string PageDeleted = "booking_page.deleted";
+    public const string PageTakenDown = "booking_page.taken_down";
     public const string Booked = "booking.created";
     public const string Cancelled = "booking.cancelled";
     public const string Approved = "booking.approved";

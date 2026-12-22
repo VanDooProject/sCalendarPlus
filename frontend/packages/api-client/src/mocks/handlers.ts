@@ -38,6 +38,7 @@ export {
 } from './account'
 export {
   mockAbuseReport,
+  mockPageAbuseReport,
   mockAdminOrganization,
   mockAdmin,
   mockReportableUrl,

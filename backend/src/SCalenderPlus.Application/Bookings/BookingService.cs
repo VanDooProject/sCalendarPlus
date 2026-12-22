@@ -71,7 +71,7 @@ public sealed class BookingService(
     /// <summary>Longest range of one slot query (six weeks: a month view).</summary>
     public const int MaxSlotDays = 42;
 
-    /// <summary>An active page; <c>404</c> otherwise, also while its calendar is frozen or its creator or the calendar's owner is suspended.</summary>
+    /// <summary>An active page; <c>404</c> otherwise, also after a takedown and while its calendar is frozen or its creator or the calendar's owner is suspended.</summary>
     public async Task<BookingPage> PublicPageAsync(string slug, CancellationToken cancellationToken = default) =>
         (await ActiveAsync(slug, cancellationToken).ConfigureAwait(false)).Page;
 
@@ -392,7 +392,7 @@ public sealed class BookingService(
 
     internal async Task<(BookingPage Page, Calendar Calendar)> ActiveAsync(string slug, CancellationToken cancellationToken)
     {
-        var found = await db.BookingPages.AsNoTracking().Where(p => p.Slug == slug && p.Active)
+        var found = await db.BookingPages.AsNoTracking().Where(p => p.Slug == slug && p.Active && p.TakenDownAt == null)
             .Join(db.Calendars.AsNoTracking().Where(c => c.FrozenAt == null), p => p.CalendarId, c => c.Id, (p, c) => new { Page = p, Calendar = c })
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false)
             ?? throw BookingErrors.PageNotFound();

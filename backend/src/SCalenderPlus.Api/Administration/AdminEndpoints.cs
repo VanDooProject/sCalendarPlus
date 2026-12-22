@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.RateLimiting;
 using SCalenderPlus.Application.Administration;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Core.Administration;
 
@@ -18,8 +19,8 @@ internal static class AdminEndpoints
     {
         v1.MapPost("/abuse-reports", CreateReportAsync).WithTags(Tag).WithName("CreateAbuseReport")
             .AllowAnonymous().RequireRateLimiting(RateLimitingSetup.AbuseReport)
-            .WithSummary("Report a publicly shared calendar")
-            .WithDescription("url: the address of the share link. 404 when no active link has it. Stored without the address and without the sender's IP; details and email are deleted when an admin resolves the report.");
+            .WithSummary("Report a publicly shared calendar or a booking page")
+            .WithDescription("url: the address of the share link or booking page. 404 when no active one has it. Stored without the address and without the sender's IP; details and email are deleted when an admin resolves the report.");
 
         var admin = v1.MapGroup("/admin").WithTags(Tag).AddEndpointFilter<AdminEndpointFilter>();
         admin.MapGet("/overview", OverviewAsync).WithName("GetAdminOverview")
@@ -45,8 +46,8 @@ internal static class AdminEndpoints
         admin.MapGet("/abuse-reports", ListReportsAsync).WithName("AdminListAbuseReports")
             .WithSummary("Open reports, oldest first; with resolved=true the resolved ones, newest first");
         admin.MapPost("/abuse-reports/{id:guid}/resolve", ResolveReportAsync).WithName("AdminResolveAbuseReport")
-            .WithSummary("Dismiss a report or take the share link down")
-            .WithDescription("taken_down revokes the link and closes all open reports about it. Already resolved: 409.");
+            .WithSummary("Dismiss a report or take the share link or booking page down")
+            .WithDescription("taken_down revokes the link, or switches the booking page off for good, and closes all open reports about it. Already resolved: 409.");
         admin.MapGet("/features", ListFeaturesAsync).WithName("AdminListFeatures")
             .WithSummary("Feature switches");
         admin.MapPut("/features/{key}", SetFeatureAsync).WithName("AdminSetFeature")
@@ -109,14 +110,14 @@ internal static class AdminEndpoints
     }
 
     private static async Task<Ok<AbuseReportListResponse>> ListReportsAsync(
-        [FromQuery] bool? resolved, [FromQuery] int? limit, [FromQuery] string? cursor, AbuseReportService reports, CancellationToken cancellationToken)
+        [FromQuery] bool? resolved, [FromQuery] int? limit, [FromQuery] string? cursor, AbuseReportService reports, BookingEmails links, CancellationToken cancellationToken)
     {
         var page = await reports.ListAsync(resolved ?? false, PageRequest.Parse(limit, cursor), cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok(new AbuseReportListResponse([.. page.Items.Select(AbuseReportResponse.From)], page.NextCursor));
+        return TypedResults.Ok(new AbuseReportListResponse([.. page.Items.Select(v => AbuseReportResponse.From(v, links))], page.NextCursor));
     }
 
     private static async Task<Ok<AbuseReportResponse>> ResolveReportAsync(
-        Guid id, ResolveAbuseReportRequest request, ClaimsPrincipal principal, AbuseReportService reports, CancellationToken cancellationToken)
+        Guid id, ResolveAbuseReportRequest request, ClaimsPrincipal principal, AbuseReportService reports, BookingEmails links, CancellationToken cancellationToken)
     {
         var resolution = request.Resolution switch
         {
@@ -125,7 +126,7 @@ internal static class AdminEndpoints
             _ => throw Validation.Failed("resolution", "Use dismissed or taken_down."),
         };
         return TypedResults.Ok(AbuseReportResponse.From(
-            await reports.ResolveAsync(principal.UserId(), id, resolution, request.Note, cancellationToken).ConfigureAwait(false)));
+            await reports.ResolveAsync(principal.UserId(), id, resolution, request.Note, cancellationToken).ConfigureAwait(false), links));
     }
 
     private static async Task<Ok<FeatureFlagListResponse>> ListFeaturesAsync(FeatureFlagService features, CancellationToken cancellationToken) =>

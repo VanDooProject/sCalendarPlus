@@ -328,7 +328,7 @@ public sealed class RegistrationService(
         var visible = items.Where(v => AccessPolicy.Check(v.Level, EventAction.ViewDetails) == AccessCheck.Allowed).ToList();
         var ids = visible.Select(v => v.Event.Id).Distinct().ToList();
         var links = await db.BookingPageEvents.AsNoTracking().Where(e => ids.Contains(e.EventId))
-            .Join(db.BookingPages.AsNoTracking().Where(p => p.Active), e => e.PageId, p => p.Id, (e, p) => new { Link = e, Page = p })
+            .Join(db.BookingPages.AsNoTracking().Where(p => p.Active && p.TakenDownAt == null), e => e.PageId, p => p.Id, (e, p) => new { Link = e, Page = p })
             .ToDictionaryAsync(x => x.Link.EventId, cancellationToken).ConfigureAwait(false);
         var found = new Dictionary<string, (BookingPage, RegistrationDate)>(StringComparer.Ordinal);
         if (links.Count == 0)

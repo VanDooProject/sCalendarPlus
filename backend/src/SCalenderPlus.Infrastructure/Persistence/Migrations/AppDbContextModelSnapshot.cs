@@ -157,6 +157,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("BookingPageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("booking_page_id");
+
                     b.Property<Instant>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -192,12 +196,15 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("resolved_by");
 
-                    b.Property<Guid>("ShareLinkId")
+                    b.Property<Guid?>("ShareLinkId")
                         .HasColumnType("uuid")
                         .HasColumnName("share_link_id");
 
                     b.HasKey("Id")
                         .HasName("pk_abuse_reports");
+
+                    b.HasIndex("BookingPageId")
+                        .HasDatabaseName("ix_abuse_reports_booking_page_id");
 
                     b.HasIndex("Id")
                         .HasDatabaseName("ix_abuse_reports_open")
@@ -206,7 +213,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.HasIndex("ShareLinkId")
                         .HasDatabaseName("ix_abuse_reports_share_link_id");
 
-                    b.ToTable("abuse_reports", (string)null);
+                    b.ToTable("abuse_reports", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_abuse_reports_target", "num_nonnulls(share_link_id, booking_page_id) = 1");
+                        });
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Administration.FeatureFlag", b =>
@@ -813,6 +823,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("slug");
+
+                    b.Property<Instant?>("TakenDownAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("taken_down_at");
 
                     b.Property<string>("TimeZone")
                         .IsRequired()
@@ -3802,11 +3816,16 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("SCalenderPlus.Core.Administration.AbuseReport", b =>
                 {
+                    b.HasOne("SCalenderPlus.Core.Bookings.BookingPage", null)
+                        .WithMany()
+                        .HasForeignKey("BookingPageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_abuse_reports_booking_pages_booking_page_id");
+
                     b.HasOne("SCalenderPlus.Core.Calendars.ShareLink", null)
                         .WithMany()
                         .HasForeignKey("ShareLinkId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("fk_abuse_reports_share_links_share_link_id");
                 });
 

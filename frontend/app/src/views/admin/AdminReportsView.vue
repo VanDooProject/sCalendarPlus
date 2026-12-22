@@ -26,6 +26,8 @@ type Resolution = 'dismissed' | 'taken_down'
 const pending = ref<{ report: AbuseReport; resolution: Resolution } | null>(null)
 const open = ref(false)
 const takedown = computed(() => pending.value?.resolution === 'taken_down')
+/** The texts differ for share links and booking pages. */
+const about = (report?: AbuseReport) => (report?.bookingPage ? 'page' : 'link')
 const formRef = ref<HTMLFormElement>()
 const form = useForm(
   { note: '' },
@@ -46,7 +48,13 @@ async function submit() {
   if (!p) return
   if (!(await form.submit((v) => resolve(p.report.id, p.resolution, v.note.trim())))) return
   open.value = false
-  toast.success(t(takedown.value ? 'admin.reports.takenDownDone' : 'admin.reports.dismissedDone'))
+  toast.success(
+    t(
+      takedown.value
+        ? `admin.reports.${about(p.report)}.takenDownDone`
+        : 'admin.reports.dismissedDone',
+    ),
+  )
 }
 
 const selected = ref<string | null>(null)
@@ -84,8 +92,22 @@ function showCreator(id: string) {
         >
           <div class="flex flex-col gap-1">
             <p class="font-medium break-words">
-              {{ t(`abuse.reasons.${report.reason}`) }}: {{ report.calendarName }}
+              {{ t(`abuse.reasons.${report.reason}`) }}:
+              {{ report.bookingPage?.title ?? report.calendarName }}
               <template v-if="report.linkLabel"> ({{ report.linkLabel }})</template>
+            </p>
+            <p v-if="report.bookingPage" class="break-words text-on-surface-muted">
+              {{ t('admin.reports.page.of', { calendar: report.calendarName }) }}
+              <template v-if="report.linkActive">
+                ·
+                <a
+                  :href="report.bookingPage.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="rounded-sm break-all underline underline-offset-2 hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  >{{ report.bookingPage.url }}</a
+                >
+              </template>
             </p>
             <p v-if="report.details" class="break-words whitespace-pre-line">
               {{ report.details }}
@@ -95,7 +117,8 @@ function showCreator(id: string) {
               <template v-if="report.reporterEmail">
                 · {{ t('admin.reports.reporter', { email: report.reporterEmail }) }}
               </template>
-              · {{ t(report.linkActive ? 'admin.reports.active' : 'admin.reports.inactive') }}
+              ·
+              {{ t(`admin.reports.${about(report)}.${report.linkActive ? 'active' : 'inactive'}`) }}
             </p>
             <p v-if="report.resolvedAt" class="break-words text-on-surface-muted">
               {{
@@ -145,8 +168,14 @@ function showCreator(id: string) {
 
     <UiDialog
       v-model:open="open"
-      :title="t(takedown ? 'admin.reports.takeDownTitle' : 'admin.reports.dismissTitle')"
-      :description="t(takedown ? 'admin.reports.takeDownText' : 'admin.reports.dismissText')"
+      :title="
+        takedown
+          ? t(`admin.reports.${about(pending?.report)}.takeDownTitle`)
+          : t('admin.reports.dismissTitle')
+      "
+      :description="
+        t(`admin.reports.${about(pending?.report)}.${takedown ? 'takeDownText' : 'dismissText'}`)
+      "
       :close-label="t('common.close')"
       testid="admin-report-dialog"
     >

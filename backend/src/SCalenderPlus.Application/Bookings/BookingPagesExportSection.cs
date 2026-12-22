@@ -40,6 +40,7 @@ internal sealed class BookingPagesExportSection(IAppDbContext db, BookingPageSer
                 page.Location,
                 page.Translations,
                 page.Active,
+                page.TakenDownAt,
                 page.TimeZone,
                 page.DurationMinutes,
                 page.SlotIntervalMinutes,

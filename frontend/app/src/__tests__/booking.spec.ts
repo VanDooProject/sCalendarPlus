@@ -55,6 +55,35 @@ async function fillIn() {
   await settle(1)
 }
 
+const reportHref = `${location.origin}/report-abuse#url=${encodeURIComponent(`${location.origin}/book/first-call`)}`
+
+describe('a reported page', () => {
+  it.each(['/book/first-call', '/embed/book/first-call', `/appointment?token=${mockBookingToken}`])(
+    'can be reported from %s',
+    async (path) => {
+      resetMockAuth({ signedIn: false })
+      await mountApp(path)
+      await until(() => queryTestId('guest-report') !== null)
+      expect(byTestId('guest-report').getAttribute('href')).toBe(reportHref)
+    },
+  )
+
+  it('is gone for guests after a takedown, and its managers learn why', async () => {
+    mockBookings.pages[0]!.page.takenDownAt = '2026-10-16T08:00:00Z'
+    await mountApp(`${pagePath}/share`)
+    await until(() => queryTestId('booking-page-taken-down') !== null)
+    expect(text('booking-page-taken-down')).toContain("can't be switched on again")
+    expect(document.body.textContent).toContain('Taken down')
+    expect(document.querySelector('a[href$="/book/first-call"]')).toBeNull()
+
+    resetDom()
+    await mountApp('/book/first-call')
+    await settle()
+    expect(queryTestId('booking-page')).toBeNull()
+    expect(queryTestId('guest-report')).toBeNull()
+  })
+})
+
 describe('booking as a guest', () => {
   it('books a free time without an account and shows the link', async () => {
     resetMockAuth({ signedIn: false })

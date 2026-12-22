@@ -3,6 +3,7 @@ import {
   mockAbuseReport,
   mockAdmin,
   mockAdminOrganization,
+  mockPageAbuseReport,
   mockReportableUrl,
   mockSpammer,
   mockSuspendedUser,
@@ -139,7 +140,7 @@ describe('plans given by hand', () => {
 })
 
 describe('reports', () => {
-  it('needs a note to take a link down and closes every report about it', async () => {
+  it('needs a note to take a link down and closes every report about it, but no other', async () => {
     await adminPage('/admin/reports', 'admin-reports')
     expect(text('admin-reports')).toContain('Phishing or fraud: Win a phone')
     await click(`admin-takedown-${mockAbuseReport.id}`)
@@ -148,8 +149,23 @@ describe('reports', () => {
 
     await type('admin-report-note', 'Fake bank')
     await submit('admin-report-form')
-    await until(() => queryTestId('admin-reports-empty') !== null)
-    expect(mockAdmin.reports.every((r) => r.resolution === 'taken_down')).toBe(true)
+    await until(() => queryTestId(`admin-report-${mockAbuseReport.id}`) === null)
+    expect(mockAdmin.reports.map((r) => r.resolution)).toEqual(['taken_down', 'taken_down', null])
+  })
+
+  it('shows a reported booking page with its address and says what a takedown does', async () => {
+    await adminPage('/admin/reports', 'admin-reports')
+    const report = byTestId(`admin-report-${mockPageAbuseReport.id}`)
+    expect(report.textContent).toContain('Collect your prize')
+    expect(report.textContent).toContain('Booking page of the calendar Prizes')
+    expect(report.querySelector('a')?.href).toBe(mockPageAbuseReport.bookingPage?.url)
+
+    await click(`admin-takedown-${mockPageAbuseReport.id}`)
+    expect(text('admin-report-dialog')).toContain('Take the booking page down?')
+    await type('admin-report-note', 'Card numbers')
+    await submit('admin-report-form')
+    await until(() => queryTestId(`admin-report-${mockPageAbuseReport.id}`) === null)
+    expect(mockAdmin.reports.map((r) => r.resolution)).toEqual([null, null, 'taken_down'])
   })
 
   it('dismisses without a note', async () => {
@@ -157,7 +173,7 @@ describe('reports', () => {
     await click(`admin-dismiss-${mockAbuseReport.id}`)
     await submit('admin-report-form')
     await until(() => queryTestId(`admin-report-${mockAbuseReport.id}`) === null)
-    expect(mockAdmin.reports.map((r) => r.resolution)).toEqual(['dismissed', null])
+    expect(mockAdmin.reports.map((r) => r.resolution)).toEqual(['dismissed', null, null])
   })
 })
 
@@ -180,7 +196,9 @@ it('takes reports without an account', async () => {
     'https://app.example.test/embed/calendar?lang=de#other',
   )
   await submit('abuse-form')
-  expect(text('form-error')).toBe('There is no active shared calendar with this address.')
+  expect(text('form-error')).toBe(
+    'There is no active shared calendar or booking page with this address.',
+  )
 
   await type('abuse-url', mockReportableUrl)
   await submit('abuse-form')

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SCalenderPlus.Core.Administration;
+using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.Calendars;
 
 namespace SCalenderPlus.Infrastructure.Administration;
@@ -10,7 +11,7 @@ internal sealed class AdministrationConfiguration : IEntityTypeConfiguration<Abu
 {
     public void Configure(EntityTypeBuilder<AbuseReport> builder)
     {
-        builder.ToTable("abuse_reports");
+        builder.ToTable("abuse_reports", t => t.HasCheckConstraint("ck_abuse_reports_target", "num_nonnulls(share_link_id, booking_page_id) = 1"));
         builder.Property(r => r.Id).ValueGeneratedNever();
         builder.Property(r => r.Reason).HasConversion<short>();
         builder.Property(r => r.Resolution).HasConversion<short?>();
@@ -18,10 +19,12 @@ internal sealed class AdministrationConfiguration : IEntityTypeConfiguration<Abu
         builder.Property(r => r.ReporterEmail).HasMaxLength(AbuseReport.EmailMaxLength);
         builder.Property(r => r.Note).HasMaxLength(AbuseReport.NoteMaxLength);
         builder.HasIndex(r => r.ShareLinkId);
+        builder.HasIndex(r => r.BookingPageId);
         builder.HasIndex(r => r.Id).HasFilter("resolved_at IS NULL").HasDatabaseName("ix_abuse_reports_open");
 
-        // Reports go with their (hard-deleted) link: nothing is left to take down.
+        // Reports go with their (hard-deleted) link or page: nothing is left to take down.
         builder.HasOne<ShareLink>().WithMany().HasForeignKey(r => r.ShareLinkId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<BookingPage>().WithMany().HasForeignKey(r => r.BookingPageId).OnDelete(DeleteBehavior.Cascade);
     }
 
     public void Configure(EntityTypeBuilder<FeatureFlag> builder)

@@ -14,7 +14,9 @@ const { page } = useCurrentBookingPage()
 
 <template>
   <div class="flex flex-col gap-6">
-    <UiAlert v-if="!page.active" variant="warning">{{ t('bookingPages.share.inactive') }}</UiAlert>
+    <UiAlert v-if="!page.active && !page.takenDownAt" variant="warning">{{
+      t('bookingPages.share.inactive')
+    }}</UiAlert>
     <SettingsCard
       :title="t('bookingPages.share.link')"
       :description="t('bookingPages.share.linkHint')"

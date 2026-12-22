@@ -32,6 +32,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await dialog.getByLabel('Note').fill('Phishing')
       await expectAccessible(page, 'takedown dialog')
       await dialog.getByRole('button', { name: 'Take down' }).click()
+      await expect(page.getByTestId('admin-reports')).not.toContainText('Win a phone')
+
+      await expect(page.getByTestId('admin-reports')).toContainText('Collect your prize')
+      await page.getByRole('button', { name: 'Take down' }).click()
+      const pageDialog = page.getByRole('dialog', { name: 'Take the booking page down?' })
+      await pageDialog.getByLabel('Note').fill('Phishing')
+      await expectAccessible(page, 'takedown dialog of a booking page')
+      await pageDialog.getByRole('button', { name: 'Take down' }).click()
       await expect(page.getByTestId('admin-reports-empty')).toBeVisible()
 
       await page.getByLabel('Show resolved reports').click()
@@ -62,11 +70,11 @@ for (const scheme of ['light', 'dark'] as const) {
     test('the report form is open to everybody', async ({ page }) => {
       await startSignedOut(page)
       await page.goto('/login')
-      await page.getByRole('link', { name: 'Report a shared calendar' }).click()
-      await expect(page.getByLabel('Address of the shared calendar')).toBeVisible()
+      await page.getByRole('link', { name: 'Report a calendar or booking page' }).click()
+      await expect(page.getByLabel('Address of the calendar or booking page')).toBeVisible()
       await expectAccessible(page, 'report form')
       await page
-        .getByLabel('Address of the shared calendar')
+        .getByLabel('Address of the calendar or booking page')
         .fill('https://app.example.test/ical/v1/s/mockReportable.ics')
       await page.getByRole('button', { name: 'Send report' }).click()
       await expect(page.getByRole('heading', { name: 'Report sent' })).toBeVisible()

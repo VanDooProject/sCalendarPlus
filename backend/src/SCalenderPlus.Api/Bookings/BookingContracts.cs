@@ -91,6 +91,7 @@ public sealed record BookingFieldEntry(
 /// <param name="ScriptUrl">Script that embeds the page with a fitting height.</param>
 /// <param name="Language">Language of the texts, <c>en</c> or <c>de</c>.</param>
 /// <param name="Translations">Title, description and location by language.</param>
+/// <param name="TakenDownAt">An admin of the instance took the page down: guests can't open it any more, whatever active says.</param>
 /// <param name="BusyCalendarIds">Additional calendars whose events block slots.</param>
 /// <param name="BrandId">The brand guests see while the plan of the calendar's owner includes own branding.</param>
 /// <param name="RemoteOnly">Appointments are stored only in the remote calendar.</param>
@@ -117,6 +118,7 @@ public sealed record BookingPageResponse(
     string? Location,
     IReadOnlyDictionary<string, BookingPageTextsEntry> Translations,
     bool Active,
+    DateTimeOffset? TakenDownAt,
     string TimeZone,
     int DurationMinutes,
     int SlotIntervalMinutes,
@@ -165,6 +167,7 @@ public sealed record BookingPageResponse(
             p.Location,
             BookingInput.Texts(p),
             p.Active,
+            p.TakenDownAt?.ToDateTimeOffset(),
             p.TimeZone,
             p.DurationMinutes,
             p.SlotIntervalMinutes,

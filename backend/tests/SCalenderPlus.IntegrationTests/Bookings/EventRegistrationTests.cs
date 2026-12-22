@@ -285,6 +285,11 @@ public sealed class EventRegistrationTests(PostgresFixture postgres) : IAsyncLif
 
         await UpdatePageAsync(page, new { maxDaysAhead = 10, maxAttendees = 1, active = false });
         Assert.All(await WebsiteEventsAsync("read"), e => Assert.Null(e!["registration"]));
+
+        await UpdatePageAsync(page, new { maxDaysAhead = 10, maxAttendees = 1 });
+        Assert.Single(await WebsiteEventsAsync("read"), e => e!["registration"] is not null);
+        await _host.QueryAsync(db => db.BookingPages.Where(p => p.Id == page.Id).ExecuteUpdateAsync(set => set.SetProperty(p => p.TakenDownAt, _clock.GetCurrentInstant()), Ct));
+        Assert.All(await WebsiteEventsAsync("read"), e => Assert.Null(e!["registration"]));
     }
 
     [Fact]
