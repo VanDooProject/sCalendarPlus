@@ -1573,5 +1573,10 @@
       "many_deletions": "Dort wurden ungewöhnlich viele Termine gelöscht.",
       "unknown": "Etwas Unerwartetes ist passiert."
     }
+  },
+  "pwa": {
+    "updateAvailable": "Eine neue Version ist verfügbar.",
+    "reload": "Neu laden",
+    "later": "Später"
   }
 }

@@ -1573,5 +1573,10 @@
       "many_deletions": "unusually many events were deleted there.",
       "unknown": "something unexpected happened."
     }
+  },
+  "pwa": {
+    "updateAvailable": "A new version is available.",
+    "reload": "Reload",
+    "later": "Later"
   }
 }
