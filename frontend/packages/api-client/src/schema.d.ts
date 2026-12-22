@@ -261,6 +261,47 @@ export interface paths {
     patch: operations['UpdateMe']
     trace?: never
   }
+  '/api/v1/me/export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** State of my personal data export */
+    get: operations['GetDataExport']
+    put?: never
+    /**
+     * Request a personal data export (built in the background)
+     * @description Replaces a finished export; while one is pending, answers with that one. The zip holds data.json and one .ics file per calendar and can be downloaded for 7 days.
+     */
+    post: operations['RequestDataExport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/export/download': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Download my finished export (zip)
+     * @description 404 unless the export is ready and not expired.
+     */
+    get: operations['DownloadDataExport']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/me/two-factor': {
     parameters: {
       query?: never
@@ -1155,6 +1196,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/events/{id}/reminders': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** My reminders of the event (event level read) */
+    get: operations['GetEventReminders']
+    /**
+     * Replace my reminders of the event (event level read)
+     * @description Only for me, for every occurrence of a series. My notification settings decide where reminders arrive. Nothing is sent once I can no longer read the event.
+     */
+    put: operations['ReplaceEventReminders']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/events/{id}/attendees': {
     parameters: {
       query?: never
@@ -1485,7 +1547,7 @@ export interface paths {
     }
     /**
      * My notification settings and linked Telegram chat (with ETag)
-     * @description telegram.available: the instance has a Telegram bot. The ETag covers the types only, not the chat.
+     * @description telegram.available: the instance has a Telegram bot. The ETag does not cover the chat.
      */
     get: operations['GetNotificationSettings']
     put?: never
@@ -1494,8 +1556,8 @@ export interface paths {
     options?: never
     head?: never
     /**
-     * Change how notification types arrive in Telegram (requires If-Match)
-     * @description Only the listed types change. telegram: on, silent (no sound) or off. Emails are not affected.
+     * Change which notification types arrive by email and in Telegram (requires If-Match)
+     * @description Only the listed types change. telegram: on, silent (no sound) or off. email: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.
      */
     patch: operations['UpdateNotificationSettings']
     trace?: never
@@ -1535,6 +1597,46 @@ export interface paths {
      * @description Queued, so it arrives a moment later. No linked chat: 409 conflict.
      */
     post: operations['SendTelegramTest']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/notifications': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My notifications, newest first
+     * @description Kept for 90 days. Those about an event I can no longer read are left out, so a page can be shorter than its limit although nextCursor is set.
+     */
+    get: operations['ListNotifications']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/notifications/read': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Mark notifications as read (idempotent)
+     * @description Either ids, or upTo: that notification and all older ones.
+     */
+    post: operations['MarkNotificationsRead']
     delete?: never
     options?: never
     head?: never
@@ -2062,6 +2164,17 @@ export interface components {
       /** Format: int32 */
       expiresInDays?: null | number
     }
+    DataExportResponse: {
+      status: string
+      /** Format: date-time */
+      requestedAt: null | string
+      /** Format: date-time */
+      completedAt: null | string
+      /** Format: date-time */
+      expiresAt: null | string
+      /** Format: int64 */
+      size: null | number
+    }
     EnableTwoFactorRequest: {
       code: string
       password: string
@@ -2170,6 +2283,11 @@ export interface components {
       rrule: string
       rdates?: null | string[]
       exdates?: null | string[]
+    }
+    EventRemindersResponse: {
+      /** Format: uuid */
+      eventId: string
+      minutesBefore: number[]
     }
     EventResponse: {
       /** Format: uuid */
@@ -2508,6 +2626,11 @@ export interface components {
       recoveryCode?: null | string
       rememberMe?: boolean
     }
+    MarkNotificationsReadRequest: {
+      ids?: null | string[]
+      /** Format: uuid */
+      upTo?: null | string
+    }
     MemberListResponse: {
       items: components['schemas']['MemberResponse'][]
       nextCursor: null | string
@@ -2541,13 +2664,37 @@ export interface components {
       /** Format: uuid */
       targetCalendarId: null | string
     }
+    NotificationListResponse: {
+      items: components['schemas']['NotificationResponse'][]
+      nextCursor: null | string
+      /** Format: int32 */
+      unread: number
+    }
+    NotificationResponse: {
+      /** Format: uuid */
+      id: string
+      type: string
+      title: string
+      text: string
+      link: null | string
+      /** Format: date-time */
+      createdAt: string
+      read: boolean
+    }
     NotificationSettingsResponse: {
       telegram: components['schemas']['TelegramStatusResponse']
       types: components['schemas']['NotificationTypeResponse'][]
+      digest: string
     }
     NotificationTypeResponse: {
       type: string
       telegram: string
+      email: null | boolean
+    }
+    NotificationTypeUpdate: {
+      type: string
+      telegram?: null | string
+      email?: null | boolean
     }
     OverrideRequest: {
       principal: components['schemas']['PrincipalRequest']
@@ -2644,6 +2791,9 @@ export interface components {
     }
     ReplaceOverridesRequest: {
       overrides: null | components['schemas']['OverrideRequest'][]
+    }
+    ReplaceRemindersRequest: {
+      minutesBefore: number[]
     }
     ResetPasswordRequest: {
       /** Format: uuid */
@@ -2809,7 +2959,8 @@ export interface components {
       enabled?: null | boolean
     }
     UpdateNotificationSettingsRequest: {
-      types: null | components['schemas']['NotificationTypeResponse'][]
+      types?: null | components['schemas']['NotificationTypeUpdate'][]
+      digest?: null | string
     }
     UpdateOccurrenceRequest: {
       title?: null | string
@@ -3312,6 +3463,91 @@ export interface operations {
         content: {
           'application/problem+json': components['schemas']['HttpValidationProblemDetails']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetDataExport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataExportResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RequestDataExport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataExportResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DownloadDataExport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {
@@ -5424,6 +5660,72 @@ export interface operations {
       }
     }
   }
+  GetEventReminders: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventRemindersResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ReplaceEventReminders: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReplaceRemindersRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventRemindersResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   ListEventAttendees: {
     parameters: {
       query?: never
@@ -6198,6 +6500,69 @@ export interface operations {
     responses: {
       /** @description Accepted */
       202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListNotifications: {
+    parameters: {
+      query?: {
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NotificationListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  MarkNotificationsRead: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MarkNotificationsReadRequest']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
         headers: {
           [name: string]: unknown
         }

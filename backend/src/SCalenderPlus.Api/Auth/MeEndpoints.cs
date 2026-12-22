@@ -8,6 +8,7 @@ using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Core.Users;
 using SCalenderPlus.Infrastructure.Identity;
 
@@ -33,6 +34,7 @@ internal static class MeEndpoints
             .WithSummary("Update profile settings (JSON Merge Patch, requires If-Match)")
             .WithDescription("Absent or null members stay unchanged. Unknown time zones are 422 time_zone_invalid, unsupported locales and week starts 400 validation_failed. If-Match: the ETag of GET /me (or *); missing → 428 precondition_required, stale → 412 precondition_failed.");
         me.MapTwoFactorEndpoints();
+        me.MapDataExportEndpoints();
 
         return me;
     }
@@ -57,6 +59,7 @@ internal static class MeEndpoints
         UserManager<AppUser> users,
         IAppDbContext db,
         IAuditLog audit,
+        ReminderService reminders,
         HttpResponse response,
         CancellationToken cancellationToken)
     {
@@ -123,6 +126,11 @@ internal static class MeEndpoints
                 }
 
                 audit.Record(AccountAuditActions.ProfileUpdated, AccountAuditActions.ResourceType, user.Id.ToString(), Profile(before), Profile(after), user.Id);
+                if (after.TimeZone != before.TimeZone)
+                {
+                    await reminders.RescheduleForUserAsync(user.Id, ct).ConfigureAwait(false);
+                }
+
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
                 return true;
             }, cancellationToken).ConfigureAwait(false);

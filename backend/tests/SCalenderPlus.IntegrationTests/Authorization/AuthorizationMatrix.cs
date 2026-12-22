@@ -104,6 +104,20 @@ public static class AuthorizationMatrix
             .Expect(Actors.OtherUser, HttpStatusCode.OK)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized), // password alone is no session
 
+        // Personal data export (M7): one's own only, there is no id to guess.
+        .. For("GET", "/api/v1/me/export")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/me/export")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.Accepted)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Accepted)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("GET", "/api/v1/me/export/download")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound), // no finished export
+
         // My plan and limits (reverse trial): every signed-in user, only their own.
         .. For("GET", "/api/v1/me/entitlements")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
@@ -131,6 +145,15 @@ public static class AuthorizationMatrix
             .WithHeaders(new Dictionary<string, string>(StringComparer.Ordinal) { ["If-Match"] = "*" })
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.User, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("GET", "/api/v1/notifications")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/notifications/read")
+            .WithBody(_ => JsonContent.Create(new { ids = new[] { Guid.Empty } })) // other people's ids are ignored (NotificationTests)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NoContent)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
         .. For("POST", "/api/v1/me/telegram/link")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
@@ -632,6 +655,23 @@ public static class AuthorizationMatrix
             .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
             .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
             .Expect(Actors.GroupOwner, HttpStatusCode.NotFound), // sees it, but is not invited
+
+        // Reminders: everyone who reads the event sets their own (ReminderTests).
+        .. For("GET", "/api/v1/events/{id}/reminders")
+            .WithRoute(LionsEvent)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.OK),
+        .. For("PUT", "/api/v1/events/{id}/reminders")
+            .WithRoute(LionsEvent)
+            .WithBody(_ => JsonContent.Create(new { minutesBefore = new[] { 10 } }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.OK),
 
         // Move (#48): manage on the event and contribute on the target.
         .. For("POST", "/api/v1/events/{id}/move")

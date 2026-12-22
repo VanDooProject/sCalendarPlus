@@ -49,6 +49,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
 
+    public DbSet<EventReminder> EventReminders => Set<EventReminder>();
+
     public DbSet<EventAttendee> EventAttendees => Set<EventAttendee>();
 
     public DbSet<EventExceptionEntry> EventExceptions => Set<EventExceptionEntry>();
@@ -64,6 +66,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
+
+    public DbSet<DataExport> DataExports => Set<DataExport>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<NotificationPreferences> NotificationPreferences => Set<NotificationPreferences>();
 
     public DbSet<AppPassword> AppPasswords => Set<AppPassword>();
 
