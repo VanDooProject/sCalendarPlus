@@ -10,7 +10,7 @@ public sealed class DatabaseOptions
     public const string SectionName = "Database";
     public const string ConnectionStringName = "Default";
 
-    /// <summary>Npgsql connection string (bound from <c>ConnectionStrings:Default</c>).</summary>
+    /// <summary>Npgsql connection string or <c>postgres://</c> URL (bound from <c>ConnectionStrings:Default</c>).</summary>
     [Required(ErrorMessage = "ConnectionStrings:Default is required.")]
     public string ConnectionString { get; set; } = string.Empty;
 

@@ -1,9 +1,10 @@
 # Release management, see docs/development/workflow.md §4.
 # On every push to main release-please maintains the release PR (changelog + version bump in version.txt,
 # backend/Directory.Build.props and frontend/app/package.json). Merging that PR creates the tag vX.Y.Z and
-# the GitHub Release; the `images` job then publishes ghcr.io/vandooproject/scalenderplus-{api,worker,web,poly-web}
+# the GitHub Release; the `images` job then publishes ghcr.io/vandooproject/scalenderplus-{api,worker,web,poly-web,landing,poly-landing,backup}
 # as X.Y.Z, X.Y and latest. The images are built here because tags and releases created with the default
-# GITHUB_TOKEN do not trigger other workflows.
+# GITHUB_TOKEN do not trigger other workflows. `deploy-production` then deploys X.Y.Z to Coolify
+# (docs/deployment/coolify.md §15).
 name: release-please
 
 on:
@@ -68,3 +69,31 @@ jobs:
         type=semver,pattern={{version}},value=${{ needs.release-please.outputs.version }}
         type=semver,pattern={{major}}.{{minor}},value=${{ needs.release-please.outputs.version }}
         type=raw,value=latest
+
+  deploy-production:
+    name: deploy production
+    needs: [release-please, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production # add required reviewers there to approve each deployment
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          sparse-checkout: .github/scripts
+      - name: Deploy to Coolify and wait for /health/ready
+        env:
+          # Own names: a repository-level COOLIFY_WEBHOOK_URL (staging) must never be used for a release.
+          COOLIFY_WEBHOOK_URL: ${{ secrets.PRODUCTION_COOLIFY_WEBHOOK_URL }}
+          COOLIFY_TOKEN: ${{ secrets.PRODUCTION_COOLIFY_TOKEN }}
+          IMAGE_TAG: ${{ needs.release-please.outputs.version }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          if [ -n "$PRODUCTION_URL" ]; then
+            host="${PRODUCTION_URL#http://}"; host="${host#https://}"; host="${host%%/*}"
+            export HEALTH_URL="https://$host/health/ready"
+          fi
+          .github/scripts/coolify-deploy.sh

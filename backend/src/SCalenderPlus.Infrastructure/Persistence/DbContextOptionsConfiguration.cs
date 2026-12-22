@@ -23,7 +23,7 @@ internal static class DbContextOptionsConfiguration
     /// Npgsql defaults <c>Gss Encryption Mode</c> to <c>Prefer</c> and tries to load <c>libgssapi_krb5</c> on
     /// every new physical connection; the chiseled images don't ship it, so the runtime writes a plain-text
     /// "Cannot load library" line into the JSON log stream. Default it to <c>Disable</c> unless the connection
-    /// string sets it explicitly (Kerberos users keep full control).
+    /// string sets it explicitly (Kerberos users keep full control). Also accepts a <c>postgres://</c> URL.
     /// </summary>
     internal static string WithDefaults(string connectionString)
     {
@@ -34,6 +34,11 @@ internal static class DbContextOptionsConfiguration
 
         try
         {
+            if (PostgresUrl.IsUrl(connectionString))
+            {
+                connectionString = PostgresUrl.Parse(connectionString).ConnectionString;
+            }
+
             var keys = new DbConnectionStringBuilder { ConnectionString = connectionString }.Keys.Cast<string>();
             if (keys.Any(k => k.Replace(" ", string.Empty, StringComparison.Ordinal).StartsWith("gssenc", StringComparison.OrdinalIgnoreCase)))
             {

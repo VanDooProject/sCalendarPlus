@@ -23,7 +23,7 @@ public sealed class CalendarAccessLoader(IAppDbContext db)
 {
     private readonly Dictionary<Guid, PrincipalContext> _principals = [];
 
-    /// <summary>The user with their group memberships (cached for the scope, i.e. the request).</summary>
+    /// <summary>The user with their group memberships (cached for the scope, i.e. the request, until the next <see cref="AccessFence"/>).</summary>
     public async Task<PrincipalContext> PrincipalAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         if (_principals.TryGetValue(userId, out var cached))
@@ -38,6 +38,9 @@ public sealed class CalendarAccessLoader(IAppDbContext db)
         _principals[userId] = principal;
         return principal;
     }
+
+    /// <summary>Drops the cached memberships: <see cref="AccessFence"/> calls it after locking, so they are read anew.</summary>
+    internal void ForgetPrincipals() => _principals.Clear();
 
     /// <summary>
     /// Several users with their group memberships (one query for the users not cached yet) — e.g. the people an

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Temporal } from 'temporal-polyfill'
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query'
@@ -30,20 +30,28 @@ import EmptyState from '@/components/EmptyState.vue'
 import EventDetailsDialog from '@/components/calendar/EventDetailsDialog.vue'
 import EventMoveDialog from '@/components/calendar/EventMoveDialog.vue'
 import EventEditDialog from '@/components/calendar/EventEditDialog.vue'
+import OfflineAgenda from '@/components/calendar/OfflineAgenda.vue'
 import { useCalendarLayers, useSharedWithMe } from '@/composables/calendars'
+import { useEventFilter } from '@/composables/eventFilter'
+import { useOpenedResult } from '@/composables/eventSearch'
+import { useLinkedEvent } from '@/composables/eventLink'
 import { useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { api } from '@/api'
-import { call } from '@/lib/apiError'
+import { call, NetworkError } from '@/lib/apiError'
 import { fallbackColor, sharedColor } from '@/lib/calendarColors'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { levelAtLeast } from '@/lib/calendarLevels'
+import { readOfflineAgenda } from '@/lib/offlineAgenda'
 import { droppedTimes, newEventValues, type EventFormValues } from '@/lib/eventForm'
 import {
   calendarViews,
+  isEditable,
   eventsQueryKey,
   eventsQueryParams,
   firstDayOf,
   fullCalendarViews,
+  matchesCategories,
   parseDate,
   parseView,
   shiftDate,
@@ -57,11 +65,13 @@ import {
 } from '@/lib/calendarView'
 
 const { t, locale } = useI18n()
+const clock = useClock()
 const route = useRoute()
 const router = useRouter()
 const { user } = useSession()
 const { calendars, prefs, layers } = useCalendarLayers()
 const sharedWithMe = useSharedWithMe()
+const { filter, categories: filterCategories, setCategories } = useEventFilter()
 
 const timeZone = computed(() => user.value?.timeZone ?? 'UTC')
 const firstDay = computed(() => firstDayOf(user.value?.weekStart))
@@ -112,13 +122,20 @@ const events = useQuery({
     return { items: visibleEvents(data.items, window), truncated: data.truncated }
   },
   // Wait for the overlay so hidden calendars are never fetched (and flash) first.
-  enabled: computed(() => calendars.isSuccess.value && !prefs.isPending.value && hasSources.value),
+  enabled: computed(
+    () =>
+      calendars.isSuccess.value &&
+      !prefs.isPending.value &&
+      !filter.isPending.value &&
+      hasSources.value,
+  ),
   placeholderData: keepPreviousData,
 })
 
 const mapped = computed<MappedEvent[]>(() =>
   hasSources.value
     ? (events.data.value?.items ?? [])
+        .filter((e) => matchesCategories(e, filterCategories.value))
         .map((e) => toCalendarEvent(e, colorOf.value))
         .filter((e): e is MappedEvent => e !== null)
     : [],
@@ -131,6 +148,14 @@ const isEmpty = computed(
     mapped.value.length === 0,
 )
 
+/** The connection is gone and this window was not loaded before: the stored agenda instead. */
+const offlineAgenda = computed(() => {
+  const missing = events.isPlaceholderData.value || events.data.value === undefined
+  const offline =
+    events.fetchStatus.value === 'paused' || events.error.value instanceof NetworkError
+  return hasSources.value && missing && offline ? readOfflineAgenda() : null
+})
+
 /** A shorter view than the current one, offered when the window was truncated. */
 const smallerView = computed<CalendarViewName | null>(() =>
   view.value === 'month' || view.value === 'agenda' ? 'week' : view.value === 'week' ? 'day' : null,
@@ -142,6 +167,19 @@ const detailsOpen = ref(false)
 watch(detailsOpen, (open) => {
   if (!open) selected.value = null
 })
+
+/** A search result was chosen: the page is at its date already, show its details. */
+const openedResult = useOpenedResult()
+watch(
+  openedResult,
+  (event) => {
+    if (!event) return
+    openedResult.value = null
+    selected.value = event
+    detailsOpen.value = true
+  },
+  { immediate: true },
+)
 
 const queryClient = useQueryClient()
 const toast = useToast()
@@ -196,6 +234,35 @@ function openEdit() {
   detailsOpen.value = false
   editOpen.value = true
 }
+
+/** `/e/{id}` and `/e/{id}/edit` (EventLinkView) arrive as `?event={id}[&edit=1]`. */
+useLinkedEvent((event, edit) => {
+  if (edit && isEditable(event)) {
+    editEvent.value = event
+    editInitial.value = null
+    editOpen.value = true
+  } else {
+    selected.value = event
+    detailsOpen.value = true
+  }
+})
+
+/**
+ * `?new=1` (the onboarding checklist's "Add event"): the new event dialog once the calendars are
+ * known; the parameter is removed first so closing the dialog does not reopen it.
+ */
+watch(
+  [() => route.query.new, () => calendars.isSuccess.value],
+  ([value, loaded]) => {
+    if (value !== '1' || !loaded) return
+    const query = { ...route.query }
+    delete query.new
+    void router.replace({ query })
+    // After mounting: the dialog fills its form when `open` changes, not when it mounts open.
+    void nextTick(() => openNew())
+  },
+  { immediate: true },
+)
 
 const moveOpen = ref(false)
 const moveEvent = ref<EventResponse | null>(null)
@@ -253,7 +320,17 @@ async function onEventChange(info: EventDropInfo | EventResizeDoneInfo) {
   await queryClient.invalidateQueries({ queryKey: ['events'] })
 }
 
-const timeFormat = { hour: 'numeric', minute: '2-digit' } as const
+/** Without a chosen clock the hours of the time axis keep FullCalendar's short form ("9am"). */
+const timeFormats = computed(() => {
+  const { hourCycle } = clock.value
+  const time = { hour: hourCycle === 'h23' ? '2-digit' : 'numeric', minute: '2-digit' } as const
+  if (!hourCycle) return { eventTimeFormat: time }
+  const axis = hourCycle === 'h12' ? ({ omitZeroMinute: true, meridiem: 'short' } as const) : {}
+  return {
+    eventTimeFormat: { ...time, hourCycle },
+    slotHeaderFormat: { ...time, ...axis, hourCycle },
+  }
+})
 const busyLabel = computed(() => t('calendar.busy'))
 
 const calendarRef = ref<InstanceType<typeof FullCalendar> | null>(null)
@@ -281,7 +358,7 @@ const options = computed<CalendarOptions>(() => ({
   nowIndicator: true,
   dayMaxEvents: true,
   scrollTime: '07:30:00',
-  eventTimeFormat: timeFormat,
+  ...timeFormats.value,
   allDayText: t('calendar.allDay'),
   noEventsContent: t('calendar.emptyRange'),
   datesSet: (info) => {
@@ -304,10 +381,14 @@ const options = computed<CalendarOptions>(() => ({
       parent.removeAttribute('aria-label')
     }
     if (props.busy) {
-      // Not interactive and nothing to open: keep it out of the tab order and name it "Busy".
+      // Not interactive and nothing to open: keep it out of the tab order and name it "Busy" (or
+      // "<cover title> (busy)").
       info.el.removeAttribute('tabindex')
       info.el.removeAttribute('href')
-      info.el.setAttribute('aria-label', busyLabel.value)
+      info.el.setAttribute(
+        'aria-label',
+        info.event.title ? t('calendar.busyCover', { title: info.event.title }) : busyLabel.value,
+      )
       info.el.setAttribute('data-testid', 'busy-event')
       return
     }
@@ -465,7 +546,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </UiButton>
       </div>
     </UiAlert>
-    <UiAlert v-if="events.isError.value" variant="danger" role="alert">
+    <UiAlert v-if="events.isError.value && !offlineAgenda" variant="danger" role="alert">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <span>{{ t('calendar.loadError') }} {{ errorMessage(t, events.error.value) }}</span>
         <UiButton variant="secondary" size="sm" @click="events.refetch()">
@@ -474,8 +555,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       </div>
     </UiAlert>
 
+    <OfflineAgenda
+      v-if="offlineAgenda"
+      :agenda="offlineAgenda"
+      :retrying="events.fetchStatus.value === 'fetching'"
+      @retry="events.refetch()"
+    />
     <EmptyState
-      v-if="calendars.isSuccess.value && layers.length === 0 && !sharedWithMe"
+      v-else-if="calendars.isSuccess.value && layers.length === 0 && !sharedWithMe"
       :title="t('calendar.noCalendarsTitle')"
       :description="t('calendar.noCalendarsText')"
       data-testid="calendar-no-calendars"
@@ -483,6 +570,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <template #icon><CalendarDays aria-hidden="true" /></template>
     </EmptyState>
     <template v-else>
+      <div
+        v-if="filterCategories.length"
+        role="status"
+        class="-mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface-muted"
+        data-testid="calendar-filtered"
+      >
+        <span>{{ t('calendar.filteredBy', { categories: filterCategories.join(', ') }) }}</span>
+        <button
+          type="button"
+          class="rounded-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+          data-testid="calendar-filter-clear"
+          @click="setCategories([])"
+        >
+          {{ t('categories.clear') }}
+        </button>
+      </div>
       <p
         v-if="isEmpty && view !== 'agenda'"
         role="status"
@@ -500,7 +603,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <FullCalendar ref="calendarRef" :options="options">
           <template #eventContent="arg">
             <span v-if="arg.event.extendedProps.busy" class="scal-event-busy">
-              {{ busyLabel }}
+              {{ arg.event.title || busyLabel }}
             </span>
             <span
               v-else
@@ -554,6 +657,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       :initial="editInitial"
       :calendars="dialogCalendars"
       :time-zone="timeZone"
+      :first-day="firstDay"
     />
   </div>
 </template>

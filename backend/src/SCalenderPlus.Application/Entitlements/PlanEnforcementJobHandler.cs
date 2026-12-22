@@ -32,7 +32,7 @@ public sealed partial class PlanEnforcementJobHandler(PlanEnforcementService enf
                 LogFailed(logger, ex, owner);
             }
 
-            db.ClearTracked();
+            db.StopTracking();
         }
 
         if (failed > 0)

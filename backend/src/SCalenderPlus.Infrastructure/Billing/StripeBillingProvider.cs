@@ -102,6 +102,9 @@ internal sealed partial class StripeBillingProvider(
             return result;
         });
 
+    public Task CancelSubscriptionAsync(string subscriptionId, CancellationToken cancellationToken = default) =>
+        CallAsync(client => new SubscriptionService(client).CancelAsync(subscriptionId, cancellationToken: cancellationToken));
+
     public BillingEvent? ParseWebhook(string payload, string signature)
     {
         try

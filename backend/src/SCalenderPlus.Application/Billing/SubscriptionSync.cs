@@ -42,7 +42,7 @@ public sealed partial class SubscriptionSync(IAppDbContext db, IBillingProvider 
             return false;
         }
 
-        return await db.InTransactionAsync(async ct =>
+        var processed = await db.InTransactionAsync(async ct =>
         {
             await db.LockAsync(customer.SubjectId, ct).ConfigureAwait(false);
             if (await db.BillingEvents.AnyAsync(e => e.Id == billingEvent.Id, ct).ConfigureAwait(false))
@@ -54,18 +54,37 @@ public sealed partial class SubscriptionSync(IAppDbContext db, IBillingProvider 
             await SyncLockedAsync(customer, ct).ConfigureAwait(false);
             return true;
         }, cancellationToken).ConfigureAwait(false);
+        await EnforcePlanAsync(customer, cancellationToken).ConfigureAwait(false);
+        return processed;
     }
 
     /// <summary>Brings the subject's mirrored subscriptions up to date.</summary>
-    public Task SyncAsync(BillingCustomer customer, CancellationToken cancellationToken = default)
+    public async Task SyncAsync(BillingCustomer customer, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(customer);
-        return db.InTransactionAsync(async ct =>
+        await db.InTransactionAsync(async ct =>
         {
             await db.LockAsync(customer.SubjectId, ct).ConfigureAwait(false);
             await SyncLockedAsync(customer, ct).ConfigureAwait(false);
             return true;
-        }, cancellationToken);
+        }, cancellationToken).ConfigureAwait(false);
+        await EnforcePlanAsync(customer, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Ends every subscription of the subject at the provider, also those of unknown prices, and mirrors the result.
+    /// Repeatable: ended ones are left alone.
+    /// </summary>
+    public async Task CancelAllAsync(BillingCustomer customer, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(customer);
+        var current = await provider.GetSubscriptionsAsync(customer.ProviderCustomerId, cancellationToken).ConfigureAwait(false);
+        foreach (var running in current.Where(s => s.Status != SubscriptionStatus.Canceled))
+        {
+            await provider.CancelSubscriptionAsync(running.Id, cancellationToken).ConfigureAwait(false);
+        }
+
+        await SyncAsync(customer, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task SyncLockedAsync(BillingCustomer customer, CancellationToken cancellationToken)
@@ -113,11 +132,14 @@ public sealed partial class SubscriptionSync(IAppDbContext db, IBillingProvider 
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        if (customer.SubjectType == BillingSubjectType.User)
-        {
-            await enforcement.EnforceAsync(customer.SubjectId, cancellationToken).ConfigureAwait(false);
-        }
     }
+
+    /// <summary>
+    /// After the commit, because it locks rows before the subject. A repeated event does it again, in case it failed
+    /// the first time.
+    /// </summary>
+    private Task EnforcePlanAsync(BillingCustomer customer, CancellationToken cancellationToken) =>
+        customer.SubjectType == BillingSubjectType.User ? enforcement.EnforceAsync(customer.SubjectId, cancellationToken) : Task.CompletedTask;
 
     private void Apply(Subscription local, ProviderSubscription remote, Plan plan, SubscriptionState? before, Instant now)
     {
