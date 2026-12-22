@@ -38,7 +38,7 @@ describe('quick-hide', () => {
     const { queryClient, router } = await mountApp('/calendar')
     await click('quick-hide')
 
-    expect(document.body.textContent).not.toContain('sCalenderPlus')
+    expect(document.body.textContent).not.toContain('sCalendarPlus')
     expect(document.body.textContent).not.toContain(mockUser.displayName)
     expect(document.title).toBe('Clock')
     expect(queryClient.getQueryData(sessionQueryKey)).toBeNull()

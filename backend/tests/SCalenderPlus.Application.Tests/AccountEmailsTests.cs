@@ -72,7 +72,7 @@ public sealed class AccountEmailsTests
         })
         {
             Assert.Contains("Lions Calendar", message.TextBody.Split("-- \n")[0], StringComparison.Ordinal); // body, not only the footer
-            Assert.DoesNotContain("sCalenderPlus", message.Subject + message.TextBody + message.HtmlBody, StringComparison.Ordinal);
+            Assert.DoesNotContain("sCalendarPlus", message.Subject + message.TextBody + message.HtmlBody, StringComparison.Ordinal);
         }
     }
 }

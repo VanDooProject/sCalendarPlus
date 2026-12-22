@@ -123,7 +123,7 @@ public sealed class FeedGoldenTests
     {
         var items = new[] { BoardMeeting().At(EventLevel.Read), Therapy().At(EventLevel.FreeBusy) };
 
-        var ics = GoldenFile.AssertFeed("aggregate.en.ics", Document(items, nativeUids: false, name: "sCalenderPlus"));
+        var ics = GoldenFile.AssertFeed("aggregate.en.ics", Document(items, nativeUids: false, name: "sCalendarPlus"));
         Assert.DoesNotContain("board-1@club.example", ics, StringComparison.Ordinal);
         Assert.Contains($"UID:{Id(2)}@scalenderplus\r\n", ics, StringComparison.Ordinal);
     }

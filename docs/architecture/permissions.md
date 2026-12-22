@@ -1,6 +1,6 @@
 # Permission Model
 
-> This is the core of sCalenderPlus: **different permissions for different events inside the same calendar.**
+> This is the core of sCalendarPlus: **different permissions for different events inside the same calendar.**
 > Everything else (UI, iCal, CalDAV, API) is a projection of the algorithm defined here.
 > The algorithm lives in one pure, dependency-free module (`SCalenderPlus.Core/Permissions`) and is the
 > single source of truth. No endpoint, feed or DAV handler may implement its own access logic.
@@ -268,7 +268,7 @@ Feeds are always personalised (token belongs to a user, or to an anonymous share
 
 Every non-busy VEVENT of a personal feed gets a description footer (unless the token's label mode is `none`), e.g.
 `✏️ You can edit this event: https://app.example.com/e/{id}/edit` or
-`🔒 Read-only for you · View in sCalenderPlus: https://app.example.com/e/{id}`, and a machine-readable `X-SCALENDERPLUS-ACCESS:read|edit|manage` property for our own native apps; share-link feeds carry neither (their holders have no account). Busy exceptions that change nothing busy viewers see are dropped, transparent occurrences become EXDATEs. Built in M4 (`Application/Feeds/FeedRenderer`, golden files); label modes, caching and the CalDAV mapping are specified in [ical-caldav.md](ical-caldav.md).
+`🔒 Read-only for you · View in sCalendarPlus: https://app.example.com/e/{id}`, and a machine-readable `X-SCALENDERPLUS-ACCESS:read|edit|manage` property for our own native apps; share-link feeds carry neither (their holders have no account). Busy exceptions that change nothing busy viewers see are dropped, transparent occurrences become EXDATEs. Built in M4 (`Application/Feeds/FeedRenderer`, golden files); label modes, caching and the CalDAV mapping are specified in [ical-caldav.md](ical-caldav.md).
 
 ## 8. Implementation notes
 

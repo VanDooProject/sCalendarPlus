@@ -63,7 +63,7 @@ Defaults rationale: in most shared calendars the majority of events a member see
 
 ```text
 —
-🔒 Read-only for you · View in sCalenderPlus: https://app.example.com/e/0192f…
+🔒 Read-only for you · View in sCalendarPlus: https://app.example.com/e/0192f…
 ```
 
 or
@@ -73,7 +73,7 @@ or
 ✏️ You can edit this event: https://app.example.com/e/0192f…/edit
 ```
 
-(`sCalenderPlus` is `Brand__ProductName`, the links start with `App__PublicBaseUrl`; the web app's `/e/{id}` routes are described in §1.6.)
+(`sCalendarPlus` is `Brand__ProductName`, the links start with `App__PublicBaseUrl`; the web app's `/e/{id}` routes are described in §1.6.)
 
 Machine-readable: `X-SCALENDERPLUS-ACCESS:read|edit|manage` and `X-SCALENDERPLUS-EVENT-ID:<uuid>` on every non-busy VEVENT of personal feeds.
 
