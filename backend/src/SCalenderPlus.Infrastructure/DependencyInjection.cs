@@ -35,7 +35,7 @@ public static class DependencyInjection
     {
         services.AddSingleton<IClock>(SystemClock.Instance);
         services.AddPersistence(configuration);
-        services.AddPersistentDataProtection();
+        services.AddPersistentDataProtection(configuration);
         services.AddScoped<IJobScheduler, PostgresJobScheduler>();
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IUserDirectory, UserDirectory>();
