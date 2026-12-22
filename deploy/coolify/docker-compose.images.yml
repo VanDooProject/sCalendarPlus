@@ -21,6 +21,8 @@
 #   WEB_IMAGE        scalenderplus-web (default; standard edition) or scalenderplus-poly-web (poly)
 #   BRAND_PRODUCT_NAME, BRAND_SUPPORT_EMAIL  optional: product name (default sCalenderPlus, also the
 #                    email sender name) and support address in emails
+#   SIGNUP_CONSENT_VERSION  poly edition only: version of the consent text its web image shows at sign-up
+#                    (default empty: no consent asked)
 #   EMAIL_ENABLED    false (default: no mail, no SMTP settings needed, accounts count as verified,
 #                    invites by link only) | true (real delivery via SMTP_*)
 #   SMTP_HOST, SMTP_FROM, SMTP_PORT (587), SMTP_SECURITY (Auto), SMTP_USER, SMTP_PASSWORD
@@ -70,6 +72,8 @@ services:
       Database__AutoMigrate: 'false'
       # Trust X-Forwarded-* only from private networks (web/Caddy and Traefik); the api has no public port.
       ReverseProxy__KnownNetworks: ${TRUSTED_PROXY_NETWORKS:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
+      # Explicit consent at sign-up (editions that ask for it): version of the text, empty = none.
+      SignUp__ConsentVersion: ${SIGNUP_CONSENT_VERSION:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
