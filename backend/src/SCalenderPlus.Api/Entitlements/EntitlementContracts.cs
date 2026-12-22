@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Core.Entitlements;
 
@@ -50,6 +51,12 @@ public sealed record PlanUsageResponse(
 public sealed record CreatorUsageResponse(Guid? UserId, string? DisplayName, int Count);
 
 public sealed record GroupUsageResponse(Guid GroupId, string Name, int Members);
+
+/// <param name="CalendarIds">Calendars to keep active: my own, or of groups I am the billing owner of.</param>
+public sealed record ChooseActiveCalendarsRequest([property: JsonRequired] IReadOnlyList<Guid> CalendarIds);
+
+/// <param name="GroupIds">Groups to keep active, all billed to me.</param>
+public sealed record ChooseActiveGroupsRequest([property: JsonRequired] IReadOnlyList<Guid> GroupIds);
 
 /// <summary>The caller's plan, its limits and what they use of them.</summary>
 /// <param name="Plan"><c>free</c>, <c>pro</c>, <c>team</c> or <c>selfhost</c>.</param>

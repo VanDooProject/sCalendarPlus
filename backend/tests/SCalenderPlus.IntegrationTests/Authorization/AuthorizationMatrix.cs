@@ -170,6 +170,18 @@ public static class AuthorizationMatrix
             .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
 
+        // What stays active over the limits: only what one bills (DowngradeTests cover the rest).
+        .. For("PUT", "/api/v1/me/active-calendars")
+            .WithBody(_ => JsonContent.Create(new { calendarIds = Array.Empty<Guid>() }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.NoContent)
+            .Expect(Actors.User, HttpStatusCode.NoContent),
+        .. For("PUT", "/api/v1/me/active-groups")
+            .WithBody(_ => JsonContent.Create(new { groupIds = Array.Empty<Guid>() }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.NoContent)
+            .Expect(Actors.User, HttpStatusCode.NoContent),
+
         // Billing: only one's own; the scenario runs without a billing provider, where it does not exist (BillingTests
         // cover the rest).
         .. For("GET", "/api/v1/billing/subscription")
@@ -329,7 +341,7 @@ public static class AuthorizationMatrix
             .WithRoute(_ => new Dictionary<string, string>(StringComparer.Ordinal) { ["provider"] = "google" })
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
-            .Expect(Actors.FreshSession, HttpStatusCode.NoContent),
+            .Expect(Actors.GoogleUser, HttpStatusCode.NoContent),
 
         // Groups (#34): members see the group, admins change it, owners delete it; non-members get 404.
         .. For("GET", "/api/v1/groups")

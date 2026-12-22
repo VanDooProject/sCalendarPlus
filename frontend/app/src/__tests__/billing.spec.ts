@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { http, mockAuth, mockBilling, mockEntitlements } from '@scalenderplus/api-client/mocks'
+import {
+  http,
+  mockAuth,
+  mockBilling,
+  mockEntitlements,
+  mockFrozenCalendar,
+  mockPersonalCalendar,
+} from '@scalenderplus/api-client/mocks'
 import { leaveTo } from '@/lib/leave'
 import { byTestId, click, mountApp, queryTestId, resetDom, settle, until } from './app'
 import { useMockApi } from './msw'
@@ -120,6 +127,48 @@ describe('billing page', () => {
     expect(text('billing-plan')).toBe('Free')
     expect(text('billing-plan-text')).toBe('Free of charge, for as long as you like.')
     expect(queryTestId('checkout-year')).not.toBeNull()
+  })
+
+  it('lets the owner choose what stays active after a downgrade', async () => {
+    const bodies: unknown[] = []
+    useBillingState(
+      {},
+      {
+        plan: 'free',
+        trialEndsAt: null,
+        limits: { ...mockEntitlements.limits, ownedCalendars: 2, ownedGroups: 1 },
+        usage: { ...mockEntitlements.usage, ownedCalendars: 3 },
+      },
+    )
+    server.use(
+      http.put('/api/v1/me/active-calendars', async ({ request, response }) => {
+        bodies.push(await request.json())
+        return response(204).empty()
+      }),
+    )
+    await openBilling()
+    expect(queryTestId('over-owned_groups')).toBeNull()
+    await click('choose-owned_calendars')
+    // The mock user's calendars: the group's, their own and the frozen one; not those shared with them.
+    const boxes = () => [
+      ...byTestId('choose-active-dialog').querySelectorAll<HTMLButtonElement>('[role=checkbox]'),
+    ]
+    expect(boxes().map((box) => box.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'true',
+      'false',
+    ])
+    expect(boxes()[2]!.disabled).toBe(true)
+
+    boxes()[0]!.click()
+    await settle()
+    expect(text('choose-active-count')).toBe('1 of 2 chosen')
+    boxes()[2]!.click()
+    await settle()
+    await click('choose-active-save')
+    expect(bodies).toEqual([{ calendarIds: [mockPersonalCalendar.id, mockFrozenCalendar.id] }])
+    expect(queryTestId('choose-active-dialog')).toBeNull()
+    expect(text('toast')).toContain('Choice saved.')
   })
 
   it('has no checkout without a payment provider', async () => {

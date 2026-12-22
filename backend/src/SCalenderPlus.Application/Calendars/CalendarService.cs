@@ -74,6 +74,7 @@ public sealed class CalendarService(
     IAuditLog audit,
     IEntitlementService entitlements,
     IErasureLog erasures,
+    PlanEnforcementService enforcement,
     IClock clock)
 {
     public async Task<CalendarView> CreateAsync(Guid actorId, NewCalendar request, CancellationToken cancellationToken = default)
@@ -245,15 +246,19 @@ public sealed class CalendarService(
     /// </summary>
     public async Task DeleteAsync(Guid actorId, Guid calendarId, Action<CalendarView>? precondition = null, CancellationToken cancellationToken = default)
     {
-        await db.InTransactionAsync(async ct =>
+        var billingOwnerId = await db.InTransactionAsync(async ct =>
         {
             await LockAsync(actorId, calendarId, ct).ConfigureAwait(false);
             var loaded = await access.RequireAsync(actorId, calendarId, CalendarAction.Delete, forUpdate: true, ct).ConfigureAwait(false);
             precondition?.Invoke(new CalendarView(loaded.Calendar, loaded.Level));
+            var subject = await BillingSubjectAsync(loaded.Calendar, ct).ConfigureAwait(false);
             await RemoveAsync(loaded.Calendar, loaded.Grants, ct).ConfigureAwait(false);
             await SaveAsync(ct).ConfigureAwait(false);
-            return true;
+            return subject;
         }, cancellationToken).ConfigureAwait(false);
+
+        // There may be room for a frozen calendar now.
+        await enforcement.EnforceAsync(billingOwnerId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

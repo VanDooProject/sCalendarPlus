@@ -584,7 +584,16 @@
       "usageDescription": "Was auf die Limits deines Tarifs zählt.",
       "byCreator": "Nach Person",
       "membersOf": "Mitglieder: {name}",
-      "formerMember": "Ehemaliges Mitglied"
+      "formerMember": "Ehemaliges Mitglied",
+      "overLimit": "Mehr, als dein Tarif erlaubt: Der Überschuss ist schreibgeschützt, bis du upgradest oder etwas löschst. Es geht nichts verloren.",
+      "choose": {
+        "open": "Aktive auswählen",
+        "calendars": "Welche Kalender bleiben aktiv?",
+        "groups": "Welche Gruppen bleiben aktiv?",
+        "description": "Die anderen bleiben sichtbar, sind aber schreibgeschützt. Du kannst das jederzeit ändern.",
+        "count": "{count} von {max} ausgewählt",
+        "saved": "Auswahl gespeichert."
+      }
     },
     "accessCheck": {
       "title": "Wer kommt noch rein?",

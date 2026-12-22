@@ -3924,6 +3924,86 @@
         ]
       }
     },
+    "/api/v1/me/active-calendars": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Choose which calendars stay active when I have more than my plan allows",
+        "description": "The given calendars become active, remaining room goes to the others, the rest is frozen. 402 plan_limit_reached: more than the plan allows, nothing changed.",
+        "operationId": "ChooseActiveCalendars",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseActiveCalendarsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/active-groups": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Choose which groups stay active when I bill more than my plan allows",
+        "description": "Like PUT /me/active-calendars.",
+        "operationId": "ChooseActiveGroups",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseActiveGroupsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/abuse-reports": {
       "post": {
         "tags": [
@@ -10967,6 +11047,36 @@
         "properties": {
           "interval": {
             "type": "string"
+          }
+        }
+      },
+      "ChooseActiveCalendarsRequest": {
+        "required": [
+          "calendarIds"
+        ],
+        "type": "object",
+        "properties": {
+          "calendarIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "ChooseActiveGroupsRequest": {
+        "required": [
+          "groupIds"
+        ],
+        "type": "object",
+        "properties": {
+          "groupIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },

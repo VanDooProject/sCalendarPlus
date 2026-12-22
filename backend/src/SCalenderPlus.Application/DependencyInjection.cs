@@ -68,6 +68,7 @@ public static class DependencyInjection
         services.AddSingleton<IValidateOptions<PlansOptions>, PlansOptionsValidator>();
         services.TryAddScoped<IEntitlementService, EntitlementService>();
         services.AddScoped<PlanUsageService>();
+        services.AddScoped<PlanEnforcementService>();
 
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))
@@ -247,6 +248,9 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, WebhookFanOutJobHandler>();
         services.AddScoped<IJobHandler, WebhookDeliverJobHandler>();
         services.AddScoped<IDataExportSection, SubscriptionsExportSection>();
+
+        services.AddScoped<IJobHandler, PlanEnforcementJobHandler>();
+        services.AddSingleton(new RecurringJob(PlanEnforcementJobHandler.JobType, new LocalTime(2, 30)));
 
         return services;
     }

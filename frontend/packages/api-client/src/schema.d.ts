@@ -1206,6 +1206,46 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/me/active-calendars': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Choose which calendars stay active when I have more than my plan allows
+     * @description The given calendars become active, remaining room goes to the others, the rest is frozen. 402 plan_limit_reached: more than the plan allows, nothing changed.
+     */
+    put: operations['ChooseActiveCalendars']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/active-groups': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Choose which groups stay active when I bill more than my plan allows
+     * @description Like PUT /me/active-calendars.
+     */
+    put: operations['ChooseActiveGroups']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/abuse-reports': {
     parameters: {
       query?: never
@@ -3291,6 +3331,12 @@ export interface components {
     }
     CheckoutSessionRequest: {
       interval: string
+    }
+    ChooseActiveCalendarsRequest: {
+      calendarIds: string[]
+    }
+    ChooseActiveGroupsRequest: {
+      groupIds: string[]
     }
     CompleteExternalLoginRequest: {
       rememberMe?: boolean
@@ -7328,6 +7374,68 @@ export interface operations {
         content: {
           'application/json': components['schemas']['EntitlementsResponse']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ChooseActiveCalendars: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChooseActiveCalendarsRequest']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ChooseActiveGroups: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChooseActiveGroupsRequest']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {

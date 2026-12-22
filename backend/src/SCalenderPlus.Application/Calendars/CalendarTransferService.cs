@@ -35,10 +35,11 @@ public sealed class CalendarTransferService(
     EventShareRevocation shares,
     IAuditLog audit,
     IEntitlementService entitlements,
+    PlanEnforcementService enforcement,
     IClock clock)
 {
     /// <param name="precondition">Checks If-Match against the current state (after authorization); throws to refuse.</param>
-    public Task<CalendarView> TransferAsync(
+    public async Task<CalendarView> TransferAsync(
         Guid actorId,
         Guid calendarId,
         CalendarTransfer transfer,
@@ -46,10 +47,12 @@ public sealed class CalendarTransferService(
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(transfer);
-        return db.InTransactionAsync(ct => TransferInTransactionAsync(actorId, calendarId, transfer, precondition, ct), cancellationToken);
+        var (view, formerSubject) = await db.InTransactionAsync(ct => TransferInTransactionAsync(actorId, calendarId, transfer, precondition, ct), cancellationToken).ConfigureAwait(false);
+        await enforcement.EnforceAsync(formerSubject, cancellationToken).ConfigureAwait(false); // there may be room for a frozen calendar now
+        return view;
     }
 
-    private async Task<CalendarView> TransferInTransactionAsync(Guid actorId, Guid calendarId, CalendarTransfer transfer, Action<CalendarView>? precondition, CancellationToken cancellationToken)
+    private async Task<(CalendarView View, Guid FormerSubject)> TransferInTransactionAsync(Guid actorId, Guid calendarId, CalendarTransfer transfer, Action<CalendarView>? precondition, CancellationToken cancellationToken)
     {
         var loaded = await access.RequireAsync(actorId, calendarId, CalendarAction.Transfer, forUpdate: true, cancellationToken).ConfigureAwait(false);
         var calendar = loaded.Calendar;
@@ -112,7 +115,7 @@ public sealed class CalendarTransferService(
             await SaveAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        return new CalendarView(calendar, level);
+        return (new CalendarView(calendar, level), formerSubject);
     }
 
     /// <summary>Sets the new owner after checking that the actor may hand the calendar to it; returns its plan subject.</summary>
