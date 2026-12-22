@@ -136,6 +136,7 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 `GET /me` also carries `deletionScheduledFor` (the purge instant while a deletion is scheduled, else `null`).
 
 `GET /api/v1/me/entitlements` → `{ plan, trialEndsAt, limits: { ownedCalendars, ownedGroups, membersPerGroup, eventsWithOverrides, overridesPerEvent } }`: `plan` is `free`, `pro`, `team` or `selfhost`; `trialEndsAt` is a UTC instant while the reverse trial runs, else `null`; a `null` limit means unlimited ([plans.md](../product/plans.md)). Usage counts are added in M5.
+
 ### Notification settings and Telegram
 
 Notifications go through `IUserNotifier` (`Application/Notifications`) to every registered `INotificationChannel`: email (confirmed addresses) and Telegram (linked chat, type not turned off). Both work without the other. Account emails (confirm address, reset password) are not notifications and never go to Telegram.
