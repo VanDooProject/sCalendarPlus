@@ -143,6 +143,8 @@ export default defineConfig(({ mode }) => {
           navigateFallback: '/index.html',
           navigateFallbackDenylist: networkOnlyNavigations(proxiedPaths),
           runtimeCaching: [],
+          // Shows web push notifications (public/push-sw.js).
+          importScripts: ['push-sw.js'],
           cleanupOutdatedCaches: true,
           // Hashed file names: no cache-busting query needed.
           dontCacheBustURLsMatching: /^assets\//,

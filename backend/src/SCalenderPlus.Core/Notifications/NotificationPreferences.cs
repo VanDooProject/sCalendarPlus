@@ -3,7 +3,7 @@ using NodaTime;
 namespace SCalenderPlus.Core.Notifications;
 
 /// <summary>
-/// Which notification types a user does not want by email, and their digest (<c>notification_preferences</c>). By
+/// Which notification types a user does not want by email or as web push, and their digest (<c>notification_preferences</c>). By
 /// default every type is on and the digest is off; no row = the defaults. Telegram's settings live in <see cref="TelegramLink"/>.
 /// </summary>
 public sealed class NotificationPreferences
@@ -12,6 +12,9 @@ public sealed class NotificationPreferences
 
     /// <summary>Names (<see cref="NotificationTypes"/>) of the types not sent by email.</summary>
     public List<string> EmailOffTypes { get; set; } = [];
+
+    /// <summary>Names of the types not sent to the user's browsers.</summary>
+    public List<string> PushOffTypes { get; set; } = [];
 
     public DigestFrequency Digest { get; set; }
 
@@ -25,9 +28,15 @@ public sealed class NotificationPreferences
 
     public bool WantsEmail(NotificationType type) => !EmailOffTypes.Contains(NotificationTypes.Format(type));
 
-    public void SetEmail(NotificationType type, bool wanted)
+    public bool WantsPush(NotificationType type) => !PushOffTypes.Contains(NotificationTypes.Format(type));
+
+    public void SetEmail(NotificationType type, bool wanted) => EmailOffTypes = Set(EmailOffTypes, type, wanted);
+
+    public void SetPush(NotificationType type, bool wanted) => PushOffTypes = Set(PushOffTypes, type, wanted);
+
+    private static List<string> Set(List<string> off, NotificationType type, bool wanted)
     {
         var name = NotificationTypes.Format(type);
-        EmailOffTypes = [.. EmailOffTypes.Where(t => t != name), .. wanted ? Array.Empty<string>() : [name]];
+        return [.. off.Where(t => t != name), .. wanted ? Array.Empty<string>() : [name]];
     }
 }

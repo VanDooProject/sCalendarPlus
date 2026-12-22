@@ -440,6 +440,14 @@ jobs:
           merge-multiple: true
       - name: Load images
         run: for f in image-*.tar.gz; do gunzip -c "$f" | docker load; done
+      - name: Create web push keys
+        run: |
+          node -e '
+            const { x, y, d } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" })
+            const point = Buffer.concat([Buffer.from([4]), Buffer.from(x, "base64url"), Buffer.from(y, "base64url")])
+            console.log("WEB_PUSH_PUBLIC_KEY=" + point.toString("base64url"))
+            console.log("WEB_PUSH_PRIVATE_KEY=" + d)
+          ' >> "$GITHUB_ENV"
       - name: Start stack (migrate, api, worker, web, postgres, mailpit)
         run: docker compose up --detach --no-build --wait --wait-timeout 180
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10

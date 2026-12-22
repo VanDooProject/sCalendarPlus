@@ -49,6 +49,13 @@ export default defineConfigWithVueTs(
     },
   },
   {
+    name: 'scal/service-worker',
+    files: ['app/public/push-sw.js'],
+    languageOptions: {
+      globals: { ...globals.serviceworker },
+    },
+  },
+  {
     name: 'scal/tests',
     files: ['**/*.spec.ts'],
     rules: {

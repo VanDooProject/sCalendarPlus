@@ -102,7 +102,7 @@ Spec: [product/editions.md](product/editions.md), [architecture/privacy-levels.m
 - [x] **feat(ical): cover titles in feeds** — `free_busy` VEVENTs use `coverTitle` as `SUMMARY` (part of M4 feed rendering). *AC:* golden file for a busy event with cover title.
 - [x] **feat(auth): special-category consent (poly)** — Explicit Art. 9 consent at sign-up, recorded with timestamp and text version. *AC:* sign-up without consent → 422; consent text version stored.
 - [ ] **docs(poly): DPIA and sub-processor list** — Data protection impact assessment and minimal sub-processor list for the poly deployment (draft: [poly-dpia.md](product/poly-dpia.md), open until reviewed). *AC:* reviewed by the DPIA owner (open question 15) before poly launch.
-- [ ] **feat(web): discretion features (poly)** — Neutral app name/icon option (manifest), discreet notification/email texts, quick-hide; prominent session revoke and feed rotation. *AC:* with discreet mode on, no event title or person name appears in push or email payloads (test). Done: name and icon, emails, Telegram, reminders and digests, quick-hide. Open: push texts (with web push) and the prominent session and feed settings (once both are on `main`).
+- [ ] **feat(web): discretion features (poly)** — Neutral app name/icon option (manifest), discreet notification/email texts, quick-hide; prominent session revoke and feed rotation. *AC:* with discreet mode on, no event title or person name appears in push or email payloads (test). Done: name and icon, emails, push, Telegram, reminders and digests, quick-hide. Open: the prominent session and feed settings.
 
 Later in this track:
 
@@ -149,7 +149,7 @@ Later in this track:
 - [x] **feat(api): calendar transfer between user and group** — `POST /calendars/{id}/transfer` with plan check and warning. *AC:* transfer to Free owner over limit → frozen per downgrade rules.
 - [x] **feat(web): onboarding flow** — First calendar, invite group, subscribe feed checklist. *AC:* new user completes in < 2 min in usability test.
 - [x] **feat(api): reminders** — Per-user reminders through `IUserNotifier`, `reminder.process` job, only `Le ≥ read`. *AC:* reminder fires within 1 min of due time in fullstack test.
-- [ ] **feat(web): web push for reminders** — VAPID, push subscriptions. *AC:* push delivered in Chromium e2e with mocked push service.
+- [x] **feat(web): web push for reminders** — VAPID, push subscriptions. *AC:* push delivered in Chromium e2e with mocked push service.
 - [x] **feat(api): in-app notifications and email digests** — Permission evaluated at send time. *AC:* user who lost access gets no digest entry for that event.
 - [x] **feat(api): attendees and RSVP (internal)** — Invite users, RSVP, implicit read override under override rights. *AC:* `edit` user inviting an outsider → 403; manager invite → outsider sees event in Shared with me.
 - [x] **feat(api): Telegram notifications** — Linked chat per user (private or group), per-type setting, shared `IUserNotifier` for all channels. *AC:* invitation arrives in the linked chat; without a bot token nothing changes.
