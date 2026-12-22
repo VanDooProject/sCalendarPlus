@@ -21,6 +21,23 @@ public sealed record HoursRange(string Start, string End);
 /// <param name="Date"><c>yyyy-MM-dd</c>.</param>
 public sealed record DateHoursEntry(string Date, IReadOnlyList<HoursRange> Ranges);
 
+/// <summary>Holds when the select <paramref name="Field"/> was asked and answered with one of <paramref name="Options"/>.</summary>
+/// <param name="Field">Key of a select field further up.</param>
+/// <param name="Options">Keys of its options.</param>
+public sealed record BookingConditionEntry(string Field, IReadOnlyList<string> Options);
+
+/// <summary>A choice of a select.</summary>
+/// <param name="Key">Unique in the field: lowercase letters, digits, underscores. Guests answer with it.</param>
+/// <param name="Label">In the page's language.</param>
+/// <param name="Translations">The label by language.</param>
+public sealed record BookingOptionEntry(string Key, string Label, IReadOnlyDictionary<string, string>? Translations = null);
+
+/// <summary>Texts of a field in another language; left out = as in the page's language.</summary>
+public sealed record BookingFieldTextsEntry(string? Label = null, string? Help = null);
+
+/// <summary>Texts of a page in another language; left out = as in the page's language.</summary>
+public sealed record BookingPageTextsEntry(string? Title = null, string? Description = null, string? Location = null);
+
 /// <summary>A form field. The guest's name is always asked and not part of the fields.</summary>
 /// <param name="Key">Unique name of the answer: lowercase letters, digits, underscores.</param>
 /// <param name="Type"><c>text</c>, <c>textarea</c>, <c>email</c>, <c>phone</c>, <c>address</c>, <c>billing_address</c>, <c>number</c>, <c>date</c>, <c>url</c>, <c>select</c> or <c>checkbox</c>.</param>
@@ -30,6 +47,9 @@ public sealed record DateHoursEntry(string Date, IReadOnlyList<HoursRange> Range
 /// <param name="Min">number.</param>
 /// <param name="Max">number.</param>
 /// <param name="Options">select: the choices.</param>
+/// <param name="Hidden">Kept, but not asked; guests don't get hidden fields.</param>
+/// <param name="ShowIf">Ask the field only after certain answers to an earlier select; default always.</param>
+/// <param name="Translations">Label and help by language (<c>en</c>, <c>de</c>).</param>
 public sealed record BookingFieldEntry(
     string Key,
     string Type,
@@ -40,12 +60,19 @@ public sealed record BookingFieldEntry(
     int? MaxLength = null,
     decimal? Min = null,
     decimal? Max = null,
-    IReadOnlyList<string>? Options = null)
+    IReadOnlyList<BookingOptionEntry>? Options = null,
+    bool Hidden = false,
+    BookingConditionEntry? ShowIf = null,
+    IReadOnlyDictionary<string, BookingFieldTextsEntry>? Translations = null)
 {
     public static BookingFieldEntry From(BookingField f)
     {
         ArgumentNullException.ThrowIfNull(f);
-        return new(f.Key, BookingFieldTypes.Format(f.Type), f.Label, f.Required, f.Help, f.MinLength, f.MaxLength, f.Min, f.Max, f.Options);
+        return new(f.Key, BookingFieldTypes.Format(f.Type), f.Label, f.Required, f.Help, f.MinLength, f.MaxLength, f.Min, f.Max,
+            f.Options is null ? null : [.. f.Options.Select(o => new BookingOptionEntry(o.Key, o.Label, o.Translations))],
+            f.Hidden,
+            f.ShowIf is { } c ? new BookingConditionEntry(c.Field, c.Options) : null,
+            f.Translations?.ToDictionary(t => t.Key, t => new BookingFieldTextsEntry(t.Value.Label, t.Value.Help)));
     }
 }
 
@@ -54,6 +81,8 @@ public sealed record BookingFieldEntry(
 /// <param name="Url">The public page.</param>
 /// <param name="EmbedUrl">The same page for an iframe on another website.</param>
 /// <param name="ScriptUrl">Script that embeds the page with a fitting height.</param>
+/// <param name="Language">Language of the texts, <c>en</c> or <c>de</c>.</param>
+/// <param name="Translations">Title, description and location by language.</param>
 /// <param name="BusyCalendarIds">Additional calendars whose events block slots.</param>
 public sealed record BookingPageResponse(
     Guid Id,
@@ -62,9 +91,11 @@ public sealed record BookingPageResponse(
     string Url,
     string EmbedUrl,
     string ScriptUrl,
+    string Language,
     string Title,
     string? Description,
     string? Location,
+    IReadOnlyDictionary<string, BookingPageTextsEntry> Translations,
     bool Active,
     string TimeZone,
     int DurationMinutes,
@@ -96,9 +127,11 @@ public sealed record BookingPageResponse(
             links.PageLink(p.Slug).AbsoluteUri,
             links.EmbedLink(p.Slug).AbsoluteUri,
             links.EmbedScript.AbsoluteUri,
+            p.Language,
             p.Title,
             p.Description,
             p.Location,
+            BookingInput.Texts(p),
             p.Active,
             p.TimeZone,
             p.DurationMinutes,
@@ -135,6 +168,12 @@ public class SaveBookingPageRequest
 
     /// <summary>Shown to guests and copied to the event.</summary>
     public string? Location { get; init; }
+
+    /// <summary>Language of all texts of the page and its form: <c>en</c> (default) or <c>de</c>.</summary>
+    public string? Language { get; init; }
+
+    /// <summary>Title, description and location by other language, for guests who use it.</summary>
+    public IReadOnlyDictionary<string, BookingPageTextsEntry>? Translations { get; init; }
 
     /// <summary>Default true; inactive pages answer 404.</summary>
     public bool? Active { get; init; }
@@ -202,7 +241,9 @@ public class SaveBookingPageRequest
         AllDayEventsBlock ?? true,
         DetailsInEvent ?? false,
         DefaultCountry,
-        BusyCalendarIds);
+        BusyCalendarIds,
+        Language ?? "en",
+        Translations?.ToDictionary(t => t.Key, t => new BookingPageTexts(t.Value?.Title, t.Value?.Description, t.Value?.Location)));
 }
 
 public sealed class CreateBookingPageRequest : SaveBookingPageRequest
@@ -213,13 +254,16 @@ public sealed class CreateBookingPageRequest : SaveBookingPageRequest
 }
 
 /// <summary>A booking page as guests see it.</summary>
+/// <param name="Language">Language of the texts; <paramref name="Translations"/> and the fields' have the others.</param>
 /// <param name="FirstDate">First day that can have free times (in <paramref name="TimeZone"/>).</param>
 /// <param name="LastDate">Last day that can be booked.</param>
 public sealed record PublicBookingPageResponse(
     string Slug,
+    string Language,
     string Title,
     string? Description,
     string? Location,
+    IReadOnlyDictionary<string, BookingPageTextsEntry> Translations,
     string TimeZone,
     int DurationMinutes,
     string FirstDate,
@@ -233,15 +277,17 @@ public sealed record PublicBookingPageResponse(
         var zone = DateTimeZoneProviders.Tzdb[page.TimeZone];
         return new(
             page.Slug,
+            page.Language,
             page.Title,
             page.Description,
             page.Location,
+            BookingInput.Texts(page),
             page.TimeZone,
             page.DurationMinutes,
             LocalDatePattern.Iso.Format((now + Duration.FromMinutes(page.MinNoticeMinutes)).InZone(zone).Date),
             LocalDatePattern.Iso.Format(now.InZone(zone).Date.PlusDays(page.MaxDaysAhead)),
             page.DefaultCountry,
-            [.. page.Form.Fields.Select(BookingFieldEntry.From)]);
+            [.. page.Form.Visible().Fields.Select(BookingFieldEntry.From)]);
     }
 }
 
@@ -281,7 +327,7 @@ public sealed class BookingTokenRequest
     public string Token { get; init; } = string.Empty;
 }
 
-/// <summary>An appointment as its guest sees it.</summary>
+/// <summary>An appointment as its guest sees it, in the language it was booked in.</summary>
 /// <param name="Status"><c>confirmed</c> or <c>cancelled</c>.</param>
 /// <param name="CanCancel">Not cancelled and not started yet.</param>
 public sealed record GuestBookingResponse(
@@ -300,8 +346,8 @@ public sealed record GuestBookingResponse(
         ArgumentNullException.ThrowIfNull(view);
         return new(
             view.Page.Slug,
-            view.Page.Title,
-            view.Page.Location,
+            view.Page.TitleIn(view.Booking.Locale),
+            view.Page.LocationIn(view.Booking.Locale),
             view.Booking.Name,
             view.Start.ToDateTimeOffset(),
             view.End.ToDateTimeOffset(),
@@ -368,6 +414,9 @@ public sealed record BookingListResponse(IReadOnlyList<BookingResponse> Items, s
 /// <summary>Parses the text formats of booking requests (<c>400 validation_failed</c> with the field).</summary>
 internal static class BookingInput
 {
+    public static Dictionary<string, BookingPageTextsEntry> Texts(BookingPage page) =>
+        page.Translations.ToDictionary(t => t.Key, t => new BookingPageTextsEntry(t.Value.Title, t.Value.Description, t.Value.Location));
+
     public static string DayName(IsoDayOfWeek day) => day.ToString().ToLowerInvariant();
 
     public static string Status(BookingView view) => view.Cancelled ? "cancelled" : "confirmed";
@@ -389,7 +438,11 @@ internal static class BookingInput
 
     public static BookingForm Form(IReadOnlyList<BookingFieldEntry> fields) => new([.. fields.Select((f, i) =>
         BookingFieldTypes.TryParse(f?.Type, out var type)
-            ? new BookingField(f!.Key, type, f.Label, f.Required, f.Help, f.MinLength, f.MaxLength, f.Min, f.Max, f.Options)
+            ? new BookingField(f!.Key, type, f.Label, f.Required, f.Help, f.MinLength, f.MaxLength, f.Min, f.Max,
+                f.Options is null ? null : [.. f.Options.Select(o => new BookingOption(o?.Key ?? string.Empty, o?.Label ?? string.Empty, o?.Translations))],
+                f.Hidden,
+                f.ShowIf is { } c ? new BookingCondition(c.Field, c.Options) : null,
+                f.Translations?.ToDictionary(t => t.Key, t => new BookingFieldTexts(t.Value?.Label, t.Value?.Help)))
             : throw Validation.Failed($"fields[{i}].type", $"Use one of: {string.Join(", ", BookingFieldTypes.Names)}."))]);
 
     private static readonly Dictionary<string, IsoDayOfWeek> _days =

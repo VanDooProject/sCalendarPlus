@@ -1009,6 +1009,10 @@ export interface components {
       text: string
       address: null | components['schemas']['BookingAddressResponse']
     }
+    BookingConditionEntry: {
+      field: string
+      options: string[]
+    }
     BookingFieldEntry: {
       key: string
       type: string
@@ -1024,11 +1028,28 @@ export interface components {
       min?: null | number
       /** Format: double */
       max?: null | number
-      options?: null | string[]
+      options?: null | components['schemas']['BookingOptionEntry'][]
+      /** @default false */
+      hidden: boolean
+      showIf?: null | components['schemas']['BookingConditionEntry']
+      translations?: null | {
+        [key: string]: components['schemas']['BookingFieldTextsEntry']
+      }
+    }
+    BookingFieldTextsEntry: {
+      label?: null | string
+      help?: null | string
     }
     BookingListResponse: {
       items: components['schemas']['BookingResponse'][]
       nextCursor: null | string
+    }
+    BookingOptionEntry: {
+      key: string
+      label: string
+      translations?: null | {
+        [key: string]: string
+      }
     }
     BookingPageListResponse: {
       items: components['schemas']['BookingPageResponse'][]
@@ -1042,9 +1063,13 @@ export interface components {
       url: string
       embedUrl: string
       scriptUrl: string
+      language: string
       title: string
       description: null | string
       location: null | string
+      translations: {
+        [key: string]: components['schemas']['BookingPageTextsEntry']
+      }
       active: boolean
       timeZone: string
       /** Format: int32 */
@@ -1072,6 +1097,11 @@ export interface components {
       createdAt: string
       /** Format: date-time */
       updatedAt: string
+    }
+    BookingPageTextsEntry: {
+      title?: null | string
+      description?: null | string
+      location?: null | string
     }
     BookingResponse: {
       /** Format: uuid */
@@ -1155,6 +1185,10 @@ export interface components {
       slug?: null | string
       description?: null | string
       location?: null | string
+      language?: null | string
+      translations?: null | {
+        [key: string]: components['schemas']['BookingPageTextsEntry']
+      }
       active?: null | boolean
       timeZone: string
       /** Format: int32 */
@@ -1618,9 +1652,13 @@ export interface components {
     }
     PublicBookingPageResponse: {
       slug: string
+      language: string
       title: string
       description: null | string
       location: null | string
+      translations: {
+        [key: string]: components['schemas']['BookingPageTextsEntry']
+      }
       timeZone: string
       /** Format: int32 */
       durationMinutes: number
@@ -1671,6 +1709,10 @@ export interface components {
       slug?: null | string
       description?: null | string
       location?: null | string
+      language?: null | string
+      translations?: null | {
+        [key: string]: components['schemas']['BookingPageTextsEntry']
+      }
       active?: null | boolean
       timeZone: string
       /** Format: int32 */

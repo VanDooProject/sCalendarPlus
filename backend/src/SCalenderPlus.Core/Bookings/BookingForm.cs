@@ -53,6 +53,23 @@ public static class BookingFieldTypes
     }
 }
 
+/// <summary>
+/// Holds when the select <paramref name="Field"/> was asked and answered with one of <paramref name="Options"/>.
+/// This makes different flows through one form; conditions can build on fields that have one themselves.
+/// </summary>
+/// <param name="Field">Key of an earlier select.</param>
+/// <param name="Options">Keys of its options, so renaming or translating one changes no flow.</param>
+public sealed record BookingCondition(string Field, IReadOnlyList<string> Options);
+
+/// <summary>A choice of a select.</summary>
+/// <param name="Key">Stable name of the choice: what guests' browsers send and conditions refer to.</param>
+/// <param name="Label">In the page's language.</param>
+/// <param name="Translations">The label by locale.</param>
+public sealed record BookingOption(string Key, string Label, IReadOnlyDictionary<string, string>? Translations = null);
+
+/// <summary>Texts of a field in another language; null = as in the page's language.</summary>
+public sealed record BookingFieldTexts(string? Label = null, string? Help = null);
+
 /// <summary>A field of the page's form (the guest's name is always asked and not listed).</summary>
 /// <param name="Key">Stable name of the answer, unique in the form.</param>
 /// <param name="MinLength">Text and textarea.</param>
@@ -60,6 +77,9 @@ public static class BookingFieldTypes
 /// <param name="Min">Number.</param>
 /// <param name="Max">Number.</param>
 /// <param name="Options">Select: the choices.</param>
+/// <param name="Hidden">Kept with its settings, but not asked.</param>
+/// <param name="ShowIf">Asked only after certain answers to an earlier select; null = always.</param>
+/// <param name="Translations">Label and help by locale; <paramref name="Label"/> and <paramref name="Help"/> are in the page's language.</param>
 public sealed partial record BookingField(
     string Key,
     BookingFieldType Type,
@@ -70,7 +90,10 @@ public sealed partial record BookingField(
     int? MaxLength = null,
     decimal? Min = null,
     decimal? Max = null,
-    IReadOnlyList<string>? Options = null)
+    IReadOnlyList<BookingOption>? Options = null,
+    bool Hidden = false,
+    BookingCondition? ShowIf = null,
+    IReadOnlyDictionary<string, BookingFieldTexts>? Translations = null)
 {
     public const int KeyMaxLength = 40;
     public const int LabelMaxLength = 300;
@@ -94,6 +117,16 @@ public sealed record BookingForm(IReadOnlyList<BookingField> Fields)
     public const int MaxFields = 40;
 
     public static BookingForm Empty { get; } = new([]);
+
+    /// <summary>
+    /// The form as guests get it: without hidden fields and without those that depend on one (their condition can
+    /// never hold).
+    /// </summary>
+    public BookingForm Visible()
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        return new BookingForm([.. Fields.Where(f => !f.Hidden && (f.ShowIf is null || keys.Contains(f.ShowIf.Field)) && keys.Add(f.Key))]);
+    }
 }
 
 /// <summary>An answered address; <see cref="Name"/>, <see cref="Company"/> and <see cref="VatId"/> only for billing addresses.</summary>

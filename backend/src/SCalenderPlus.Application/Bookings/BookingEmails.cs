@@ -32,14 +32,16 @@ public sealed class BookingEmails(IOptions<AppOptions> options)
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(booking);
         var german = IsGerman(booking);
-        var where = page.Location is null ? null : german ? $"Ort: {page.Location}" : $"Where: {page.Location}";
+        var title = page.TitleIn(booking.Locale);
+        var location = page.LocationIn(booking.Locale);
+        var where = location is null ? null : german ? $"Ort: {location}" : $"Where: {location}";
         var template = german
             ? new EmailTemplate(
-                $"Termin bestätigt: {page.Title}",
+                $"Termin bestätigt: {title}",
                 [.. new[] { $"Hallo {booking.Name},", "dein Termin ist gebucht.", $"Wann: {When(booking)}", where, "Über den folgenden Link kannst du den Termin ansehen oder absagen." }.OfType<string>()],
                 new EmailAction("Termin ansehen", AppointmentLink(token)))
             : new EmailTemplate(
-                $"Appointment confirmed: {page.Title}",
+                $"Appointment confirmed: {title}",
                 [.. new[] { $"Hi {booking.Name},", "your appointment is booked.", $"When: {When(booking)}", where, "Use the following link to view or cancel it." }.OfType<string>()],
                 new EmailAction("View appointment", AppointmentLink(token)));
         return template.Render(booking.Email!);
@@ -49,9 +51,10 @@ public sealed class BookingEmails(IOptions<AppOptions> options)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(booking);
+        var title = page.TitleIn(booking.Locale);
         var template = IsGerman(booking)
-            ? new EmailTemplate($"Termin abgesagt: {page.Title}", [$"Hallo {booking.Name},", $"dein Termin am {When(booking)} wurde abgesagt."], new EmailAction("Neuen Termin buchen", PageLink(page.Slug)))
-            : new EmailTemplate($"Appointment cancelled: {page.Title}", [$"Hi {booking.Name},", $"your appointment on {When(booking)} was cancelled."], new EmailAction("Book another time", PageLink(page.Slug)));
+            ? new EmailTemplate($"Termin abgesagt: {title}", [$"Hallo {booking.Name},", $"dein Termin am {When(booking)} wurde abgesagt."], new EmailAction("Neuen Termin buchen", PageLink(page.Slug)))
+            : new EmailTemplate($"Appointment cancelled: {title}", [$"Hi {booking.Name},", $"your appointment on {When(booking)} was cancelled."], new EmailAction("Book another time", PageLink(page.Slug)));
         return template.Render(booking.Email!);
     }
 

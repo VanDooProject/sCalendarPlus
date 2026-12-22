@@ -44,6 +44,41 @@ public sealed class BookingFormValidatorTests
     public void Date(string value, bool valid) => Check(BookingFieldType.Date, value, valid ? value : null);
 
     [Fact]
+    public void Only_fields_of_the_chosen_flow_are_asked()
+    {
+        var form = new BookingForm(
+        [
+            new("kind", BookingFieldType.Select, "Kind", Required: true, Options: Options("Private", "Company")),
+            new("size", BookingFieldType.Select, "Size", Required: true, Options: Options("Small", "Large"), ShowIf: new("kind", ["company"])),
+            new("contact", BookingFieldType.Email, "Contact", Required: true, ShowIf: new("size", ["large"])),
+            new("old", BookingFieldType.Text, "Old", Required: true, Hidden: true),
+        ]);
+
+        // Answers of another flow (the guest changed their mind) are neither checked nor stored.
+        var (answers, errors) = Validate(form, new { kind = "private", size = "large", contact = "nope", old = "x" });
+        Assert.Empty(errors);
+        Assert.Equal(["kind"], answers.Items.Select(a => a.Key));
+
+        Assert.Equal(["answers.size"], Validate(form, new { kind = "company" }).Errors.Keys);
+        Assert.Equal(["answers.contact"], Validate(form, new { kind = "company", size = "large" }).Errors.Keys);
+        Assert.Empty(Validate(form, new { kind = "company", size = "small" }).Errors);
+    }
+
+    [Fact]
+    public void Fields_that_depend_on_a_hidden_one_are_not_asked()
+    {
+        var form = new BookingForm(
+        [
+            new("kind", BookingFieldType.Select, "Kind", Options: Options("A"), Hidden: true),
+            new("size", BookingFieldType.Select, "Size", Options: Options("S"), ShowIf: new("kind", ["a"])),
+            new("note", BookingFieldType.Text, "Note", Required: true, ShowIf: new("size", ["s"])),
+        ]);
+
+        Assert.Empty(form.Visible().Fields);
+        Assert.Empty(Validate(form, new { kind = "a", size = "s" }).Answers.Items);
+    }
+
+    [Fact]
     public void Number_has_a_range_and_may_be_a_json_number()
     {
         var field = new BookingField("n", BookingFieldType.Number, "People", Min: 1, Max: 8);
@@ -69,9 +104,9 @@ public sealed class BookingFormValidatorTests
     [Fact]
     public void Select_takes_only_its_options()
     {
-        var field = new BookingField("s", BookingFieldType.Select, "Kind", Options: ["Online", "On site"]);
-        Assert.Equal("On site", Text(field, "On site"));
-        Assert.Null(Text(field, "online"));
+        var field = new BookingField("s", BookingFieldType.Select, "Kind", Options: Options("Online", "On site"));
+        Assert.Equal("On site", Text(field, "on_site")); // sent by key, stored with its label
+        Assert.Null(Text(field, "On site"));
     }
 
     [Fact]
@@ -134,6 +169,8 @@ public sealed class BookingFormValidatorTests
         Assert.Equal(new BookingAddress("Ring 1", "1010", "Wien", "AT", Company: "Lions GmbH", VatId: "ATU12345678"), answer.Address);
         Assert.Equal("Lions GmbH\nRing 1\n1010 Wien\nAT\nATU12345678", answer.Text);
     }
+
+    private static BookingOption[] Options(params string[] labels) => [.. labels.Select(l => new BookingOption(l.ToLowerInvariant().Replace(' ', '_'), l))];
 
     private static void Check(BookingFieldType type, string value, string? expected, string? country = null) =>
         Assert.Equal(expected, Text(new BookingField("f", type, "Field"), value, country));

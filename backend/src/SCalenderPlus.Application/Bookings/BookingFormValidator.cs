@@ -10,7 +10,8 @@ namespace SCalenderPlus.Application.Bookings;
 /// <summary>
 /// Checks and normalizes a guest's answers against the page's form. Collects every problem:
 /// <c>answers.{key}</c>, for addresses <c>answers.{key}.{part}</c>. Answers to unknown keys are ignored (the form
-/// may have changed since the guest loaded it).
+/// may have changed since the guest loaded it), and so are answers to fields that are hidden or whose condition
+/// does not hold: the guest did not see them.
 /// </summary>
 public static class BookingFormValidator
 {
@@ -26,8 +27,16 @@ public static class BookingFormValidator
         ArgumentNullException.ThrowIfNull(answers);
         var items = new List<BookingAnswer>();
         var errors = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var field in form.Fields)
+        var selected = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var field in form.Visible().Fields)
         {
+            // The select comes first, so its answer is known; one that was not asked has none.
+            if (field.ShowIf is { } condition
+                && !(selected.TryGetValue(condition.Field, out var choice) && condition.Options.Contains(choice, StringComparer.Ordinal)))
+            {
+                continue;
+            }
+
             var path = $"answers.{field.Key}";
             var given = answers.TryGetValue(field.Key, out var element) ? element : default;
             if (field.Type is BookingFieldType.Address or BookingFieldType.BillingAddress)
@@ -62,6 +71,22 @@ public static class BookingFormValidator
                 else if (field.Required)
                 {
                     errors[path] = RequiredMessage;
+                }
+
+                continue;
+            }
+
+            if (field.Type == BookingFieldType.Select)
+            {
+                // Sent by key; stored with the label managers know.
+                if (field.Options?.FirstOrDefault(o => o.Key == text) is { } option)
+                {
+                    selected[field.Key] = option.Key;
+                    items.Add(new BookingAnswer(field.Key, field.Type, field.Label, option.Label));
+                }
+                else
+                {
+                    errors[path] = "Pick one of the options.";
                 }
 
                 continue;
@@ -139,8 +164,6 @@ public static class BookingFormValidator
                 return text.Length <= 2000 && Uri.TryCreate(text, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
                     ? (text, null)
                     : (null, "Use an address starting with https://.");
-            case BookingFieldType.Select:
-                return field.Options?.Contains(text, StringComparer.Ordinal) == true ? (text, null) : (null, "Pick one of the options.");
             default:
                 throw new ArgumentOutOfRangeException(nameof(field), field.Type, "Unknown field type.");
         }

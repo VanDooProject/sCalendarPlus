@@ -3616,6 +3616,24 @@
           }
         }
       },
+      "BookingConditionEntry": {
+        "required": [
+          "field",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "BookingFieldEntry": {
         "required": [
           "key",
@@ -3677,8 +3695,48 @@
               "array"
             ],
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/BookingOptionEntry"
             }
+          },
+          "hidden": {
+            "type": "boolean",
+            "default": false
+          },
+          "showIf": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BookingConditionEntry"
+              }
+            ]
+          },
+          "translations": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BookingFieldTextsEntry"
+            }
+          }
+        }
+      },
+      "BookingFieldTextsEntry": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "help": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3700,6 +3758,30 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "BookingOptionEntry": {
+        "required": [
+          "key",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "translations": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -3725,9 +3807,11 @@
           "url",
           "embedUrl",
           "scriptUrl",
+          "language",
           "title",
           "description",
           "location",
+          "translations",
           "active",
           "timeZone",
           "durationMinutes",
@@ -3769,6 +3853,9 @@
           "scriptUrl": {
             "type": "string"
           },
+          "language": {
+            "type": "string"
+          },
           "title": {
             "type": "string"
           },
@@ -3783,6 +3870,12 @@
               "null",
               "string"
             ]
+          },
+          "translations": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BookingPageTextsEntry"
+            }
           },
           "active": {
             "type": "boolean"
@@ -3865,6 +3958,29 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "BookingPageTextsEntry": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -4191,6 +4307,21 @@
               "null",
               "string"
             ]
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "translations": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BookingPageTextsEntry"
+            }
           },
           "active": {
             "type": [
@@ -6054,9 +6185,11 @@
       "PublicBookingPageResponse": {
         "required": [
           "slug",
+          "language",
           "title",
           "description",
           "location",
+          "translations",
           "timeZone",
           "durationMinutes",
           "firstDate",
@@ -6067,6 +6200,9 @@
         "type": "object",
         "properties": {
           "slug": {
+            "type": "string"
+          },
+          "language": {
             "type": "string"
           },
           "title": {
@@ -6083,6 +6219,12 @@
               "null",
               "string"
             ]
+          },
+          "translations": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BookingPageTextsEntry"
+            }
           },
           "timeZone": {
             "type": "string"
@@ -6314,6 +6456,21 @@
               "null",
               "string"
             ]
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "translations": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BookingPageTextsEntry"
+            }
           },
           "active": {
             "type": [

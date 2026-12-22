@@ -15,6 +15,7 @@ using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Time;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Application.Bookings;
 
@@ -112,7 +113,7 @@ public sealed class BookingService(
                 Name = name,
                 Email = answers.Items.FirstOrDefault(a => a.Type == BookingFieldType.Email)?.Text,
                 Answers = answers,
-                Locale = request.Locale == "de" ? "de" : "en",
+                Locale = UserPreferences.SupportedLocales.Contains(request.Locale, StringComparer.Ordinal) ? request.Locale! : page.Language,
                 TimeZone = TimeZoneIds.IsValid(request.TimeZone) && request.TimeZone!.Length <= BookingPage.TimeZoneMaxLength ? request.TimeZone : page.TimeZone,
                 TokenHash = HashToken(token),
                 CreatedAt = now,

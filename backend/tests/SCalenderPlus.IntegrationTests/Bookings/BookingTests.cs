@@ -158,6 +158,59 @@ public sealed class BookingTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Forms_have_flows_and_hidden_fields()
+    {
+        object kind = new { key = "kind", type = "select", label = "Kind", required = true, options = new[] { new { key = "private", label = "Private" }, new { key = "company", label = "Company" } } };
+        object invoice = new { key = "vat", type = "text", label = "VAT id", required = true, showIf = new { field = "kind", options = new[] { "company" } } };
+        var page = await CreatePageAsync(new { fields = new[] { kind, invoice, new { key = "secret", type = "text", label = "Internal", required = true, hidden = true } } });
+
+        var shown = (await PublicPageAsync(page))["fields"]!.AsArray();
+        Assert.Equal(["kind", "vat"], shown.Select(f => (string?)f!["key"]));
+        Assert.Equal("kind", (string?)shown[1]!["showIf"]!["field"]);
+
+        using var refused = await BookAsync(page, "09:00", new { kind = "company" });
+        var problem = await ProblemResponse.AssertProblemAsync(refused, HttpStatusCode.BadRequest, ErrorCodes.ValidationFailed);
+        Assert.Equal(["answers.vat"], problem["errors"]!.AsObject().Select(e => e.Key));
+        await BookedAsync(page, "09:00", new { kind = "private" });
+
+        await RefusedAsync(new { fields = new[] { invoice, kind } }, "fields[0].showIf");
+        foreach (var options in new string[][] { ["other"], [] })
+        {
+            await RefusedAsync(new { fields = new[] { kind, new { key = "vat", type = "text", label = "VAT id", showIf = new { field = "kind", options } } } }, "fields[1].showIf");
+        }
+    }
+
+    [Fact]
+    public async Task Guests_get_the_texts_of_their_language_and_the_host_the_pages_own()
+    {
+        object[] fields =
+        [
+            new { key = "mail", type = "email", label = "Email", required = true, translations = new { de = new { label = "E-Mail" } } },
+            new { key = "kind", type = "select", label = "Kind", options = new[] { new { key = "company", label = "Company", translations = new { de = "Firma" } } } },
+        ];
+        var page = await CreatePageAsync(new { location = "Office", translations = new { de = new { title = "Erstgespräch", location = " " } }, fields });
+
+        var shown = await PublicPageAsync(page);
+        Assert.Equal("en", (string?)shown["language"]);
+        Assert.Equal("Erstgespräch", (string?)shown["translations"]!["de"]!["title"]);
+        Assert.Equal("E-Mail", (string?)shown["fields"]![0]!["translations"]!["de"]!["label"]);
+        Assert.Equal("Firma", (string?)shown["fields"]![1]!["options"]![0]!["translations"]!["de"]);
+
+        var email = ApiTestHost.UniqueEmail("gast");
+        using var response = await _guest.SendJsonAsync(HttpMethod.Post, $"/api/v1/public/booking-pages/{page.Slug}/bookings", new { start = At("09:00").ToString(), name = "Gina", locale = "de", answers = new { mail = email, kind = "company" } });
+        var created = await response.JsonAsync();
+        Assert.Equal("Erstgespräch", (string?)created["booking"]!["title"]);
+        Assert.Equal("Office", (string?)created["booking"]!["location"]);
+        Assert.Equal("Termin bestätigt: Erstgespräch", Assert.Single(await _host.EmailsToAsync(email)).Subject);
+        var booking = Assert.Single(await BookingsAsync(page))!;
+        Assert.Equal("Company", Answer(booking, "kind"));
+
+        await RefusedAsync(new { language = "fr" }, "language");
+        await RefusedAsync(new { translations = new { en = new { title = "x" } } }, "translations.en");
+        await RefusedAsync(new { fields = new[] { new { key = "a", type = "text", label = "A", translations = new { fr = new { label = "x" } } } } }, "fields[0].translations.fr");
+    }
+
+    [Fact]
     public async Task Two_guests_at_the_same_moment_get_one_appointment()
     {
         var page = await CreatePageAsync();
@@ -426,6 +479,13 @@ public sealed class BookingTests(PostgresFixture postgres) : IAsyncLifetime
     {
         using var response = await BookAsync(page, time, answers);
         Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+        return await response.JsonAsync();
+    }
+
+    private async Task<JsonNode> PublicPageAsync(PageRef page)
+    {
+        using var response = await _guest.GetAsync(new Uri($"/api/v1/public/booking-pages/{page.Slug}", UriKind.Relative), Ct);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         return await response.JsonAsync();
     }
 

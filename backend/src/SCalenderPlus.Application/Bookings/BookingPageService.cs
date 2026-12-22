@@ -12,6 +12,7 @@ using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.Core.Time;
+using SCalenderPlus.Core.Users;
 using Calendar = SCalenderPlus.Core.Calendars.Calendar;
 
 namespace SCalenderPlus.Application.Bookings;
@@ -20,6 +21,8 @@ namespace SCalenderPlus.Application.Bookings;
 /// <param name="Slug">Null: derived from the title on create, unchanged on update.</param>
 /// <param name="SlotIntervalMinutes">Null: the duration.</param>
 /// <param name="BusyCalendarIds">Additional calendars whose events block slots.</param>
+/// <param name="Language">Locale of the texts.</param>
+/// <param name="Translations">The page's texts in other locales.</param>
 public sealed record BookingPageSettings(
     string Title,
     string TimeZone,
@@ -39,7 +42,9 @@ public sealed record BookingPageSettings(
     bool AllDayEventsBlock = true,
     bool DetailsInEvent = false,
     string? DefaultCountry = null,
-    IReadOnlyList<Guid>? BusyCalendarIds = null);
+    IReadOnlyList<Guid>? BusyCalendarIds = null,
+    string Language = "en",
+    IReadOnlyDictionary<string, BookingPageTexts>? Translations = null);
 
 public sealed record BookingPageView(BookingPage Page, IReadOnlyList<Guid> BusyCalendarIds);
 
@@ -250,6 +255,14 @@ public sealed class BookingPageService(IAppDbContext db, CalendarAccessLoader ca
         page.Title = EventService.Optional(s.Title ?? string.Empty, BookingPage.TitleMaxLength, "title") ?? throw Validation.Failed("title", "Give the page a title.");
         page.Description = EventService.Optional(s.Description ?? string.Empty, BookingPage.DescriptionMaxLength, "description");
         page.Location = EventService.Optional(s.Location ?? string.Empty, BookingPage.LocationMaxLength, "location");
+        page.Language = UserPreferences.SupportedLocales.Contains(s.Language, StringComparer.Ordinal)
+            ? s.Language
+            : throw Validation.Failed("language", $"Use one of: {string.Join(", ", UserPreferences.SupportedLocales)}.");
+        page.Translations = Translated(s.Translations, page.Language, "translations", new BookingPageTexts(), (texts, path) => new BookingPageTexts(
+            EventService.Optional(texts.Title ?? string.Empty, BookingPage.TitleMaxLength, $"{path}.title"),
+            EventService.Optional(texts.Description ?? string.Empty, BookingPage.DescriptionMaxLength, $"{path}.description"),
+            EventService.Optional(texts.Location ?? string.Empty, BookingPage.LocationMaxLength, $"{path}.location")))
+            ?? new Dictionary<string, BookingPageTexts>();
         page.Slug = BookingPage.IsValidSlug(s.Slug)
             ? s.Slug!
             : throw Validation.Failed("slug", $"Use {BookingPage.SlugMinLength} to {BookingPage.SlugMaxLength} lowercase letters, digits and single hyphens.");
@@ -268,7 +281,7 @@ public sealed class BookingPageService(IAppDbContext db, CalendarAccessLoader ca
             : PostalFormats.Countries.Contains(s.DefaultCountry) ? s.DefaultCountry
             : throw Validation.Failed("defaultCountry", "Use an ISO 3166-1 alpha-2 country code like AT.");
         page.Hours = ValidHours(s.Hours);
-        page.Form = ValidForm(s.Form);
+        page.Form = ValidForm(s.Form, page.Language);
     }
 
     private static int InRange(int value, int min, int max, string field) =>
@@ -296,7 +309,31 @@ public sealed class BookingPageService(IAppDbContext db, CalendarAccessLoader ca
             [.. hours.Dates.OrderBy(d => d.Date).Select(d => new DateHours(d.Date, Ranges(d.Ranges, "dateHours")))]);
     }
 
-    private static BookingForm ValidForm(BookingForm form)
+    /// <summary>
+    /// Texts in the other supported locales, each checked by <paramref name="valid"/>; entries without any text are
+    /// left out, null when none remains.
+    /// </summary>
+    private static Dictionary<string, T>? Translated<T>(IReadOnlyDictionary<string, T>? translations, string language, string path, T empty, Func<T, string, T> valid)
+        where T : class
+    {
+        var result = new Dictionary<string, T>(StringComparer.Ordinal);
+        foreach (var (locale, texts) in translations ?? new Dictionary<string, T>())
+        {
+            if (locale == language || !UserPreferences.SupportedLocales.Contains(locale, StringComparer.Ordinal))
+            {
+                throw Validation.Failed($"{path}.{locale}", $"Use a language other than the page's: {string.Join(", ", UserPreferences.SupportedLocales)}.");
+            }
+
+            if (texts is not null && valid(texts, $"{path}.{locale}") is var checkedTexts && !checkedTexts.Equals(empty))
+            {
+                result[locale] = checkedTexts;
+            }
+        }
+
+        return result.Count > 0 ? result : null;
+    }
+
+    private static BookingForm ValidForm(BookingForm form, string language)
     {
         if (form.Fields.Count > BookingForm.MaxFields)
         {
@@ -304,11 +341,58 @@ public sealed class BookingPageService(IAppDbContext db, CalendarAccessLoader ca
         }
 
         var keys = new HashSet<string>(StringComparer.Ordinal);
-        return new BookingForm([.. form.Fields.Select((f, i) => ValidField(f, $"fields[{i}]", keys))]);
+        var fields = new List<BookingField>(form.Fields.Count);
+        foreach (var f in form.Fields)
+        {
+            var path = $"fields[{fields.Count}]";
+            fields.Add(ValidField(f, path, keys, language) with { Hidden = f.Hidden, ShowIf = ValidCondition(f.ShowIf, fields, $"{path}.showIf") });
+        }
+
+        return new BookingForm(fields);
+    }
+
+    /// <summary>Only an earlier select, so the guest has answered it and conditions cannot form a circle.</summary>
+    private static BookingCondition? ValidCondition(BookingCondition? condition, List<BookingField> earlier, string path)
+    {
+        if (condition is null)
+        {
+            return null;
+        }
+
+        var source = earlier.Find(f => f.Key == condition.Field && f.Type == BookingFieldType.Select)
+            ?? throw Validation.Failed(path, "Use the key of a select field further up.");
+        var options = (condition.Options ?? []).Select(o => o?.Trim() ?? string.Empty).Distinct(StringComparer.Ordinal).ToList();
+        return options.Count > 0 && options.All(o => source.Options!.Any(s => s.Key == o))
+            ? new BookingCondition(source.Key, options)
+            : throw Validation.Failed(path, "Give at least one option, all of them from the select field.");
+    }
+
+    private static BookingOption ValidOption(BookingOption? o, string path, string language)
+    {
+        if (!BookingField.IsValidKey(o?.Key))
+        {
+            throw Validation.Failed(path, $"Give each option a key of up to {BookingField.KeyMaxLength} lowercase letters, digits and underscores, starting with a letter.");
+        }
+
+        var translations = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (locale, label) in o!.Translations ?? new Dictionary<string, string>())
+        {
+            if (locale == language || !UserPreferences.SupportedLocales.Contains(locale, StringComparer.Ordinal))
+            {
+                throw Validation.Failed(path, "Translate options to supported languages other than the page's.");
+            }
+
+            if (EventService.Optional(label ?? string.Empty, BookingField.OptionMaxLength, path) is { } text)
+            {
+                translations[locale] = text;
+            }
+        }
+
+        return new BookingOption(o.Key, o.Label?.Trim() ?? string.Empty, translations.Count > 0 ? translations : null);
     }
 
     /// <summary>The field with only the constraints its type has.</summary>
-    private static BookingField ValidField(BookingField f, string path, HashSet<string> keys)
+    private static BookingField ValidField(BookingField f, string path, HashSet<string> keys, string language)
     {
         if (!BookingField.IsValidKey(f.Key) || !keys.Add(f.Key))
         {
@@ -316,7 +400,12 @@ public sealed class BookingPageService(IAppDbContext db, CalendarAccessLoader ca
         }
 
         var label = EventService.Optional(f.Label ?? string.Empty, BookingField.LabelMaxLength, $"{path}.label") ?? throw Validation.Failed($"{path}.label", "Give the field a label.");
-        var valid = new BookingField(f.Key, f.Type, label, f.Required, EventService.Optional(f.Help ?? string.Empty, BookingField.HelpMaxLength, $"{path}.help"));
+        var valid = new BookingField(f.Key, f.Type, label, f.Required, EventService.Optional(f.Help ?? string.Empty, BookingField.HelpMaxLength, $"{path}.help"))
+        {
+            Translations = Translated(f.Translations, language, $"{path}.translations", new BookingFieldTexts(), (texts, at) => new BookingFieldTexts(
+                EventService.Optional(texts.Label ?? string.Empty, BookingField.LabelMaxLength, $"{at}.label"),
+                EventService.Optional(texts.Help ?? string.Empty, BookingField.HelpMaxLength, $"{at}.help"))),
+        };
         switch (f.Type)
         {
             case BookingFieldType.Text or BookingFieldType.TextArea:
@@ -337,10 +426,11 @@ public sealed class BookingPageService(IAppDbContext db, CalendarAccessLoader ca
                     ? throw Validation.Failed($"{path}.max", "The maximum must not be less than the minimum.")
                     : valid with { Min = f.Min, Max = f.Max };
             case BookingFieldType.Select:
-                var options = (f.Options ?? []).Select(o => o?.Trim() ?? string.Empty).ToList();
+                var options = (f.Options ?? []).Select(o => ValidOption(o, $"{path}.options", language)).ToList();
                 return options.Count is >= 1 and <= BookingField.MaxOptions
-                    && options.All(o => o.Length is >= 1 and <= BookingField.OptionMaxLength)
-                    && options.Distinct(StringComparer.Ordinal).Count() == options.Count
+                    && options.All(o => o.Label.Length is >= 1 and <= BookingField.OptionMaxLength)
+                    && options.DistinctBy(o => o.Key, StringComparer.Ordinal).Count() == options.Count
+                    && options.DistinctBy(o => o.Label, StringComparer.Ordinal).Count() == options.Count
                         ? valid with { Options = options }
                         : throw Validation.Failed($"{path}.options", $"Give 1 to {BookingField.MaxOptions} different options of up to {BookingField.OptionMaxLength} characters.");
             default:

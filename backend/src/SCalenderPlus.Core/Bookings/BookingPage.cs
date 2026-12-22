@@ -18,6 +18,7 @@ public sealed partial class BookingPage
     public const int DescriptionMaxLength = 4000;
     public const int LocationMaxLength = 500;
     public const int TimeZoneMaxLength = 64;
+    public const int LanguageMaxLength = 10;
     public const int MinDuration = 5;
     public const int MaxDuration = 24 * 60;
     public const int MaxBuffer = 24 * 60;
@@ -37,12 +38,21 @@ public sealed partial class BookingPage
     /// <summary>The public address <c>/book/{slug}</c>, unique on the instance.</summary>
     public string Slug { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Locale of the page's texts (title, description, location, form); one of <c>UserPreferences.SupportedLocales</c>.
+    /// The calendar and the managers' list of bookings always use it.
+    /// </summary>
+    public string Language { get; set; } = "en";
+
     public string Title { get; set; } = string.Empty;
 
     public string? Description { get; set; }
 
     /// <summary>Shown to guests and copied to the event.</summary>
     public string? Location { get; set; }
+
+    /// <summary>Title, description and location for guests who use another language, by locale.</summary>
+    public IReadOnlyDictionary<string, BookingPageTexts> Translations { get; set; } = new Dictionary<string, BookingPageTexts>();
 
     /// <summary>Inactive pages answer 404; existing appointments stay.</summary>
     public bool Active { get; set; } = true;
@@ -96,6 +106,11 @@ public sealed partial class BookingPage
     /// <summary>Optimistic concurrency token (PostgreSQL <c>xmin</c>).</summary>
     public uint Version { get; set; }
 
+    /// <summary>The title for a guest; the page's own where there is no translation.</summary>
+    public string TitleIn(string locale) => Translations.GetValueOrDefault(locale)?.Title ?? Title;
+
+    public string? LocationIn(string locale) => Translations.GetValueOrDefault(locale)?.Location ?? Location;
+
     /// <summary>Lowercase letters, digits and single inner hyphens.</summary>
     public static bool IsValidSlug(string? slug) =>
         slug is { Length: >= SlugMinLength and <= SlugMaxLength } && SlugPattern().IsMatch(slug);
@@ -103,6 +118,9 @@ public sealed partial class BookingPage
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
     private static partial Regex SlugPattern();
 }
+
+/// <summary>Texts of a page in another language; null = as in the page's language.</summary>
+public sealed record BookingPageTexts(string? Title = null, string? Description = null, string? Location = null);
 
 /// <summary>
 /// Another calendar whose events block the page's slots (<c>booking_page_busy_calendars</c>). It is read with the

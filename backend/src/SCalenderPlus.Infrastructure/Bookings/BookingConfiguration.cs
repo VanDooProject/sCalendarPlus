@@ -25,6 +25,8 @@ internal sealed class BookingConfiguration :
         builder.Property(p => p.Description).HasMaxLength(BookingPage.DescriptionMaxLength);
         builder.Property(p => p.Location).HasMaxLength(BookingPage.LocationMaxLength);
         builder.Property(p => p.TimeZone).HasMaxLength(BookingPage.TimeZoneMaxLength);
+        builder.Property(p => p.Language).HasMaxLength(BookingPage.LanguageMaxLength);
+        builder.Property(p => p.Translations).HasColumnType("jsonb").HasConversion(t => BookingJson.Write(t), json => BookingJson.Read<IReadOnlyDictionary<string, BookingPageTexts>>(json));
         builder.Property(p => p.DefaultCountry).HasMaxLength(2);
         builder.Property(p => p.Hours).HasColumnType("jsonb").HasConversion(h => BookingJson.Write(h), json => BookingJson.ReadHours(json));
         builder.Property(p => p.Form).HasColumnType("jsonb").HasConversion(f => BookingJson.Write(f), json => BookingJson.Read<BookingForm>(json));
