@@ -116,6 +116,19 @@ public sealed class SeatTests(PostgresFixture postgres) : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_calendar_handed_to_a_group_counts_its_members()
+    {
+        await StartAsync();
+        var (olga, lions, _) = await FullGroupAsync();
+        await Host.AddMemberAsync(lions, (await PersonAsync("Vera")).Id, GroupRole.Member);
+        var calendar = await olga.CreateCalendarAsync("Own");
+
+        await AssertEditorsLimitAsync(await olga.SendJsonAsync(HttpMethod.Post, $"/api/v1/calendars/{calendar}/transfer", new { groupId = lions }, "*"));
+        using var readOnly = await olga.SendJsonAsync(HttpMethod.Post, $"/api/v1/calendars/{calendar}/transfer", new { groupId = lions, groupRoleDefaults = _readOnlyMembers }, "*");
+        Assert.True(readOnly.IsSuccessStatusCode, await readOnly.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
     public async Task A_viewer_who_may_edit_one_upcoming_event_is_an_editor()
     {
         await StartAsync();

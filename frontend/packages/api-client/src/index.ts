@@ -1,5 +1,5 @@
 /**
- * sCalenderPlus API client: types generated from `backend/openapi/v1.json` by openapi-typescript
+ * sCalendarPlus API client: types generated from `backend/openapi/v1.json` by openapi-typescript
  * (`pnpm --filter @scalenderplus/api-client generate`) and a typed openapi-fetch client.
  * See docs/architecture/api.md §6.
  */
@@ -55,6 +55,26 @@ export const API_BASE_PATH = '/api/v1'
 
 /** Status of two-factor authentication (`GET /api/v1/me/two-factor`). */
 export type TwoFactorStatus = components['schemas']['TwoFactorStatusResponse']
+export type DataExportResponse = components['schemas']['DataExportResponse']
+
+/** An entry of the notification list (`GET /api/v1/notifications`). */
+export type NotificationResponse = components['schemas']['NotificationResponse']
+
+/** Body of `PATCH /api/v1/me/notifications`; members left out stay unchanged. */
+export type UpdateNotificationSettingsRequest =
+  components['schemas']['UpdateNotificationSettingsRequest']
+
+/** A signed-in browser of the user (`GET /api/v1/auth/sessions`). */
+export type SessionResponse = components['schemas']['SessionResponse']
+
+/** A passkey of the user (`GET /api/v1/me/passkeys`). */
+export type PasskeyResponse = components['schemas']['PasskeyResponse']
+
+/** A personal API token (`GET /api/v1/api-tokens`); never contains the secret. */
+export type ApiTokenResponse = components['schemas']['ApiTokenResponse']
+
+/** Notification settings and the linked Telegram chat (`GET /api/v1/me/notifications`, with `ETag`). */
+export type NotificationSettingsResponse = components['schemas']['NotificationSettingsResponse']
 
 /** A calendar visible to the signed-in user (`GET /api/v1/calendars`). */
 export type CalendarResponse = components['schemas']['CalendarResponse']
@@ -65,6 +85,9 @@ export type InvitePreviewResponse = components['schemas']['InvitePreviewResponse
 /** An event, occurrence or busy block (`title: null`, times only) as the api returns it. */
 export type EventResponse = components['schemas']['EventResponse']
 
+/** My category filter (`GET /api/v1/me/event-filter`; `etag` is the `If-Match` of changing it). */
+export type EventFilterResponse = components['schemas']['EventFilterResponse']
+
 /** My personal overlay of a calendar (`hidden`, `color`; `etag` is the `If-Match` of changing it). */
 export type CalendarPrefsResponse = components['schemas']['CalendarPrefsResponse']
 
@@ -72,6 +95,7 @@ export type CalendarPrefsResponse = components['schemas']['CalendarPrefsResponse
 export type GrantResponse = components['schemas']['GrantResponse']
 
 /** An event permission override (`GET/PUT /events/{id}/overrides`). */
+export type AttendeeResponse = components['schemas']['AttendeeResponse']
 export type OverrideResponse = components['schemas']['OverrideResponse']
 
 /** The overrides of an event with their `etag`. */
@@ -82,3 +106,15 @@ export type AccessExplanationResponse = components['schemas']['AccessExplanation
 
 /** One step of the explainer (`kind` in snake case). */
 export type ExplainStepResponse = components['schemas']['ExplainStepResponse']
+
+/** Deletion state of my account (`GET /me/deletion`): the schedule, the grace period and what blocks it. */
+export type AccountDeletionResponse = components['schemas']['AccountDeletionResponse']
+
+/** A group I own alone (with other members) or a calendar of mine shared with others: blocks deleting the account. */
+export type AccountDeletionBlocker = components['schemas']['AccountDeletionBlocker']
+
+/** Report of `POST /api/v1/calendars/{id}/ics-upload` (preview with `dryRun=true`, or the import). */
+export type IcsUploadResponse = components['schemas']['IcsUploadResponse']
+
+/** One event of an uploaded file and what the upload does with it (`action`: create, duplicate, skip). */
+export type IcsUploadItem = components['schemas']['IcsUploadItem']

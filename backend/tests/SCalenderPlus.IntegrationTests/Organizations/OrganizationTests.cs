@@ -1,10 +1,16 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Errors;
+using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.IntegrationTests.Auth;
 using SCalenderPlus.IntegrationTests.Billing;
 using SCalenderPlus.IntegrationTests.Calendars;
+using SCalenderPlus.IntegrationTests.Events;
 using SCalenderPlus.IntegrationTests.Groups;
 using SCalenderPlus.IntegrationTests.Infrastructure;
 using SCalenderPlus.IntegrationTests.Problems;
@@ -215,6 +221,40 @@ public sealed class OrganizationTests(PostgresFixture postgres) : IAsyncDisposab
     }
 
     [Fact]
+    public async Task Deleting_the_last_owners_account_needs_a_successor_and_the_purge_finds_one()
+    {
+        await StartAsync();
+        var (olgaEmail, olga) = await PersonAsync("Olga");
+        var (miaEmail, mia) = await PersonAsync("Mia");
+        var lions = await olga.CreateGroupAsync("Lions");
+        var (olgaId, miaId) = ((await Host.FindUserAsync(olgaEmail)).Id, (await Host.FindUserAsync(miaEmail)).Id);
+        await Host.AddMemberAsync(lions, miaId, GroupRole.Owner);
+        var org = await CreateOrganizationAsync(olga, "Sports club");
+        await SubscribeAsync(olga, org, "active");
+        await SetMemberAsync(olga, org, miaId, "member", HttpStatusCode.NoContent);
+
+        var blocker = Assert.Single((await GetAsync(olga, "/api/v1/me/deletion"))["blockers"]!.AsArray())!;
+        Assert.Equal(("organization", org, "sole_owner", 1), ((string?)blocker["type"], (Guid)blocker["id"]!, (string?)blocker["reason"], (int)blocker["count"]!));
+
+        // It became the last owner during the grace period.
+        await PurgeAsync(olgaId);
+        Assert.Equal("owner", (string?)(await GetAsync(mia, $"/api/v1/orgs/{org}"))["myRole"]);
+        Assert.Equal(0, await CancelJobsAsync());
+
+        // Alone now: the organization goes with the account, its group is billed to Mia's account until the purge ends it too.
+        await SendAsync(mia, HttpMethod.Put, $"/api/v1/orgs/{org}/groups/{lions}", HttpStatusCode.NoContent);
+        await PurgeAsync(miaId);
+        Assert.False(await Host.QueryAsync(db => db.Organizations.AnyAsync(Ct)));
+        Assert.False(await Host.QueryAsync(db => db.Groups.AnyAsync(Ct)));
+        Assert.Equal(1, await CancelJobsAsync());
+
+        await using var scope = Host.Api.Services.CreateAsyncScope();
+        var reconcile = ActivatorUtilities.CreateInstance<BillingReconcileJobHandler>(scope.ServiceProvider); // even if the job got lost
+        await reconcile.HandleAsync(new JobContext(Guid.Empty, reconcile.Type, 1, 1, "{}"), Ct);
+        Assert.Equal("canceled", _stripe.Subscriptions["sub_1"].Status);
+    }
+
+    [Fact]
     public async Task Renaming_needs_the_current_version()
     {
         await StartAsync();
@@ -300,6 +340,17 @@ public sealed class OrganizationTests(PostgresFixture postgres) : IAsyncDisposab
         _stripe.Subscriptions["sub_1"] = new("sub_1", "cus_1", "price_team_month", status, Quantity: 3);
         using var delivered = await FakeStripe.DeliverAsync(Host, "cus_1");
         Assert.Equal(HttpStatusCode.NoContent, delivered.StatusCode);
+    }
+
+    private Task<int> CancelJobsAsync() =>
+        Host.QueryAsync(db => db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM jobs WHERE type = 'billing.cancel'").SingleAsync(Ct));
+
+    private async Task PurgeAsync(Guid userId)
+    {
+        await Host.ExecuteSqlAsync($"UPDATE users SET deleted_at = date_trunc('second', now()) - interval '15 days' WHERE id = {userId}");
+        var requestedAt = await Host.QueryAsync(db => db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.DeletedAt).SingleAsync(Ct));
+        await using var scope = Host.Api.Services.CreateAsyncScope();
+        Assert.True(await scope.ServiceProvider.GetRequiredService<AccountPurgeService>().PurgeAsync(userId, requestedAt!.Value, Ct));
     }
 
     private static async Task SetMemberAsync(HttpClient client, Guid org, Guid userId, string role, HttpStatusCode expected)

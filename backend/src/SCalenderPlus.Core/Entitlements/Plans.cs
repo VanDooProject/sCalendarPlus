@@ -29,6 +29,12 @@ public enum PlanLimit
     /// <summary>Override entries on one event.</summary>
     OverridesPerEvent,
 
+    /// <summary>Usable personal API tokens of the user.</summary>
+    ApiTokens,
+
+    /// <summary>Subscriptions to external calendars, per calendar plan subject.</summary>
+    IcsSubscriptions,
+
     /// <summary>Distinct people who can add or change something in any calendar of the subject (<see cref="Audience.Editors"/>).</summary>
     Editors,
 }
@@ -36,6 +42,19 @@ public enum PlanLimit
 /// <summary>The limits of one plan; <c>null</c> = unlimited.</summary>
 public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int? MembersPerGroup, int? EventsWithOverrides, int? OverridesPerEvent)
 {
+    public int? ApiTokens { get; init; }
+
+    /// <summary>API tokens may only have read scopes.</summary>
+    public bool ReadOnlyApiTokens { get; init; }
+
+    /// <summary>Shortest default sync interval: keeps the load on external servers reasonable whatever the plan.</summary>
+    public const int DefaultMinIcsSyncMinutes = 15;
+
+    public int? IcsSubscriptions { get; init; }
+
+    /// <summary>Shortest interval at which subscribed calendars sync, in minutes.</summary>
+    public int MinIcsSyncMinutes { get; init; } = DefaultMinIcsSyncMinutes;
+
     /// <summary>How many days back the history of calendars, events and groups goes (no countable limit, so not in <see cref="PlanLimit"/>).</summary>
     public int? HistoryDays { get; init; }
 
@@ -51,6 +70,8 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
         PlanLimit.MembersPerGroup => MembersPerGroup,
         PlanLimit.EventsWithOverrides => EventsWithOverrides,
         PlanLimit.OverridesPerEvent => OverridesPerEvent,
+        PlanLimit.ApiTokens => ApiTokens,
+        PlanLimit.IcsSubscriptions => IcsSubscriptions,
         PlanLimit.Editors => Editors,
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };
@@ -77,7 +98,7 @@ public sealed record OverrideUsage(int ActiveEventsWithOverrides, bool EventIsAc
 public static class PlanLimits
 {
     public static IReadOnlyList<PlanLimit> All { get; } =
-        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.Editors];
+        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.IcsSubscriptions, PlanLimit.ApiTokens, PlanLimit.Editors];
 
     /// <summary>The stable API key of a limit (snake case, e.g. <c>events_with_overrides</c>).</summary>
     public static string Key(PlanLimit limit) => limit switch
@@ -87,6 +108,8 @@ public static class PlanLimits
         PlanLimit.MembersPerGroup => "members_per_group",
         PlanLimit.EventsWithOverrides => "events_with_overrides",
         PlanLimit.OverridesPerEvent => "overrides_per_event",
+        PlanLimit.ApiTokens => "api_tokens",
+        PlanLimit.IcsSubscriptions => "ics_subscriptions",
         PlanLimit.Editors => "editors",
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };

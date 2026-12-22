@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Persistence;
@@ -25,6 +26,7 @@ public sealed class GroupMembershipService(
     IAppDbContext db,
     IAuditLog audit,
     IUserDirectory users,
+    AccessFence fence,
     IEnumerable<IGroupMembershipObserver> observers,
     PlanEnforcementService enforcement,
     AudienceService audience,
@@ -64,6 +66,7 @@ public sealed class GroupMembershipService(
     {
         return await db.InTransactionAsync(async ct =>
         {
+            await LockAsync(actorId, groupId, userId, ct).ConfigureAwait(false);
             var (group, actor) = await LoadAsync(actorId, groupId, tracked: true, ct).ConfigureAwait(false);
             var member = await FindMemberAsync(groupId, userId, ct).ConfigureAwait(false);
             var target = await TargetAsync(group, member, actorId, ct).ConfigureAwait(false);
@@ -117,6 +120,7 @@ public sealed class GroupMembershipService(
     {
         await db.InTransactionAsync(async ct =>
         {
+            await LockAsync(actorId, groupId, userId, ct).ConfigureAwait(false);
             var (group, actor) = await LoadAsync(actorId, groupId, tracked: true, ct).ConfigureAwait(false);
             var member = await FindMemberAsync(groupId, userId, ct).ConfigureAwait(false);
             var target = await TargetAsync(group, member, actorId, ct).ConfigureAwait(false);
@@ -175,13 +179,21 @@ public sealed class GroupMembershipService(
             // The group and its calendars count against another plan now (unless an organization's), and make room in the previous one.
             await enforcement.EnforceAsync(newBillingOwnerId, cancellationToken).ConfigureAwait(false);
             await enforcement.EnforceAsync(previousOwnerId, cancellationToken).ConfigureAwait(false);
-            db.ClearTracked();
+            db.StopTracking();
             group = await db.Groups.AsNoTracking().SingleAsync(g => g.Id == groupId, cancellationToken).ConfigureAwait(false);
         }
 
         var count = await db.GroupMembers.CountAsync(m => m.GroupId == groupId, cancellationToken).ConfigureAwait(false);
         return new GroupView(group, actor.Role, count);
     }
+
+    /// <summary>
+    /// Holds off event writes and other access changes that depend on the member's (or the actor's) role until the
+    /// commit, and waits for running ones, so that the observers see their result (issue #64).
+    /// </summary>
+    private async Task LockAsync(Guid actorId, Guid groupId, Guid userId, CancellationToken cancellationToken) =>
+        await fence.ForChangeAsync(
+            await fence.CalendarsOfGroupAsync(groupId, cancellationToken).ConfigureAwait(false), [groupId], [actorId, userId], cancellationToken).ConfigureAwait(false);
 
     private async Task<(Group Group, GroupMember Actor)> LoadAsync(Guid actorId, Guid groupId, bool tracked, CancellationToken cancellationToken)
     {

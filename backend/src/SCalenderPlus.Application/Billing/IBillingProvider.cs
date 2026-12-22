@@ -30,6 +30,9 @@ public interface IBillingProvider
     /// <summary>All subscriptions of a customer in their current state, ended ones included.</summary>
     Task<IReadOnlyList<ProviderSubscription>> GetSubscriptionsAsync(string customerId, CancellationToken cancellationToken = default);
 
+    /// <summary>Ends a subscription at once: no renewal, no further payment attempts, no refund.</summary>
+    Task CancelSubscriptionAsync(string subscriptionId, CancellationToken cancellationToken = default);
+
     /// <summary>Verifies the signature of a webhook call and reads which customer it is about; null when the signature is invalid.</summary>
     BillingEvent? ParseWebhook(string payload, string signature);
 }

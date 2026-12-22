@@ -12,12 +12,14 @@ namespace SCalenderPlus.Api.Entitlements;
 /// <param name="OverridesPerEvent">Permission entries on one event.</param>
 /// <param name="HistoryDays">How many days back the history of calendars, events and groups goes.</param>
 /// <param name="Editors">People who can add or change something in any of those calendars; null for Team, which is charged per seat.</param>
-public sealed record PlanLimitsResponse(int? OwnedCalendars, int? OwnedGroups, int? MembersPerGroup, int? EventsWithOverrides, int? OverridesPerEvent, int? HistoryDays, int? Editors)
+/// <param name="IcsSubscriptions">External calendars that calendars the user's plan governs are subscribed to.</param>
+/// <param name="MinIcsSyncMinutes">Shortest interval at which subscribed calendars sync, in minutes.</param>
+public sealed record PlanLimitsResponse(int? OwnedCalendars, int? OwnedGroups, int? MembersPerGroup, int? EventsWithOverrides, int? OverridesPerEvent, int? IcsSubscriptions, int MinIcsSyncMinutes, int? HistoryDays, int? Editors)
 {
     public static PlanLimitsResponse From(PlanLimitValues limits)
     {
         ArgumentNullException.ThrowIfNull(limits);
-        return new(limits.OwnedCalendars, limits.OwnedGroups, limits.MembersPerGroup, limits.EventsWithOverrides, limits.OverridesPerEvent, limits.HistoryDays, limits.Editors);
+        return new(limits.OwnedCalendars, limits.OwnedGroups, limits.MembersPerGroup, limits.EventsWithOverrides, limits.OverridesPerEvent, limits.IcsSubscriptions, limits.MinIcsSyncMinutes, limits.HistoryDays, limits.Editors);
     }
 }
 

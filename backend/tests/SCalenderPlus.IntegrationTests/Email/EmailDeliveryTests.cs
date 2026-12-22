@@ -30,7 +30,7 @@ public sealed class EmailDeliveryTests(PostgresFixture postgres, MailpitFixture 
         {
             var message = new EmailTemplate(
                 new BrandOptions(),
-                "Welcome to sCalenderPlus",
+                "Welcome to sCalendarPlus",
                 ["Hi Mia,", "please confirm your <email> address."],
                 new EmailAction("Confirm email", new Uri("https://app.example.test/confirm?token=abc&x=1"))).Render(recipient, "Mia");
             scope.ServiceProvider.GetRequiredService<IEmailOutbox>().Queue(message);
@@ -41,7 +41,7 @@ public sealed class EmailDeliveryTests(PostgresFixture postgres, MailpitFixture 
         _ = worker.Services;
 
         var delivered = await WaitForMessageAsync(recipient, ct);
-        Assert.Equal("Welcome to sCalenderPlus", delivered.Subject);
+        Assert.Equal("Welcome to sCalendarPlus", delivered.Subject);
         Assert.Equal("noreply@scalenderplus.test", delivered.From.Address);
         Assert.Equal("Lions Calendar", delivered.From.Name);
         Assert.Equal("Mia", delivered.To.Single().Name);

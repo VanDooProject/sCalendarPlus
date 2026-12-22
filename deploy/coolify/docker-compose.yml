@@ -1,49 +1,65 @@
-# sCalenderPlus on Coolify (Docker Compose build pack), see docs/deployment/coolify.md §11.
+# sCalendarPlus on Coolify (Docker Compose build pack), built from source on the Coolify server, see
+# docs/deployment/coolify.md §11. docker-compose.images.yml next to it pulls ready-made images instead.
+# The services of both files must stay the same except for `image`/`build` (checked in ci.yml).
 # Differences to deploy/docker-compose.yml (self-hosting/CI):
-# - published GHCR images only, no `build:` (Coolify would otherwise build from source on the server);
-#   Coolify runs `docker compose pull` on every deployment, so a moving tag like `main` is refreshed;
-# - no bundled PostgreSQL: DATABASE_URL points at a Coolify-managed PostgreSQL (enable "Connect To
-#   Predefined Network" on the resource);
+# - `build:` without `image:`: Coolify tags the images <resource-uuid>_<service>:<commit>. The build context
+#   is relative to the repository root, because Coolify runs compose from the base directory (/);
+# - no bundled PostgreSQL: DATABASE_URL points at a Coolify-managed PostgreSQL. Required on
+#   the resource: Advanced -> Predefined network -> "Connect to predefined network";
 # - no host ports (the Coolify proxy already binds 8080 on the host): Traefik routes the domain assigned to `web` (https://<domain>:8080) to the container;
 # - `migrate` is a one-shot excluded from the resource health status (`exclude_from_hc`, a Coolify-only key
 #   that plain `docker compose` rejects).
 #
 # Variables (Coolify → resource → Environment Variables; `:?` = required):
-#   IMAGE_TAG        main (staging default, moving), main-<sha> (pinned by .github/workflows/images.yml),
-#                    X.Y.Z or X.Y (production)
-#   IMAGE_PREFIX     ghcr.io/vandooproject
-#   DATABASE_URL     Npgsql connection string of the Coolify-managed PostgreSQL (not a postgres:// URL):
-#                    Host=<database-uuid>;Port=5432;Database=scal;Username=scal;Password=…;Maximum Pool Size=50
+#   DATABASE_URL     "Postgres URL (internal)" of the Coolify-managed PostgreSQL (postgres://…) or an Npgsql
+#                    connection string: Host=<database-uuid>;Port=5432;Database=scal;Username=scal;Password=…;Maximum Pool Size=50
 #   APP_URL          public URL of web, e.g. https://staging.example.com
 #   APP_ENVIRONMENT  staging | production (shown in the SPA via /config.json)
-#   WEB_IMAGE        scalenderplus-web (default; standard edition) or scalenderplus-poly-web (poly)
-#   BRAND_PRODUCT_NAME, BRAND_SUPPORT_EMAIL  optional: product name (default sCalenderPlus, also the
+#   EDITION, WEB_IMAGE  edition of the web app, set as a pair (web refuses to start otherwise):
+#                    standard + scalenderplus-web (default) or poly + scalenderplus-poly-web
+#   BRAND_PRODUCT_NAME, BRAND_SUPPORT_EMAIL  optional: product name (default sCalendarPlus, also the
 #                    email sender name) and support address in emails
 #   BILLING_PROVIDER none (default: everything unlimited) | stripe (plans and limits; subscriptions need the
-#                    STRIPE_* variables, see §13)
+#                    STRIPE_* variables, see §16)
+#   SIGNUP_CONSENT_VERSION  poly edition only: version of the consent text its web image shows at sign-up
+#                    (default empty: no consent asked)
 #   EMAIL_ENABLED    false (default: no mail, no SMTP settings needed, accounts count as verified,
 #                    invites by link only) | true (real delivery via SMTP_*)
 #   SMTP_HOST, SMTP_FROM, SMTP_PORT (587), SMTP_SECURITY (Auto), SMTP_USER, SMTP_PASSWORD
 #                    only with EMAIL_ENABLED=true (SMTP_HOST and SMTP_FROM then required by the worker)
-#   API_UPSTREAM     optional, default api-${COOLIFY_RESOURCE_UUID}:8080 – the api container name, unique
-#                    on the shared `coolify` network (the bare service name `api` may resolve to another
-#                    stack's api there). Coolify sets COOLIFY_RESOURCE_UUID itself.
+#   BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY, BACKUP_S3_SECRET_KEY, BACKUP_AGE_RECIPIENTS
+#                    encrypted backups (production): bucket and public age key(s), separated by spaces
+#   BACKUP_S3_REGION, BACKUP_S3_PREFIX (scalenderplus), BACKUP_INTERVAL_HOURS (6), BACKUP_KEEP_DAYS (180)
+#   GOOGLE_CLIENT_ID/_SECRET, MICROSOFT_CLIENT_ID/_SECRET
+#                    optional: login with Google/Microsoft (docs/deployment/coolify.md §14)
+#   TELEGRAM_BOT_TOKEN  optional: token from @BotFather, turns on Telegram notifications (also without
+#                    email). One bot per instance: a bot has a single webhook
+#   WEB_PUSH_PUBLIC_KEY, WEB_PUSH_PRIVATE_KEY  optional: VAPID key pair, turns on notifications of browsers
+#                    and installed apps (docs/deployment/coolify.md, "Web push")
 
 x-backend-env: &backend-env
   ConnectionStrings__Default: ${DATABASE_URL:?}
   App__PublicBaseUrl: ${APP_URL:?}
   Logging__Console__FormatterName: json
   Email__Enabled: ${EMAIL_ENABLED:-false}
+  # Encrypts the key ring in the database (docs/deployment/coolify.md §4); empty: stored in clear text.
+  DataProtection__Certificate: ${DATA_PROTECTION_CERTIFICATE:-}
+  DataProtection__PreviousCertificates: ${DATA_PROTECTION_PREVIOUS_CERTIFICATES:-}
   # Product name and support address in emails and other server-rendered text (Brand__*).
-  Brand__ProductName: ${BRAND_PRODUCT_NAME:-sCalenderPlus}
+  Brand__ProductName: ${BRAND_PRODUCT_NAME:-sCalendarPlus}
   Brand__SupportEmail: ${BRAND_SUPPORT_EMAIL:-}
-  # Plans and subscriptions (docs/deployment/coolify.md §13): none = self-host, everything unlimited.
+  # Plans and subscriptions (docs/deployment/coolify.md §16): none = self-host, everything unlimited.
   Billing__Provider: ${BILLING_PROVIDER:-none}
   Billing__Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
   Billing__Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
   Billing__Stripe__AutomaticTax: ${STRIPE_AUTOMATIC_TAX:-true}
   Billing__Stripe__Prices__ProMonthly: ${STRIPE_PRICE_PRO_MONTHLY:-}
   Billing__Stripe__Prices__ProYearly: ${STRIPE_PRICE_PRO_YEARLY:-}
+  # true: emails and notifications name no event, group or person.
+  Brand__DiscreetMessages: ${BRAND_DISCREET_MESSAGES:-false}
+  Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
+  WebPush__VapidPublicKey: ${WEB_PUSH_PUBLIC_KEY:-}
+  WebPush__VapidPrivateKey: ${WEB_PUSH_PRIVATE_KEY:-}
   Billing__Stripe__Prices__TeamMonthly: ${STRIPE_PRICE_TEAM_MONTHLY:-}
   Billing__Stripe__Prices__TeamYearly: ${STRIPE_PRICE_TEAM_YEARLY:-}
 
@@ -60,7 +76,9 @@ services:
   # One-shot: applies EF Core migrations (advisory lock), exits 0. api and worker start only after success;
   # a failed migration fails the deployment and the previous containers keep running.
   migrate:
-    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-api:${IMAGE_TAG:-main}
+    build:
+      context: .
+      dockerfile: deploy/docker/api.Dockerfile
     command: ['migrate']
     environment: *backend-env
     restart: 'no'
@@ -70,12 +88,23 @@ services:
     <<: *hardening
 
   api:
-    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-api:${IMAGE_TAG:-main}
+    build:
+      context: .
+      dockerfile: deploy/docker/api.Dockerfile
     environment:
       <<: *backend-env
       Database__AutoMigrate: 'false'
+      # Gets an email when a shared calendar is reported (needs EMAIL_ENABLED=true); empty = nobody.
+      Abuse__NotifyEmail: ${ABUSE_NOTIFY_EMAIL:-}
       # Trust X-Forwarded-* only from private networks (web/Caddy and Traefik); the api has no public port.
       ReverseProxy__KnownNetworks: ${TRUSTED_PROXY_NETWORKS:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
+      # Explicit consent at sign-up (editions that ask for it): version of the text, empty = none.
+      SignUp__ConsentVersion: ${SIGNUP_CONSENT_VERSION:-}
+      # Login with Google/Microsoft: off unless both values of a provider are set (docs/deployment/coolify.md §14).
+      Auth__External__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Auth__External__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Auth__External__Microsoft__ClientId: ${MICROSOFT_CLIENT_ID:-}
+      Auth__External__Microsoft__ClientSecret: ${MICROSOFT_CLIENT_SECRET:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -86,10 +115,19 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+    # Coolify adds its own networks. On the shared `coolify` network the bare name `api` may resolve to
+    # another stack's api, and container names carry a timestamp, so web uses this alias, which exists only
+    # on this stack's `upstream` network.
+    networks:
+      upstream:
+        aliases:
+          - scal-api
     <<: *hardening
 
   worker:
-    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-worker:${IMAGE_TAG:-main}
+    build:
+      context: .
+      dockerfile: deploy/docker/worker.Dockerfile
     environment:
       <<: *backend-env
       # Read only with EMAIL_ENABLED=true.
@@ -99,6 +137,12 @@ services:
       Smtp__User: ${SMTP_USER:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__From: ${SMTP_FROM:-}
+      # Days until the daily cleanup removes data (0 = keep), docs/architecture/data-model.md §11.
+      Retention__AuditUserAgentDays: ${RETENTION_AUDIT_USER_AGENT_DAYS:-90}
+      Retention__AuditContentDays: ${RETENTION_AUDIT_CONTENT_DAYS:-90}
+      Retention__DeletedEventDays: ${RETENTION_DELETED_EVENT_DAYS:-90}
+      Retention__InviteDays: ${RETENTION_INVITE_DAYS:-30}
+      Retention__FailedJobDays: ${RETENTION_FAILED_JOB_DAYS:-14}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -112,16 +156,24 @@ services:
     <<: *hardening
 
   # Public entry point (SPA + same-origin reverse proxy to api). Domain in Coolify: https://<domain>:8080
-  # Poly edition: WEB_IMAGE=scalenderplus-poly-web (the image checks that it is the one asked for).
+  # Poly edition: EDITION=poly and WEB_IMAGE=scalenderplus-poly-web (the image checks that they match).
   web:
-    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/${WEB_IMAGE:-scalenderplus-web}:${IMAGE_TAG:-main}
+    build:
+      context: .
+      dockerfile: deploy/docker/web.Dockerfile
+      args:
+        EDITION: ${EDITION:-standard}
     environment:
-      API_UPSTREAM: ${API_UPSTREAM:-api-${COOLIFY_RESOURCE_UUID}:8080}
+      # Alias of api on the private `upstream` network. Deliberately no variable: Coolify stores a variable's
+      # default on the first deployment and keeps using it after the file changed.
+      API_UPSTREAM: scal-api:8080
       EXPECTED_WEB_IMAGE: ${WEB_IMAGE:-scalenderplus-web}
       PUBLIC_ENVIRONMENT: ${APP_ENVIRONMENT:-staging}
       PUBLIC_EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
       # White-label branding in /config.json (optional; unset = the edition's defaults).
       PUBLIC_BRAND_NAME: ${PUBLIC_BRAND_NAME:-}
+      # Name of the installed app only (home screen), e.g. a neutral one; unset = the brand's name.
+      PUBLIC_APP_NAME: ${PUBLIC_APP_NAME:-}
       PUBLIC_BRAND_LOGO_URL: ${PUBLIC_BRAND_LOGO_URL:-}
       PUBLIC_BRAND_HUE: ${PUBLIC_BRAND_HUE:-}
       PUBLIC_BRAND_SUPPORT_EMAIL: ${PUBLIC_BRAND_SUPPORT_EMAIL:-}
@@ -140,6 +192,8 @@ services:
       timeout: 3s
       retries: 3
       start_period: 5s
+    networks:
+      - upstream # list form: Coolify drops a network written as a map key without options
     read_only: true
     tmpfs: # Caddy's XDG data/config dirs; nothing persistent (TLS terminates at Traefik)
       - /tmp
@@ -149,3 +203,33 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+
+  # Encrypted off-site backups (docs/deployment/coolify.md §8); idle until BACKUP_S3_BUCKET is set.
+  backup:
+    build:
+      context: .
+      dockerfile: deploy/docker/backup.Dockerfile
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?}
+      BACKUP_AGE_RECIPIENTS: ${BACKUP_AGE_RECIPIENTS:-}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-scalenderplus}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-6}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-180}
+    init: true
+    volumes:
+      - backup-work:/backup # the encrypted dump during an upload, and when the last one succeeded
+    restart: unless-stopped
+    <<: *hardening
+
+volumes:
+  backup-work:
+
+networks:
+  # Private to this stack: web → api.
+  upstream:
+    driver: bridge

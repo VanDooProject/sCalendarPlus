@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using SCalenderPlus.Application.Errors;
+using SCalenderPlus.Core.Entitlements;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.IntegrationTests.Auth;
 using SCalenderPlus.IntegrationTests.Calendars;
@@ -340,14 +341,14 @@ public sealed class EntitlementTests(PostgresFixture postgres) : IAsyncDisposabl
         var trial = await EntitlementsAsync(olga);
         Assert.Equal("pro", (string?)trial["plan"]);
         Assert.Equal((createdAt + Duration.FromDays(90)).ToDateTimeOffset(), (DateTimeOffset)trial["trialEndsAt"]!);
-        AssertLimits(trial, ownedCalendars: 30, ownedGroups: 10, membersPerGroup: 150, eventsWithOverrides: null, overridesPerEvent: 25);
+        AssertLimits(trial, ownedCalendars: 30, ownedGroups: 10, membersPerGroup: 150, eventsWithOverrides: null, overridesPerEvent: 25, icsSubscriptions: 20, minIcsSyncMinutes: 60);
 
         await AgeAccountAsync(email, 90);
         var free = await EntitlementsAsync(olga);
         Assert.Equal("free", (string?)free["plan"]);
         Assert.True(free.AsObject().ContainsKey("trialEndsAt"));
         Assert.Null(free["trialEndsAt"]);
-        AssertLimits(free, ownedCalendars: 3, ownedGroups: 1, membersPerGroup: 15, eventsWithOverrides: 10, overridesPerEvent: 3);
+        AssertLimits(free, ownedCalendars: 3, ownedGroups: 1, membersPerGroup: 15, eventsWithOverrides: 10, overridesPerEvent: 3, icsSubscriptions: 1, minIcsSyncMinutes: 24 * 60);
     }
 
     [Fact]
@@ -360,7 +361,7 @@ public sealed class EntitlementTests(PostgresFixture postgres) : IAsyncDisposabl
 
         Assert.Equal("selfhost", (string?)entitlements["plan"]);
         Assert.Null(entitlements["trialEndsAt"]);
-        AssertLimits(entitlements, null, null, null, null, null);
+        AssertLimits(entitlements, null, null, null, null, null, null, PlanLimitValues.DefaultMinIcsSyncMinutes);
     }
 
     [Fact]
@@ -415,10 +416,10 @@ public sealed class EntitlementTests(PostgresFixture postgres) : IAsyncDisposabl
         return await response.JsonAsync();
     }
 
-    private static void AssertLimits(JsonNode entitlements, int? ownedCalendars, int? ownedGroups, int? membersPerGroup, int? eventsWithOverrides, int? overridesPerEvent)
+    private static void AssertLimits(JsonNode entitlements, int? ownedCalendars, int? ownedGroups, int? membersPerGroup, int? eventsWithOverrides, int? overridesPerEvent, int? icsSubscriptions, int minIcsSyncMinutes)
     {
         var limits = entitlements["limits"]!.AsObject();
-        Assert.Equal(7, limits.Count); // unlimited is null, not absent
+        Assert.Equal(9, limits.Count); // unlimited is null, not absent
         Assert.True(limits.ContainsKey("historyDays")); // values: HistoryTests
         Assert.True(limits.ContainsKey("editors")); // values: SeatTests
         Assert.Equal(ownedCalendars, (int?)limits["ownedCalendars"]);
@@ -426,6 +427,8 @@ public sealed class EntitlementTests(PostgresFixture postgres) : IAsyncDisposabl
         Assert.Equal(membersPerGroup, (int?)limits["membersPerGroup"]);
         Assert.Equal(eventsWithOverrides, (int?)limits["eventsWithOverrides"]);
         Assert.Equal(overridesPerEvent, (int?)limits["overridesPerEvent"]);
+        Assert.Equal(icsSubscriptions, (int?)limits["icsSubscriptions"]);
+        Assert.Equal(minIcsSyncMinutes, (int)limits["minIcsSyncMinutes"]!);
     }
 
     /// <summary><c>trialEndsAt</c> is always present on a 402; null outside the reverse trial.</summary>
