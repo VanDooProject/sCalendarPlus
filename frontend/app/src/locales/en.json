@@ -607,7 +607,8 @@
       "validation_failed": "Please check your input.",
       "ics_invalid": "The file is not a valid calendar (.ics) file.",
       "ics_too_complex": "The file takes too long to process. Split it into smaller files (for example by year).",
-      "ics_too_many_events": "The file has more than 5,000 events. Split it into smaller files."
+      "ics_too_many_events": "The file has more than 5,000 events. Split it into smaller files.",
+      "ics_fetch_failed": "The calendar address could not be loaded."
     }
   },
   "notFound": {
@@ -843,8 +844,12 @@
       "started": "The appointment has already started and can no longer be cancelled.",
       "bookAgain": "Book a new appointment",
       "invalidTitle": "Appointment not found",
-      "invalidText": "The link is incomplete or the appointment no longer exists."
-    }
+      "invalidText": "The link is incomplete or the appointment no longer exists.",
+      "mayHaveChanged": "The host's calendar cannot be reached at the moment. This is the appointment as booked; it may have been changed since.",
+      "disconnected": "It cannot be cancelled online. Please contact the host."
+    },
+    "unavailable": "The calendar cannot be reached at the moment, so no free times can be shown. Please try again later.",
+    "notBooked": "The calendar cannot be reached at the moment. Nothing was booked. Your answers are kept, please try again later."
   },
   "bookingPages": {
     "intro": "Public pages where others book appointments in your calendars.",
@@ -1047,6 +1052,21 @@
       "check": "Check answers",
       "ok": "These answers would be accepted.",
       "reset": "Clear"
+    },
+    "storage": {
+      "label": "Store appointments",
+      "here": "Here, in the calendar of this page",
+      "hereHint": "The event, the guest's name and their answers are stored here.",
+      "remote": "Only in “{calendar}” ({account})",
+      "remoteHint": "Name and answers go straight into the event there and are visible to everyone who can read that calendar. Only the time and the event's address are stored here. If that calendar cannot be reached, nothing can be booked. Existing appointments stay where they are.",
+      "disconnected": "Only in a remote calendar (disconnected)",
+      "disconnectedText": "The remote calendar was disconnected, so nothing can be booked. Choose another place for new appointments.",
+      "reconnect": "The remote server refuses the sign-in, so nothing can be booked. Reconnect the account.",
+      "answers": "Answers are always written to the event, because this page stores appointments only in a remote calendar.",
+      "list": "Names, answers and later changes of the time are only in the remote calendar. The times below are as booked.",
+      "guest": "Appointment in the remote calendar",
+      "cancelText": "The event is removed from the remote calendar. The guest is not told, because their address is not stored here. Look it up there first if you want to tell them.",
+      "cannotCancel": "The remote calendar is no longer connected. Cancel the appointment there."
     }
   },
   "icsImport": {

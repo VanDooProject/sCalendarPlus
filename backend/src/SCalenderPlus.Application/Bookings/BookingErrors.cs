@@ -14,6 +14,12 @@ public static class BookingErrors
     /// <summary><c>409 conflict</c>: someone else was faster, or the calendar changed.</summary>
     public static AppException SlotTaken() => new(ErrorCodes.Conflict, "This time is no longer available. Pick another one.");
 
+    /// <summary><c>503</c>: the page's remote calendar gives no answer or is disconnected; guests don't learn which.</summary>
+    public static AppException RemoteUnavailable() => new(ErrorCodes.ServiceUnavailable, "The calendar cannot be reached at the moment. Try again later.");
+
+    /// <summary><c>409 conflict</c>: we have no access to the event any more.</summary>
+    public static AppException RemoteDisconnected() => new(ErrorCodes.Conflict, "This appointment can no longer be cancelled online. Contact the host.");
+
     public static AppException AlreadyStarted() => new(ErrorCodes.Conflict, "The appointment has already started and can no longer be cancelled.");
 
     public static AppException TooManyPages() =>

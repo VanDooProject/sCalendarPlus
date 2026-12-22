@@ -607,7 +607,8 @@
       "validation_failed": "Bitte prüfe deine Eingaben.",
       "ics_invalid": "Die Datei ist keine gültige Kalenderdatei (.ics).",
       "ics_too_complex": "Die Datei ist zu aufwendig zu verarbeiten. Teile sie in kleinere Dateien auf (zum Beispiel nach Jahren).",
-      "ics_too_many_events": "Die Datei enthält mehr als 5.000 Termine. Teile sie in kleinere Dateien auf."
+      "ics_too_many_events": "Die Datei enthält mehr als 5.000 Termine. Teile sie in kleinere Dateien auf.",
+      "ics_fetch_failed": "Die Kalenderadresse konnte nicht geladen werden."
     }
   },
   "notFound": {
@@ -843,8 +844,12 @@
       "started": "Der Termin hat bereits begonnen und kann nicht mehr abgesagt werden.",
       "bookAgain": "Neuen Termin buchen",
       "invalidTitle": "Termin nicht gefunden",
-      "invalidText": "Der Link ist unvollständig oder den Termin gibt es nicht mehr."
-    }
+      "invalidText": "Der Link ist unvollständig oder den Termin gibt es nicht mehr.",
+      "mayHaveChanged": "Der Kalender des Gastgebers ist gerade nicht erreichbar. Das ist der Termin, wie er gebucht wurde; er kann seitdem geändert worden sein.",
+      "disconnected": "Er kann nicht online abgesagt werden. Bitte wende dich an den Gastgeber."
+    },
+    "unavailable": "Der Kalender ist gerade nicht erreichbar, daher können keine freien Zeiten angezeigt werden. Bitte versuche es später noch einmal.",
+    "notBooked": "Der Kalender ist gerade nicht erreichbar. Es wurde nichts gebucht. Deine Angaben bleiben erhalten, bitte versuche es später noch einmal."
   },
   "bookingPages": {
     "intro": "Öffentliche Seiten, auf denen andere Termine in deinen Kalendern buchen.",
@@ -1047,6 +1052,21 @@
       "check": "Antworten prüfen",
       "ok": "Diese Antworten würden angenommen.",
       "reset": "Leeren"
+    },
+    "storage": {
+      "label": "Termine speichern",
+      "here": "Hier, im Kalender dieser Seite",
+      "hereHint": "Das Ereignis, der Name des Gastes und die Antworten werden hier gespeichert.",
+      "remote": "Nur in „{calendar}“ ({account})",
+      "remoteHint": "Name und Antworten kommen direkt in das Ereignis dort und sind für alle sichtbar, die diesen Kalender lesen können. Hier werden nur die Zeit und die Adresse des Ereignisses gespeichert. Ist der Kalender nicht erreichbar, kann nichts gebucht werden. Bestehende Termine bleiben, wo sie sind.",
+      "disconnected": "Nur in einem externen Kalender (getrennt)",
+      "disconnectedText": "Der externe Kalender wurde getrennt, daher kann nichts gebucht werden. Wähle einen anderen Ort für neue Termine.",
+      "reconnect": "Der externe Server lehnt die Anmeldung ab, daher kann nichts gebucht werden. Verbinde das Konto neu.",
+      "answers": "Antworten werden immer in das Ereignis geschrieben, weil diese Seite Termine nur in einem externen Kalender speichert.",
+      "list": "Namen, Antworten und spätere Änderungen der Zeit stehen nur im externen Kalender. Die Zeiten unten sind die gebuchten.",
+      "guest": "Termin im externen Kalender",
+      "cancelText": "Das Ereignis wird aus dem externen Kalender entfernt. Der Gast wird nicht informiert, weil die Adresse hier nicht gespeichert ist. Sieh vorher dort nach, wenn du Bescheid geben möchtest.",
+      "cannotCancel": "Der externe Kalender ist nicht mehr verbunden. Sage den Termin dort ab."
     }
   },
   "icsImport": {

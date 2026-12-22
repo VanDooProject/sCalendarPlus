@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus, X } from '@lucide/vue'
 import {
+  UiAlert,
   UiButton,
   UiCheckbox,
   UiField,
@@ -14,10 +15,11 @@ import {
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import TimeZonePicker from '@/components/TimeZonePicker.vue'
+import { useRemoteCalendars } from '@/composables/booking'
 import { useCalendars } from '@/composables/calendars'
 import { useDraftForm } from '@/composables/draftForm'
 import { supportedLocales, type Locale } from '@/i18n'
-import { validatePage, weekdays, type PageDraft } from '@/lib/bookingPage'
+import { disconnected, storedHere, validatePage, weekdays, type PageDraft } from '@/lib/bookingPage'
 import { languageName, mainText, moveText, type Texts } from '@/lib/bookingTexts'
 import { canManageCalendar } from '@/lib/calendarLevels'
 import LanguageSwitch from './LanguageSwitch.vue'
@@ -27,6 +29,7 @@ import RangesEditor from './RangesEditor.vue'
 const props = defineProps<{
   initial: PageDraft
   isNew: boolean
+  pageId?: string
   submitLabel: string
   /** Sends the settings; thrown problems are shown in the form. */
   save: (draft: PageDraft) => Promise<void>
@@ -40,6 +43,7 @@ const apiNames: Record<string, string> = {
   bufferBeforeMinutes: 'bufferBefore',
   bufferAfterMinutes: 'bufferAfter',
   minNoticeMinutes: 'noticeHours',
+  remoteCalendarId: 'storage',
 }
 const { draft, dirty, form, pending, formError, message, reset, submit } = useDraftForm({
   initial: () => props.initial,
@@ -72,6 +76,25 @@ const calendarOptions = computed(() =>
     .filter((c) => canManageCalendar(c.myLevel) && !c.frozen)
     .map((c) => ({ value: c.id, label: c.name })),
 )
+const remoteCalendars = useRemoteCalendars(props.pageId)
+const storageOptions = computed(() => {
+  const remote = (remoteCalendars.data.value ?? []).map((c) => ({
+    value: c.id,
+    label: t('bookingPages.storage.remote', { calendar: c.name, account: c.account }),
+  }))
+  // Kept selectable, so saving other settings never changes where guests' data goes.
+  const gone =
+    props.initial.storage === disconnected
+      ? [{ value: disconnected, label: t('bookingPages.storage.disconnected') }]
+      : []
+  return [{ value: storedHere, label: t('bookingPages.storage.here') }, ...gone, ...remote]
+})
+const storageWarning = computed(() => {
+  if (draft.value.storage === disconnected) return t('bookingPages.storage.disconnectedText')
+  return remoteCalendars.data.value?.find((c) => c.id === draft.value.storage)?.needsReconnect
+    ? t('bookingPages.storage.reconnect')
+    : null
+})
 const otherCalendars = computed(() => {
   const known = (calendars.data.value ?? []).map((c) => ({ id: c.id, name: c.name }))
   // Added by another manager and not visible to me: kept unless removed.
@@ -130,6 +153,31 @@ const groups = ['time', 'buffer', 'limit'] as const
             testid="booking-page-calendar"
           />
         </UiField>
+        <div
+          v-if="storageOptions.length > 1 || draft.storage !== storedHere"
+          class="flex flex-col gap-3"
+        >
+          <UiField
+            :label="t('bookingPages.storage.label')"
+            :hint="
+              t(
+                draft.storage === storedHere
+                  ? 'bookingPages.storage.hereHint'
+                  : 'bookingPages.storage.remoteHint',
+              )
+            "
+            :errors="message('storage')"
+          >
+            <UiNativeSelect
+              v-model="draft.storage"
+              :options="storageOptions"
+              data-testid="booking-page-storage"
+            />
+          </UiField>
+          <UiAlert v-if="storageWarning" variant="warning" data-testid="booking-storage-warning">
+            {{ storageWarning }}
+          </UiAlert>
+        </div>
         <UiField
           :label="t('bookingPages.languages.pageLanguage')"
           :hint="t('bookingPages.languages.pageLanguageHint')"

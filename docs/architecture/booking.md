@@ -58,7 +58,30 @@ An appointment is an ordinary event of the calendar plus a `bookings` row. The e
 
 **Emails** (`Email__Enabled`, off by default) are optional. With them on and an email field in the form, guests get a confirmation with the link and a mail when either side cancels. Without, the link on the confirmation page is the only one: guests see a cancellation or a new time only by opening it. Moving the event never sends a mail.
 
-## 5. Embedding
+## 5. Appointments only in a remote calendar
+
+A page can store its appointments in a calendar connected by CalDAV for live access instead of here (`remoteOnly`, `remoteCalendarId`). Only whoever connected the calendar can choose it; the page stops offering times when that person no longer manages the page's calendar. Code: `RemoteBookings`.
+
+| | Stored here | Only in the remote calendar |
+|---|---|---|
+| Event with name | here | there |
+| Email and answers | with the booking | in the event's description there, always |
+| Kept here | everything | time, buffers, language, token hash, address of the event |
+| Busy times | this calendar and the additional ones | those, plus the remote calendar, read on every request |
+| Guest's page | current | current; if the remote calendar does not answer, as booked, with a note |
+| Mail on cancellation | yes | no, the address is not stored |
+
+With mail on, the confirmation is sent from the request's data, so name and address pass through the mail queue.
+
+**Booking**: the remote calendar cannot take part in our transaction. So (1) its busy times are read, (2) the time is reserved here under a lock on the link, (3) the event is written there, (4) the appointment is confirmed. If (3) fails, the reservation is removed and the guest gets `503 service_unavailable`: nothing is booked. The job `booking.remote_cleanup`, staged with the reservation, deletes an event that arrived although its answer was lost.
+
+**Unreachable, or an incomplete answer**: no times are offered and nothing is booked, because a taken time could not be told from a free one. Cancelling still works; the job deletes the event with retries for several days.
+
+**Disconnected** (the link was removed): the page stays remote-only and offers nothing until a manager chooses another place, so guests' data never silently ends up here. Guests with an earlier appointment are asked to contact the host. Changing the place affects new appointments only; earlier ones keep blocking their time as booked.
+
+Limits: events other people add to the remote calendar between steps 1 and 3 are not noticed. Two accounts that connect the same remote calendar have separate links, so their pages do not lock each other out during these seconds.
+
+## 6. Embedding
 
 ```html
 <div data-scal-booking="first-visit" data-title="First visit" data-theme="light" data-lang="de"></div>
@@ -74,10 +97,10 @@ Security:
 - Messages to the website carry the height or "booked", no personal data.
 - Any website can embed any public page; there is no list of allowed domains.
 
-## 6. Abuse
+## 7. Abuse
 
 The public endpoints are rate limited per client IP: reading and cancelling 120/min, booking 20 per 10 minutes (`RateLimiting__BookingRead__*`, `RateLimiting__BookingCreate__*`). There is no captcha; `max per day` limits the damage of someone filling a calendar.
 
-## 7. Not included
+## 8. Not included
 
 Approval by the host before an appointment counts, payments, rescheduling by the guest (cancel and book again), several people per slot, choosing among several hosts, reminders.

@@ -43,6 +43,7 @@ const errorCodeSet = {
   recurrence_invalid: true,
   recurrence_not_supported: true,
   service_unavailable: true,
+  ics_fetch_failed: true,
   time_zone_invalid: true,
   token_expired: true,
   token_invalid: true,

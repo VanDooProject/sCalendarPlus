@@ -84,6 +84,7 @@ public static class DependencyInjection
 
         services.AddScoped<BookingPageService>();
         services.AddScoped<BookingService>();
+        services.AddScoped<RemoteBookings>();
         services.AddSingleton<BookingEmails>();
         services.AddOptions<FeedOptions>()
             .Bind(configuration.GetSection(FeedOptions.SectionName))
@@ -109,6 +110,7 @@ public static class DependencyInjection
     public static IServiceCollection AddJobHandlers(this IServiceCollection services)
     {
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
+        services.AddScoped<IJobHandler, RemoteBookingCleanupHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
 
         return services;

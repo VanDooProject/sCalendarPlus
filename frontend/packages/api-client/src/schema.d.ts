@@ -963,6 +963,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/booking-pages/remote-calendars': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Remote calendars that can hold appointments: mine, connected for live access
+     * @description With pageId also the one that page uses, even if another manager connected it.
+     */
+    get: operations['ListBookingRemoteCalendars']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/booking-pages/{id}': {
     parameters: {
       query?: never
@@ -1055,7 +1075,10 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** Free times from … to (dates in the page's zone, inclusive, at most 42 days; no sign-in) */
+    /**
+     * Free times from … to (dates in the page's zone, inclusive, at most 42 days; no sign-in)
+     * @description Remote-only pages ask the remote calendar each time: 503 service_unavailable while it does not answer or is disconnected.
+     */
     get: operations['ListBookingSlots']
     put?: never
     post?: never
@@ -1076,7 +1099,7 @@ export interface paths {
     put?: never
     /**
      * Book a free time (no sign-in)
-     * @description Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. The response has the link to view and cancel the appointment, also when no mail is sent.
+     * @description Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. A remote-only page whose calendar does not answer: 503 service_unavailable, nothing is booked. The response has the link to view and cancel the appointment, also when no mail is sent.
      */
     post: operations['CreateBooking']
     delete?: never
@@ -1426,6 +1449,9 @@ export interface components {
       detailsInEvent: boolean
       defaultCountry: null | string
       busyCalendarIds: string[]
+      remoteOnly: boolean
+      /** Format: uuid */
+      remoteCalendarId: null | string
       weeklyHours: components['schemas']['WeeklyHoursEntry'][]
       dateHours: components['schemas']['DateHoursEntry'][]
       fields: components['schemas']['BookingFieldEntry'][]
@@ -1438,6 +1464,16 @@ export interface components {
       title?: null | string
       description?: null | string
       location?: null | string
+    }
+    BookingRemoteCalendarListResponse: {
+      items: components['schemas']['BookingRemoteCalendarResponse'][]
+    }
+    BookingRemoteCalendarResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      account: string
+      needsReconnect: boolean
     }
     BookingResponse: {
       /** Format: uuid */
@@ -1453,6 +1489,7 @@ export interface components {
       answers: components['schemas']['BookingAnswerResponse'][]
       status: string
       cancelledBy: null | string
+      remoteOnly: boolean
       /** Format: date-time */
       createdAt: string
     }
@@ -1548,6 +1585,9 @@ export interface components {
       detailsInEvent?: null | boolean
       defaultCountry?: null | string
       busyCalendarIds?: null | string[]
+      remoteOnly?: null | boolean
+      /** Format: uuid */
+      remoteCalendarId?: null | string
       weeklyHours?: null | components['schemas']['WeeklyHoursEntry'][]
       dateHours?: null | components['schemas']['DateHoursEntry'][]
       fields?: null | components['schemas']['BookingFieldEntry'][]
@@ -1896,6 +1936,7 @@ export interface components {
       timeZone: string
       status: string
       canCancel: boolean
+      mayHaveChanged: boolean
     }
     HealthResponse: {
       status: string
@@ -2221,6 +2262,9 @@ export interface components {
       detailsInEvent?: null | boolean
       defaultCountry?: null | string
       busyCalendarIds?: null | string[]
+      remoteOnly?: null | boolean
+      /** Format: uuid */
+      remoteCalendarId?: null | string
       weeklyHours?: null | components['schemas']['WeeklyHoursEntry'][]
       dateHours?: null | components['schemas']['DateHoursEntry'][]
       fields?: null | components['schemas']['BookingFieldEntry'][]
@@ -4583,6 +4627,37 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['BookingPageResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListBookingRemoteCalendars: {
+    parameters: {
+      query?: {
+        pageId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookingRemoteCalendarListResponse']
         }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */

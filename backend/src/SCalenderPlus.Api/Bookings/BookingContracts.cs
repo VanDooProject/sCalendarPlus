@@ -84,6 +84,8 @@ public sealed record BookingFieldEntry(
 /// <param name="Language">Language of the texts, <c>en</c> or <c>de</c>.</param>
 /// <param name="Translations">Title, description and location by language.</param>
 /// <param name="BusyCalendarIds">Additional calendars whose events block slots.</param>
+/// <param name="RemoteOnly">Appointments are stored only in the remote calendar.</param>
+/// <param name="RemoteCalendarId">Null although remoteOnly: the calendar was disconnected and nothing can be booked.</param>
 public sealed record BookingPageResponse(
     Guid Id,
     Guid CalendarId,
@@ -109,6 +111,8 @@ public sealed record BookingPageResponse(
     bool DetailsInEvent,
     string? DefaultCountry,
     IReadOnlyList<Guid> BusyCalendarIds,
+    bool RemoteOnly,
+    Guid? RemoteCalendarId,
     IReadOnlyList<WeeklyHoursEntry> WeeklyHours,
     IReadOnlyList<DateHoursEntry> DateHours,
     IReadOnlyList<BookingFieldEntry> Fields,
@@ -145,6 +149,8 @@ public sealed record BookingPageResponse(
             p.DetailsInEvent,
             p.DefaultCountry,
             view.BusyCalendarIds,
+            p.RemoteOnly,
+            p.RemoteLinkId,
             [.. p.Hours.Weekly.OrderBy(d => d.Key).SelectMany(d => d.Value.Select(r => new WeeklyHoursEntry(BookingInput.DayName(d.Key), MinuteRange.Format(r.Start), MinuteRange.Format(r.End))))],
             [.. p.Hours.Dates.Select(d => new DateHoursEntry(LocalDatePattern.Iso.Format(d.Date), [.. d.Ranges.Select(r => new HoursRange(MinuteRange.Format(r.Start), MinuteRange.Format(r.End)))]))],
             [.. p.Form.Fields.Select(BookingFieldEntry.From)],
@@ -154,6 +160,13 @@ public sealed record BookingPageResponse(
 }
 
 public sealed record BookingPageListResponse(IReadOnlyList<BookingPageResponse> Items);
+
+/// <summary>A connected remote calendar that can hold a page's appointments.</summary>
+/// <param name="Account">Name of the connected account.</param>
+/// <param name="NeedsReconnect">The server refused the sign-in; nothing can be booked until the account is reconnected.</param>
+public sealed record BookingRemoteCalendarResponse(Guid Id, string Name, string Account, bool NeedsReconnect);
+
+public sealed record BookingRemoteCalendarListResponse(IReadOnlyList<BookingRemoteCalendarResponse> Items);
 
 /// <summary>All settings of a booking page; members left out get their default.</summary>
 public class SaveBookingPageRequest
@@ -216,6 +229,15 @@ public class SaveBookingPageRequest
     /// <summary>Additional calendars whose events block times, as seen by whoever adds them.</summary>
     public IReadOnlyList<Guid>? BusyCalendarIds { get; init; }
 
+    /// <summary>
+    /// Store appointments only in the remote calendar <c>remoteCalendarId</c>: name and answers go into the event
+    /// there and are not kept here. Default false.
+    /// </summary>
+    public bool? RemoteOnly { get; init; }
+
+    /// <summary>One of <c>GET /booking-pages/remote-calendars</c>; required to turn <c>remoteOnly</c> on.</summary>
+    public Guid? RemoteCalendarId { get; init; }
+
     public IReadOnlyList<WeeklyHoursEntry>? WeeklyHours { get; init; }
 
     public IReadOnlyList<DateHoursEntry>? DateHours { get; init; }
@@ -243,7 +265,9 @@ public class SaveBookingPageRequest
         DefaultCountry,
         BusyCalendarIds,
         Language ?? "en",
-        Translations?.ToDictionary(t => t.Key, t => new BookingPageTexts(t.Value?.Title, t.Value?.Description, t.Value?.Location)));
+        Translations?.ToDictionary(t => t.Key, t => new BookingPageTexts(t.Value?.Title, t.Value?.Description, t.Value?.Location)),
+        RemoteOnly ?? false,
+        RemoteCalendarId);
 }
 
 public sealed class CreateBookingPageRequest : SaveBookingPageRequest
@@ -329,7 +353,9 @@ public sealed class BookingTokenRequest
 
 /// <summary>An appointment as its guest sees it, in the language it was booked in.</summary>
 /// <param name="Status"><c>confirmed</c> or <c>cancelled</c>.</param>
-/// <param name="CanCancel">Not cancelled and not started yet.</param>
+/// <param name="Name">Empty when the appointment is stored only in the host's own calendar.</param>
+/// <param name="CanCancel">Not cancelled, not started yet, and the host's calendar is still connected.</param>
+/// <param name="MayHaveChanged">The host's own calendar did not answer: time and status are as booked.</param>
 public sealed record GuestBookingResponse(
     string PageSlug,
     string Title,
@@ -339,7 +365,8 @@ public sealed record GuestBookingResponse(
     DateTimeOffset End,
     string TimeZone,
     string Status,
-    bool CanCancel)
+    bool CanCancel,
+    bool MayHaveChanged)
 {
     public static GuestBookingResponse From(BookingView view, Instant now)
     {
@@ -353,7 +380,8 @@ public sealed record GuestBookingResponse(
             view.End.ToDateTimeOffset(),
             view.Booking.TimeZone,
             BookingInput.Status(view),
-            !view.Cancelled && view.Start > now);
+            !view.Cancelled && view.Start > now && view.Remote != RemoteState.Disconnected,
+            !view.Cancelled && (view.Remote is RemoteState.AsBooked or RemoteState.Disconnected));
     }
 }
 
@@ -373,6 +401,7 @@ public sealed record BookingAnswerResponse(string Key, string Type, string Label
 /// <param name="EventId">The event in the calendar; null once it is gone for good.</param>
 /// <param name="Status"><c>confirmed</c> or <c>cancelled</c>.</param>
 /// <param name="CancelledBy"><c>guest</c> or <c>host</c>; null also when the event was deleted in the calendar.</param>
+/// <param name="RemoteOnly">Stored only in the remote calendar: name, email and answers are empty here, and time and status are as booked.</param>
 public sealed record BookingResponse(
     Guid Id,
     Guid? EventId,
@@ -383,6 +412,7 @@ public sealed record BookingResponse(
     IReadOnlyList<BookingAnswerResponse> Answers,
     string Status,
     string? CancelledBy,
+    bool RemoteOnly,
     DateTimeOffset CreatedAt)
 {
     public static BookingResponse From(BookingView view)
@@ -404,6 +434,7 @@ public sealed record BookingResponse(
                 a.Address is { } x ? new BookingAddressResponse(x.Street, x.Line2, x.PostalCode, x.City, x.Region, x.Country, x.Name, x.Company, x.VatId) : null))],
             BookingInput.Status(view),
             b.CancelledBy?.ToString().ToLowerInvariant(),
+            b.IsRemote,
             b.CreatedAt.ToDateTimeOffset());
     }
 }

@@ -58,7 +58,14 @@ async function remove() {
 
 <template>
   <div class="flex flex-col gap-6">
-    <PageForm :initial="initial" :is-new="false" :submit-label="t('common.save')" :save="save" />
+    <PageForm
+      :key="page.id"
+      :initial="initial"
+      :is-new="false"
+      :page-id="page.id"
+      :submit-label="t('common.save')"
+      :save="save"
+    />
     <SettingsCard
       :title="t('bookingPages.danger.title')"
       :description="t('bookingPages.danger.description')"

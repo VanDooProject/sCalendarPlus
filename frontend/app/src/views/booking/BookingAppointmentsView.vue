@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useQueryClient } from '@tanstack/vue-query'
 import { CalendarClock } from '@lucide/vue'
 import type { BookingAnswerResponse, BookingResponse } from '@scalenderplus/api-client'
-import { UiButton, UiDialog, useToast } from '@scalenderplus/ui'
+import { UiAlert, UiButton, UiDialog, useToast } from '@scalenderplus/ui'
 import { api } from '@/api'
 import EmptyState from '@/components/EmptyState.vue'
 import FormAlert from '@/components/FormAlert.vue'
@@ -40,6 +40,7 @@ const day = computed(
 const when = (b: BookingResponse) => range.value.formatRange(new Date(b.start), new Date(b.end))
 const canCancel = (b: BookingResponse) =>
   b.status === 'confirmed' && new Date(b.start).getTime() > Date.now()
+const title = (b: BookingResponse) => (b.remoteOnly ? t('bookingPages.storage.guest') : b.name)
 const status = (b: BookingResponse) =>
   b.status === 'confirmed'
     ? t('bookingPages.appointments.confirmed')
@@ -102,7 +103,11 @@ async function cancel() {
     ])
   } catch (error) {
     cancelError.value = isApiError(error, 'conflict')
-      ? t('booking.appointment.started')
+      ? t(
+          new Date(booking.start).getTime() > Date.now()
+            ? 'bookingPages.storage.cannotCancel'
+            : 'booking.appointment.started',
+        )
       : errorMessage(t, error)
   } finally {
     pending.value = false
@@ -132,7 +137,10 @@ async function cancel() {
     >
       <template #icon><CalendarClock aria-hidden="true" /></template>
     </EmptyState>
-    <ul v-else class="flex flex-col gap-3" data-testid="booking-list">
+    <UiAlert v-if="bookings.some((b) => b.remoteOnly)" data-testid="booking-remote-note">
+      {{ t('bookingPages.storage.list') }}
+    </UiAlert>
+    <ul v-if="bookings.length > 0" class="flex flex-col gap-3" data-testid="booking-list">
       <li
         v-for="booking in bookings"
         :key="booking.id"
@@ -141,7 +149,7 @@ async function cancel() {
       >
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="flex min-w-0 flex-col gap-1">
-            <h2 class="font-semibold break-words">{{ booking.name }}</h2>
+            <h2 class="font-semibold break-words">{{ title(booking) }}</h2>
             <p class="text-sm" :class="{ 'line-through': booking.status === 'cancelled' }">
               {{ when(booking) }}
             </p>
@@ -158,7 +166,7 @@ async function cancel() {
             v-if="canCancel(booking)"
             variant="secondary"
             size="sm"
-            :aria-label="t('bookingPages.appointments.cancelOf', { name: booking.name })"
+            :aria-label="t('bookingPages.appointments.cancelOf', { name: title(booking) })"
             data-testid="booking-cancel"
             @click="ask(booking)"
           >
@@ -196,7 +204,13 @@ async function cancel() {
     <UiDialog
       v-model:open="open"
       :title="t('booking.appointment.cancelTitle')"
-      :description="t('bookingPages.appointments.cancelText')"
+      :description="
+        t(
+          cancelling?.remoteOnly
+            ? 'bookingPages.storage.cancelText'
+            : 'bookingPages.appointments.cancelText',
+        )
+      "
       :close-label="t('common.close')"
       size="sm"
       testid="booking-cancel-dialog"

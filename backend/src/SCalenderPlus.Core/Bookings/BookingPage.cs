@@ -92,6 +92,15 @@ public sealed partial class BookingPage
     /// <summary>ISO 3166-1 alpha-2: country of phone numbers without prefix and preselected in addresses.</summary>
     public string? DefaultCountry { get; set; }
 
+    /// <summary>
+    /// Appointments are stored only in the remote calendar <see cref="RemoteLinkId"/>, not as events of
+    /// <see cref="CalendarId"/> (which still blocks times and says who manages the page).
+    /// </summary>
+    public bool RemoteOnly { get; set; }
+
+    /// <summary>A live-only CalDAV link. Null although <see cref="RemoteOnly"/>: it was disconnected, nothing can be booked.</summary>
+    public Guid? RemoteLinkId { get; set; }
+
     public BookingHours Hours { get; set; } = BookingHours.Empty;
 
     public BookingForm Form { get; set; } = BookingForm.Empty;
@@ -144,7 +153,9 @@ public enum BookingCancelledBy : short
 
 /// <summary>
 /// An appointment (<c>bookings</c>): the guest's answers plus the event it created. The event is authoritative for
-/// time and existence: moving it moves the appointment, deleting it cancels the appointment.
+/// time and existence: moving it moves the appointment, deleting it cancels the appointment. Remote-only appointments
+/// (<see cref="IsRemote"/>) have no event here, and neither <see cref="Name"/>, <see cref="Email"/> nor
+/// <see cref="Answers"/>: those are only in the event of the remote calendar.
 /// </summary>
 public sealed class Booking
 {
@@ -158,6 +169,17 @@ public sealed class Booking
 
     /// <summary>Null once the event is gone for good.</summary>
     public Guid? EventId { get; set; }
+
+    /// <summary>The remote calendar; null for appointments stored here, and once it was disconnected.</summary>
+    public Guid? RemoteLinkId { get; set; }
+
+    /// <summary>Address of the event in the remote calendar.</summary>
+    public string? RemoteHref { get; set; }
+
+    /// <summary>When the remote calendar had accepted the event; until then the row only reserves the time.</summary>
+    public Instant? RemoteConfirmedAt { get; set; }
+
+    public bool IsRemote => RemoteHref is not null;
 
     /// <summary>The booked time.</summary>
     public Instant StartUtc { get; set; }

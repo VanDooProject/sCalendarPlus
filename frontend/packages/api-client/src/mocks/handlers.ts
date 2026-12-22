@@ -23,6 +23,7 @@ export {
   mockBookingPage,
   mockBookings,
   mockBookingToken,
+  mockRemoteCalendar,
   resetMockBookings,
   type MockBookingsState,
 } from './bookings'

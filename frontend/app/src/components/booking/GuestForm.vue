@@ -74,7 +74,9 @@ async function submit() {
     }
     formError.value = isApiError(error, 'validation_failed')
       ? t('booking.formChanged')
-      : errorMessage(t, error)
+      : isApiError(error, 'service_unavailable')
+        ? t('booking.notBooked')
+        : errorMessage(t, error)
   } finally {
     pending.value = false
   }

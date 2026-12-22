@@ -28,6 +28,9 @@ internal static class BookingEndpoints
         pages.MapGet(string.Empty, ListAsync).WithName("ListBookingPages")
             .WithSummary("Booking pages of the calendars I manage (not paged; at most 50 per calendar)")
             .WithDescription("With calendarId only that calendar's pages (empty when I don't manage it).");
+        pages.MapGet("/remote-calendars", RemoteCalendarsAsync).WithName("ListBookingRemoteCalendars")
+            .WithSummary("Remote calendars that can hold appointments: mine, connected for live access")
+            .WithDescription("With pageId also the one that page uses, even if another manager connected it.");
         pages.MapPost(string.Empty, CreateAsync).WithName("CreateBookingPage").RequireVerifiedEmail()
             .WithSummary("Create a public booking page for a calendar (manage)")
             .WithDescription("Free times are the opening hours minus the busy events of the calendar and of busyCalendarIds, with bufferBeforeMinutes and bufferAfterMinutes free around each. busyCalendarIds must be calendars you see; they count as long as you see them. A slug that is taken: 400 with errors.slug. More than 50 pages: 409 conflict. Below manage: 403; no level: 404. Frozen calendars: 409 calendar_frozen.");
@@ -51,10 +54,11 @@ internal static class BookingEndpoints
             .WithSummary("A booking page for guests (no sign-in)")
             .WithDescription("404 for unknown and inactive pages alike.");
         open.MapGet("/booking-pages/{slug}/slots", SlotsAsync).WithName("ListBookingSlots").RequireRateLimiting(RateLimitingSetup.BookingRead)
-            .WithSummary("Free times from … to (dates in the page's zone, inclusive, at most 42 days; no sign-in)");
+            .WithSummary("Free times from … to (dates in the page's zone, inclusive, at most 42 days; no sign-in)")
+            .WithDescription("Remote-only pages ask the remote calendar each time: 503 service_unavailable while it does not answer or is disconnected.");
         open.MapPost("/booking-pages/{slug}/bookings", BookAsync).WithName("CreateBooking").RequireRateLimiting(RateLimitingSetup.BookingCreate)
             .WithSummary("Book a free time (no sign-in)")
-            .WithDescription("Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. The response has the link to view and cancel the appointment, also when no mail is sent.");
+            .WithDescription("Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. A remote-only page whose calendar does not answer: 503 service_unavailable, nothing is booked. The response has the link to view and cancel the appointment, also when no mail is sent.");
         open.MapPost("/bookings/lookup", LookupAsync).WithName("LookupBooking").RequireRateLimiting(RateLimitingSetup.BookingRead)
             .WithSummary("The appointment of a link's token (no sign-in)")
             .WithDescription("The token goes in the body (never the URL: access logs). Unknown: 400 token_invalid.");
@@ -68,6 +72,12 @@ internal static class BookingEndpoints
     {
         var items = await pages.ListAsync(principal.UserId(), calendarId, cancellationToken).ConfigureAwait(false);
         return TypedResults.Ok(new BookingPageListResponse([.. items.Select(p => BookingPageResponse.From(p, links))]));
+    }
+
+    private static async Task<Ok<BookingRemoteCalendarListResponse>> RemoteCalendarsAsync([FromQuery] Guid? pageId, ClaimsPrincipal principal, BookingPageService pages, CancellationToken cancellationToken)
+    {
+        var items = await pages.RemoteCalendarsAsync(principal.UserId(), pageId, cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new BookingRemoteCalendarListResponse([.. items.Select(c => new BookingRemoteCalendarResponse(c.LinkId, c.Name, c.Account, c.NeedsReconnect))]));
     }
 
     private static async Task<Created<BookingPageResponse>> CreateAsync(CreateBookingPageRequest request, ClaimsPrincipal principal, BookingPageService pages, BookingEmails links, HttpResponse response, CancellationToken cancellationToken)
