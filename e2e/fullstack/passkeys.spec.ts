@@ -23,6 +23,7 @@ test('add a passkey and sign in with it', async ({ page, request }) => {
   await page.getByLabel('Name').fill('Passkey Tester')
   await page.getByLabel('Email address').fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByLabel('Repeat the password').fill(password)
   await page.getByRole('button', { name: 'Create account' }).click()
   await page.goto(
     linkTo(await waitForEmail(request, email, /confirm your email/i), '/verify-email'),

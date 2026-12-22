@@ -54,6 +54,9 @@ public interface IAppDbContext
     /// <summary>Event permission overrides (<c>event_overrides</c>), changed only by the override use cases and the membership lifecycle.</summary>
     DbSet<EventOverrideEntry> EventOverrides { get; }
 
+    /// <summary>Personal reminders (<c>event_reminders</c>).</summary>
+    DbSet<EventReminder> EventReminders { get; }
+
     /// <summary>Anonymous share links of calendars (<c>share_links</c>): only the hash of the secret is stored.</summary>
     DbSet<ShareLink> ShareLinks { get; }
 
@@ -75,6 +78,12 @@ public interface IAppDbContext
     /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
     DbSet<TelegramLink> TelegramLinks { get; }
 
+    /// <summary>The app's notification list (<c>notifications</c>).</summary>
+    DbSet<Notification> Notifications { get; }
+
+    /// <summary>Notification types turned off per user (<c>notification_preferences</c>).</summary>
+    DbSet<NotificationPreferences> NotificationPreferences { get; }
+
     /// <summary>Per-device credentials of CalDAV clients (<c>app_passwords</c>).</summary>
     DbSet<AppPassword> AppPasswords { get; }
 
@@ -92,6 +101,9 @@ public interface IAppDbContext
 
     /// <summary>Remote events of synced links (<c>caldav_linked_events</c>).</summary>
     DbSet<CalDavLinkedEvent> CalDavLinkedEvents { get; }
+
+    /// <summary>Personal data exports (<c>data_exports</c>), one per user.</summary>
+    DbSet<DataExport> DataExports { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

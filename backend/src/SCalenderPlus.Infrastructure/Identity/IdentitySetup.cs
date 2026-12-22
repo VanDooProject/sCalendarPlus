@@ -53,7 +53,6 @@ public static class IdentitySetup
             .Configure<IOptions<BrandOptions>>((options, brand) => options.Tokens.AuthenticatorIssuer = brand.Value.ProductName);
         builder.AddUserStore<AppUserStore>().AddDefaultTokenProviders();
 
-        services.AddScoped<UserSessions>();
         services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = EmailTokenLifespan);
         services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = SecurityStampValidationInterval);
         return builder;
