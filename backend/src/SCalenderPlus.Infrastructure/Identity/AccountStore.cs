@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Infrastructure.Auditing;
 using SCalenderPlus.Infrastructure.Persistence;
 
@@ -23,6 +24,10 @@ internal sealed class AccountStore(AppDbContext db) : IAccountStore
         var events = db.Set<AuditEvent>();
         var id = userId.ToString();
         await events.Where(e => e.ResourceType == AccountAuditActions.ResourceType && e.ResourceId == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Before, (string?)null).SetProperty(e => e.After, (string?)null), cancellationToken).ConfigureAwait(false);
+
+        // Records of what only the account had (device names, the server of a connected calendar account).
+        await events.Where(e => e.ActorUserId == userId && (e.ResourceType == AppPasswordService.AuditResourceType || e.ResourceType == CalDavAuditActions.ResourceType))
             .ExecuteUpdateAsync(s => s.SetProperty(e => e.Before, (string?)null).SetProperty(e => e.After, (string?)null), cancellationToken).ConfigureAwait(false);
         await events.Where(e => e.ActorUserId == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(e => e.Ip, (IPAddress?)null).SetProperty(e => e.UserAgent, (string?)null), cancellationToken).ConfigureAwait(false);

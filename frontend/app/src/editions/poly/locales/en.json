@@ -170,5 +170,10 @@
   },
   "attendees": {
     "personPlaceholder": "Choose someone from your constellations"
+  },
+  "apiTokens": {
+    "areas": {
+      "groups": "Constellations and members"
+    }
   }
 }

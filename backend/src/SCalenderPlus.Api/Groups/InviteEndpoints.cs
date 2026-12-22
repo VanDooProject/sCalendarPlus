@@ -7,6 +7,7 @@ using SCalenderPlus.Api.RateLimiting;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Api.Groups;
 
@@ -20,11 +21,11 @@ internal static class InviteEndpoints
 {
     public static RouteGroupBuilder MapGroupInviteEndpoints(this RouteGroupBuilder groups)
     {
-        groups.MapPost("/{id:guid}/invites", CreateAsync).WithName("CreateGroupInvite")
+        groups.MapPost("/{id:guid}/invites", CreateAsync).WithName("CreateGroupInvite").RequireScope(ApiScopes.GroupsWrite)
             .RequireVerifiedEmail().RequireRateLimiting(RateLimitingSetup.InviteCreate)
             .WithSummary("Invite by email or create an invite link (admins and owners)")
             .WithDescription("With email: a single-use invite sent to that address (en/de), usable only by an account whose verified email matches; a new invite replaces pending ones for the address. With email turned off on the instance email invites are 409 email_disabled. Without email: an invite link (role at most member, maxUses 1–1000, default 50) returned once in url. role: owners invite any role, admins up to member. expiresInDays: 1–30 (default 14 for email, 7 for links). Frozen groups: 409 group_frozen.");
-        groups.MapGet("/{id:guid}/invites", ListAsync).WithName("ListGroupInvites")
+        groups.MapGet("/{id:guid}/invites", ListAsync).WithName("ListGroupInvites").RequireScope(ApiScopes.GroupsRead)
             .WithSummary("Pending invites of a group (admins and owners, cursor-paginated)");
         return groups;
     }
@@ -32,10 +33,10 @@ internal static class InviteEndpoints
     public static RouteGroupBuilder MapInviteEndpoints(this RouteGroupBuilder v1)
     {
         var invites = v1.MapGroup("/invites").WithTags(GroupEndpoints.Tag);
-        invites.MapDelete("/{id:guid}", RevokeAsync).WithName("RevokeGroupInvite")
+        invites.MapDelete("/{id:guid}", RevokeAsync).WithName("RevokeGroupInvite").RequireScope(ApiScopes.GroupsWrite)
             .WithSummary("Revoke an invite (admins and owners; idempotent)")
             .WithDescription("Admins can revoke invites with roles up to member. Revoking an expired, used or revoked invite is a no-op.");
-        invites.MapPost("/accept", AcceptAsync).WithName("AcceptGroupInvite")
+        invites.MapPost("/accept", AcceptAsync).WithName("AcceptGroupInvite").RequireScope(ApiScopes.GroupsWrite)
             .RequireVerifiedEmail().RequireRateLimiting(RateLimitingSetup.InviteAccept)
             .WithSummary("Join a group with an invite token")
             .WithDescription("Needs a verified email address (403 email_not_verified); email invites only for the invited address (403 invite_email_mismatch). Unknown, expired, revoked and used-up tokens are 400 token_invalid alike. Members accepting again keep their role. Returns the group.");
