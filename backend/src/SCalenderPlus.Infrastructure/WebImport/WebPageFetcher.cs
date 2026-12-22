@@ -24,35 +24,35 @@ internal sealed partial class WebPageFetcher : IWebPageFetcher, IDisposable
     private const int MaxRobotsBytes = 512 * 1024;
     private const int MaxCachedRobots = 1_000;
 
-    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan TotalTimeout = TimeSpan.FromSeconds(30);
-    private static readonly Duration RobotsLifetime = Duration.FromHours(24);
+    private static readonly TimeSpan _connectTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _totalTimeout = TimeSpan.FromSeconds(30);
+    private static readonly Duration _robotsLifetime = Duration.FromHours(24);
 
-    private readonly HttpClient http;
-    private readonly IClock clock;
-    private readonly ImportOptions options;
-    private readonly ConcurrentDictionary<string, (string Rules, Instant Until)> robots = new(StringComparer.Ordinal);
+    private readonly HttpClient _http;
+    private readonly IClock _clock;
+    private readonly ImportOptions _options;
+    private readonly ConcurrentDictionary<string, (string Rules, Instant Until)> _robots = new(StringComparer.Ordinal);
 
     public WebPageFetcher(IOptions<ImportOptions> options, IClock clock)
-        : this(options, clock, PublicHttpHandler.Create(ConnectTimeout))
+        : this(options, clock, PublicHttpHandler.Create(_connectTimeout))
     {
     }
 
     internal WebPageFetcher(IOptions<ImportOptions> options, IClock clock, HttpMessageHandler handler)
     {
-        this.options = options.Value;
-        this.clock = clock;
-        http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan }; // the whole fetch has one deadline
-        http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", this.options.UserAgent);
+        _options = options.Value;
+        _clock = clock;
+        _http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan }; // the whole fetch has one deadline
+        _http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", _options.UserAgent);
     }
 
-    public void Dispose() => http.Dispose();
+    public void Dispose() => _http.Dispose();
 
     public async Task<WebPage> FetchAsync(Uri url, string? etag, Instant? lastModified, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(url);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(TotalTimeout);
+        deadline.CancelAfter(_totalTimeout);
         try
         {
             return await FetchPageAsync(url, etag, lastModified, deadline.Token).ConfigureAwait(false);
@@ -90,7 +90,7 @@ internal sealed partial class WebPageFetcher : IWebPageFetcher, IDisposable
                 request.Headers.IfModifiedSince = since.ToDateTimeOffset();
             }
 
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
             if (RedirectTarget(response, url) is { } target)
             {
                 if (redirects == MaxRedirects)
@@ -136,7 +136,7 @@ internal sealed partial class WebPageFetcher : IWebPageFetcher, IDisposable
 
     private void EnsureAllowed(Uri url)
     {
-        if (url.Scheme is not ("http" or "https") || !url.IsDefaultPort || url.UserInfo.Length > 0 || options.IsBlocked(url.IdnHost.TrimEnd('.')))
+        if (url.Scheme is not ("http" or "https") || !url.IsDefaultPort || url.UserInfo.Length > 0 || _options.IsBlocked(url.IdnHost.TrimEnd('.')))
         {
             throw new ImportFailedException(ImportRunErrors.AddressNotAllowed, "The address may not be imported.");
         }
@@ -166,18 +166,18 @@ internal sealed partial class WebPageFetcher : IWebPageFetcher, IDisposable
     private async Task EnsureRobotsAllowAsync(Uri url, CancellationToken cancellationToken)
     {
         var origin = url.GetLeftPart(UriPartial.Authority);
-        if (!robots.TryGetValue(origin, out var cached) || cached.Until <= clock.GetCurrentInstant())
+        if (!_robots.TryGetValue(origin, out var cached) || cached.Until <= _clock.GetCurrentInstant())
         {
-            cached = (await FetchRobotsAsync(new Uri(origin + "/robots.txt"), cancellationToken).ConfigureAwait(false), clock.GetCurrentInstant() + RobotsLifetime);
-            if (robots.Count >= MaxCachedRobots)
+            cached = (await FetchRobotsAsync(new Uri(origin + "/robots.txt"), cancellationToken).ConfigureAwait(false), _clock.GetCurrentInstant() + _robotsLifetime);
+            if (_robots.Count >= MaxCachedRobots)
             {
-                robots.Clear();
+                _robots.Clear();
             }
 
-            robots[origin] = cached;
+            _robots[origin] = cached;
         }
 
-        if (!RobotsRules.IsAllowed(cached.Rules, options.UserAgent.Split('/', 2)[0], url.PathAndQuery))
+        if (!RobotsRules.IsAllowed(cached.Rules, _options.UserAgent.Split('/', 2)[0], url.PathAndQuery))
         {
             throw new ImportFailedException(ImportRunErrors.BlockedByRobots, "The site's robots.txt does not allow it.");
         }
@@ -189,7 +189,7 @@ internal sealed partial class WebPageFetcher : IWebPageFetcher, IDisposable
         for (var redirects = 0; redirects <= MaxRedirects; redirects++)
         {
             EnsureAllowed(url);
-            using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            using var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
             if (RedirectTarget(response, url) is { } target)
             {
                 url = target;

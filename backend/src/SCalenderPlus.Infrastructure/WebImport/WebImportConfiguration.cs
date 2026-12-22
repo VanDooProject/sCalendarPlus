@@ -17,7 +17,7 @@ internal sealed class WebImportConfiguration :
 {
     private const int KeyMaxLength = 200;
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
@@ -106,6 +106,6 @@ internal sealed class WebImportConfiguration :
 
     private static void Content(PropertyBuilder<ImportedEvent> property) =>
         property.HasColumnType("jsonb").HasConversion(
-            e => JsonSerializer.Serialize(e, Json),
-            json => JsonSerializer.Deserialize<ImportedEvent>(json, Json)!);
+            e => JsonSerializer.Serialize(e, _json),
+            json => JsonSerializer.Deserialize<ImportedEvent>(json, _json)!);
 }

@@ -7,10 +7,10 @@ using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
-using Calendar = SCalenderPlus.Core.Calendars.Calendar;
 using SCalenderPlus.Core.Groups;
-using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.Core.Permissions;
+using SCalenderPlus.Core.WebImport;
+using Calendar = SCalenderPlus.Core.Calendars.Calendar;
 
 namespace SCalenderPlus.Application.WebImport;
 

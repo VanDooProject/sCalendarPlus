@@ -275,7 +275,7 @@ public sealed record ApprovalResponse(
     DateTimeOffset CreatedAt,
     string Etag)
 {
-    private static readonly ImportFields[] SingleFields =
+    private static readonly ImportFields[] _singleFields =
         [ImportFields.Title, ImportFields.Times, ImportFields.Location, ImportFields.Description, ImportFields.Url, ImportFields.Status];
 
     public static ApprovalResponse From(ImportCandidateView view)
@@ -295,7 +295,7 @@ public sealed record ApprovalResponse(
             view.Source.Url,
             ApprovalContentResponse.From(c.Proposed),
             view.Current is null ? null : ApprovalContentResponse.From(view.Current),
-            c.Action == ImportAction.Update ? [.. SingleFields.Where(f => c.Fields.HasFlag(f)).Select(Format)] : null,
+            c.Action == ImportAction.Update ? [.. _singleFields.Where(f => c.Fields.HasFlag(f)).Select(Format)] : null,
             c.Proposed.DifferencesTo(c.Original) != ImportFields.None,
             c.Confidence,
             c.EventId,

@@ -20,8 +20,8 @@ internal sealed class UnconfiguredExtractor : ILlmExtractor
 /// <summary>Claude, through the Anthropic API (or a compatible gateway at <c>Llm__BaseUrl</c>).</summary>
 internal sealed class AnthropicExtractor : ILlmExtractor, IDisposable
 {
-    private readonly AnthropicClient client;
-    private readonly LlmOptions options;
+    private readonly AnthropicClient _client;
+    private readonly LlmOptions _options;
 
     public AnthropicExtractor(IOptions<LlmOptions> options)
         : this(options, null)
@@ -30,30 +30,30 @@ internal sealed class AnthropicExtractor : ILlmExtractor, IDisposable
 
     internal AnthropicExtractor(IOptions<LlmOptions> options, HttpClient? http)
     {
-        this.options = options.Value;
-        var timeout = TimeSpan.FromSeconds(this.options.TimeoutSeconds);
-        client = http is null
-            ? new AnthropicClient { ApiKey = this.options.ApiKey, Timeout = timeout }
-            : new AnthropicClient { ApiKey = this.options.ApiKey, Timeout = timeout, HttpClient = http };
-        if (!string.IsNullOrEmpty(this.options.BaseUrl))
+        _options = options.Value;
+        var timeout = TimeSpan.FromSeconds(_options.TimeoutSeconds);
+        _client = http is null
+            ? new AnthropicClient { ApiKey = _options.ApiKey, Timeout = timeout }
+            : new AnthropicClient { ApiKey = _options.ApiKey, Timeout = timeout, HttpClient = http };
+        if (!string.IsNullOrEmpty(_options.BaseUrl))
         {
-            client = (AnthropicClient)client.WithOptions(o => o with { BaseUrl = this.options.BaseUrl });
+            _client = (AnthropicClient)_client.WithOptions(o => o with { BaseUrl = _options.BaseUrl });
         }
     }
 
-    public void Dispose() => client.Dispose();
+    public void Dispose() => _client.Dispose();
 
     public async Task<ExtractionResult> ExtractAsync(ExtractionRequest request, CancellationToken cancellationToken = default)
     {
-        var model = string.IsNullOrWhiteSpace(options.Model) ? LlmOptions.DefaultAnthropicModel : options.Model;
+        var model = string.IsNullOrWhiteSpace(_options.Model) ? LlmOptions.DefaultAnthropicModel : _options.Model;
         Message response;
         try
         {
-            response = await client.Messages.Create(
+            response = await _client.Messages.Create(
                 new MessageCreateParams
                 {
                     Model = model,
-                    MaxTokens = options.MaxOutputTokens,
+                    MaxTokens = _options.MaxOutputTokens,
                     System = new List<TextBlockParam> { new() { Text = ExtractionPrompt.System, CacheControl = new CacheControlEphemeral() } },
                     Messages = [new UserMessageParam { Content = ExtractionPrompt.UserMessage(request) }],
                     OutputConfig = new OutputConfig
@@ -91,8 +91,8 @@ internal sealed class AnthropicExtractor : ILlmExtractor, IDisposable
 /// <summary>Any endpoint with the OpenAI chat completions API and JSON schema output (Ollama, vLLM, LiteLLM, …).</summary>
 internal sealed class OpenAiCompatibleExtractor : ILlmExtractor, IDisposable
 {
-    private readonly HttpClient http;
-    private readonly LlmOptions options;
+    private readonly HttpClient _http;
+    private readonly LlmOptions _options;
 
     public OpenAiCompatibleExtractor(IOptions<LlmOptions> options)
         : this(options, new SocketsHttpHandler { AllowAutoRedirect = false })
@@ -101,27 +101,27 @@ internal sealed class OpenAiCompatibleExtractor : ILlmExtractor, IDisposable
 
     internal OpenAiCompatibleExtractor(IOptions<LlmOptions> options, HttpMessageHandler handler)
     {
-        this.options = options.Value;
-        http = new HttpClient(handler)
+        _options = options.Value;
+        _http = new HttpClient(handler)
         {
-            BaseAddress = new Uri(this.options.BaseUrl!.TrimEnd('/') + "/"),
-            Timeout = TimeSpan.FromSeconds(this.options.TimeoutSeconds),
+            BaseAddress = new Uri(_options.BaseUrl!.TrimEnd('/') + "/"),
+            Timeout = TimeSpan.FromSeconds(_options.TimeoutSeconds),
         };
-        if (!string.IsNullOrWhiteSpace(this.options.ApiKey))
+        if (!string.IsNullOrWhiteSpace(_options.ApiKey))
         {
-            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", this.options.ApiKey);
+            _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
         }
     }
 
-    public void Dispose() => http.Dispose();
+    public void Dispose() => _http.Dispose();
 
     public async Task<ExtractionResult> ExtractAsync(ExtractionRequest request, CancellationToken cancellationToken = default)
     {
         static JsonObject Message(string role, string content) => new() { ["role"] = role, ["content"] = content };
         var body = new JsonObject
         {
-            ["model"] = options.Model,
-            ["max_tokens"] = options.MaxOutputTokens,
+            ["model"] = _options.Model,
+            ["max_tokens"] = _options.MaxOutputTokens,
             ["messages"] = new JsonArray(Message("system", ExtractionPrompt.System), Message("user", ExtractionPrompt.UserMessage(request))),
             ["response_format"] = new JsonObject
             {
@@ -133,7 +133,7 @@ internal sealed class OpenAiCompatibleExtractor : ILlmExtractor, IDisposable
         Completion? answer;
         try
         {
-            using var response = await http.PostAsJsonAsync("chat/completions", body, cancellationToken).ConfigureAwait(false);
+            using var response = await _http.PostAsJsonAsync("chat/completions", body, cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             answer = await response.Content.ReadFromJsonAsync<Completion>(JsonSerializerOptions.Web, cancellationToken).ConfigureAwait(false);
         }
@@ -154,7 +154,7 @@ internal sealed class OpenAiCompatibleExtractor : ILlmExtractor, IDisposable
         }
 
         var (events, more) = ExtractionPrompt.Parse(text);
-        return new ExtractionResult(events, more, options.Model!, answer.Usage?.PromptTokens ?? 0, answer.Usage?.CompletionTokens ?? 0);
+        return new ExtractionResult(events, more, _options.Model!, answer.Usage?.PromptTokens ?? 0, answer.Usage?.CompletionTokens ?? 0);
     }
 
     private sealed record Completion(IReadOnlyList<Choice>? Choices, TokenUsage? Usage);
