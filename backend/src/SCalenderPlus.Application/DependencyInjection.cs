@@ -27,6 +27,12 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<BrandOptions>()
+            .Bind(configuration.GetSection(BrandOptions.SectionName))
+            .PostConfigure(o => o.Normalize())
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddOptions<SignUpOptions>()
             .Bind(configuration.GetSection(SignUpOptions.SectionName))
             .ValidateOnStart();
@@ -106,6 +112,7 @@ public static class DependencyInjection
     /// </summary>
     public static IServiceCollection AddJobHandlers(this IServiceCollection services)
     {
+        services.AddScoped<RecurringJobScheduler>();
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
         services.AddScoped<IJobHandler, SendTelegramJobHandler>();
 

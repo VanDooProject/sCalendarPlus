@@ -1,7 +1,13 @@
 {
   "app": {
-    "name": "sCalenderPlus",
     "tagline": "Geteilte Kalender mit Berechtigungen pro Termin."
+  },
+  "legal": {
+    "label": "Rechtliches",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz",
+    "terms": "Nutzungsbedingungen",
+    "support": "Support"
   },
   "environment": "Umgebung: {name}",
   "common": {
@@ -533,7 +539,7 @@
       "recoveryLeft": "Keine Wiederherstellungscodes übrig | Ein Wiederherstellungscode übrig | {n} Wiederherstellungscodes übrig",
       "recoveryLow": "Deine Wiederherstellungscodes gehen zur Neige. Erstelle neue, damit du dich nicht aussperrst.",
       "recoveryCodes": "Wiederherstellungscodes",
-      "recoveryFileHeader": "sCalenderPlus-Wiederherstellungscodes. Jeder Code funktioniert einmal. Bewahre sie sicher auf.",
+      "recoveryFileHeader": "{app}-Wiederherstellungscodes. Jeder Code funktioniert einmal. Bewahre sie sicher auf.",
       "codesTitle": "Speichere deine Wiederherstellungscodes",
       "codesText": "Falls du dein Handy verlierst, kannst du dich mit jedem dieser Codes einmal anmelden. Sie werden nur jetzt angezeigt.",
       "codesSaved": "Ich habe die Codes gespeichert",
@@ -672,7 +678,7 @@
     "checkFields": "Bitte prüfe die markierten Felder.",
     "rateLimitedRetry": "Zu viele Versuche. Bitte versuche es in {wait} erneut.",
     "apiUnavailableTitle": "Der Server ist nicht erreichbar",
-    "apiUnavailable": "sCalenderPlus ist vorübergehend nicht verfügbar. Bitte versuche es gleich noch einmal.",
+    "apiUnavailable": "{app} ist vorübergehend nicht verfügbar. Bitte versuche es gleich noch einmal.",
     "code": {
       "bad_request": "Die Anfrage konnte nicht verarbeitet werden.",
       "billing_owner_must_be_owner": "Die Rechnungsverantwortung muss bei einem Gruppeninhaber liegen.",
