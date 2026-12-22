@@ -22,9 +22,9 @@ export function useMockApi() {
     resetMockAuth()
     resetMockGroups()
     resetMockCalendars()
+    resetMockAttendees()
     resetMockNotifications()
     resetMockReminders()
-    resetMockAttendees()
   })
   afterAll(() => server.close())
   return server

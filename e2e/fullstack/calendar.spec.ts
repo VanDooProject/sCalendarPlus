@@ -282,6 +282,75 @@ test('busy-only preset hides the title from readers but not from the manager', a
   expect(vic.errors).toEqual([])
 })
 
+// #59: a series built in the recurrence editor; "this and following" splits it with a new rule and
+// the rest of its number of times, "this and following" also ends it.
+test('create a series, change and delete this and the following events', async ({ browser }) => {
+  const alice = await account(browser, 'Alice')
+  const { page } = alice
+  const { date } = nextWednesday()
+  const title = `Choir ${Date.now()}`
+  await post(page, '/api/v1/calendars', {
+    name: 'Alice music',
+    color: '#4f46e5',
+    defaultTimeZone: 'Europe/Berlin',
+  })
+  const week = async (offset: number) => {
+    const day = new Date(Date.parse(date) + offset * 7 * 86_400_000).toISOString().slice(0, 10)
+    await page.goto(`/calendar?view=week&date=${day}`)
+    await expect(page.getByTestId('calendar-new-event')).toBeEnabled()
+  }
+  const pick = async (testid: string, name: string) => {
+    await page.getByTestId(testid).click()
+    await page.getByRole('option', { name }).click()
+  }
+  const events = page.getByTestId('calendar-event').filter({ hasText: title })
+  const dialog = page.getByTestId('event-dialog')
+
+  // Weekly on Wednesday, six times.
+  await week(0)
+  await page.getByTestId('calendar-new-event').click()
+  await page.getByTestId('event-title').fill(title)
+  await page.getByTestId('event-start-date').fill(date)
+  await page.getByTestId('event-start-time').fill('18:00')
+  await page.getByTestId('event-end-date').fill(date)
+  await page.getByTestId('event-end-time').fill('19:00')
+  await pick('event-repeat', 'Weekly on Wednesday')
+  await pick('event-repeat-end', 'After a number of times')
+  await page.getByTestId('event-repeat-count').fill('6')
+  await page.getByTestId('event-save').click()
+  await expect(dialog).toBeHidden()
+  await expect(events).toHaveCount(1)
+
+  // From the third week on also on Fridays: four of the six are left.
+  await week(2)
+  await events.click()
+  await page.getByTestId('event-details-edit').click()
+  await pick('event-repeat', 'Custom…')
+  await dialog.getByText('Fri', { exact: true }).click()
+  await page.getByTestId('event-save').click()
+  await page.getByTestId('event-scope-following').check()
+  await page.getByTestId('event-save').click()
+  await expect(dialog).toBeHidden()
+  await expect(events).toHaveCount(2)
+  await events.first().click()
+  await expect(page.getByTestId('event-details-when')).toContainText('Weekly on Wed, Fri, 4 times')
+  await week(1)
+  await expect(events).toHaveCount(1)
+
+  // Without the last week.
+  await week(3)
+  await expect(events).toHaveCount(2)
+  await events.first().click()
+  await page.getByTestId('event-details-edit').click()
+  await page.getByTestId('event-delete').click()
+  await page.getByTestId('event-delete-following').click()
+  await expect(dialog).toBeHidden()
+  await expect(events).toHaveCount(0)
+  await week(2)
+  await expect(events).toHaveCount(2)
+  expect(alice.errors).toEqual([])
+})
+
 // Reminders: the worker sends them within a minute of the due time (docs/roadmap.md M7).
 test('a reminder arrives by email within a minute of being due', async ({ browser }) => {
   test.setTimeout(240_000)

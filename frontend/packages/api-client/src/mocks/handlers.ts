@@ -35,14 +35,15 @@ export {
   resetMockCalendars,
   type MockCalendarsState,
 } from './calendars'
+export { mockAttendees, resetMockAttendees } from './attendees'
 export {
   mockNotifications,
   resetMockNotifications,
   type MockNotificationsState,
 } from './notifications'
 export { mockReminders, resetMockReminders } from './reminders'
-export { mockAttendees, resetMockAttendees } from './attendees'
 export { mockConflictTitle } from './events'
+export { mockRuleDates } from './recurrence'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
   mockGroup,
@@ -79,8 +80,8 @@ export const handlers = [
 
   ...overrideHandlers(http),
 
+  ...attendeeHandlers(http),
   ...notificationHandlers(http),
 
   ...reminderHandlers(http),
-  ...attendeeHandlers(http),
 ]

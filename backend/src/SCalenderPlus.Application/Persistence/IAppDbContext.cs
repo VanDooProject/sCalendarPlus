@@ -47,6 +47,9 @@ public interface IAppDbContext
     /// <summary>Personal reminders (<c>event_reminders</c>).</summary>
     DbSet<EventReminder> EventReminders { get; }
 
+    /// <summary>Invited users and their answers (<c>event_attendees</c>).</summary>
+    DbSet<EventAttendee> EventAttendees { get; }
+
     /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
     DbSet<TelegramLink> TelegramLinks { get; }
 
@@ -55,8 +58,6 @@ public interface IAppDbContext
 
     /// <summary>Notification types turned off per user (<c>notification_preferences</c>).</summary>
     DbSet<NotificationPreferences> NotificationPreferences { get; }
-    /// <summary>Invited users and their answers (<c>event_attendees</c>).</summary>
-    DbSet<EventAttendee> EventAttendees { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
@@ -73,4 +74,20 @@ public interface IAppDbContext
     /// <see cref="InTransactionAsync"/>.
     /// </summary>
     Task LockAsync(Guid key, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Locks the existing rows <paramref name="ids"/> of <paramref name="table"/> until the commit or rollback, in id
+    /// order: exclusively (<c>FOR NO KEY UPDATE</c>, the lock of an <c>UPDATE</c>) or shared (<c>FOR SHARE</c>). Call it
+    /// inside <see cref="InTransactionAsync"/>, before reading what the lock protects; use cases go through
+    /// <c>Calendars.AccessFence</c>, which keeps the lock order.
+    /// </summary>
+    Task LockRowsAsync(LockedTable table, IReadOnlyCollection<Guid> ids, bool exclusive, CancellationToken cancellationToken = default);
+}
+
+/// <summary>The tables whose rows fence access (<see cref="IAppDbContext.LockRowsAsync"/>).</summary>
+public enum LockedTable
+{
+    Calendars,
+    Groups,
+    Users,
 }
