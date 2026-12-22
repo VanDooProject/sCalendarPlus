@@ -1,7 +1,9 @@
-# sCalenderPlus on Coolify (Docker Compose build pack), see docs/deployment/coolify.md §11.
+# sCalenderPlus on Coolify (Docker Compose build pack), built from source on the Coolify server, see
+# docs/deployment/coolify.md §11. docker-compose.images.yml next to it pulls ready-made images instead.
+# The services of both files must stay the same except for `image`/`build` (checked in ci.yml).
 # Differences to deploy/docker-compose.yml (self-hosting/CI):
-# - published GHCR images only, no `build:` (Coolify would otherwise build from source on the server);
-#   Coolify runs `docker compose pull` on every deployment, so a moving tag like `main` is refreshed;
+# - `build:` without `image:`: Coolify tags the images <resource-uuid>_<service>:<commit>. The build context
+#   is relative to the repository root, because Coolify runs compose from the base directory (/);
 # - no bundled PostgreSQL: DATABASE_URL points at a Coolify-managed PostgreSQL (enable "Connect To
 #   Predefined Network" on the resource);
 # - no host ports (the Coolify proxy already binds 8080 on the host): Traefik routes the domain assigned to `web` (https://<domain>:8080) to the container;
@@ -9,9 +11,6 @@
 #   that plain `docker compose` rejects).
 #
 # Variables (Coolify → resource → Environment Variables; `:?` = required):
-#   IMAGE_TAG        main (staging default, moving), main-<sha> (pinned by .github/workflows/images.yml),
-#                    X.Y.Z or X.Y (production)
-#   IMAGE_PREFIX     ghcr.io/vandooproject
 #   DATABASE_URL     Npgsql connection string of the Coolify-managed PostgreSQL (not a postgres:// URL):
 #                    Host=<database-uuid>;Port=5432;Database=scal;Username=scal;Password=…;Maximum Pool Size=50
 #   APP_URL          public URL of web, e.g. https://staging.example.com
@@ -46,7 +45,9 @@ services:
   # One-shot: applies EF Core migrations (advisory lock), exits 0. api and worker start only after success;
   # a failed migration fails the deployment and the previous containers keep running.
   migrate:
-    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-api:${IMAGE_TAG:-main}
+    build:
+      context: .
+      dockerfile: deploy/docker/api.Dockerfile
     command: ['migrate']
     environment: *backend-env
     restart: 'no'
@@ -56,7 +57,9 @@ services:
     <<: *hardening
 
   api:
-    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-api:${IMAGE_TAG:-main}
+    build:
+      context: .
+      dockerfile: deploy/docker/api.Dockerfile
     environment:
       <<: *backend-env
       Database__AutoMigrate: 'false'
@@ -75,7 +78,9 @@ services:
     <<: *hardening
 
   worker:
-    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-worker:${IMAGE_TAG:-main}
+    build:
+      context: .
+      dockerfile: deploy/docker/worker.Dockerfile
     environment:
       <<: *backend-env
       # Read only with EMAIL_ENABLED=true.
@@ -105,7 +110,9 @@ services:
 
   # Public entry point (SPA + same-origin reverse proxy to api). Domain in Coolify: https://<domain>:8080
   web:
-    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-web:${IMAGE_TAG:-main}
+    build:
+      context: .
+      dockerfile: deploy/docker/web.Dockerfile
     environment:
       API_UPSTREAM: ${API_UPSTREAM:-api-${COOLIFY_RESOURCE_UUID}:8080}
       PUBLIC_ENVIRONMENT: ${APP_ENVIRONMENT:-staging}

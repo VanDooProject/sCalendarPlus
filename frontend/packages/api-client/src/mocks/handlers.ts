@@ -1,5 +1,6 @@
 import { createOpenApiHttp } from 'openapi-msw'
 import type { paths } from '../schema'
+import { attendeeHandlers } from './attendees'
 import { authHandlers, sessionGuard } from './auth'
 import { calendarHandlers } from './calendars'
 import { eventHandlers } from './events'
@@ -33,6 +34,7 @@ export {
   resetMockCalendars,
   type MockCalendarsState,
 } from './calendars'
+export { mockAttendees, resetMockAttendees } from './attendees'
 export {
   mockNotifications,
   resetMockNotifications,
@@ -76,5 +78,6 @@ export const handlers = [
 
   ...overrideHandlers(http),
 
+  ...attendeeHandlers(http),
   ...notificationHandlers(http),
 ]
