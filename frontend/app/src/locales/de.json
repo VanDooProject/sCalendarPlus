@@ -647,7 +647,7 @@
       "timeZoneHint": "Der Termin behält die Uhrzeit dieser Zone.",
       "endBeforeStart": "Das Ende muss nach dem Beginn liegen.",
       "coverTitle": "Ersatztitel",
-      "coverTitleHint": "Optional. Wird statt „Belegt“ angezeigt: für alle, die nur sehen dürfen, dass du belegt bist, und in Kalender-Feeds, die nur belegte Zeiten zeigen."
+      "coverTitleHint": "Optional. Wird allen statt „Belegt“ angezeigt, die nur sehen dürfen, dass du belegt bist."
     },
     "scope": {
       "label": "Änderung anwenden auf",

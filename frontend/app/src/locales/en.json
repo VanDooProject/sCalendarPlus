@@ -647,7 +647,7 @@
       "timeZoneHint": "The event keeps this zone's wall-clock time.",
       "endBeforeStart": "The end must be after the start.",
       "coverTitle": "Cover title",
-      "coverTitleHint": "Optional. Shown instead of “Busy” to people who may only see that you're busy, and in busy-only calendar feeds."
+      "coverTitleHint": "Optional. Shown instead of “Busy” to people who may only see that you're busy."
     },
     "scope": {
       "label": "Apply the change to",
