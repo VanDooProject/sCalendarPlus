@@ -1,7 +1,12 @@
 # oasdiff checks that count as a breaking API change in the CI job `openapi-breaking`:
-# something a client can use was removed or renamed (a rename is a removal plus an addition).
+# - something a client can use was removed or renamed (a rename is a removal plus an addition)
+# - a request needs something it did not need before
+# - a type changed in a way that existing clients cannot handle, including null
+# Extended enums (e.g. a new error code) and other additions do not count.
 # Every other check, including new ones after an oasdiff update, is reported but never blocks.
 # All check ids: oasdiff checks changelog
+
+## Removed or renamed
 
 # Endpoints
 api-path-removed-before-sunset
@@ -44,3 +49,50 @@ response-property-all-of-removed
 response-property-enum-value-removed
 response-required-property-removed
 response-success-status-removed
+
+## Newly required in requests
+
+new-request-path-parameter
+new-required-request-default-parameter-to-existing-path
+new-required-request-header-property
+new-required-request-parameter
+new-required-request-property
+new-required-request-property-with-default
+request-body-added-required
+request-body-became-required
+request-header-property-became-required
+request-parameter-became-required
+request-property-became-required
+request-property-became-required-with-default
+
+## Changed type
+
+# Request
+request-body-became-not-nullable
+request-body-list-of-types-narrowed
+request-body-type-changed
+request-body-wrapped-in-one-of
+request-parameter-became-not-nullable
+request-parameter-list-of-types-narrowed
+request-parameter-property-became-not-nullable
+request-parameter-property-list-of-types-narrowed
+request-parameter-property-type-changed
+request-parameter-property-type-specialized
+request-parameter-type-changed
+request-property-became-not-nullable
+request-property-list-of-types-narrowed
+request-property-type-changed
+
+# Response
+response-body-became-nullable
+response-body-list-of-types-widened
+response-body-type-changed
+response-body-type-generalized
+response-body-wrapped-in-one-of
+response-header-became-nullable
+response-header-type-changed
+response-header-type-generalized
+response-property-became-nullable
+response-property-list-of-types-widened
+response-property-type-changed
+response-property-type-generalized
