@@ -8,6 +8,7 @@ using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Users;
+using SCalenderPlus.Core.Webhooks;
 
 namespace SCalenderPlus.Application.Persistence;
 
@@ -120,6 +121,12 @@ public interface IAppDbContext
 
     /// <summary>Personal data exports (<c>data_exports</c>), one per user.</summary>
     DbSet<DataExport> DataExports { get; }
+
+    /// <summary>Users' webhooks (<c>webhooks</c>).</summary>
+    DbSet<Webhook> Webhooks { get; }
+
+    /// <summary>Messages to webhooks, waiting or done (the delivery log).</summary>
+    DbSet<WebhookDelivery> WebhookDeliveries { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

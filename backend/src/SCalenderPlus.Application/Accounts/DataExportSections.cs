@@ -335,3 +335,25 @@ internal sealed class PushNotificationsExportSection(IAppDbContext db) : IDataEx
         };
     }
 }
+
+/// <summary><c>webhooks</c>: the user's webhooks, never the signing secret; of the address, which can hold one, only the host.</summary>
+internal sealed class WebhooksExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "webhooks";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.Webhooks.AsNoTracking().Where(w => w.OwnerId == user.UserId)
+            .OrderBy(w => w.CreatedAt).ThenBy(w => w.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(w => new
+        {
+            w.Id,
+            w.Name,
+            new Uri(w.Url).Host,
+            w.CalendarIds,
+            w.Events,
+            Enabled = w.DisabledAt is null,
+            CreatedAt = w.CreatedAt.ToDateTimeOffset(),
+        });
+    }
+}

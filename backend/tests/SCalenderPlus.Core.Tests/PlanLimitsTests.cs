@@ -6,7 +6,7 @@ namespace SCalenderPlus.Core.Tests;
 /// <summary>Issue #52: what counts against plan limits (docs/product/plans.md).</summary>
 public sealed class PlanLimitsTests
 {
-    private static readonly PlanLimitValues _free = new(3, 1, 15, 10, 3) { IcsSubscriptions = 1 };
+    private static readonly PlanLimitValues _free = new(3, 1, 15, 10, 3) { IcsSubscriptions = 1, Webhooks = 0 };
     private static readonly Instant _now = Instant.FromUtc(2026, 10, 3, 12, 0);
 
     [Theory]
@@ -16,6 +16,7 @@ public sealed class PlanLimitsTests
     [InlineData(PlanLimit.EventsWithOverrides, "events_with_overrides", 10)]
     [InlineData(PlanLimit.OverridesPerEvent, "overrides_per_event", 3)]
     [InlineData(PlanLimit.IcsSubscriptions, "ics_subscriptions", 1)]
+    [InlineData(PlanLimit.Webhooks, "webhooks", 0)]
     public void Limits_have_stable_keys(PlanLimit limit, string key, int free)
     {
         Assert.Equal(key, PlanLimits.Key(limit));

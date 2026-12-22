@@ -11,6 +11,7 @@ using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Users;
+using SCalenderPlus.Core.Webhooks;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -97,6 +98,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<CalDavLinkedEvent> CalDavLinkedEvents => Set<CalDavLinkedEvent>();
 
     public void StopTracking() => ChangeTracker.Clear();
+
+    public DbSet<Webhook> Webhooks => Set<Webhook>();
+
+    public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {

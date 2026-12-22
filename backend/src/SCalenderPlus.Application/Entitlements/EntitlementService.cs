@@ -84,6 +84,12 @@ internal sealed class EntitlementService(
         Throw(entitlements, PlanLimits.CheckAdd(PlanLimit.IcsSubscriptions, entitlements.Limits.IcsSubscriptions, subscriptions));
     }
 
+    public async Task EnsureCanAddWebhookAsync(Guid userId, int webhooks, CancellationToken cancellationToken = default)
+    {
+        var entitlements = await GetAsync(userId, cancellationToken).ConfigureAwait(false);
+        Throw(entitlements, PlanLimits.CheckAdd(PlanLimit.Webhooks, entitlements.Limits.Webhooks, webhooks));
+    }
+
     private static void Throw(PlanEntitlements entitlements, PlanLimitExceeded? exceeded)
     {
         if (exceeded is not null)
@@ -174,6 +180,7 @@ public static class EntitlementErrors
         PlanLimit.MembersPerGroup => $"This group's plan allows {exceeded.Max} members.",
         PlanLimit.EventsWithOverrides => $"This calendar's plan allows {exceeded.Max} upcoming events with custom permissions.",
         PlanLimit.ApiTokens => $"Your plan allows {exceeded.Max} API tokens.",
+        PlanLimit.Webhooks => $"Your plan allows {exceeded.Max} webhooks.",
         PlanLimit.IcsSubscriptions => $"This calendar's plan allows {exceeded.Max} calendar subscriptions.",
         _ => $"This calendar's plan allows {exceeded.Max} permission entries per event.",
     };

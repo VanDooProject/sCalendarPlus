@@ -19,6 +19,7 @@ import { importHandlers } from './imports'
 import { subscriptionHandlers } from './subscriptions'
 import { notificationHandlers } from './notifications'
 import { reminderHandlers } from './reminders'
+import { webhookHandlers } from './webhooks'
 import { overrideHandlers } from './overrides'
 
 export { mockApiTokens, resetMockApiTokens } from './apiTokens'
@@ -104,6 +105,7 @@ export {
 export { mockIcsReport, mockImports, resetMockImports } from './imports'
 export { mockSubscription, mockSubscriptions, resetMockSubscriptions } from './subscriptions'
 export { mockRuleDates } from './recurrence'
+export { mockWebhookId, mockWebhooks, resetMockWebhooks } from './webhooks'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
   mockFullGroupEmail,
@@ -191,4 +193,5 @@ export const handlers = [
   ...notificationHandlers(http),
 
   ...reminderHandlers(http),
+  ...webhookHandlers(http),
 ]

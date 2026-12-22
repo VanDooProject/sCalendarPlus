@@ -21,6 +21,7 @@ using SCalenderPlus.Application.Push;
 using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Telegram;
+using SCalenderPlus.Application.Webhooks;
 
 namespace SCalenderPlus.Application;
 
@@ -140,6 +141,12 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddScoped<IcsSubscriptionService>();
         services.AddScoped<IcsSyncService>();
+        services.AddOptions<WebhookOptions>()
+            .Bind(configuration.GetSection(WebhookOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<WebhookService>();
+        services.AddScoped<WebhookDispatcher>();
         services.AddScoped<IGroupMembershipObserver>(sp => sp.GetRequiredService<EventShareRevocation>());
 
         services.AddScoped<BookingPageService>();
@@ -212,8 +219,11 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, AppPasswordsExportSection>();
         services.AddScoped<IDataExportSection, CalDavAccountsExportSection>();
         services.AddScoped<IDataExportSection, IcsSubscriptionsExportSection>();
+        services.AddScoped<IDataExportSection, WebhooksExportSection>();
         services.AddScoped<IDataExportSection, EventFilterExportSection>();
         services.AddScoped<IDataExportSection, BookingPagesExportSection>();
+        services.AddScoped<IJobHandler, WebhookFanOutJobHandler>();
+        services.AddScoped<IJobHandler, WebhookDeliverJobHandler>();
 
         return services;
     }

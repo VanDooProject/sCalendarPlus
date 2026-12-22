@@ -33,6 +33,7 @@ const signedInPages = [
   ['security', '/settings/security', 'Settings'],
   ['calendar feeds', '/settings/feeds', 'Settings'],
   ['notifications', '/settings/notifications', 'Settings'],
+  ['webhooks', '/settings/webhooks', 'Settings'],
   ['group members', `/groups/${groups.lions}/members`, 'FC Lions'],
   ['group availability', `/groups/${groups.lions}/availability`, 'FC Lions'],
   ['group invites', `/groups/${groups.lions}/invites`, 'FC Lions'],

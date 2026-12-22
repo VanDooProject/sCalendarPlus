@@ -62,4 +62,7 @@ public interface IEntitlementService
 
     /// <summary>Before a calendar of <paramref name="subject"/>, whose billing owner's calendars have <paramref name="subscriptions"/> now, subscribes to an external one: <see cref="PlanLimit.IcsSubscriptions"/>.</summary>
     Task EnsureCanAddIcsSubscriptionAsync(PlanSubject subject, int subscriptions, CancellationToken cancellationToken = default);
+
+    /// <summary>Before <paramref name="userId"/>, who has <paramref name="webhooks"/> now, adds a webhook: <see cref="PlanLimit.Webhooks"/>.</summary>
+    Task EnsureCanAddWebhookAsync(Guid userId, int webhooks, CancellationToken cancellationToken = default);
 }

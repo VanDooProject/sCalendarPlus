@@ -1308,6 +1308,54 @@ public static class AuthorizationMatrix
             .Expect(Actors.GroupAdmin, HttpStatusCode.NoContent)
             .WithRoute(s => Route(s, "ics-subscription:lions-removed-by-owner"))
             .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
+
+        // Webhooks (v1): every user manages only their own, others' are 404 (also for the calendar's owner). Writes
+        // except DELETE need a verified email, watching a calendar any level on it.
+        .. For("GET", "/api/v1/webhooks")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.User, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/webhooks")
+            .WithBody(s => JsonContent.Create(new { url = "https://example.test/hook", calendarIds = new[] { s.Get("calendar:lions") }, events = new[] { "event.created" } }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherTenant, HttpStatusCode.BadRequest, "validation_failed")
+            .Expect(Actors.NonMember, HttpStatusCode.BadRequest, "validation_failed")
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Created)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Created),
+        .. For("PATCH", "/api/v1/webhooks/{id}")
+            .WithRoute(s => Route(s, "webhook:lions"))
+            .WithBody(_ => JsonContent.Create(new { name = "Matrix" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/webhooks/{id}/deliveries")
+            .WithRoute(s => Route(s, "webhook:lions"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/webhooks/{id}/test")
+            .WithRoute(s => Route(s, "webhook:lions"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Accepted),
+        .. For("DELETE", "/api/v1/webhooks/{id}")
+            .WithRoute(s => Route(s, "webhook:lions-removed"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.NoContent),
     ];
 
     // A property, not a field: Cases is initialized first (static initializers run in declaration order).

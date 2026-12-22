@@ -100,6 +100,24 @@ public sealed partial class EventQueryService(
             .Select(e => e.CalendarId).Distinct()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    /// <summary>
+    /// The event as the user sees it in <paramref name="calendarId"/>, or would see it there had it not been deleted or
+    /// moved away (<c>Gone</c>); null for level <c>none</c>. For webhooks, which report such changes.
+    /// </summary>
+    public async Task<(EventView View, bool Gone)?> FindIncludingGoneAsync(Guid userId, Guid eventId, Guid calendarId, CancellationToken cancellationToken = default)
+    {
+        var ev = await db.Events.Include(e => e.Exceptions).AsNoTracking().SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken).ConfigureAwait(false);
+        if (ev is null || await calendars.FindAclAsync(calendarId, cancellationToken).ConfigureAwait(false) is not { } calendar)
+        {
+            return null;
+        }
+
+        var gone = ev.IsDeleted || ev.CalendarId != calendarId;
+        ev.CalendarId = calendarId; // untracked: the engine only resolves an event with the ACL of its own calendar
+        var principal = await calendars.PrincipalAsync(userId, cancellationToken).ConfigureAwait(false);
+        return await ResolveAsync(principal, ev, calendar.Calendar, calendar.Acl, cancellationToken).ConfigureAwait(false) is { } view ? (view, gone) : null;
+    }
+
     /// <summary>The view of an event the actor just created or changed (resolved anew).</summary>
     public async Task<EventView> ViewAsync(Guid actorId, Event ev, Calendar calendar, CalendarAcl acl, CancellationToken cancellationToken = default)
     {

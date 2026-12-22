@@ -181,7 +181,8 @@ Daily jobs are registered as `RecurringJob` (type and UTC time); the worker's `R
 | `reminder.process` | every 30 s per event with due reminders; every event change | Sends through `IUserNotifier` and computes the next due time (api.md "Reminders"). |
 | `email.send` | enqueued (`IEmailOutbox`) | Retries with backoff (8 attempts); invalid/rejected recipient → dead letter. |
 | `telegram.send` | enqueued (`IUserNotifier`) | Retries with backoff (8 attempts); chat gone → unlinked; rejected message → dead letter. |
-| `webhook.deliver` | enqueued on change | HMAC-signed, exponential backoff up to 24 h, auto-disable after 50 consecutive failures. |
+| `webhook.fan_out` | enqueued in the transaction of a change, if a webhook watches the calendar | Creates the deliveries its owner may see. |
+| `webhook.deliver` | after `webhook.fan_out`; every 15 s for webhooks with waiting messages | One job per webhook. HMAC-signed, retries for 24 h, auto-disable after 50 consecutive failures. |
 | `digest.build` | every 5 min per user whose digest is due (06:00 in their time zone) | Sends through `IUserNotifier` (api.md "Digests"). |
 | `retention.trim` | daily 02:30 UTC | Removes data past its period (`Retention__*`, data-model.md §11). |
 | `tzdb.recompute` | on deploy when tzdb version changes | Recompute UTC instants of future events. |
