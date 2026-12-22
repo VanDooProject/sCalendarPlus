@@ -66,12 +66,13 @@ const drawerOpen = ref(false)
         <RouterLink
           :to="{ name: 'calendar' }"
           class="rounded-lg focus-visible:outline-2 focus-visible:outline-focus lg:hidden"
+          :class="{ 'max-[359px]:hidden': quickHide.available }"
           :aria-label="brand.name"
         >
           <BrandMark :show-name="false" />
         </RouterLink>
         <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
-          <!-- On phones the header has no room for both. -->
+          <!-- On phones the header has no room for it next to quick-hide, on the smallest ones not for the logo either. -->
           <TrialNotice v-if="user" :class="{ 'max-sm:hidden': quickHide.available }" />
           <EnvironmentBadge />
           <EventSearch v-if="user" />
