@@ -90,7 +90,7 @@ public sealed class WebhookTests(PostgresFixture postgres) : IAsyncLifetime
         await _olga.SetOverridesAsync(ev, EventApi.Everyone("none"));
         await RunJobsAsync();
         Assert.Empty(_endpoint.Requests); // hidden before anything was sent: not even its id
-        await PatchAsync(ev, new { title = "Still secret" });
+        await PatchAsync(ev, new { title = "Still secret", coverTitle = "Occupied" });
         await RunJobsAsync();
         Assert.Empty(_endpoint.Requests);
         Assert.Empty(await DeliveriesAsync(_mia, id));
@@ -98,6 +98,7 @@ public sealed class WebhookTests(PostgresFixture postgres) : IAsyncLifetime
         await _olga.SetOverridesAsync(ev, EventApi.Everyone("free_busy"));
         await RunJobsAsync();
         Assert.Equal(("event.updated", null), (_endpoint.Types.Single(), (string?)Data(0)["title"]));
+        Assert.Equal("Occupied", (string?)Data(0)["coverTitle"]);
         Assert.DoesNotContain("secret", _endpoint.Requests[0].Body, StringComparison.OrdinalIgnoreCase);
 
         await _olga.SetOverridesAsync(ev, EventApi.Everyone("none"));
@@ -125,6 +126,26 @@ public sealed class WebhookTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Single(_endpoint.Requests);
         Assert.Empty(await DeliveriesAsync(_mia, id));
+    }
+
+    [Fact]
+    public async Task Sends_nothing_for_a_suspended_owner()
+    {
+        await CreateAsync(_mia);
+        _endpoint.Fail(500);
+        await _olga.CreateEventIdAsync(Body("Training"));
+        await RunJobsAsync();
+        Assert.Single(_endpoint.Requests);
+
+        await _host.QueryAsync(db => db.Users.Where(u => u.Id == _miaId)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.SuspendedAt, _clock.GetCurrentInstant()), Ct));
+        _endpoint.Fail(null);
+        await _olga.CreateEventIdAsync(Body("Match"));
+        _clock.Advance(Duration.FromMinutes(2));
+        await TickAsync();
+        await RunJobsAsync();
+
+        Assert.Single(_endpoint.Requests); // neither the waiting message nor the new one
     }
 
     [Fact]
@@ -253,7 +274,8 @@ public sealed class WebhookTests(PostgresFixture postgres) : IAsyncLifetime
         await _host.DisposeAsync();
         _host = await StartAsync(s =>
         {
-            s["Billing:Provider"] = "stripe"; // everyone is on Free
+            s["Billing:Provider"] = "stripe";
+            s["Plans:TrialDays"] = "0"; // everyone is on Free
             s["Plans:Free:Webhooks"] = "1";
         });
         var (ninaId, nina) = await PersonAsync("nina");

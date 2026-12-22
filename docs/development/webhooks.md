@@ -27,7 +27,7 @@ Every message is a `POST` with a JSON body:
 
 | `type` | `data` |
 |---|---|
-| `event.created`, `event.updated` | The event as you see it now. Without `read` access only its times. Series carry `recurrence`; changed occurrences are not included, get them with `GET /events/{id}`. |
+| `event.created`, `event.updated` | The event as you see it now. Without `read` access only its times and cover title (`coverTitle`). Series carry `recurrence`; changed occurrences are not included, get them with `GET /events/{id}`. |
 | `event.deleted` | `id` and `calendarId`. Also sent when the event moves to a calendar the webhook does not watch, or is hidden from you. |
 | `calendar.updated` | Name, description, color, time zone, `frozen`, `myLevel`. |
 | `ping` | `webhookId`. Sent by *Send test message*. |

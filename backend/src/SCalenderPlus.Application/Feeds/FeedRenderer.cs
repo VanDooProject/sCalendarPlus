@@ -1,5 +1,6 @@
 using System.Globalization;
 using NodaTime;
+using SCalenderPlus.Application.Import;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Permissions;
@@ -8,7 +9,8 @@ namespace SCalenderPlus.Application.Feeds;
 
 /// <summary>An event of a feed with the viewer's effective level (never <c>none</c>; transparent events never at <c>free_busy</c>).</summary>
 /// <param name="Event">A single event or a series master with its exceptions loaded.</param>
-public sealed record FeedItem(Event Event, EventLevel Level);
+/// <param name="Alarms">CalDAV only: the viewer's own reminders, written into every VEVENT of the event (<c>read</c> and above).</param>
+public sealed record FeedItem(Event Event, EventLevel Level, IReadOnlyList<IcsComponent>? Alarms = null);
 
 /// <summary>What a feed renders: the calendar properties, the viewer's settings and the resolved events.</summary>
 /// <param name="Name"><c>X-WR-CALNAME</c>.</param>
@@ -69,6 +71,36 @@ public static class FeedRenderer
             .Raw("REFRESH-INTERVAL;VALUE=DURATION", "PT1H")
             .Raw("X-PUBLISHED-TTL", "PT1H");
 
+        WriteZones(writer, document);
+        WriteItems(writer, document);
+        writer.End("VCALENDAR");
+        return writer.ToString();
+    }
+
+    /// <summary>
+    /// The calendar object resource of CalDAV (RFC 4791 §4.1): the document's single event — series with their
+    /// overridden occurrences — with the same projection as in feeds, but without the feed's calendar properties
+    /// (no <c>METHOD</c>). <paramref name="content"/> is the part that identifies the version: everything but the
+    /// time zone definitions, whose rule period moves with the current year.
+    /// </summary>
+    public static string RenderObject(FeedDocument document, out string content)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        var items = new IcsWriter();
+        WriteItems(items, document);
+        content = items.ToString();
+
+        var writer = new IcsWriter();
+        writer.Begin("VCALENDAR")
+            .Raw("VERSION", "2.0")
+            .Raw("PRODID", ProductId)
+            .Raw("CALSCALE", "GREGORIAN");
+        WriteZones(writer, document);
+        return writer + content + "END:VCALENDAR\r\n";
+    }
+
+    private static void WriteZones(IcsWriter writer, FeedDocument document)
+    {
         var zones = document.Items
             .Where(i => !i.Event.AllDay && i.Event.TimeZone is not null)
             .GroupBy(i => i.Event.TimeZone!, StringComparer.Ordinal)
@@ -81,7 +113,10 @@ public static class FeedRenderer
                 VTimeZoneBuilder.Write(writer, zone, earliest, document.Now);
             }
         }
+    }
 
+    private static void WriteItems(IcsWriter writer, FeedDocument document)
+    {
         // RELATED-TO names a stored UID (of the calendar's event a series was split from). It is emitted only when
         // that event is in this document with its full content, as the UID it is written with here: a target
         // outside the feed, busy-only or in another calendar would leak a stored (possibly imported) UID that the
@@ -98,12 +133,9 @@ public static class FeedRenderer
             }
             else
             {
-                WriteFull(writer, document, item.Event, item.Level, related);
+                WriteFull(writer, document, item, related);
             }
         }
-
-        writer.End("VCALENDAR");
-        return writer.ToString();
     }
 
     /// <summary>VEVENTs this item produces (master plus written exceptions), for the per-feed cap.</summary>
@@ -123,8 +155,9 @@ public static class FeedRenderer
     /// <summary>The UID a read-or-above VEVENT is written with: the stored one in single-calendar feeds, else <c>{id}@scalenderplus</c>.</summary>
     private static string FullUid(FeedDocument document, Event ev) => document.NativeUids ? ev.Uid : Event.NativeUid(ev.Id);
 
-    private static void WriteFull(IcsWriter writer, FeedDocument document, Event ev, EventLevel level, Dictionary<(Guid, string), string> related)
+    private static void WriteFull(IcsWriter writer, FeedDocument document, FeedItem item, Dictionary<(Guid, string), string> related)
     {
+        var (ev, level, alarms) = item;
         var uid = FullUid(document, ev);
         writer.Begin("VEVENT")
             .Text("UID", uid)
@@ -141,6 +174,7 @@ public static class FeedRenderer
         }
 
         WriteDetails(writer, document, ev, level, related, ev.Title, ev.Description, ev.Location, ev.Status, ev.Transparency);
+        WriteAlarms(writer, alarms);
         writer.End("VEVENT");
 
         if (!ev.IsSeries)
@@ -164,7 +198,16 @@ public static class FeedRenderer
             WriteRecurrenceId(writer, ev, exception.RecurrenceId);
             WriteTimes(writer, occurrence.Times);
             WriteDetails(writer, document, ev, level, related, occurrence.Title, occurrence.Description, occurrence.Location, occurrence.Status, occurrence.Transparency);
+            WriteAlarms(writer, alarms);
             writer.End("VEVENT");
+        }
+    }
+
+    private static void WriteAlarms(IcsWriter writer, IReadOnlyList<IcsComponent>? alarms)
+    {
+        foreach (var alarm in alarms ?? [])
+        {
+            writer.Component(alarm);
         }
     }
 

@@ -27,6 +27,10 @@ public sealed class RateLimitingOptions
     [Required]
     public WindowLimit InvitePreview { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) };
 
+    /// <summary>Per client IP: abuse reports (fixed window).</summary>
+    [Required]
+    public WindowLimit AbuseReport { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromHours(1) };
+
     /// <summary>
     /// Per signed-in user of a cookie session, all requests (sliding window): an abuse limit generous enough that
     /// normal use of the web app never reaches it (api.md §1: web sessions are exempt from plan limits).
@@ -56,7 +60,14 @@ public sealed class RateLimitingOptions
     [Required]
     public WindowLimit ExternalFetch { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromHours(1) };
 
-    /// <summary>Per API token and minute, by plan (plans.md "API rate limit"); applied once API tokens exist (v1).</summary>
+    /// <summary>
+    /// Per client IP (IPv6 by /64) over all CalDAV requests, signed in or not (fixed window, ical-caldav.md §3.1): a
+    /// first sync or an office behind one address makes hundreds of requests at once, so this only stops abuse.
+    /// </summary>
+    [Required]
+    public WindowLimit CalDav { get; set; } = new() { PermitLimit = 1200, Window = TimeSpan.FromMinutes(1) };
+
+    /// <summary>Per API token and minute, by plan (plans.md "API rate limit").</summary>
     [Required]
     public PlanLimits TokenPlans { get; set; } = new();
 }
@@ -95,10 +106,14 @@ public sealed class PlanLimits
     [Range(1, 1_000_000)]
     public int Team { get; set; } = 1200;
 
+    [Range(1, 1_000_000)]
+    public int SelfHost { get; set; } = 1200;
+
     public int For(string? plan) => plan switch
     {
         "pro" => Pro,
         "team" => Team,
+        "selfhost" => SelfHost,
         _ => Free,
     };
 }

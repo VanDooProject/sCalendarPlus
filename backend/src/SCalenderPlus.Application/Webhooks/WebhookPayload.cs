@@ -12,7 +12,7 @@ namespace SCalenderPlus.Application.Webhooks;
 
 /// <summary>
 /// The JSON body <c>{ id, type, occurredAt, data }</c>. <c>data</c> has the members of the API's representation that
-/// most receivers need, under the same names; null members are left out. Below <c>read</c> an event has its times only.
+/// most receivers need, under the same names; null members are left out. Below <c>read</c> an event has its times and cover title only.
 /// </summary>
 public static class WebhookPayload
 {
@@ -57,6 +57,7 @@ public static class WebhookPayload
             ev.CalendarId,
             Uid = busy ? null : ev.Uid,
             Title = busy ? null : ev.Title,
+            ev.CoverTitle, // for busy viewers too, like the API
             Description = busy ? null : ev.Description,
             Location = busy ? null : ev.Location,
             Url = busy ? null : ev.Url,

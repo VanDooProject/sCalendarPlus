@@ -17,6 +17,8 @@ const signedOutPages = [
     'Email address confirmed',
   ],
   ['invite (signed out)', `/invite?token=${groups.inviteToken}`, 'Join Choir'],
+  ['imprint', '/legal/imprint', 'Imprint'],
+  ['privacy policy', '/legal/privacy', 'Privacy policy'],
 ] as const
 
 const signedInPages = [
@@ -27,6 +29,7 @@ const signedInPages = [
   ['profile', '/settings/profile', 'Settings'],
   ['security', '/settings/security', 'Settings'],
   ['calendar feeds', '/settings/feeds', 'Settings'],
+  ['notifications', '/settings/notifications', 'Settings'],
   ['webhooks', '/settings/webhooks', 'Settings'],
   ['group members', `/groups/${groups.lions}/members`, 'FC Lions'],
   ['group invites', `/groups/${groups.lions}/invites`, 'FC Lions'],

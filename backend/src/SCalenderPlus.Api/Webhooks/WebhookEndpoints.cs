@@ -6,6 +6,7 @@ using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Api.RateLimiting;
 using SCalenderPlus.Application.Webhooks;
+using SCalenderPlus.Core.Users;
 using SCalenderPlus.Core.Webhooks;
 
 namespace SCalenderPlus.Api.Webhooks;
@@ -16,24 +17,24 @@ internal static class WebhookEndpoints
     public static RouteGroupBuilder MapWebhookEndpoints(this RouteGroupBuilder v1)
     {
         var webhooks = v1.MapGroup("/webhooks").WithTags("Webhooks");
-        webhooks.MapGet("/", ListAsync).WithName("ListWebhooks")
+        webhooks.MapGet("/", ListAsync).WithName("ListWebhooks").RequireScope(ApiScopes.WebhooksWrite)
             .WithSummary("Your webhooks")
             .WithDescription("Ordered by creation. The signing secret is never returned again.");
-        webhooks.MapPost("/", CreateAsync).WithName("CreateWebhook")
+        webhooks.MapPost("/", CreateAsync).WithName("CreateWebhook").RequireScope(ApiScopes.WebhooksWrite)
             .RequireVerifiedEmail()
             .WithSummary("Add a webhook")
             .WithDescription("Returns the signing secret once. calendarIds: 1 to 50 calendars you can see; events: event.created, event.updated, event.deleted, calendar.updated. url: https, default port, public host. Counts against webhooks of your plan (402 plan_limit_reached). Needs a verified email.");
-        webhooks.MapPatch("/{id:guid}", UpdateAsync).WithName("UpdateWebhook")
+        webhooks.MapPatch("/{id:guid}", UpdateAsync).WithName("UpdateWebhook").RequireScope(ApiScopes.WebhooksWrite)
             .RequireVerifiedEmail()
             .Accepts<UpdateWebhookRequest>(MeEndpoints.MergePatchJson, "application/json")
             .WithSummary("Change a webhook or switch it on or off (JSON Merge Patch)")
             .WithDescription("Absent or null members stay unchanged. enabled: false drops what waits to be sent; enabled: true also resets the failures.");
-        webhooks.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteWebhook")
+        webhooks.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteWebhook").RequireScope(ApiScopes.WebhooksWrite)
             .WithSummary("Remove a webhook and its delivery log");
-        webhooks.MapGet("/{id:guid}/deliveries", DeliveriesAsync).WithName("ListWebhookDeliveries")
+        webhooks.MapGet("/{id:guid}/deliveries", DeliveriesAsync).WithName("ListWebhookDeliveries").RequireScope(ApiScopes.WebhooksWrite)
             .WithSummary("The latest 100 deliveries, newest first")
             .WithDescription("Kept for 30 days. Pending ones are retried for 24 hours.");
-        webhooks.MapPost("/{id:guid}/test", TestAsync).WithName("TestWebhook")
+        webhooks.MapPost("/{id:guid}/test", TestAsync).WithName("TestWebhook").RequireScope(ApiScopes.WebhooksWrite)
             .RequireVerifiedEmail().RequireRateLimiting(RateLimitingSetup.ExternalFetch)
             .WithSummary("Send a ping")
             .WithDescription("Queues a message of type ping and answers 202 with its log entry; look at the deliveries for the result. Switched off or over the plan's limit: 409 conflict.");

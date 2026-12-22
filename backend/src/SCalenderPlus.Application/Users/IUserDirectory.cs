@@ -1,3 +1,5 @@
+using NodaTime;
+
 namespace SCalenderPlus.Application.Users;
 
 /// <summary>
@@ -11,11 +13,17 @@ public interface IUserDirectory
     /// <summary>The account with this email address (any confirmation state), if one exists.</summary>
     Task<UserSummary?> FindByEmailAsync(string email, CancellationToken cancellationToken = default);
 
+    /// <summary>When the account was created (<c>users.created_at</c>; the reverse trial counts from it); null for unknown ids.</summary>
+    Task<Instant?> CreatedAtAsync(Guid id, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// What a feed request needs of its token's owner (locale, zone, <c>acl_version</c>, deletion state) in one
     /// cheap lookup; null for unknown ids.
     /// </summary>
     Task<FeedOwner?> FeedOwnerAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Whether one of the accounts is suspended (its public share links answer 404).</summary>
+    Task<bool> AnySuspendedAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
 
     /// <summary>The lookup form of an email address, as Identity stores it in <c>normalized_email</c>.</summary>
     string NormalizeEmail(string email);
@@ -30,7 +38,10 @@ public interface IUserDirectory
 
 /// <summary>The owner of a feed token as the feed sees them.</summary>
 /// <param name="Deleted">The account is being deleted (grace period): its feeds answer 410 Gone.</param>
-public sealed record FeedOwner(Guid Id, string Locale, string TimeZone, long AclVersion, bool Deleted);
+/// <param name="Suspended">Suspended by an admin: its feeds answer 404 until the suspension is lifted.</param>
+public sealed record FeedOwner(Guid Id, string Locale, string TimeZone, long AclVersion, bool Deleted, bool Suspended);
 
 /// <param name="EmailVerified">The address is confirmed (<c>email_confirmed</c>).</param>
-public sealed record UserSummary(Guid Id, string Email, string DisplayName, string Locale, bool EmailVerified);
+/// <param name="TimeZone">IANA zone id of the profile.</param>
+/// <param name="Inactive">Suspended or being deleted: gets no notifications.</param>
+public sealed record UserSummary(Guid Id, string Email, string DisplayName, string Locale, bool EmailVerified, string TimeZone = "UTC", bool Inactive = false);

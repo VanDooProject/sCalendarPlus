@@ -1,4 +1,5 @@
 using NodaTime;
+using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
@@ -55,9 +56,11 @@ public sealed record IcsImportResult(Guid CalendarId, bool DryRun, IcsImportPlan
 public sealed class IcsImportService(
     IAppDbContext db,
     CalendarAccessLoader calendars,
+    AccessFence fence,
     EventQueryService queries,
     EventWriter writer,
     IAuditLog audit,
+    FeatureFlagService features,
     IClock clock)
 {
     /// <summary>Largest file accepted (ical-caldav.md §2): 5 MB.</summary>
@@ -69,11 +72,8 @@ public sealed class IcsImportService(
     public async Task<IcsImportResult> UploadAsync(Guid actorId, Guid calendarId, string content, bool dryRun, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
-        var access = await calendars.RequireAsync(actorId, calendarId, CalendarAction.CreateEvent, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (access.Calendar.FrozenAt is not null)
-        {
-            throw CalendarErrors.Frozen();
-        }
+        await features.RequireAsync(Features.IcsImport, cancellationToken).ConfigureAwait(false);
+        var access = await RequireWritableAsync(actorId, calendarId, cancellationToken).ConfigureAwait(false);
 
         var roots = IcsReader.Read(content, MaxEvents, out var error, out var detail);
         if (roots is null)
@@ -94,6 +94,9 @@ public sealed class IcsImportService(
 
         await db.InTransactionAsync(async ct =>
         {
+            // Reading and planning the file took a while: decide access again, under the locks that hold off its changes.
+            await fence.ForWriteAsync(actorId, calendarId, ct).ConfigureAwait(false);
+            var current = await RequireWritableAsync(actorId, calendarId, ct).ConfigureAwait(false);
             await db.LockAsync(calendarId, ct).ConfigureAwait(false); // the UID check of event creation (EventService)
             await MarkExistingAsync(plan, calendarId, ct).ConfigureAwait(false);
             foreach (var item in plan.Items.Where(i => i.Action == IcsImportAction.Create))
@@ -116,11 +119,17 @@ public sealed class IcsImportService(
                     result.ModifiedOccurrences,
                     result.CancelledOccurrences,
                 },
-                await CalendarAudit.BillingSubjectAsync(db, access.Calendar, ct).ConfigureAwait(false));
+                await CalendarAudit.BillingSubjectAsync(db, current.Calendar, ct).ConfigureAwait(false));
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return true;
         }, cancellationToken).ConfigureAwait(false);
         return result;
+    }
+
+    private async Task<Calendars.CalendarAccess> RequireWritableAsync(Guid actorId, Guid calendarId, CancellationToken cancellationToken)
+    {
+        var access = await calendars.RequireAsync(actorId, calendarId, CalendarAction.CreateEvent, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return access.Calendar.FrozenAt is null ? access : throw CalendarErrors.Frozen();
     }
 
     private async Task MarkExistingAsync(IcsImportPlan plan, Guid calendarId, CancellationToken cancellationToken)

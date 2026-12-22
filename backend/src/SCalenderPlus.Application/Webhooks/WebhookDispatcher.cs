@@ -7,6 +7,7 @@ using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Webhooks;
 
 namespace SCalenderPlus.Application.Webhooks;
@@ -21,6 +22,7 @@ public sealed class WebhookDispatcher(
     CalendarAccessLoader calendars,
     EventQueryService events,
     IEntitlementService entitlements,
+    IUserDirectory users,
     IWebhookSender sender,
     IWebhookSecretProtector secrets,
     IJobScheduler jobs,
@@ -44,7 +46,7 @@ public sealed class WebhookDispatcher(
             var due = new List<Guid>();
             foreach (var webhook in webhooks)
             {
-                if (!await IsWithinPlanAsync(webhook, ct).ConfigureAwait(false))
+                if (!await IsActiveAsync(webhook, ct).ConfigureAwait(false))
                 {
                     continue;
                 }
@@ -122,7 +124,7 @@ public sealed class WebhookDispatcher(
                 return;
             }
 
-            if (webhook.DisabledAt is not null || !await IsWithinPlanAsync(webhook, cancellationToken).ConfigureAwait(false))
+            if (webhook.DisabledAt is not null || !await IsActiveAsync(webhook, cancellationToken).ConfigureAwait(false))
             {
                 await DropPendingAsync(db, webhookId, cancellationToken).ConfigureAwait(false);
                 return;
@@ -227,9 +229,14 @@ public sealed class WebhookDispatcher(
         return visible.Count == 0 ? null : WebhookPayload.Calendar(visible[0].Calendar, visible[0].Level);
     }
 
-    /// <summary>After a downgrade the oldest webhooks keep working, up to the plan's number.</summary>
-    private async Task<bool> IsWithinPlanAsync(Webhook webhook, CancellationToken cancellationToken)
+    /// <summary>Not for suspended owners. After a downgrade the oldest webhooks keep working, up to the plan's number.</summary>
+    private async Task<bool> IsActiveAsync(Webhook webhook, CancellationToken cancellationToken)
     {
+        if (await users.AnySuspendedAsync([webhook.OwnerId], cancellationToken).ConfigureAwait(false))
+        {
+            return false;
+        }
+
         var max = (await entitlements.GetAsync(webhook.OwnerId, cancellationToken).ConfigureAwait(false)).Limits.Webhooks;
         return max is null
             || (max > 0 && await db.Webhooks.CountAsync(w => w.OwnerId == webhook.OwnerId && w.Id < webhook.Id, cancellationToken).ConfigureAwait(false) < max);

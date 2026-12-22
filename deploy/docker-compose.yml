@@ -1,5 +1,6 @@
-# Production-like sCalenderPlus stack (docs/deployment/coolify.md §3) for self-hosters, local runs and CI.
-# Coolify uses deploy/coolify/docker-compose.yml (published images only, Coolify-managed PostgreSQL).
+# Production-like sCalendarPlus stack (docs/deployment/coolify.md §3) for self-hosters, local runs and CI.
+# Coolify uses deploy/coolify/docker-compose.yml (builds on the server) or docker-compose.images.yml (published
+# images), both with a Coolify-managed PostgreSQL.
 #
 #   # bundled PostgreSQL (self-hosting, local, CI):
 #   docker compose -f deploy/docker-compose.yml --profile with-db up -d --build
@@ -8,7 +9,7 @@
 #   # external/Coolify-managed PostgreSQL: set DATABASE_URL, no profile.
 #
 # Variables (see deploy/.env.example): APP_URL, DATABASE_URL, POSTGRES_PASSWORD, IMAGE_TAG,
-# IMAGE_PREFIX, APP_ENVIRONMENT, WEB_PORT, EMAIL_ENABLED, SMTP_*, TRUSTED_PROXY_NETWORKS, MAILPIT_PORT. `build:` lets the stack run from a checkout; with IMAGE_TAG
+# IMAGE_PREFIX, APP_ENVIRONMENT, WEB_PORT, EMAIL_ENABLED, SMTP_*, TELEGRAM_BOT_TOKEN, TRUSTED_PROXY_NETWORKS, MAILPIT_PORT. `build:` lets the stack run from a checkout; with IMAGE_TAG
 # set to a published tag the images are pulled from GHCR instead (`--pull always`, no `--build`).
 name: scalenderplus
 
@@ -18,7 +19,12 @@ x-backend-env: &backend-env
   # Mail is off unless EMAIL_ENABLED=true (then the worker requires working SMTP_* or Mailpit).
   Email__Enabled: ${EMAIL_ENABLED:-false}
   Outbound__AllowPrivateNetworks: ${ALLOW_PRIVATE_NETWORKS:-false}
+  # Telegram notifications are off without a token; independent of email.
+  Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
   Logging__Console__FormatterName: json
+  # Product name and support address in emails and other server-rendered text (Brand__*).
+  Brand__ProductName: ${BRAND_PRODUCT_NAME:-sCalendarPlus}
+  Brand__SupportEmail: ${BRAND_SUPPORT_EMAIL:-}
 
 x-hardening: &hardening
   read_only: true
@@ -57,6 +63,8 @@ services:
     environment:
       <<: *backend-env
       Database__AutoMigrate: 'false'
+      # Gets an email when a shared calendar is reported (needs EMAIL_ENABLED=true); empty = nobody.
+      Abuse__NotifyEmail: ${ABUSE_NOTIFY_EMAIL:-}
       # Trust X-Forwarded-* only from private networks (web/Caddy and Traefik); the api has no public port.
       ReverseProxy__KnownNetworks: ${TRUSTED_PROXY_NETWORKS:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
       # Per-IP limits of the auth endpoints (defaults as in production); the fullstack e2e suite signs up and
@@ -88,7 +96,13 @@ services:
       Smtp__Security: ${SMTP_SECURITY:-Auto}
       Smtp__User: ${SMTP_USER:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
-      Smtp__From: ${SMTP_FROM:-noreply@scalenderplus.localhost}
+      Smtp__From: ${SMTP_FROM:-noreply@scalendarplus.localhost}
+      # Days until the daily cleanup removes data (0 = keep), docs/architecture/data-model.md §11.
+      Retention__AuditUserAgentDays: ${RETENTION_AUDIT_USER_AGENT_DAYS:-90}
+      Retention__AuditContentDays: ${RETENTION_AUDIT_CONTENT_DAYS:-90}
+      Retention__DeletedEventDays: ${RETENTION_DELETED_EVENT_DAYS:-90}
+      Retention__InviteDays: ${RETENTION_INVITE_DAYS:-30}
+      Retention__FailedJobDays: ${RETENTION_FAILED_JOB_DAYS:-14}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -101,16 +115,30 @@ services:
       start_period: 30s
     <<: *hardening
 
-  # Public entry point: SPA + reverse proxy to api.
+  # Public entry point: SPA + reverse proxy to api. The edition is a pair of variables, because
+  # compose can't derive one from the other: standard = WEB_IMAGE=scalenderplus-web + EDITION=standard
+  # (the defaults), poly = WEB_IMAGE=scalenderplus-poly-web + EDITION=poly (EDITION only matters for
+  # `--build`). The image refuses to start when it isn't the WEB_IMAGE asked for (web-start.sh).
   web:
-    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-web:${IMAGE_TAG:-local}
+    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/${WEB_IMAGE:-scalenderplus-web}:${IMAGE_TAG:-local}
     build:
       context: ..
       dockerfile: deploy/docker/web.Dockerfile
+      args:
+        EDITION: ${EDITION:-standard}
     environment:
       API_UPSTREAM: api:8080
+      EXPECTED_WEB_IMAGE: ${WEB_IMAGE:-scalenderplus-web}
       PUBLIC_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
       PUBLIC_EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
+      # White-label branding in /config.json (optional; unset = the edition's defaults).
+      PUBLIC_BRAND_NAME: ${PUBLIC_BRAND_NAME:-}
+      PUBLIC_BRAND_LOGO_URL: ${PUBLIC_BRAND_LOGO_URL:-}
+      PUBLIC_BRAND_HUE: ${PUBLIC_BRAND_HUE:-}
+      PUBLIC_BRAND_SUPPORT_EMAIL: ${PUBLIC_BRAND_SUPPORT_EMAIL:-}
+      PUBLIC_BRAND_IMPRINT_URL: ${PUBLIC_BRAND_IMPRINT_URL:-}
+      PUBLIC_BRAND_PRIVACY_URL: ${PUBLIC_BRAND_PRIVACY_URL:-}
+      PUBLIC_BRAND_TERMS_URL: ${PUBLIC_BRAND_TERMS_URL:-}
     depends_on:
       api:
         condition: service_healthy
