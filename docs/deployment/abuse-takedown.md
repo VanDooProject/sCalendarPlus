@@ -7,7 +7,7 @@ What to do when somebody reports a publicly shared calendar. Reports come in thr
 Admins are set on the server, never in the app. The person signs up first and turns on two-factor authentication (Settings → Security); without it `/admin` stays closed. Then run on the server:
 
 ```sh
-# Coolify: over SSH or in Servers → <server> → Terminal. <uuid> is the last part of the address of the
+# Coolify: over SSH or in Servers → <server> → Terminal. <uuid> is the part after /application/ in the address of the
 # application in Coolify (…/application/<uuid>).
 docker exec "$(docker ps --quiet --filter label=com.docker.compose.service=api --filter name=<uuid>)" \
   dotnet SCalenderPlus.Api.dll admin grant olga@example.com
