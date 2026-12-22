@@ -35,7 +35,7 @@ namespace SCalenderPlus.Application.Accounts;
 /// <c>acl_version</c> / sync rows), so its id lingers in no ACL; events it created elsewhere keep
 /// <c>creator_user_id</c> as a tombstone (no floor, no name).</item>
 /// <item>Organizations: one it is alone in is deleted, otherwise the membership ends (<see cref="OrganizationAccountPurge"/>).</item>
-/// <item>Its subscriptions are cancelled at the payment provider (<c>billing.cancel</c> job).</item>
+/// <item>Its subscriptions are cancelled at the payment provider (<c>billing.cancel</c> job); plans given by an admin are deleted with their notes.</item>
 /// <item>The audit trail is pseudonymised (<see cref="IAccountStore.PseudonymiseAuditAsync"/>), the final email is
 /// queued, <c>user.deleted</c> is recorded and the account row is deleted (feed links, prefs, Identity data cascade).</item>
 /// </list>
@@ -146,6 +146,7 @@ public sealed class AccountPurgeService(
         await DeletePersonalCalendarsAsync(userId, summary, ct).ConfigureAwait(false);
         await RemoveGrantsAsync(userId, summary, ct).ConfigureAwait(false);
         summary.DeletedResources.AddRange(await organizations.LeaveAllAsync(userId, ct).ConfigureAwait(false));
+        await db.RemoveGrantsOfAsync(userId, ct).ConfigureAwait(false);
         await RemoveApproverAsync(userId, ct).ConfigureAwait(false);
         await shares.RemoveUserOverridesAsync(userId, ct).ConfigureAwait(false);
         if (await db.BillingCustomers.AnyAsync(c => c.SubjectType == BillingSubjectType.User && c.SubjectId == userId, ct).ConfigureAwait(false))

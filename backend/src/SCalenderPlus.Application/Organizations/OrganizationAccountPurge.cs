@@ -86,6 +86,7 @@ public sealed class OrganizationAccountPurge(IAppDbContext db, IAuditLog audit, 
             jobs.Enqueue(BillingCancelJobHandler.JobType, new BillingCancelPayload(BillingSubjectType.Organization, id));
         }
 
+        await db.RemoveGrantsOfAsync(id, cancellationToken).ConfigureAwait(false);
         Record(OrganizationAuditActions.Deleted, id, new { organization.Name }, new { Reason = reason });
         db.Organizations.Remove(organization);
         await erasures.RecordAsync(ErasureKinds.Organization, id, cancellationToken).ConfigureAwait(false);

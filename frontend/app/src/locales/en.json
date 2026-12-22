@@ -562,6 +562,8 @@
         "year": "Billed yearly"
       },
       "renewsOn": "{interval}, renews on {date}.",
+      "granted": "Active without a subscription.",
+      "grantedUntil": "Active without a subscription until {date}, then the Free plan applies.",
       "endsOn": "Cancelled. {plan} ends on {date}, then the Free plan applies.",
       "pastDue": "The last payment failed and will be retried. Please check your payment method, otherwise the subscription ends.",
       "upgradeText": "More calendars, larger groups and unlimited events with custom permissions.",
@@ -1964,6 +1966,33 @@
       "unsuspend": "Lift suspension",
       "suspendedDone": "{email} is suspended.",
       "unsuspended": "The suspension of {email} is lifted."
+    },
+    "organizations": {
+      "title": "Organizations",
+      "description": "Newest first. An organization pays for its groups with one plan.",
+      "search": "Search by name",
+      "empty": "No organizations found.",
+      "detailsFor": "Details of {name}",
+      "members": "Members",
+      "groups": "Groups",
+      "owners": "Owners"
+    },
+    "planGrants": {
+      "title": "Plan given by hand",
+      "subscribed": "Pays with a subscription. A plan can only be given once that has ended.",
+      "none": "For customers who pay outside the app, such as by invoice: {plan} without a subscription.",
+      "until": "{plan} is given until {when}.",
+      "openEnded": "{plan} is given without an end date.",
+      "give": "Give {plan}",
+      "change": "Change",
+      "revoke": "Take back",
+      "save": "Save",
+      "endsAt": "Last day",
+      "endsAtHint": "Leave empty to keep it until you take it back.",
+      "note": "Note",
+      "noteHint": "Such as the invoice number. Only admins see it.",
+      "given": "{plan} is given.",
+      "revoked": "{plan} is taken back."
     },
     "reports": {
       "title": "Reports",

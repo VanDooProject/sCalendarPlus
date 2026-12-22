@@ -81,6 +81,9 @@ public interface IAppDbContext
     /// <summary>Mirrored subscriptions, written only by <c>Billing.SubscriptionSync</c>.</summary>
     DbSet<Subscription> Subscriptions { get; }
 
+    /// <summary>Plans given by admins (<c>plan_grants</c>), written only by <c>Billing.PlanGrantService</c>.</summary>
+    DbSet<PlanGrant> PlanGrants { get; }
+
     /// <summary>Processed webhook events of the payment provider (<c>billing_events</c>).</summary>
     DbSet<ProcessedBillingEvent> BillingEvents { get; }
 

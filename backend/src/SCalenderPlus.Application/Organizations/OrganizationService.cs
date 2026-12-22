@@ -128,6 +128,7 @@ public sealed class OrganizationService(
                 throw OrganizationErrors.Conflict("Cancel the subscription first. The organization can be deleted once it has ended.");
             }
 
+            await db.RemoveGrantsOfAsync(organizationId, ct).ConfigureAwait(false);
             Record(OrganizationAuditActions.Deleted, organizationId, new { organization.Name }, null);
             db.Organizations.Remove(organization);
             await erasures.RecordAsync(ErasureKinds.Organization, organizationId, ct).ConfigureAwait(false);

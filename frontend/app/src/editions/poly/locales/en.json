@@ -255,6 +255,10 @@
     "users": {
       "ownedGroups": "Constellations billed to the account",
       "memberships": "Constellation memberships"
+    },
+    "organizations": {
+      "description": "Newest first. An organization pays for its constellations with one plan.",
+      "groups": "Constellations"
     }
   }
 }

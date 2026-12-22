@@ -39,8 +39,14 @@ const teamBilling: Billing = {
   },
   checkoutAvailable: false,
   portalAvailable: true,
+  grant: null,
 }
-const noBilling: Billing = { subscription: null, checkoutAvailable: true, portalAvailable: false }
+const noBilling: Billing = {
+  subscription: null,
+  checkoutAvailable: true,
+  portalAvailable: false,
+  grant: null,
+}
 
 interface OrganizationRecord {
   organization: Omit<Organization, 'myRole' | 'memberCount'>

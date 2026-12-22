@@ -4,9 +4,9 @@ using SCalenderPlus.Core.Billing;
 
 namespace SCalenderPlus.Infrastructure.Billing;
 
-/// <summary><c>billing_customers</c>, <c>subscriptions</c> and <c>billing_events</c> (docs/architecture/data-model.md §7).</summary>
+/// <summary><c>billing_customers</c>, <c>subscriptions</c>, <c>plan_grants</c> and <c>billing_events</c> (docs/architecture/data-model.md §7).</summary>
 internal sealed class BillingConfiguration :
-    IEntityTypeConfiguration<BillingCustomer>, IEntityTypeConfiguration<Subscription>, IEntityTypeConfiguration<ProcessedBillingEvent>
+    IEntityTypeConfiguration<BillingCustomer>, IEntityTypeConfiguration<Subscription>, IEntityTypeConfiguration<PlanGrant>, IEntityTypeConfiguration<ProcessedBillingEvent>
 {
     private const int ProviderIdMaxLength = 255;
 
@@ -31,6 +31,18 @@ internal sealed class BillingConfiguration :
         builder.Property(s => s.Status).HasConversion<short>();
         builder.HasIndex(s => s.ProviderSubscriptionId).IsUnique();
         builder.HasIndex(s => new { s.SubjectType, s.SubjectId });
+    }
+
+    public void Configure(EntityTypeBuilder<PlanGrant> builder)
+    {
+        // No FKs, like subscriptions: who was given what stays known.
+        builder.ToTable("plan_grants");
+        builder.Property(g => g.Id).ValueGeneratedNever();
+        builder.Property(g => g.SubjectType).HasConversion<short>();
+        builder.Property(g => g.Plan).HasConversion<short>();
+        builder.Property(g => g.Note).HasMaxLength(PlanGrant.MaxNoteLength);
+        builder.Ignore(g => g.EntitledUntil);
+        builder.HasIndex(g => new { g.SubjectType, g.SubjectId });
     }
 
     public void Configure(EntityTypeBuilder<ProcessedBillingEvent> builder)

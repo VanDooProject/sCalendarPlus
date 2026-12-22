@@ -412,6 +412,28 @@ internal sealed class SubscriptionsExportSection(IAppDbContext db) : IDataExport
     };
 }
 
+/// <summary><c>planGrants</c>: paid plans an admin gave the user (docs/product/plans.md "Plans given by an admin"), without the admins' notes.</summary>
+internal sealed class PlanGrantsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "planGrants";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.PlanGrants.AsNoTracking()
+            .Where(g => g.SubjectType == BillingSubjectType.User && g.SubjectId == user.UserId)
+            .OrderBy(g => g.CreatedAt).ThenBy(g => g.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(State);
+    }
+
+    public static object State(PlanGrant g) => new
+    {
+        Plan = EntitlementErrors.PlanName(g.Plan),
+        CreatedAt = g.CreatedAt.ToDateTimeOffset(),
+        EndsAt = g.EndsAt?.ToDateTimeOffset(),
+        RevokedAt = g.RevokedAt?.ToDateTimeOffset(),
+    };
+}
+
 /// <summary><c>organizations</c>: the user's memberships; for its owners also the paid plan.</summary>
 internal sealed class OrganizationsExportSection(IAppDbContext db) : IDataExportSection
 {
@@ -426,6 +448,9 @@ internal sealed class OrganizationsExportSection(IAppDbContext db) : IDataExport
         var subscriptions = (await db.Subscriptions.AsNoTracking()
             .Where(s => s.SubjectType == BillingSubjectType.Organization && owned.Contains(s.SubjectId))
             .OrderBy(s => s.StartedAt).ThenBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToLookup(s => s.SubjectId);
+        var grants = (await db.PlanGrants.AsNoTracking()
+            .Where(g => g.SubjectType == BillingSubjectType.Organization && owned.Contains(g.SubjectId))
+            .OrderBy(g => g.CreatedAt).ThenBy(g => g.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToLookup(g => g.SubjectId);
         return memberships.Select(m => new
         {
             m.Id,
@@ -433,6 +458,7 @@ internal sealed class OrganizationsExportSection(IAppDbContext db) : IDataExport
             Role = OrganizationRoles.Format(m.Role),
             JoinedAt = m.JoinedAt.ToDateTimeOffset(),
             Subscriptions = subscriptions[m.Id].Select(SubscriptionsExportSection.State),
+            PlanGrants = grants[m.Id].Select(PlanGrantsExportSection.State),
         });
     }
 }

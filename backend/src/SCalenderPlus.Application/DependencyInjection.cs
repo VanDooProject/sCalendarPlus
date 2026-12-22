@@ -64,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<BillingService>();
         services.AddScoped<SubscriptionSync>();
         services.AddScoped<SeatSync>();
+        services.AddScoped<PlanGrantService>();
         services.AddScoped<OrganizationService>();
         services.AddScoped<OrganizationAccountPurge>();
 
@@ -201,6 +202,7 @@ public static class DependencyInjection
         services.AddScoped<CalDavConnectionService>();
 
         services.AddScoped<AdminService>();
+        services.AddScoped<OrganizationAdministration>();
         services.AddScoped<AbuseReportService>();
         services.AddScoped<FeatureFlagService>();
 
@@ -256,6 +258,7 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, WebhookFanOutJobHandler>();
         services.AddScoped<IJobHandler, WebhookDeliverJobHandler>();
         services.AddScoped<IDataExportSection, SubscriptionsExportSection>();
+        services.AddScoped<IDataExportSection, PlanGrantsExportSection>();
         services.AddScoped<IDataExportSection, OrganizationsExportSection>();
 
         services.AddScoped<IJobHandler, HistoryTrimJobHandler>();

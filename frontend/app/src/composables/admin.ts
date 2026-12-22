@@ -7,6 +7,8 @@ import { useClock } from '@/composables/timeFormat'
 import { ApiError, call } from '@/lib/apiError'
 
 export type AdminUser = components['schemas']['AdminUserResponse']
+export type AdminOrganization = components['schemas']['AdminOrganizationResponse']
+export type PlanGrant = components['schemas']['AdminPlanGrantResponse']
 export type AbuseReport = components['schemas']['AbuseReportResponse']
 export type FeatureFlag = components['schemas']['FeatureFlagResponse']
 
@@ -17,6 +19,8 @@ export const adminKeys = {
   all: ['admin'] as const,
   overview: ['admin', 'overview'] as const,
   users: ['admin', 'users'] as const,
+  organizations: ['admin', 'organizations'] as const,
+  planGrants: ['admin', 'plan-grants'] as const,
   reports: ['admin', 'reports'] as const,
   features: ['admin', 'features'] as const,
 }
@@ -71,6 +75,64 @@ export function useAdminUser(id: MaybeRefOrGetter<string>) {
     queryFn: async () =>
       (await call(api.GET('/api/v1/admin/users/{id}', { params: { path: { id: toValue(id) } } })))
         .data,
+    retry,
+  })
+}
+
+/** Organizations, newest first. */
+export function useAdminOrganizations(search: MaybeRefOrGetter<string>) {
+  const query = useInfiniteQuery({
+    queryKey: computed(() => [...adminKeys.organizations, toValue(search)]),
+    queryFn: async ({ pageParam }) =>
+      (
+        await call(
+          api.GET('/api/v1/admin/organizations', {
+            params: {
+              query: { search: toValue(search) || undefined, limit: pageSize, cursor: pageParam },
+            },
+          }),
+        )
+      ).data,
+    initialPageParam: firstPage,
+    placeholderData: keepPreviousData,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    retry,
+  })
+  return { query, items: computed(() => query.data.value?.pages.flatMap((p) => p.items) ?? []) }
+}
+
+export function useAdminOrganization(id: MaybeRefOrGetter<string>) {
+  return useQuery({
+    queryKey: computed(() => [...adminKeys.organizations, 'details', toValue(id)]),
+    queryFn: async () =>
+      (
+        await call(
+          api.GET('/api/v1/admin/organizations/{id}', { params: { path: { id: toValue(id) } } }),
+        )
+      ).data,
+    retry,
+  })
+}
+
+/** Who can be given a paid plan: a user gets Pro, an organization Team. */
+export interface PlanGrantSubject {
+  type: 'user' | 'organization'
+  id: string
+}
+
+export function usePlanGrants(subject: MaybeRefOrGetter<PlanGrantSubject>) {
+  return useQuery({
+    queryKey: computed(() => [...adminKeys.planGrants, toValue(subject).type, toValue(subject).id]),
+    queryFn: async () => {
+      const { type, id } = toValue(subject)
+      return (
+        await call(
+          api.GET('/api/v1/admin/plan-grants', {
+            params: { query: { subjectType: type, subjectId: id } },
+          }),
+        )
+      ).data
+    },
     retry,
   })
 }
@@ -138,7 +200,27 @@ export function useAdminActions() {
     await refresh()
   }
 
-  return { suspend, unsuspend, resolve, setFeature }
+  /** `endsAt`: null = until it is taken back. */
+  async function grantPlan(subject: PlanGrantSubject, endsAt: string | null, note: string) {
+    await call(
+      api.POST('/api/v1/admin/plan-grants', {
+        body: {
+          subjectType: subject.type,
+          subjectId: subject.id,
+          endsAt,
+          note: note || null,
+        },
+      }),
+    )
+    await refresh()
+  }
+
+  async function revokePlanGrant(id: string) {
+    await call(api.DELETE('/api/v1/admin/plan-grants/{id}', { params: { path: { id } } }))
+    await refresh()
+  }
+
+  return { suspend, unsuspend, resolve, setFeature, grantPlan, revokePlanGrant }
 }
 
 export function useDateTime() {

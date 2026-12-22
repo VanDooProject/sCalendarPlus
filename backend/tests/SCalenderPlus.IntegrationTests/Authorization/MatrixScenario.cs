@@ -22,9 +22,11 @@ using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Webhooks;
 using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Core.Administration;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
+using SCalenderPlus.Core.Entitlements;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
@@ -542,7 +544,10 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
             (await db.Groups.SingleAsync(g => g.Id == id)).OrganizationId = organization.Id;
         }
 
+        var grant = new PlanGrant { Id = Guid.CreateVersion7(), SubjectType = BillingSubjectType.Organization, SubjectId = organization.Id, Plan = Plan.Team, CreatedAt = now, RevokedAt = now };
+        db.PlanGrants.Add(grant);
         await db.SaveChangesAsync();
+        Set("plan-grant:" + name, grant.Id.ToString());
         Set("org:" + name, organization.Id.ToString());
     }
 

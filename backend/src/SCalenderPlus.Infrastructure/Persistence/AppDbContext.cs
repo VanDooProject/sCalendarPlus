@@ -76,6 +76,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
 
+    public DbSet<PlanGrant> PlanGrants => Set<PlanGrant>();
+
     public DbSet<ProcessedBillingEvent> BillingEvents => Set<ProcessedBillingEvent>();
 
     public DbSet<ShareLink> ShareLinks => Set<ShareLink>();

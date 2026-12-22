@@ -2272,6 +2272,87 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/organizations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Organizations, newest first (cursor-paginated)
+     * @description search matches parts of the name.
+     */
+    get: operations['AdminListOrganizations']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/organizations/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** An organization with its plan and owners */
+    get: operations['AdminGetOrganization']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/plan-grants': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The plans given to a user or an organization, newest first
+     * @description enabled: false on an instance without billing. subscribed: a paid subscription is active, so nothing can be given.
+     */
+    get: operations['AdminListPlanGrants']
+    put?: never
+    /**
+     * Give a user Pro or an organization Team without a subscription
+     * @description Applies at once and replaces the current grant. 409 subscription_exists while a paid subscription is active, 409 conflict without billing.
+     */
+    post: operations['AdminCreatePlanGrant']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/plan-grants/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Take a given plan back now (idempotent)
+     * @description The usual downgrade follows; nothing is deleted.
+     */
+    delete: operations['AdminRevokePlanGrant']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/abuse-reports': {
     parameters: {
       query?: never
@@ -3129,6 +3210,32 @@ export interface components {
       credential: components['schemas']['JsonElement']
       name: string
     }
+    AdminOrganizationDetailsResponse: {
+      organization: components['schemas']['AdminOrganizationResponse']
+      plan: string
+      owners: components['schemas']['AdminOrganizationOwner'][]
+    }
+    AdminOrganizationListResponse: {
+      items: components['schemas']['AdminOrganizationResponse'][]
+      nextCursor: null | string
+    }
+    AdminOrganizationOwner: {
+      /** Format: uuid */
+      id: string
+      email: string
+      displayName: string
+    }
+    AdminOrganizationResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      /** Format: int32 */
+      memberCount: number
+      /** Format: int32 */
+      groupCount: number
+      /** Format: date-time */
+      createdAt: string
+    }
     AdminOverviewResponse: {
       /** Format: int32 */
       users: number
@@ -3138,6 +3245,24 @@ export interface components {
       suspendedUsers: number
       /** Format: int32 */
       openAbuseReports: number
+    }
+    AdminPlanGrantListResponse: {
+      enabled: boolean
+      subscribed: boolean
+      items: components['schemas']['AdminPlanGrantResponse'][]
+    }
+    AdminPlanGrantResponse: {
+      /** Format: uuid */
+      id: string
+      plan: string
+      active: boolean
+      /** Format: date-time */
+      endsAt: null | string
+      note: null | string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      revokedAt: null | string
     }
     AdminUserDetailsResponse: {
       user: components['schemas']['AdminUserResponse']
@@ -3287,6 +3412,7 @@ export interface components {
       subscription: null | components['schemas']['SubscriptionResponse']
       checkoutAvailable: boolean
       portalAvailable: boolean
+      grant: null | components['schemas']['PlanGrantResponse']
     }
     BookingAddressResponse: {
       street: string
@@ -3730,6 +3856,14 @@ export interface components {
     CreateInviteResponse: {
       invite: components['schemas']['InviteResponse']
       url: null | string
+    }
+    CreatePlanGrantRequest: {
+      subjectType: string
+      /** Format: uuid */
+      subjectId: null | string
+      /** Format: date-time */
+      endsAt?: null | string
+      note?: null | string
     }
     CreateShareLinkRequest: {
       level: string
@@ -4564,6 +4698,11 @@ export interface components {
       synced: boolean
       /** Format: date-time */
       createdAt: string
+    }
+    PlanGrantResponse: {
+      plan: string
+      /** Format: date-time */
+      endsAt: null | string
     }
     PlanLimitsResponse: {
       /** Format: int32 */
@@ -9861,6 +10000,164 @@ export interface operations {
         content: {
           'application/json': components['schemas']['AdminUserResponse']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminListOrganizations: {
+    parameters: {
+      query?: {
+        search?: string
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminOrganizationListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminGetOrganization: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminOrganizationDetailsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminListPlanGrants: {
+    parameters: {
+      query: {
+        subjectType: string
+        subjectId: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminPlanGrantListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminCreatePlanGrant: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreatePlanGrantRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminPlanGrantResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminRevokePlanGrant: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {

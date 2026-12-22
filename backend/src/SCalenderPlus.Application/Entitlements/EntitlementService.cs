@@ -13,7 +13,7 @@ namespace SCalenderPlus.Application.Entitlements;
 /// <summary>
 /// Plan limits from configuration (<see cref="PlansOptions"/>). <c>Billing__Provider=none</c> →
 /// <see cref="Plan.SelfHost"/>; otherwise the billing owner's subscription (mirrored in <c>subscriptions</c>, never
-/// fetched from Stripe here); without one <see cref="PlanResolution"/>: <see cref="Plan.Pro"/> during the reverse
+/// fetched from Stripe here) or a plan given by an admin (<c>plan_grants</c>); without one <see cref="PlanResolution"/>: <see cref="Plan.Pro"/> during the reverse
 /// trial of the billing owner's account (for a group's resources: of the older of account and group,
 /// <see cref="PlanSubject"/>), <see cref="Plan.Free"/> after it. Organizations have no trial.
 /// </summary>
@@ -51,10 +51,11 @@ internal sealed class EntitlementService(
         return PlanResolution.Resolve(provider, options, anchor, clock.GetCurrentInstant());
     }
 
-    /// <summary>The plan of the user's or organization's subscription; null without one that is paid or in dunning.</summary>
+    /// <summary>The highest plan the user or organization pays for (a renewal may be in dunning) or was given by an admin; null without one.</summary>
     private Task<Plan?> PaidPlanAsync(Guid subjectId, CancellationToken cancellationToken) =>
-        db.Subscriptions.AsNoTracking().EntitledOf(subjectId)
-            .OrderByDescending(s => s.Plan).Select(s => (Plan?)s.Plan).FirstOrDefaultAsync(cancellationToken);
+        db.Subscriptions.AsNoTracking().EntitledOf(subjectId).Select(s => (Plan?)s.Plan)
+            .Concat(db.PlanGrants.AsNoTracking().ActiveOf(subjectId, clock.GetCurrentInstant()).Select(g => (Plan?)g.Plan))
+            .MaxAsync(cancellationToken);
 
     public async Task EnsureCanCreateGroupAsync(Guid userId, CancellationToken cancellationToken = default)
     {

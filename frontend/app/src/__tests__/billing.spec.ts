@@ -53,6 +53,18 @@ async function openBilling(path = '/settings/billing', locale: 'en' | 'de' = 'en
 }
 
 describe('billing page', () => {
+  it('shows a plan given without a subscription and offers no checkout', async () => {
+    useBillingState(
+      { checkoutAvailable: false, grant: { plan: 'pro', endsAt: '2027-03-01T12:00:00Z' } },
+      { trialEndsAt: null },
+    )
+    await openBilling()
+    expect(text('billing-plan')).toBe('Pro')
+    expect(text('billing-plan-text')).toContain('without a subscription until March 1, 2027')
+    expect(queryTestId('billing-upgrade')).toBeNull()
+    expect(queryTestId('billing-unavailable')).toBeNull()
+  })
+
   it('shows the trial, the prices and the usage', async () => {
     await openBilling()
     expect(text('billing-plan')).toBe('Pro (trial)')

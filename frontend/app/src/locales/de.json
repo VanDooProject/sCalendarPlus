@@ -562,6 +562,8 @@
         "year": "Jährliche Zahlung"
       },
       "renewsOn": "{interval}, verlängert sich am {date}.",
+      "granted": "Aktiv ohne Abo.",
+      "grantedUntil": "Aktiv ohne Abo bis {date}, danach gilt der Free-Tarif.",
       "endsOn": "Gekündigt. {plan} endet am {date}, danach gilt der Free-Tarif.",
       "pastDue": "Die letzte Zahlung ist fehlgeschlagen und wird erneut versucht. Bitte prüfe deine Zahlungsmethode, sonst endet das Abo.",
       "upgradeText": "Mehr Kalender, größere Gruppen und unbegrenzt viele Termine mit eigenen Berechtigungen.",
@@ -1964,6 +1966,33 @@
       "unsuspend": "Sperre aufheben",
       "suspendedDone": "{email} ist gesperrt.",
       "unsuspended": "Die Sperre von {email} ist aufgehoben."
+    },
+    "organizations": {
+      "title": "Organisationen",
+      "description": "Neueste zuerst. Eine Organisation bezahlt ihre Gruppen mit einem Tarif.",
+      "search": "Nach Name suchen",
+      "empty": "Keine Organisationen gefunden.",
+      "detailsFor": "Details zu {name}",
+      "members": "Mitglieder",
+      "groups": "Gruppen",
+      "owners": "Inhaber"
+    },
+    "planGrants": {
+      "title": "Manuell vergebener Tarif",
+      "subscribed": "Zahlt mit einem Abo. Ein Tarif kann erst vergeben werden, wenn es beendet ist.",
+      "none": "Für Kunden, die außerhalb der App zahlen, etwa per Rechnung: {plan} ohne Abo.",
+      "until": "{plan} ist bis {when} vergeben.",
+      "openEnded": "{plan} ist ohne Enddatum vergeben.",
+      "give": "{plan} vergeben",
+      "change": "Ändern",
+      "revoke": "Zurücknehmen",
+      "save": "Speichern",
+      "endsAt": "Letzter Tag",
+      "endsAtHint": "Leer lassen, damit der Tarif gilt, bis du ihn zurücknimmst.",
+      "note": "Notiz",
+      "noteHint": "Zum Beispiel die Rechnungsnummer. Nur Admins sehen sie.",
+      "given": "{plan} ist vergeben.",
+      "revoked": "{plan} ist zurückgenommen."
     },
     "reports": {
       "title": "Meldungen",
