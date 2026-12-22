@@ -1763,7 +1763,7 @@
     "actions": {
       "add": "Kalender abonnieren",
       "sync": "Jetzt aktualisieren",
-      "syncFor": "{name} jetzt aktualisieren",
+      "syncFor": "Jetzt aktualisieren: {name}",
       "edit": "Bearbeiten",
       "editFor": "{name} bearbeiten",
       "pause": "Pausieren",
@@ -1928,7 +1928,7 @@
     },
     "link": {
       "action": "Kalender hinzufügen",
-      "actionFor": "Kalender von {name} hinzufügen",
+      "actionFor": "Kalender hinzufügen: {name}",
       "title": "Kalender von {name} hinzufügen",
       "description": "Wähle einen Kalender und wo seine Termine in {app} erscheinen.",
       "loading": "Kalender werden geladen",
@@ -1947,7 +1947,7 @@
     },
     "sync": {
       "action": "Jetzt synchronisieren",
-      "actionFor": "{name} jetzt synchronisieren",
+      "actionFor": "Jetzt synchronisieren: {name}",
       "started": "{name} wird synchronisiert."
     },
     "unlink": {
@@ -2227,7 +2227,7 @@
       "optionNumber": "Option {number}",
       "addOption": "Option hinzufügen",
       "addForOption": "Feld für diese Antwort",
-      "addForOptionName": "Feld hinzufügen, das nur nach „{name}“ gefragt wird",
+      "addForOptionName": "Feld für diese Antwort: {name}",
       "thenAsks": "Danach gefragt:",
       "always": "Immer",
       "dependsOn": "Nur nach bestimmten Antworten auf „{name}“",
@@ -2287,7 +2287,6 @@
       "bookedOn": "gebucht am {date}",
       "yes": "Ja",
       "no": "Nein",
-      "cancelOf": "Termin von {name} absagen",
       "cancelText": "Das Ereignis wird aus dem Kalender entfernt. Der Gast wird per E-Mail informiert, wenn diese Instanz E-Mails verschickt und eine Adresse angegeben wurde; sonst gib bitte selbst Bescheid.",
       "done": "Termin abgesagt.",
       "more": "Mehr anzeigen"

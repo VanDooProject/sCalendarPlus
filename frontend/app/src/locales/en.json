@@ -1763,7 +1763,7 @@
     "actions": {
       "add": "Subscribe to calendar",
       "sync": "Update now",
-      "syncFor": "Update {name} now",
+      "syncFor": "Update now: {name}",
       "edit": "Edit",
       "editFor": "Edit {name}",
       "pause": "Pause",
@@ -1947,7 +1947,7 @@
     },
     "sync": {
       "action": "Sync now",
-      "actionFor": "Sync {name} now",
+      "actionFor": "Sync now: {name}",
       "started": "Syncing {name}."
     },
     "unlink": {
@@ -2227,7 +2227,7 @@
       "optionNumber": "Option {number}",
       "addOption": "Add option",
       "addForOption": "Field for this answer",
-      "addForOptionName": "Add a field that is only asked after “{name}”",
+      "addForOptionName": "Field for this answer: {name}",
       "thenAsks": "Then asked:",
       "always": "Always",
       "dependsOn": "Only after certain answers to “{name}”",
@@ -2287,7 +2287,6 @@
       "bookedOn": "booked on {date}",
       "yes": "Yes",
       "no": "No",
-      "cancelOf": "Cancel appointment of {name}",
       "cancelText": "The event is removed from the calendar. The guest is told by email if this instance sends mail and they gave an address; otherwise please tell them yourself.",
       "done": "Appointment cancelled.",
       "more": "Show more"

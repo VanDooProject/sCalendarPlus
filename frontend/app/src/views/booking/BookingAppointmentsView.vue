@@ -161,7 +161,7 @@ async function cancel() {
             v-if="canCancel(booking)"
             variant="secondary"
             size="sm"
-            :aria-label="t('bookingPages.appointments.cancelOf', { name: booking.name })"
+            :aria-label="`${t('booking.appointment.cancel')}: ${booking.name}`"
             data-testid="booking-cancel"
             @click="ask(booking)"
           >

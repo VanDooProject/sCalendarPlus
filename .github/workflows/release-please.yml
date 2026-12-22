@@ -36,7 +36,7 @@ jobs:
       # Optional secret RELEASE_PLEASE_TOKEN (fine-grained PAT or GitHub App token with contents +
       # pull-requests write): pull requests opened with the default GITHUB_TOKEN do not trigger `ci`
       # or `pr-checks`, so the release PR would never get its required checks.
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         id: release
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
