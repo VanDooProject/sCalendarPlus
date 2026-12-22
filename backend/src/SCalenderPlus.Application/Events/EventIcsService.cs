@@ -28,6 +28,7 @@ public sealed record EventObject(Event Event, string? Alarms, string Uid);
 public sealed class EventIcsService(
     IAppDbContext db,
     CalendarAccessLoader calendars,
+    AccessFence fence,
     EventService events,
     EventQueryService queries,
     EventWriter writer,
@@ -86,15 +87,16 @@ public sealed class EventIcsService(
     {
         ArgumentNullException.ThrowIfNull(source);
         var ev = source.Event;
-        var access = await calendars.RequireAsync(actorId, ev.CalendarId, CalendarAction.CreateEvent, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (access.Calendar.FrozenAt is not null)
-        {
-            throw CalendarErrors.Frozen();
-        }
-
-        var subject = await CalendarAudit.BillingSubjectAsync(db, access.Calendar, cancellationToken).ConfigureAwait(false);
         await db.InTransactionAsync(async ct =>
         {
+            await fence.ForWriteAsync(actorId, ev.CalendarId, ct).ConfigureAwait(false);
+            var access = await calendars.RequireAsync(actorId, ev.CalendarId, CalendarAction.CreateEvent, cancellationToken: ct).ConfigureAwait(false);
+            if (access.Calendar.FrozenAt is not null)
+            {
+                throw CalendarErrors.Frozen();
+            }
+
+            var subject = await CalendarAudit.BillingSubjectAsync(db, access.Calendar, ct).ConfigureAwait(false);
             await db.LockAsync(ev.CalendarId, ct).ConfigureAwait(false); // the UID check of event creation
             if (await queries.UidTakenAsync(ev.CalendarId, ev.Uid, ct).ConfigureAwait(false))
             {
@@ -115,48 +117,56 @@ public sealed class EventIcsService(
     /// Returns whether anything changed: an equal object writes nothing.
     /// </summary>
     /// <param name="keepAlarms">Leave the actor's reminders alone (<see cref="EventObject.Alarms"/> is ignored).</param>
-    public async Task<bool> ReplaceAsync(Guid actorId, Guid eventId, EventObject source, Action<EventView>? precondition = null, bool keepAlarms = false, CancellationToken cancellationToken = default)
+    public Task<bool> ReplaceAsync(Guid actorId, Guid eventId, EventObject source, Action<EventView>? precondition = null, bool keepAlarms = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
-        var view = await events.RequireAsync(actorId, eventId, EventAction.Edit, precondition, cancellationToken).ConfigureAwait(false);
-        var ev = view.Event;
-        var now = clock.Now();
-        var before = EventAudit.State(ev);
-        var beforeExceptions = Exceptions(ev);
-        Overwrite(ev, source.Event, now);
-        var after = EventAudit.State(ev);
-        var changed = after != before || Exceptions(ev) != beforeExceptions;
-        var alarms = keepAlarms ? null : await db.EventAlarms.SingleOrDefaultAsync(a => a.EventId == eventId && a.UserId == actorId, cancellationToken).ConfigureAwait(false);
-        var alarmsChanged = !keepAlarms && SetAlarms(eventId, actorId, alarms, source.Alarms);
-        if (!changed && !alarmsChanged)
+        return db.InTransactionAsync(async ct =>
         {
-            return false;
-        }
+            var view = await events.RequireAsync(actorId, eventId, EventAction.Edit, precondition, ct).ConfigureAwait(false);
+            var ev = view.Event;
+            var now = clock.Now();
+            var before = EventAudit.State(ev);
+            var beforeExceptions = Exceptions(ev);
+            Overwrite(ev, source.Event, now);
+            var after = EventAudit.State(ev);
+            var changed = after != before || Exceptions(ev) != beforeExceptions;
+            var alarms = keepAlarms ? null : await db.EventAlarms.SingleOrDefaultAsync(a => a.EventId == eventId && a.UserId == actorId, ct).ConfigureAwait(false);
+            var alarmsChanged = !keepAlarms && SetAlarms(eventId, actorId, alarms, source.Alarms);
+            if (!changed && !alarmsChanged)
+            {
+                return false;
+            }
 
-        if (changed)
-        {
-            ev.Sequence++;
-            ev.UpdatedAt = now;
-            var subject = await CalendarAudit.BillingSubjectAsync(db, view.Calendar, cancellationToken).ConfigureAwait(false);
-            audit.Record(EventAuditActions.Updated, EventAuditActions.ResourceType, ev.Id.ToString(), before, after, subject);
-        }
+            if (changed)
+            {
+                ev.Sequence++;
+                ev.UpdatedAt = now;
+                var subject = await CalendarAudit.BillingSubjectAsync(db, view.Calendar, ct).ConfigureAwait(false);
+                audit.Record(EventAuditActions.Updated, EventAuditActions.ResourceType, ev.Id.ToString(), before, after, subject);
+            }
 
-        writer.Changed(ev); // also for reminders alone: the user's other devices fetch them
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw EventErrors.Changed();
-        }
+            writer.Changed(ev); // also for reminders alone: the user's other devices fetch them
+            try
+            {
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw EventErrors.Changed();
+            }
 
-        return true;
+            return true;
+        }, cancellationToken);
     }
 
     /// <summary>Copies what iCalendar expresses; exceptions are matched by their recurrence id, so unchanged ones keep their rows.</summary>
+    /// <remarks>
+    /// Cover titles are unknown to iCalendar: the event keeps its own, and an occurrence that differs in nothing else
+    /// keeps its exception as long as the series still has the same occurrences.
+    /// </remarks>
     private void Overwrite(Event ev, Event source, Instant now)
     {
+        var sameOccurrences = Occurrences(ev) == Occurrences(source);
         ev.SetTimes(source.Times);
         ev.Title = source.Title;
         ev.Description = source.Description;
@@ -185,6 +195,11 @@ public sealed class EventIcsService(
                 continue;
             }
 
+            if (match is null && sameOccurrences && exception.CoverTitle is not null && !excluded.Contains(exception.RecurrenceId))
+            {
+                match = new EventExceptionEntry { RecurrenceId = exception.RecurrenceId };
+            }
+
             if (match is null)
             {
                 writer.RemoveException(ev, exception);
@@ -211,6 +226,10 @@ public sealed class EventIcsService(
 
         ev.RefreshSeriesBounds();
     }
+
+    private static string Occurrences(Event ev) => string.Create(
+        CultureInfo.InvariantCulture,
+        $"{ev.AllDay}|{ev.StartLocal}|{ev.StartDate}|{ev.TimeZone}|{ev.StartUtc}|{ev.Rrule}|{string.Join(',', ev.RDates)}");
 
     private static void Copy(EventExceptionEntry source, EventExceptionEntry target)
     {

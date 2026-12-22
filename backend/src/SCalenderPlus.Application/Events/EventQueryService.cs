@@ -37,7 +37,7 @@ public sealed record EventWindow(IReadOnlyList<EventView> Items, bool Truncated)
 /// Engine inputs come from <see cref="CalendarAccessLoader"/> (principal, calendar ACLs) and
 /// <see cref="IEventOverrideSource"/> (overrides, loaded only for events with <c>has_overrides</c>).
 /// </summary>
-public sealed class EventQueryService(
+public sealed partial class EventQueryService(
     IAppDbContext db,
     CalendarAccessLoader calendars,
     IEventOverrideSource overrides,
@@ -63,6 +63,22 @@ public sealed class EventQueryService(
             ?? throw EventErrors.NotFound();
         return (await WithCreatorNamesAsync([view], cancellationToken).ConfigureAwait(false))[0];
     }
+
+    /// <summary>
+    /// The calendar an event is in, for the locks that writes take before they load and check it
+    /// (<see cref="AccessFence"/>); <c>404</c> for unknown and deleted events. No level check: never return it to anyone.
+    /// </summary>
+    internal async Task<Guid> CalendarOfAsync(Guid eventId, CancellationToken cancellationToken = default) =>
+        await db.Events.Where(e => e.Id == eventId && e.DeletedAt == null).Select(e => (Guid?)e.CalendarId)
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+        ?? throw EventErrors.NotFound();
+
+    /// <summary>The calendars of the events whose overrides name <paramref name="groupId"/> (deleted events included), for the same locks.</summary>
+    internal async Task<IReadOnlyList<Guid>> CalendarsWithOverridesForAsync(Guid groupId, CancellationToken cancellationToken = default) =>
+        await db.Events
+            .Where(e => db.EventOverrides.Any(o => o.EventId == e.Id && o.PrincipalType == PrincipalType.Group && o.PrincipalId == groupId))
+            .Select(e => e.CalendarId).Distinct()
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     /// <summary>The view of an event the actor just created or changed (resolved anew).</summary>
     public async Task<EventView> ViewAsync(Guid actorId, Event ev, Calendar calendar, CalendarAcl acl, CancellationToken cancellationToken = default)

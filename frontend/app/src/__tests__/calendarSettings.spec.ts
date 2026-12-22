@@ -218,6 +218,38 @@ describe('calendar settings page', () => {
     await until(() => mockCalendars.calendars[0]!.name === 'My edit')
   })
 
+  it('takes a group calendar over and may drop the access of its members', async () => {
+    const requests = recordMutations()
+    await settingsPage()
+    await click('calendar-transfer')
+    byTestId('transfer-keep-access').querySelector<HTMLElement>('[role=checkbox]')!.click()
+    await settle()
+    byTestId('transfer-submit').click()
+    await until(() => queryTestId('transfer-calendar-dialog') === null)
+    expect(requests.at(-1)).toMatchObject({
+      method: 'POST',
+      path: `/api/v1/calendars/${mockCalendar.id}/transfer`,
+      ifMatch: '"cal-0301-1"',
+      body: { keepGroupAccess: false },
+    })
+    expect(mockCalendars.calendars.find((c) => c.id === mockCalendar.id)?.owner.type).toBe('user')
+  })
+
+  it('asks before a transfer that freezes the calendar', async () => {
+    const requests = recordMutations()
+    await settingsPage(mockFrozenCalendar.id)
+    await click('calendar-transfer')
+    byTestId('transfer-submit').click()
+    await until(() => queryTestId('transfer-freeze') !== null)
+    expect(text(byTestId('transfer-submit'))).toBe('Transfer and freeze')
+    byTestId('transfer-submit').click()
+    await until(() => queryTestId('transfer-calendar-dialog') === null)
+    expect(requests.map((r) => (r.body as { acceptFreeze?: boolean }).acceptFreeze)).toEqual([
+      undefined,
+      true,
+    ])
+  })
+
   it('deletes only after typing the name', async () => {
     const { router } = await settingsPage(mockFrozenCalendar.id)
     await click('calendar-delete')

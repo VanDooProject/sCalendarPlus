@@ -44,8 +44,8 @@ public sealed record MatrixCase(
 /// <summary>
 /// An operation that is deliberately public (no authentication, no permission check). <see cref="Body"/> is a
 /// valid request body; <see cref="Expected"/> the status an anonymous caller gets (default: any 2xx), e.g. 400
-/// for token-based operations where the token in the body is the credential; <see cref="RouteValues"/> fill path
-/// parameters (e.g. the secret of an iCal feed URL).
+/// for token-based operations where the token in the body is the credential; <see cref="RouteValues"/> (e.g. the
+/// secret of an iCal feed URL) and <see cref="Query"/> as in <see cref="MatrixCase"/>.
 /// </summary>
 public sealed record AnonymousOperation(
     ApiOperation Operation,

@@ -20,14 +20,14 @@ namespace SCalenderPlus.Api.RateLimiting;
 /// <item><see cref="InviteCreate"/> and <see cref="InviteAccept"/> policies: per signed-in user, fixed windows
 /// (invite-email spam, invite-token guessing); <see cref="InvitePreview"/> per client IP (anonymous token guessing).</item>
 /// <item><see cref="BookingRead"/>, <see cref="BookingCreate"/> and <see cref="BookingUpload"/> policies: per client IP on the public booking endpoints.</item>
-/// <item><see cref="CalDav"/> policy: per client IP; syncing devices make bursts of requests, so it only stops abuse.</item>
 /// <item><see cref="ExternalFetch"/> policy: per signed-in user, fixed window, on the endpoints that fetch external calendars.</item>
+/// <item><see cref="CalDav"/> policy: per client IP; syncing devices make bursts of requests, so it only stops abuse.</item>
 /// <item><see cref="Feed"/> policy: per feed token (the <c>{token}</c> route value, hashed, <c>u:</c>/<c>s:</c> for
 /// personal and share-link feeds), token bucket (60/h, burst 10); and, as part of the global limiter, per client
 /// IP over all feed requests (<see cref="RateLimitingOptions.FeedPerClient"/>, 600/h), which also throttles
 /// requests for unknown tokens.</item>
 /// <item>Global limiter: per signed-in user for cookie sessions (generous sliding window); per API token by
-/// plan once tokens exist (<see cref="ApiTokenAuthenticationType"/>); anonymous requests are only limited by
+/// plan (<see cref="ApiTokenAuthenticationType"/>), with <c>RateLimit-Limit</c> and <c>RateLimit-Remaining</c> headers; anonymous requests are only limited by
 /// the endpoint policies.</item>
 /// <item>Rejections are <c>429 rate_limited</c> problems with <c>Retry-After</c> (seconds).</item>
 /// </list>
@@ -43,12 +43,11 @@ public static class RateLimitingSetup
     public const string BookingCreate = "booking-create";
     public const string BookingUpload = "booking-upload";
     public const string Feed = "feed";
-    public const string CalDav = "caldav";
     public const string ExternalFetch = "external-fetch";
+    public const string CalDav = "caldav";
 
     /// <summary>
-    /// <see cref="ClaimsIdentity.AuthenticationType"/> the API token handler (v1) will give its identities; it
-    /// must also add a <see cref="PlanClaim"/> and a <see cref="TokenIdClaim"/>.
+    /// <see cref="ClaimsIdentity.AuthenticationType"/> of API token identities; they also have a <see cref="PlanClaim"/> and a <see cref="TokenIdClaim"/>.
     /// </summary>
     public const string ApiTokenAuthenticationType = "api-token";
     public const string PlanClaim = "scal:plan";
@@ -79,14 +78,36 @@ public static class RateLimitingSetup
             options.AddPolicy(BookingRead, context => FixedWindowPerClient(context, BookingRead, settings.BookingRead));
             options.AddPolicy(BookingCreate, context => FixedWindowPerClient(context, BookingCreate, settings.BookingCreate));
             options.AddPolicy(BookingUpload, context => FixedWindowPerClient(context, BookingUpload, settings.BookingUpload));
-            options.AddPolicy(CalDav, context => FixedWindowPerClient(context, CalDav, settings.CalDav));
             options.AddPolicy(ExternalFetch, context => FixedWindowPerUser(context, ExternalFetch, settings.ExternalFetch));
+            options.AddPolicy(CalDav, context => FixedWindowPerClient(context, CalDav, settings.CalDav));
             options.AddPolicy(Feed, context => BucketPerFeed(context, settings.Feed));
             options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
                 PartitionedRateLimiter.Create<HttpContext, string>(context => GlobalPartition(context.User, settings)),
                 PartitionedRateLimiter.Create<HttpContext, string>(context => FeedClientPartition(context, settings.FeedPerClient)));
         });
         return services;
+    }
+
+    /// <summary>
+    /// Adds <c>RateLimit-Limit</c> (per minute) and <c>RateLimit-Remaining</c> to responses to API tokens; runs
+    /// after <c>UseRateLimiter</c>. Refused requests get theirs in <see cref="OnRejectedAsync"/>.
+    /// </summary>
+    public static IApplicationBuilder UseTokenRateLimitHeaders(this IApplicationBuilder app) => app.Use(static (context, next) =>
+    {
+        if (context.User.Identity?.AuthenticationType == ApiTokenAuthenticationType)
+        {
+            SetTokenHeaders(context);
+        }
+
+        return next(context);
+    });
+
+    private static void SetTokenHeaders(HttpContext context)
+    {
+        var limits = context.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value;
+        var limiter = context.RequestServices.GetRequiredService<IOptions<RateLimiterOptions>>().Value.GlobalLimiter;
+        context.Response.Headers["RateLimit-Limit"] = limits.TokenPlans.For(context.User.FindFirstValue(PlanClaim)).ToString(CultureInfo.InvariantCulture);
+        context.Response.Headers["RateLimit-Remaining"] = (limiter?.GetStatistics(context)?.CurrentAvailablePermits ?? 0).ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>The global partition of a request's principal: cookie session, API token (by plan) or none.</summary>
@@ -105,7 +126,7 @@ public static class RateLimitingSetup
         {
             var tokenId = principal.FindFirstValue(TokenIdClaim) ?? principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
             var permits = settings.TokenPlans.For(principal.FindFirstValue(PlanClaim));
-            return RateLimitPartition.GetFixedWindowLimiter("token:" + tokenId, _ => new FixedWindowRateLimiterOptions
+            return RateLimitPartition.GetFixedWindowLimiter($"token:{tokenId}:{permits}", _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = permits,
                 Window = TimeSpan.FromMinutes(1),
@@ -207,6 +228,11 @@ public static class RateLimitingSetup
         var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var value) ? value : TimeSpan.FromMinutes(1);
         var seconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
         context.HttpContext.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+        if (context.HttpContext.User.Identity?.AuthenticationType == ApiTokenAuthenticationType)
+        {
+            SetTokenHeaders(context.HttpContext);
+        }
+
         await ApiProblems.Create(ErrorCodes.RateLimited, $"Too many requests. Try again in {seconds} seconds.")
             .ExecuteAsync(context.HttpContext).ConfigureAwait(false);
     }

@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mockGroup, resetMockAuth } from '@scalenderplus/api-client/mocks'
-import type { AppConfig } from '@/config'
+import { defaultConfig, type AppConfig } from '@/config'
 import { byTestId, mountApp, queryTestId, resetDom, submit, type, until } from './app'
 import { useMockApi } from './msw'
 
 /** Demo/test instances without SMTP (`/config.json` `emailEnabled: false`). */
-const config: AppConfig = { environment: 'test', emailEnabled: false }
+const config: AppConfig = { ...defaultConfig, environment: 'test', emailEnabled: false }
 
 useMockApi()
 

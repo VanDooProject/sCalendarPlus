@@ -69,6 +69,7 @@ public sealed record BookingPageView(BookingPage Page, IReadOnlyList<Guid> BusyC
 public sealed class BookingPageService(
     IAppDbContext db,
     CalendarAccessLoader calendars,
+    AccessFence fence,
     EventQueryService events,
     BookingEvents bookingEvents,
     IOptions<BookingPrivacyOptions> privacy,
@@ -98,17 +99,17 @@ public sealed class BookingPageService(
     public async Task<BookingPageView> CreateAsync(Guid actorId, Guid calendarId, BookingPageSettings settings, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        var calendar = (await calendars.RequireAsync(actorId, calendarId, CalendarAction.ManageSharing, cancellationToken: cancellationToken).ConfigureAwait(false)).Calendar;
-        RequireNotFrozen(calendar);
-
-        var now = clock.Now();
-        var page = new BookingPage { Id = Guid.CreateVersion7(), CalendarId = calendarId, CreatedBy = actorId, CreatedAt = now, UpdatedAt = now };
-        Apply(page, settings with { Slug = settings.Slug ?? SuggestSlug(settings.Title), GuestDataDays = settings.GuestDataDays ?? privacy.Value.GuestDataDays });
-        await ApplyStorageAsync(actorId, page, settings, cancellationToken).ConfigureAwait(false);
-        var busy = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], [], cancellationToken).ConfigureAwait(false);
-
-        await db.InTransactionAsync(async ct =>
+        return await db.InTransactionAsync(async ct =>
         {
+            await fence.ForWriteAsync(actorId, calendarId, ct).ConfigureAwait(false);
+            var calendar = (await calendars.RequireAsync(actorId, calendarId, CalendarAction.ManageSharing, cancellationToken: ct).ConfigureAwait(false)).Calendar;
+            RequireNotFrozen(calendar);
+
+            var now = clock.Now();
+            var page = new BookingPage { Id = Guid.CreateVersion7(), CalendarId = calendarId, CreatedBy = actorId, CreatedAt = now, UpdatedAt = now };
+            Apply(page, settings with { Slug = settings.Slug ?? SuggestSlug(settings.Title), GuestDataDays = settings.GuestDataDays ?? privacy.Value.GuestDataDays });
+            await ApplyStorageAsync(actorId, page, settings, ct).ConfigureAwait(false);
+            var busy = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], [], ct).ConfigureAwait(false);
             await db.LockAsync(calendarId, ct).ConfigureAwait(false);
             if (await db.BookingPages.CountAsync(p => p.CalendarId == calendarId, ct).ConfigureAwait(false) >= BookingPage.MaxPagesPerCalendar)
             {
@@ -122,9 +123,8 @@ public sealed class BookingPageService(
             db.BookingBusyCalendars.AddRange(busy);
             await RecordAsync(BookingAuditActions.PageCreated, calendar, page.Id, null, State(page, busy), ct).ConfigureAwait(false);
             await SaveAsync(ct).ConfigureAwait(false);
-            return true;
+            return View(page, busy);
         }, cancellationToken).ConfigureAwait(false);
-        return View(page, busy);
     }
 
     /// <summary>Replaces all settings; existing appointments keep their time and buffers.</summary>
@@ -156,24 +156,36 @@ public sealed class BookingPageService(
     }
 
     /// <summary>Deletes the page with its bookings (the guests' answers); the events stay in the calendar, without the guests' data.</summary>
-    public async Task DeleteAsync(Guid actorId, Guid pageId, Action<BookingPageView>? precondition = null, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(Guid actorId, Guid pageId, Action<BookingPageView>? precondition = null, CancellationToken cancellationToken = default) =>
+        await db.InTransactionAsync(async ct =>
+        {
+            var (page, busy, calendar) = await LoadAsync(actorId, pageId, forUpdate: true, ct).ConfigureAwait(false);
+            precondition?.Invoke(View(page, busy));
+            var bookings = await db.Bookings.AsNoTracking().Where(b => b.PageId == pageId && b.EventId != null).ToDictionaryAsync(b => b.EventId!.Value, ct).ConfigureAwait(false);
+            foreach (var ev in await events.WithExceptionsForLifecycleAsync(bookings.Keys, ct).ConfigureAwait(false))
+            {
+                bookingEvents.RemoveGuest(ev, bookings[ev.Id]);
+            }
+
+            if (await db.BookingFiles.AnyAsync(f => f.PageId == pageId, ct).ConfigureAwait(false))
+            {
+                files.CleanUpSoon();
+            }
+
+            db.BookingPages.Remove(page);
+            await RecordAsync(BookingAuditActions.PageDeleted, calendar, page.Id, State(page, busy), null, ct).ConfigureAwait(false);
+            await SaveAsync(ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>
+    /// In a transaction, before a write that depends on the actor's level: holds off changes of their access until the
+    /// commit (<see cref="AccessFence"/>). A page never changes its calendar, so it can be read before the lock.
+    /// </summary>
+    internal async Task FenceAsync(Guid actorId, Guid pageId, CancellationToken cancellationToken)
     {
-        var (page, busy, calendar) = await LoadAsync(actorId, pageId, forUpdate: true, cancellationToken).ConfigureAwait(false);
-        precondition?.Invoke(View(page, busy));
-        var bookings = await db.Bookings.AsNoTracking().Where(b => b.PageId == pageId && b.EventId != null).ToDictionaryAsync(b => b.EventId!.Value, cancellationToken).ConfigureAwait(false);
-        foreach (var ev in await events.WithExceptionsForLifecycleAsync(bookings.Keys, cancellationToken).ConfigureAwait(false))
-        {
-            bookingEvents.RemoveGuest(ev, bookings[ev.Id]);
-        }
-
-        if (await db.BookingFiles.AnyAsync(f => f.PageId == pageId, cancellationToken).ConfigureAwait(false))
-        {
-            files.CleanUpSoon();
-        }
-
-        db.BookingPages.Remove(page);
-        await RecordAsync(BookingAuditActions.PageDeleted, calendar, page.Id, State(page, busy), null, cancellationToken).ConfigureAwait(false);
-        await SaveAsync(cancellationToken).ConfigureAwait(false);
+        var calendarId = await db.BookingPages.Where(p => p.Id == pageId).Select(p => (Guid?)p.CalendarId).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? throw BookingErrors.PageNotFound();
+        await fence.ForWriteAsync(actorId, calendarId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -206,8 +218,15 @@ public sealed class BookingPageService(
         page.RemoteLinkId = settings.RemoteOnly ? settings.RemoteLinkId : null;
     }
 
+    /// <summary>The page with its calendar, for managers.</summary>
+    /// <param name="forUpdate">Tracked and behind <see cref="FenceAsync"/>: only in a transaction.</param>
     internal async Task<(BookingPage Page, IReadOnlyList<BookingBusyCalendar> Busy, Calendar Calendar)> LoadAsync(Guid actorId, Guid pageId, bool forUpdate, CancellationToken cancellationToken)
     {
+        if (forUpdate)
+        {
+            await FenceAsync(actorId, pageId, cancellationToken).ConfigureAwait(false);
+        }
+
         var pages = forUpdate ? db.BookingPages : db.BookingPages.AsNoTracking();
         var page = await pages.SingleOrDefaultAsync(p => p.Id == pageId, cancellationToken).ConfigureAwait(false) ?? throw BookingErrors.PageNotFound();
         Calendar calendar;
@@ -281,7 +300,8 @@ public sealed class BookingPageService(
     /// <summary>The plan of the calendar's owner: complex forms and remote-only pages are paid (docs/product/plans.md).</summary>
     private async Task RequirePlanAsync(Calendar calendar, BookingPage page, BookingForm formBefore, bool remoteBefore, CancellationToken cancellationToken)
     {
-        var owner = await CalendarAudit.BillingSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
+        var subject = await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
+        var owner = subject.BillingOwnerId;
         var others = 0;
         if (page.RemoteOnly && !remoteBefore)
         {
@@ -294,7 +314,7 @@ public sealed class BookingPageService(
 
         var (before, now) = (formBefore.Visible().Fields, page.Form.Visible().Fields);
         await entitlements.EnsureCanSaveBookingPageAsync(
-            owner,
+            subject,
             new BookingPageUsage(before.Count, now.Count, before.Count(f => f.ShowIf is not null), now.Count(f => f.ShowIf is not null), remoteBefore, page.RemoteOnly, others, before.Count(IsFile), now.Count(IsFile)),
             cancellationToken).ConfigureAwait(false);
     }

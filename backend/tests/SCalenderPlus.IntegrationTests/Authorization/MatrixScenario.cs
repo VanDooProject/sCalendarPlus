@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
@@ -21,6 +22,7 @@ using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Permissions;
+using SCalenderPlus.Core.Users;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Persistence;
 using SCalenderPlus.IntegrationTests.Infrastructure;
@@ -95,6 +97,8 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedUserAsync(Actors.TwoFactorUser.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
         await SeedUserAsync(Actors.TwoFactorPending.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled, signIn: false);
 
+        await SeedApiTokenAsync("user", Actors.User.Name);
+
         // Groups (#34–#36).
         foreach (var actor in new[] { Actors.GroupOwner, Actors.GroupAdmin, Actors.GroupMember, Actors.GroupViewer, Actors.NonMember, Actors.OtherTenant })
         {
@@ -119,7 +123,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedGroupAsync("other", (Actors.OtherTenant.Name, GroupRole.Owner));
 
         // Calendars (#41, #42): "lions" (group calendar, default role defaults) with user grants for the editor and
-        // free/busy actors; "lions-doomed" (deleted by a case); "other" (another tenant's calendar).
+        // free/busy actors; "lions-doomed" and "lions-transferred" (deleted and handed over by a case); "other" (another tenant's calendar).
         await SeedUserAsync(Actors.CalendarEditor.Name, emailConfirmed: true);
         await SeedUserAsync(Actors.CalendarFreeBusy.Name, emailConfirmed: true);
         await SeedUserAsync("grant-removed-by-admin", emailConfirmed: true, signIn: false);
@@ -132,6 +136,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
             ("grant-removed-by-admin", CalendarLevel.FreeBusy),
             ("grant-removed-by-owner", CalendarLevel.FreeBusy));
         await SeedCalendarAsync("lions-doomed", "lions");
+        await SeedCalendarAsync("lions-transferred", "lions");
         await SeedCalendarAsync("lions-target", "lions"); // target of moves (#48): the member contributes there
         await SeedCalendarAsync("other", "other");
 
@@ -172,7 +177,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedAppPasswordAsync("user", Actors.User.Name);
         await SeedCalDavConnectionAsync("user", Actors.User.Name);
         await SeedCalDavConnectionAsync("user-deleted", Actors.User.Name);
-        await SeedCalDavConnectionAsync("user-unlinked", Actors.User.Name);
+        await SeedCalDavConnectionAsync("user-link-deleted", Actors.User.Name);
         foreach (var name in new[] { "lions", "lions-revoked-by-admin", "lions-revoked-by-owner" })
         {
             await SeedShareLinkAsync(name, "lions");
@@ -279,6 +284,15 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         var view = await scope.ServiceProvider.GetRequiredService<IcsSubscriptionService>()
             .CreateAsync(Guid.Parse(Get("user:" + Actors.GroupAdmin.Name)), Guid.Parse(Get("calendar:" + calendar)), $"https://example.test/{name}.ics", name, null);
         Set("ics-subscription:" + name, view.Subscription.Id.ToString());
+    }
+
+    /// <summary>An API token of <paramref name="actor"/>; resource <c>api-token:{name}</c>.</summary>
+    private async Task SeedApiTokenAsync(string name, string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var tokens = scope.ServiceProvider.GetRequiredService<ApiTokenService>();
+        var created = await tokens.CreateAsync(Guid.Parse(Get("user:" + actor)), new NewApiToken(name, [ApiScopes.AccountRead], null));
+        Set("api-token:" + name, created.Token.Id.ToString());
     }
 
     /// <summary>A timed event (a series with <paramref name="recurrence"/>) created by <paramref name="actor"/> through the use case; resource <c>event:{name}</c>.</summary>

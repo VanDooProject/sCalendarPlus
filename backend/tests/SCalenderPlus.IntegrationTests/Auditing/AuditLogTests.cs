@@ -98,7 +98,7 @@ public sealed class AuditLogTests(PostgresFixture postgres)
 
         var row = await SingleAuditEventAsync(api.Services);
         Assert.Equal("anonymous", row.ActorKind);
-        Assert.Equal(IPAddress.Parse("203.0.113.7"), row.Ip);
+        Assert.Null(row.Ip); // addresses of user actions are not stored
         Assert.Equal("sCalenderPlusTest/1.0", row.UserAgent);
         Assert.Equal(traceId, row.CorrelationId);
         Assert.Null(row.Before);

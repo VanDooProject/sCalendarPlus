@@ -5,6 +5,8 @@ using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Application.Persistence;
 
@@ -15,6 +17,9 @@ namespace SCalenderPlus.Application.Persistence;
 /// </summary>
 public interface IAppDbContext
 {
+    /// <summary>Personal access tokens (<c>api_tokens</c>); used only by <c>Accounts.ApiTokenService</c>.</summary>
+    DbSet<ApiToken> ApiTokens { get; }
+
     DbSet<Group> Groups { get; }
 
     DbSet<GroupMember> GroupMembers { get; }
@@ -27,6 +32,9 @@ public interface IAppDbContext
 
     /// <summary>Personal overlays of calendars (<c>user_calendar_prefs</c>): hidden, color.</summary>
     DbSet<CalendarPrefs> CalendarPrefs { get; }
+
+    /// <summary>Personal category filters (<c>user_event_filters</c>).</summary>
+    DbSet<EventFilter> EventFilters { get; }
 
     /// <summary>
     /// Events: read only through <c>Events.EventQueryService</c> (permission-aware) and added only through
@@ -64,6 +72,15 @@ public interface IAppDbContext
     /// <summary>Personal iCal feed tokens (<c>feed_tokens</c>): only the hash of the secret is stored.</summary>
     DbSet<FeedToken> FeedTokens { get; }
 
+    /// <summary>External calendars that calendars subscribe to (<c>ics_subscriptions</c>).</summary>
+    DbSet<IcsSubscription> IcsSubscriptions { get; }
+
+    /// <summary>Invited users and their answers (<c>event_attendees</c>).</summary>
+    DbSet<EventAttendee> EventAttendees { get; }
+
+    /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
+    DbSet<TelegramLink> TelegramLinks { get; }
+
     /// <summary>Per-device credentials of CalDAV clients (<c>app_passwords</c>).</summary>
     DbSet<AppPassword> AppPasswords { get; }
 
@@ -81,9 +98,6 @@ public interface IAppDbContext
 
     /// <summary>Remote events of synced links (<c>caldav_linked_events</c>).</summary>
     DbSet<CalDavLinkedEvent> CalDavLinkedEvents { get; }
-
-    /// <summary>External calendars that calendars subscribe to (<c>ics_subscriptions</c>).</summary>
-    DbSet<IcsSubscription> IcsSubscriptions { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
@@ -106,4 +120,20 @@ public interface IAppDbContext
     /// <see cref="InTransactionAsync"/>.
     /// </summary>
     Task LockAsync(Guid key, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Locks the existing rows <paramref name="ids"/> of <paramref name="table"/> until the commit or rollback, in id
+    /// order: exclusively (<c>FOR NO KEY UPDATE</c>, the lock of an <c>UPDATE</c>) or shared (<c>FOR SHARE</c>). Call it
+    /// inside <see cref="InTransactionAsync"/>, before reading what the lock protects; use cases go through
+    /// <c>Calendars.AccessFence</c>, which keeps the lock order.
+    /// </summary>
+    Task LockRowsAsync(LockedTable table, IReadOnlyCollection<Guid> ids, bool exclusive, CancellationToken cancellationToken = default);
+}
+
+/// <summary>The tables whose rows fence access (<see cref="IAppDbContext.LockRowsAsync"/>).</summary>
+public enum LockedTable
+{
+    Calendars,
+    Groups,
+    Users,
 }

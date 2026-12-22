@@ -18,6 +18,7 @@ import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import { useFeedLabels } from '@/composables/feeds'
+import { offerUpgrade } from '@/composables/paywall'
 import { useEmailVerified } from '@/composables/session'
 import {
   subscriptionIntervals,
@@ -160,6 +161,7 @@ async function submit() {
       !editing.value && isApiError(error, 'conflict')
         ? t('icsSubscriptions.errors.exists')
         : errorText(error)
+    offerUpgrade(error)
   } finally {
     busy.value = false
   }
