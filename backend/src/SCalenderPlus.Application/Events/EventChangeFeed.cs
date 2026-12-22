@@ -13,10 +13,10 @@ using SCalenderPlus.Core.Permissions;
 namespace SCalenderPlus.Application.Events;
 
 /// <summary>A changed event: as the reader sees it now, or null when it is gone for them (deleted, moved away, access lost).</summary>
-public sealed record EventChange(Guid EventId, EventView? View);
+public sealed record SyncedEventChange(Guid EventId, EventView? View);
 
 /// <summary>Changes since a token; <see cref="NextToken"/> continues after them, right away when <see cref="HasMore"/>.</summary>
-public sealed record EventChangeSet(IReadOnlyList<EventChange> Items, string NextToken, bool HasMore);
+public sealed record EventChangeSet(IReadOnlyList<SyncedEventChange> Items, string NextToken, bool HasMore);
 
 /// <summary>
 /// Incremental sync (roadmap M8, api.md "Changes"): the events of the calendars a user sees, and those shared with
@@ -92,7 +92,7 @@ public sealed class EventChangeFeed(IAppDbContext db, CalendarAccessLoader calen
         return new EventChangeSet(await ResolveAsync(principal, visible, rows, calendarIds, cancellationToken).ConfigureAwait(false), end.Encode(), hasMore);
     }
 
-    private async Task<IReadOnlyList<EventChange>> ResolveAsync(
+    private async Task<IReadOnlyList<SyncedEventChange>> ResolveAsync(
         PrincipalContext principal,
         IReadOnlyList<(Core.Calendars.Calendar Calendar, CalendarAcl Acl, CalendarLevel Level)> visible,
         List<CalendarChange> rows,
@@ -112,16 +112,16 @@ public sealed class EventChangeFeed(IAppDbContext db, CalendarAccessLoader calen
             : await queries.AccessByIdAsync([.. gone.Select(g => g.Key)], cancellationToken).ConfigureAwait(false);
         var acls = visible.ToDictionary(v => v.Calendar.Id, v => v.Acl);
 
-        var changes = new List<EventChange>(byEvent.Count);
+        var changes = new List<SyncedEventChange>(byEvent.Count);
         foreach (var group in byEvent)
         {
             if (views.TryGetValue(group.Key, out var view))
             {
-                changes.Add(new EventChange(group.Key, view));
+                changes.Add(new SyncedEventChange(group.Key, view));
             }
             else if (WasVisible(group))
             {
-                changes.Add(new EventChange(group.Key, null));
+                changes.Add(new SyncedEventChange(group.Key, null));
             }
         }
 

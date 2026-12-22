@@ -15,15 +15,20 @@ import {
   useToast,
 } from '@scalenderplus/ui'
 import { api } from '@/api'
+import TimeInput from '@/components/TimeInput.vue'
+import CategoryInput from '@/components/calendar/CategoryInput.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import RecurrenceEditor from '@/components/calendar/RecurrenceEditor.vue'
 import TimeZonePicker from '@/components/TimeZonePicker.vue'
 import { useForm, useValidators } from '@/composables/form'
+import { useClock } from '@/composables/timeFormat'
+import { formatWallTime } from '@/lib/timeFormat'
 import { call } from '@/lib/apiError'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { endBefore, noRecurrence, recurrenceErrors, ruleChanged } from '@/lib/recurrence'
 import { formatDate } from '@/lib/recurrenceText'
 import {
+  categoriesChanged,
   endBeforeStart,
   eventValues,
   isFirstOccurrence,
@@ -57,13 +62,18 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { default: false })
 
 const { t, locale } = useI18n()
+const clock = useClock()
 const toast = useToast()
 const queryClient = useQueryClient()
 const rules = useValidators()
 const formRef = ref<HTMLFormElement>()
 
+/** The api's limit of cover titles (privacy-levels.md §5). */
+const coverTitleMax = 200
+
 const empty: EventFormValues = {
   title: '',
+  coverTitle: '',
   calendarId: '',
   allDay: false,
   startDate: '',
@@ -73,6 +83,7 @@ const empty: EventFormValues = {
   timeZone: 'UTC',
   location: '',
   description: '',
+  categories: [],
   recurrence: noRecurrence(''),
 }
 
@@ -90,17 +101,30 @@ const master = shallowRef<EventResponse | null>(null)
 const loadingMaster = ref(false)
 const deleting = ref(false)
 
+const hasTimes = (v: EventFormValues) => v.allDay || (!!v.startTime && !!v.endTime)
+/** The time fields are empty for texts that are not a time. */
+const timeError = (v: EventFormValues, time: string) =>
+  v.allDay || time
+    ? undefined
+    : t('validation.time', { example: formatWallTime('14:30', locale.value, clock.value) })
+
 const form = useForm<EventFormValues>(
   { ...empty },
   {
     formRef,
     validate: (v) => ({
       title: rules.required(v.title),
+      coverTitle:
+        v.coverTitle.trim().length > coverTitleMax
+          ? t('validation.maxLength', { max: coverTitleMax })
+          : undefined,
       calendarId: v.calendarId ? undefined : t('validation.required'),
       recurrence: Object.keys(recurrenceErrors(v.recurrence, v.startDate)).length
         ? t('errors.checkFields')
         : undefined,
-      endDate: endBeforeStart(v) ? t('event.form.endBeforeStart') : undefined,
+      startTime: timeError(v, v.startTime),
+      endTime: timeError(v, v.endTime),
+      endDate: hasTimes(v) && endBeforeStart(v) ? t('event.form.endBeforeStart') : undefined,
     }),
   },
 )
@@ -150,8 +174,12 @@ watch(open, (isOpen) => {
   )
 })
 
+/** Categories belong to the whole series: one occurrence cannot have its own. */
+const seriesOnly = computed(() => categoriesChanged(base.value.categories, form.values.categories))
 const scopeOptions = computed(() => [
-  ...(newRule.value ? [] : [{ value: 'this' as const, label: t('event.scope.this') }]),
+  ...(seriesOnly.value || newRule.value
+    ? []
+    : [{ value: 'this' as const, label: t('event.scope.this') }]),
   ...(canSplit.value ? [{ value: 'following' as const, label: t('event.scope.following') }] : []),
   { value: 'all' as const, label: t('event.scope.all') },
 ])
@@ -426,6 +454,9 @@ const textareaClass =
           />
           {{ o.label }}
         </label>
+        <p v-if="seriesOnly" class="text-sm text-on-surface-muted">
+          {{ t('event.scope.categoriesHint') }}
+        </p>
         <p v-if="newRule" class="text-sm text-on-surface-muted">{{ t('event.scope.ruleHint') }}</p>
         <p
           v-if="splitCount !== null"
@@ -447,6 +478,19 @@ const textareaClass =
             data-testid="event-title"
           />
         </UiField>
+        <UiField
+          :label="t('event.form.coverTitle')"
+          :hint="t('event.form.coverTitleHint')"
+          :errors="form.errors('coverTitle')"
+        >
+          <UiInput
+            v-model="form.values.coverTitle"
+            name="coverTitle"
+            :maxlength="coverTitleMax"
+            autocomplete="off"
+            data-testid="event-cover-title"
+          />
+        </UiField>
         <UiField :label="t('event.form.calendar')" :errors="form.errors('calendarId')" required>
           <UiSelect
             v-model="form.values.calendarId"
@@ -464,14 +508,22 @@ const textareaClass =
           <UiField :label="t('event.form.startDate')">
             <UiInput v-model="form.values.startDate" type="date" data-testid="event-start-date" />
           </UiField>
-          <UiField v-if="!form.values.allDay" :label="t('event.form.startTime')">
-            <UiInput v-model="form.values.startTime" type="time" data-testid="event-start-time" />
+          <UiField
+            v-if="!form.values.allDay"
+            :label="t('event.form.startTime')"
+            :errors="form.errors('startTime')"
+          >
+            <TimeInput v-model="form.values.startTime" data-testid="event-start-time" />
           </UiField>
           <UiField :label="t('event.form.endDate')" :errors="form.errors('endDate')">
             <UiInput v-model="form.values.endDate" type="date" data-testid="event-end-date" />
           </UiField>
-          <UiField v-if="!form.values.allDay" :label="t('event.form.endTime')">
-            <UiInput v-model="form.values.endTime" type="time" data-testid="event-end-time" />
+          <UiField
+            v-if="!form.values.allDay"
+            :label="t('event.form.endTime')"
+            :errors="form.errors('endTime')"
+          >
+            <TimeInput v-model="form.values.endTime" data-testid="event-end-time" />
           </UiField>
         </div>
         <RecurrenceEditor
@@ -488,6 +540,13 @@ const textareaClass =
             autocomplete="off"
             data-testid="event-location"
           />
+        </UiField>
+        <UiField
+          :label="t('event.form.categories')"
+          :hint="t('event.form.categoriesHint')"
+          :errors="form.errors('categories')"
+        >
+          <CategoryInput v-model="form.values.categories" />
         </UiField>
         <UiField id="event-description" :label="t('event.form.description')">
           <textarea

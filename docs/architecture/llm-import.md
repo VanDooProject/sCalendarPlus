@@ -1,6 +1,6 @@
 # Scheduled Event Import (LLM-assisted)
 
-Goal: a user points sCalenderPlus at an event website (venue program, league fixtures, school dates), picks a schedule and a target calendar, and events appear — deduplicated, kept up to date, and reviewed when necessary. **The LLM is the last resort, not the first step.**
+Goal: a user points sCalendarPlus at an event website (venue program, league fixtures, school dates), picks a schedule and a target calendar, and events appear — deduplicated, kept up to date, and reviewed when necessary. **The LLM is the last resort, not the first step.**
 
 ## 1. Pipeline
 
@@ -93,7 +93,7 @@ Config: `Llm__Provider=anthropic|openai_compatible|none`, `Llm__Model`, `Llm__Ap
 
 - **SSRF protection** (`SafeHttpHandler`): only `http/https`, ports 80/443; resolve DNS ourselves and reject private, loopback, link-local, CGNAT, multicast and metadata ranges (IPv4+IPv6), connect to the vetted IP (prevents DNS rebinding); max 3 redirects, each re-validated.
 - Limits: 10 s connect, 30 s total, 3 MB body, content types `text/html`, `application/xhtml+xml`, `text/calendar`, `application/ld+json`, `application/json`.
-- User-Agent: `sCalenderPlusBot/1.0 (+https://www.example.com/bot)` — documented bot page with contact and opt-out.
+- User-Agent: `sCalendarPlusBot/1.0 (+https://www.example.com/bot)` — documented bot page on the landing (`/bot`, `/de/bot`: what it fetches, robots.txt, rate limits, robots.txt rules to block it, contact; [coolify.md §13](../deployment/coolify.md#13-landing-page)). The landing shows the user agent from its build arg `BOT_USER_AGENT`; keep the importer's equal.
 - **robots.txt** respected (cached 24 h); disallow → source error "Website disallows automated access", no override.
 - Per-domain politeness: max 1 request / 10 s per domain across all sources, global concurrency cap; honour `Retry-After` and 429/503 with backoff.
 - Conditional GET with stored `ETag` / `Last-Modified`.
@@ -139,7 +139,7 @@ Review UI: grouped by run, shows diff for updates, bulk accept/reject, edit-then
 
 ## 8. Cost controls
 
-- Plan quotas: sources, minimum interval, LLM runs/month, events/run (see [plans.md](../product/plans.md)). Runs skipped as unchanged, ICS and JSON-LD paths **do not consume** LLM runs.
+- Plan quotas: sources, minimum interval, LLM runs/month, events/run (see [plans.md](../product/plans.md)); accounts in the reverse trial keep the **Free** import quotas (the trial raises only calendar, group, member and override limits). Runs skipped as unchanged, ICS and JSON-LD paths **do not consume** LLM runs.
 - Token caps per run (`MaxInputTokens`); oversized pages truncated at section boundaries, with `hasMoreEvents=true` so removals are not inferred.
 - Every run stores `tokens_in`, `tokens_out`, `cost_micros` (price table in config) → admin dashboard, per-subject monthly cost, alert if a subject exceeds 3× its plan's expected cost.
 - **Sybil protection:** Free LLM usage (runs + dry runs) requires a verified, non-disposable email and is additionally bounded by a **global daily Free LLM budget** (`Import__FreeDailyBudgetMicros`); when exhausted, Free HTML runs are deferred to the next day (ICS/JSON-LD unaffected). Per-IP sign-up throttling (M1) limits account farming.
