@@ -627,6 +627,7 @@
   "auth": {
     "email": "Email address",
     "password": "Password",
+    "repeatPassword": "Repeat the password",
     "currentPassword": "Current password",
     "newPassword": "New password",
     "confirmPassword": "Repeat the new password",
