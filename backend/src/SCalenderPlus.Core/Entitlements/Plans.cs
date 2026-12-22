@@ -40,6 +40,9 @@ public enum PlanLimit
 
     /// <summary>Calendars with at least one active website link (<see cref="Calendars.ShareLink.Embed"/>), per calendar plan subject.</summary>
     EmbeddedCalendars,
+
+    /// <summary>Distinct people who can add or change something in any calendar of the subject (<see cref="Audience.Editors"/>).</summary>
+    Editors,
 }
 
 /// <summary>The limits of one plan; <c>null</c> = unlimited.</summary>
@@ -65,6 +68,9 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
     /// <summary>How many days back the history of calendars, events and groups goes (no countable limit, so not in <see cref="PlanLimit"/>).</summary>
     public int? HistoryDays { get; init; }
 
+    /// <summary>People who can edit (<see cref="PlanLimit.Editors"/>); unlimited for Team, which is charged per seat.</summary>
+    public int? Editors { get; init; }
+
     public static PlanLimitValues Unlimited { get; } = new(null, null, null, null, null);
 
     public int? Get(PlanLimit limit) => limit switch
@@ -78,6 +84,7 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
         PlanLimit.IcsSubscriptions => IcsSubscriptions,
         PlanLimit.Webhooks => Webhooks,
         PlanLimit.EmbeddedCalendars => EmbeddedCalendars,
+        PlanLimit.Editors => Editors,
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };
 }
@@ -103,7 +110,7 @@ public sealed record OverrideUsage(int ActiveEventsWithOverrides, bool EventIsAc
 public static class PlanLimits
 {
     public static IReadOnlyList<PlanLimit> All { get; } =
-        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.IcsSubscriptions, PlanLimit.ApiTokens, PlanLimit.Webhooks, PlanLimit.EmbeddedCalendars];
+        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.IcsSubscriptions, PlanLimit.ApiTokens, PlanLimit.Webhooks, PlanLimit.EmbeddedCalendars, PlanLimit.Editors];
 
     /// <summary>The stable API key of a limit (snake case, e.g. <c>events_with_overrides</c>).</summary>
     public static string Key(PlanLimit limit) => limit switch
@@ -117,6 +124,7 @@ public static class PlanLimits
         PlanLimit.IcsSubscriptions => "ics_subscriptions",
         PlanLimit.Webhooks => "webhooks",
         PlanLimit.EmbeddedCalendars => "embedded_calendars",
+        PlanLimit.Editors => "editors",
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };
 

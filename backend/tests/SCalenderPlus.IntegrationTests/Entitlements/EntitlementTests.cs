@@ -419,8 +419,9 @@ public sealed class EntitlementTests(PostgresFixture postgres) : IAsyncDisposabl
     private static void AssertLimits(JsonNode entitlements, int? ownedCalendars, int? ownedGroups, int? membersPerGroup, int? eventsWithOverrides, int? overridesPerEvent, int? icsSubscriptions, int minIcsSyncMinutes)
     {
         var limits = entitlements["limits"]!.AsObject();
-        Assert.Equal(8, limits.Count); // unlimited is null, not absent
+        Assert.Equal(9, limits.Count); // unlimited is null, not absent
         Assert.True(limits.ContainsKey("historyDays")); // values: HistoryTests
+        Assert.True(limits.ContainsKey("editors")); // values: SeatTests
         Assert.Equal(ownedCalendars, (int?)limits["ownedCalendars"]);
         Assert.Equal(ownedGroups, (int?)limits["ownedGroups"]);
         Assert.Equal(membersPerGroup, (int?)limits["membersPerGroup"]);

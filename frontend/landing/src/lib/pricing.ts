@@ -6,6 +6,7 @@ export const limitRows: readonly LimitKey[] = [
   'ownedCalendars',
   'ownedGroups',
   'membersPerGroup',
+  'editors',
   'eventsWithOverrides',
   'overridesPerEvent',
   'icsSubscriptions',

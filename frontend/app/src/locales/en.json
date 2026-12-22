@@ -585,6 +585,7 @@
       "byCreator": "By person",
       "membersOf": "Members: {name}",
       "formerMember": "Former member",
+      "readers": "Plus {count} person who only reads (free). | Plus {count} people who only read (free).",
       "overLimit": "More than your plan allows: the surplus is read-only until you upgrade or delete some. Nothing is lost.",
       "choose": {
         "open": "Choose what stays active",
@@ -1298,6 +1299,7 @@
       "members_per_group": "This group is full",
       "events_with_overrides": "Limit for custom permissions reached",
       "overrides_per_event": "Too many custom permissions on this event",
+      "editors": "Limit for editors reached",
       "ics_subscriptions": "Limit for subscribed calendars reached",
       "web_imports": "Limit for web page imports reached",
       "unknown": "Plan limit reached",
@@ -1309,6 +1311,7 @@
       "members_per_group": "Members of this group",
       "events_with_overrides": "Upcoming events with custom permissions",
       "overrides_per_event": "Custom permission entries on this event",
+      "editors": "People who can add or edit events",
       "ics_subscriptions": "Subscribed calendars",
       "web_imports": "Web page imports",
       "unknown": "Used"
@@ -1337,12 +1340,14 @@
       "members_per_group": "Your group is growing. Pro has room for many more members per group.",
       "events_with_overrides": "Private and locked entries are Pro's superpower: unlimited with Pro.",
       "overrides_per_event": "Pro allows many more custom permission entries per event.",
+      "editors": "Pro has room for more editors.",
       "ics_subscriptions": "Pro lets your calendars follow many more external calendars, and updates them every hour.",
       "web_imports": "Pro lets your calendars follow more web pages, and checks them every day.",
       "unknown": "Pro raises this limit.",
       "feature": "Pro includes it.",
       "trial": "After the trial ends on {date}, the Free plan's limits apply unless you upgrade to Pro."
     },
+    "editorsHint": "People who only read don't count: invite them as viewers, or lower what members may do in the calendar.",
     "ownerOnly": "This limit comes from the owner's plan, so only the owner can upgrade it.",
     "comingSoon": "Upgrades are coming soon: there is no checkout yet.",
     "notNow": "Not now",
@@ -1502,12 +1507,14 @@
       "description": "It governs the organization's groups and their calendars.",
       "freeText": "No subscription yet.",
       "seats": "{count} seat | {count} seats",
+      "seatsNext": "{count} seat is in use now; the subscription follows within a day. | {count} seats are in use now; the subscription follows within a day.",
+      "seatsHint": "A seat is a person who can add or edit events in the groups' calendars. People who only read are free, up to {readers} per seat; every further {readers} count as one seat.",
       "upgradeText": "Any number of groups, and far higher limits for calendars and members, paid per seat.",
       "price": {
         "month": "{price} per seat and month",
         "year": "{price} per seat and year"
       },
-      "priceNote": "Prices exclude VAT. At least {count} seats are charged. You can cancel at any time.",
+      "priceNote": "Prices exclude VAT. Seats are the people who can add or edit events, at least {count}, adjusted daily. You can cancel at any time.",
       "usageDescription": "What the organization's groups use together."
     },
     "groups": {

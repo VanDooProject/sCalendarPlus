@@ -206,6 +206,7 @@
       "description": "You become its owner. Subscribe to Team next, then bring in your constellations."
     },
     "plan": {
+      "seatsHint": "A seat is a person who can add or edit events in the constellations' calendars. People who only read are free, up to {readers} per seat; every further {readers} count as one seat.",
       "description": "It governs the organization's constellations and their calendars.",
       "upgradeText": "Any number of constellations, and far higher limits for calendars and members, paid per seat.",
       "usageDescription": "What the organization's constellations use together."

@@ -33,7 +33,7 @@ const teamBilling: Billing = {
     plan: 'team',
     interval: 'year',
     status: 'active',
-    seats: 3,
+    seats: 5,
     currentPeriodEnd: '2027-10-01T08:00:00Z',
     cancelAt: null,
   },
@@ -268,6 +268,7 @@ export function organizationHandlers(http: ReturnType<typeof createOpenApiHttp<p
               icsSubscriptions: 100,
               minIcsSyncMinutes: 15,
               historyDays: 1095,
+              editors: null,
             }
           : { ...mockEntitlements.limits, ownedCalendars: 3, ownedGroups: 1, membersPerGroup: 15 },
         usage: {
@@ -280,6 +281,9 @@ export function organizationHandlers(http: ReturnType<typeof createOpenApiHttp<p
             name: group.name,
             members: group.memberCount,
           })),
+          editors: record.groups.length * 5,
+          readers: record.groups.length * 16,
+          seats: Math.max(3, record.groups.length * 5),
         },
       })
     }),

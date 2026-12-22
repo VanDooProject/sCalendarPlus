@@ -4,6 +4,7 @@ using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Calendars;
+using SCalenderPlus.Core.Entitlements;
 using SCalenderPlus.Core.Groups;
 
 namespace SCalenderPlus.Application.Entitlements;
@@ -14,7 +15,8 @@ public sealed record PlanUsage(
     int OwnedGroups,
     int EventsWithOverrides,
     IReadOnlyList<CreatorUsage> EventsWithOverridesByCreator,
-    IReadOnlyList<GroupUsage> MembersPerGroup);
+    IReadOnlyList<GroupUsage> MembersPerGroup,
+    Audience Audience);
 
 /// <param name="UserId">Null for events without a creator.</param>
 /// <param name="DisplayName">Null when the account no longer exists.</param>
@@ -37,7 +39,7 @@ internal static class PlanSubjectQueries
 }
 
 /// <summary>Usage meters (plans.md principle 4) of a billing owner: a user or an organization.</summary>
-public sealed class PlanUsageService(IAppDbContext db, EventQueryService events, IUserDirectory users, IClock clock)
+public sealed class PlanUsageService(IAppDbContext db, EventQueryService events, AudienceService audience, IUserDirectory users, IClock clock)
 {
     public async Task<PlanUsage> GetAsync(Guid billingOwnerId, CancellationToken cancellationToken = default)
     {
@@ -53,6 +55,7 @@ public sealed class PlanUsageService(IAppDbContext db, EventQueryService events,
             groups.Count,
             byCreator.Sum(c => c.Count),
             [.. byCreator.Select(c => new CreatorUsage(c.CreatorId, c.CreatorId is { } id && names.TryGetValue(id, out var user) ? user.DisplayName : null, c.Count))],
-            [.. groups.OrderByDescending(g => g.Members).ThenBy(g => g.Id).Select(g => new GroupUsage(g.Id, g.Name, g.Members))]);
+            [.. groups.OrderByDescending(g => g.Members).ThenBy(g => g.Id).Select(g => new GroupUsage(g.Id, g.Name, g.Members))],
+            await audience.CountAsync(billingOwnerId, cancellationToken).ConfigureAwait(false));
     }
 }

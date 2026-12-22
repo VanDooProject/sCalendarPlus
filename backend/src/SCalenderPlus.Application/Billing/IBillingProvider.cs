@@ -24,6 +24,9 @@ public interface IBillingProvider
     /// <summary>The hosted page where a customer manages payment methods, invoices, interval and cancellation.</summary>
     Task<Uri> CreatePortalAsync(string customerId, Uri returnUrl, string locale, CancellationToken cancellationToken = default);
 
+    /// <summary>Changes the number of seats from now on; the difference is charged or credited pro rata with the next invoice.</summary>
+    Task SetSeatsAsync(string subscriptionId, int seats, CancellationToken cancellationToken = default);
+
     /// <summary>All subscriptions of a customer in their current state, ended ones included.</summary>
     Task<IReadOnlyList<ProviderSubscription>> GetSubscriptionsAsync(string customerId, CancellationToken cancellationToken = default);
 

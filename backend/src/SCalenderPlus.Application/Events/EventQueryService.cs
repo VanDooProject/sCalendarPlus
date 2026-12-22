@@ -369,6 +369,16 @@ public sealed partial class EventQueryService(
         return [.. rows.OrderByDescending(r => r.Count).ThenBy(r => r.CreatorId).Select(r => (r.CreatorId, r.Count))];
     }
 
+    /// <summary>The rules of those events, for counting who can edit (<see cref="AudienceService"/>).</summary>
+    public async Task<IReadOnlyList<EventAcl>> ActiveOverrideAclsAsync(Guid billingOwnerId, Instant now, CancellationToken cancellationToken = default)
+    {
+        var rows = await ActiveWithOverrides(billingOwnerId, now).AsNoTracking()
+            .Select(e => new { e.Id, e.CalendarId, e.CreatorUserId })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var byEvent = await overrides.ForEventsAsync([.. rows.Select(e => e.Id)], cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(e => new EventAcl(e.Id, e.CalendarId, e.CreatorUserId, byEvent.GetValueOrDefault(e.Id)))];
+    }
+
     private IQueryable<Event> ActiveWithOverrides(Guid billingOwnerId, Instant now)
     {
         var calendars = db.CalendarsBilledTo(billingOwnerId);

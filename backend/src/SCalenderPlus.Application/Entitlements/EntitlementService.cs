@@ -203,6 +203,7 @@ public static class EntitlementErrors
         PlanLimit.ApiTokens => $"Your plan allows {exceeded.Max} API tokens.",
         PlanLimit.Webhooks => $"Your plan allows {exceeded.Max} webhooks.",
         PlanLimit.IcsSubscriptions => $"This calendar's plan allows {exceeded.Max} calendar subscriptions.",
+        PlanLimit.Editors => $"The plan allows {exceeded.Max} people who can add or edit events. People who only read don't count.",
         _ => $"This calendar's plan allows {exceeded.Max} permission entries per event.",
     };
 }

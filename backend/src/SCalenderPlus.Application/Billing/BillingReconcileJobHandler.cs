@@ -9,7 +9,8 @@ using SCalenderPlus.Core.Billing;
 namespace SCalenderPlus.Application.Billing;
 
 /// <summary>
-/// Daily comparison with the payment provider, so a lost webhook is repaired within a day. Customers fail
+/// Daily comparison with the payment provider, so a lost webhook is repaired within a day, and the seats of
+/// Team follow what is used (<see cref="SeatSync"/>). Customers fail
 /// independently; the job fails (and is retried) if any did. Subscriptions of deleted accounts and organizations are cancelled. Also trims old event ids.
 /// </summary>
 public sealed partial class BillingReconcileJobHandler(
@@ -17,6 +18,7 @@ public sealed partial class BillingReconcileJobHandler(
     IBillingProvider provider,
     SubscriptionSync sync,
     IUserDirectory users,
+    SeatSync seats,
     IClock clock,
     ILogger<BillingReconcileJobHandler> logger) : IJobHandler
 {
@@ -47,6 +49,7 @@ public sealed partial class BillingReconcileJobHandler(
                 else
                 {
                     await sync.SyncAsync(customer, cancellationToken).ConfigureAwait(false);
+                    await seats.SyncAsync(customer, cancellationToken).ConfigureAwait(false);
                 }
             }
 #pragma warning disable CA1031 // One customer's failure must not keep the others from being repaired.

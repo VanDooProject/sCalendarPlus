@@ -105,12 +105,23 @@ describe('organization page', () => {
     await openOrganization()
     await until(() => queryTestId('billing-plan') !== null)
     expect(text('billing-plan')).toBe('Team')
-    expect(text('organization-seats')).toBe('3 seats')
+    expect(text('organization-seats')).toBe('5 seats')
+    expect(queryTestId('organization-seats-next')).toBeNull()
+    expect(text('usage-editors')).toBe('5 (unlimited)')
+    expect(text('usage-readers')).toContain('16 people')
     expect(text('usage-owned_groups')).toBe('1 (unlimited)')
     expect(text('organization-groups')).toContain('Lions Juniors')
     expect(text('organization-members')).toContain('Adam')
     await click('billing-portal')
     expect(leaveTo).toHaveBeenCalledOnce()
+  })
+
+  it('says when the seats in use differ from the subscription', async () => {
+    record().groups.push({ ...mockOrganizationGroup, id: 'second', name: 'Second' })
+    await openOrganization()
+    await until(() => queryTestId('organization-seats-next') !== null)
+    expect(text('organization-seats')).toBe('5 seats')
+    expect(text('organization-seats-next')).toContain('10 seats are in use now')
   })
 
   it('sells Team per seat before it takes groups', async () => {

@@ -166,6 +166,7 @@
       "ownedCalendars": "Calendars",
       "ownedGroups": "Groups",
       "membersPerGroup": "Members per group",
+      "editors": "People who can add or edit entries",
       "eventsWithOverrides": "Upcoming entries with their own permissions",
       "overridesPerEvent": "Permission rules per entry",
       "icsSubscriptions": "Subscribed external calendars",

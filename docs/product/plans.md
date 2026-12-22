@@ -20,6 +20,13 @@
 
 A seat is a distinct user who can **create or change content** in any org-owned calendar — effective `Lc ≥ contribute` via role default *or* direct grant, or holding an `edit` override on an org event (otherwise individual grants/overrides to viewers would bypass seats). **Read-only people are free** up to 10 × seats; beyond that each further 10 read-only people count as one seat. Clubs with 200 members and 8 organizers pay for 8 seats. This is a deliberate differentiator against per-user pricing.
 
+How it is counted (`Core/Entitlements/Audience`, with the permission engine):
+
+- Overrides count while their event is active (not ended), like the limit on events with overrides. Frozen calendars count too.
+- A calendar whose members have the default access `contribute` makes every member of the group an editor. For a large audience, invite people as viewers or lower the calendar's access for members.
+- `billing.reconcile` compares the seats in use with the subscription once a day and changes the quantity at Stripe in both directions; the difference is charged or credited pro rata. Nobody is locked out in between. While a payment is overdue the quantity stays.
+- Checkout starts with the seats in use at that moment. Groups are usually brought in after it, so the first adjustment follows within a day.
+
 ### Organizations
 
 - An organization is the billing subject of the groups brought into it; their calendars, members and overrides count against its plan, no longer against the plan of the group's billing owner. Personal calendars never belong to one.
@@ -36,7 +43,7 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | Owned calendars | 3 | 30 | 300 | 3 covers personal + family + one club; power users split by topic. |
 | Owned groups | 1 | 10 | unlimited | One club/family free; organizers of several groups pay. |
 | Members per owned group | 15 | 150 | 1,000 | 15 = family or small team; a typical club section exceeds it → natural upgrade trigger. |
-| **Editors** (distinct users with `Lc ≥ contribute` across all owned calendars) | 15 | 25 | = seats | *Proposed.* Stops one €12 Pro account from running a many-organizer organisation (10 groups × 150 members) that should be on Team; read-only audiences stay unlimited. |
+| **Editors** (distinct users with `Lc ≥ contribute` across all owned calendars) | 15 | 25 | unlimited, charged per seat | Stops one €12 Pro account from running a many-organizer organisation (10 groups × 150 members) that should be on Team; read-only audiences stay unlimited. |
 | Group roles | fixed 4 | fixed 4 | + custom roles (later) | |
 | **Events with permission overrides** (active, i.e. not ended, per owner) | **10** | unlimited | unlimited | Lets users *experience* the core feature weekly but not run a whole calendar on it. Past events don't count, so the limit doesn't punish history. |
 | Override entries per event | 3 | 25 | 100 | Free covers "hide from everyone except X"; complex ACLs are power use. |
@@ -66,7 +73,7 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | SSO (OIDC/SAML, later) | ✗ | ✗ | ✓ | |
 | Support | community | email, 2 business days | email, 1 business day | |
 
-All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), webhooks, embedded calendars, days of history, and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits, usage }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)). A DB table `plan_limits` may replace the configuration with billing.
+All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), webhooks, embedded calendars, editors, days of history, and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits, usage }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)). A DB table `plan_limits` may replace the configuration with billing.
 
 **Marketing copy of the numbers:** [`frontend/packages/plans/plans.json`](../../frontend/packages/plans/plans.json) holds the prices and limits of this page as data; the landing's pricing table is generated from it. Its unit test reads the defaults of `PlansOptions` from `EntitlementOptions.cs` and fails when an enforced limit, the set of enforced limits or `TrialDays` differs, so a changed backend default can't silently diverge from the published prices page (the CI `frontend` job runs when that file changes). The not yet enforced limits (imports, webhooks, …) are checked by review against this page. A deployment that overrides `Plans__*` builds its landing with the same numbers (edition overrides in `frontend/landing/src/editions/<edition>/index.ts`).
 
@@ -108,7 +115,7 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 | Over calendar limit | Excess (newest first) become **frozen**: visible, feeds keep working; no create/edit/move-in, deletes and override *removal* allowed (so owners can clean up). The owner chooses which to keep active (`PUT /me/active-calendars`, billing page); the choice lasts, and room that appears goes to the oldest frozen one. |
 | Over group limit | Excess groups frozen: membership unchanged, no invites/role changes; their calendars follow the calendar rule. Same choice (`PUT /me/active-groups`). |
 | Overrides over limit (count or entries/event) | Existing overrides remain **enforced and editable only to remove**; no new overrides. |
-| Members / editors over limit | Existing stay; no new invites or editor grants. |
+| Members / editors over limit | Existing stay; no new members, and nothing that would make one more person an editor: joining, a higher role, a grant, a higher default access, a new group calendar, a transferred calendar or an `edit` override. Only the calendars of the plan's owner count, not ones that others shared with the group. |
 | Import sources | Over-limit sources paused; schedule clamped to plan minimum; auto-publish → review. |
 | Share links, API tokens, webhooks over limit | Existing share links keep working (revoking is the owner's choice); newest over-limit API tokens and webhooks (Free: all) are not used, but not deleted. |
 | Custom feed labels / CalDAV write | Revert to default labels / read-only. |
@@ -126,7 +133,7 @@ Freezing is done by `PlanEnforcementService` whenever a subscription changes, a 
 - `IBillingProvider` abstraction (customer, checkout, portal, subscriptions, webhook signature), implemented by `StripeBillingProvider`. With `Billing__Provider=none` it is never called: every subject resolves to plan `selfhost`.
 - Stripe is the source of truth for subscriptions; we mirror state in `subscriptions` via webhooks (idempotent by event id). Entitlements are computed from the mirrored state, never by calling Stripe on the request path.
 - Stripe Tax for EU VAT, Stripe Checkout and Customer Portal (no card forms of our own → minimal PCI scope).
-- A webhook only says which customer changed; the state is then read from Stripe, so late or reordered events cannot bring back an old plan. A daily job (`billing.reconcile`) repairs lost webhooks. `past_due` keeps the plan while Stripe retries; it ends when Stripe cancels or marks the subscription unpaid.
+- A webhook only says which customer changed; the state is then read from Stripe, so late or reordered events cannot bring back an old plan. A daily job (`billing.reconcile`) repairs lost webhooks and adjusts the seats of Team. `past_due` keeps the plan while Stripe retries; it ends when Stripe cancels or marks the subscription unpaid.
 - Deleting an account ends its subscriptions at Stripe when the 14-day grace period is over, without a refund (job `billing.cancel`; the daily job catches what it missed).
 - Web app: `/settings/billing` shows the plan, starts the checkout, opens the portal and shows the usage meters. The prices on it are constants (`frontend/app/src/lib/prices.ts`) and must match the Stripe prices. The page does not exist with plan `selfhost`.
 - A subscription starts at the payment; days left of the reverse trial are not added.

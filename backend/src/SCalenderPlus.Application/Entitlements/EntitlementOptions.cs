@@ -44,6 +44,9 @@ public sealed class PlanLimitOptions
     /// <summary>Limits of web page imports (<c>Plans__{Plan}__Import__*</c>).</summary>
     public ImportLimitOptions Import { get; set; } = new();
 
+    /// <summary>People who can add or change something. Empty for Team, which is charged per seat instead.</summary>
+    public int? Editors { get; set; }
+
     /// <summary>Days of history (<c>GET /audit</c>); older entries are deleted by the retention job.</summary>
     public int? HistoryDays { get; set; }
 
@@ -70,6 +73,7 @@ public sealed class PlanLimitOptions
         ApiTokens = ApiTokens,
         ReadOnlyApiTokens = ReadOnlyApiTokens,
         HistoryDays = HistoryDays,
+        Editors = Editors,
     };
 }
 
@@ -110,9 +114,9 @@ public sealed class PlansOptions
     /// <summary>Upper bound of <see cref="TrialDays"/> (ten years): larger values overflow the trial's end and are surely typos.</summary>
     public const int MaxTrialDays = 3650;
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true, Webhooks = 0, EmbeddedCalendars = 1, Import = new() { Sources = 1, LlmRunsPerMonth = 8, EventsPerRun = 25, MinIntervalHours = 168, AutoPublish = false }, HistoryDays = 7 };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true, Webhooks = 0, EmbeddedCalendars = 1, Import = new() { Sources = 1, LlmRunsPerMonth = 8, EventsPerRun = 25, MinIntervalHours = 168, AutoPublish = false }, HistoryDays = 7, Editors = 15 };
 
-    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10, Webhooks = 5, Import = new() { Sources = 10, LlmRunsPerMonth = 300, EventsPerRun = 200, MinIntervalHours = 24 }, HistoryDays = 365 };
+    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10, Webhooks = 5, Import = new() { Sources = 10, LlmRunsPerMonth = 300, EventsPerRun = 200, MinIntervalHours = 24 }, HistoryDays = 365, Editors = 25 };
 
     public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, IcsSubscriptions = 100, ApiTokens = 100, Webhooks = 50, Import = new() { Sources = 50, LlmRunsPerMonth = 2000, EventsPerRun = 500 }, HistoryDays = 3 * 365 };
 

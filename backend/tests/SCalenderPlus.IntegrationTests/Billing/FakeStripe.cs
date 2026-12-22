@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -82,6 +83,18 @@ internal sealed class FakeStripe : HttpMessageHandler
             cancelled = cancelled with { Status = "canceled", EndedAt = SystemClock.Instance.GetCurrentInstant() };
             Subscriptions[cancelled.Id] = cancelled;
             return Json(cancelled.ToJson());
+        }
+
+        if (request.RequestUri.AbsolutePath.StartsWith("/v1/subscriptions/", StringComparison.Ordinal))
+        {
+            var id = request.RequestUri.Segments[^1];
+            if (form.TryGetValue("items[0][quantity]", out var quantity))
+            {
+                Assert.Equal("si_" + id, form["items[0][id]"]);
+                Subscriptions[id] = Subscriptions[id] with { Quantity = int.Parse(quantity, CultureInfo.InvariantCulture) };
+            }
+
+            return Json(Subscriptions[id].ToJson());
         }
 
         return operation switch

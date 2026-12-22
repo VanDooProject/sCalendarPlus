@@ -75,6 +75,7 @@ public sealed class CalendarService(
     IEntitlementService entitlements,
     IErasureLog erasures,
     PlanEnforcementService enforcement,
+    AudienceService audience,
     IClock clock)
 {
     public async Task<CalendarView> CreateAsync(Guid actorId, NewCalendar request, CancellationToken cancellationToken = default)
@@ -134,6 +135,7 @@ public sealed class CalendarService(
             await db.LockAsync(billingOwnerId, ct).ConfigureAwait(false);
             var owned = await CountOwnedAsync(billingOwnerId, ct).ConfigureAwait(false);
             await entitlements.EnsureCanCreateCalendarAsync(subject, owned, ct).ConfigureAwait(false);
+            await audience.EnsureEditorsAsync(subject, rules => rules.WithCalendar(calendar.ToAcl([])), ct).ConfigureAwait(false);
 
             db.Calendars.Add(calendar);
             await aclVersions.BumpPrincipalsAsync([calendar.Owner], ct).ConfigureAwait(false); // the owner's (group members') calendars changed
@@ -219,6 +221,12 @@ public sealed class CalendarService(
         if (before.AclRelevant != after.AclRelevant)
         {
             calendar.AclVersion++;
+        }
+
+        if (before.AclRelevant.GroupRoleDefaults != after.AclRelevant.GroupRoleDefaults)
+        {
+            var subject = await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
+            await audience.EnsureEditorsAsync(subject, rules => rules.WithCalendar(calendar.ToAcl(loaded.Grants)), cancellationToken).ConfigureAwait(false);
         }
 
         calendar.UpdatedAt = clock.Now();

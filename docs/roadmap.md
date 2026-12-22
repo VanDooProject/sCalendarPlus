@@ -124,7 +124,7 @@ Later in this track:
 
 ## M5 — Plans, limits, billing
 
-- [ ] **feat(billing): plans configuration and entitlement resolution** — `plans.json`, `plan_limits`, resource-owner-governs rule (billing owner), editors limit, self-host plan. *AC:* free user in Pro-owned group calendar can create overrides beyond 10.
+- [x] **feat(billing): plans configuration and entitlement resolution** — `plans.json`, `plan_limits`, resource-owner-governs rule (billing owner), editors limit, self-host plan. *AC:* free user in Pro-owned group calendar can create overrides beyond 10.
 - [x] **feat(billing): Stripe checkout, portal and webhook sync** — `IBillingProvider`, Stripe implementation, idempotent webhook handling, `subscriptions` mirror, Stripe Tax. *AC:* Stripe CLI test events update plan; duplicate event ignored.
 - [x] **feat(billing): graceful downgrade** — Full table in plans.md (freeze calendars/groups, keep overrides enforced, disable webhooks, pause sources). *AC:* downgrade test: overrides still hide events; new override → 402; frozen calendar allows delete but not edit.
 - [x] **feat(billing): usage meters API and UI** — `/me/entitlements` with usage (per-creator breakdown for overrides); settings page. *AC:* numbers match DB counts.
@@ -132,7 +132,7 @@ Later in this track:
 - [x] **feat(core): retention job per plan** — Trim the audit log per plan (`history.trim`); purging soft-deleted events after 90 days belongs to the data protection work of M7. *AC:* Free audit older than 7 days removed after grace.
 - [x] **feat(web): event and calendar history view** — Audit-log-based history (`GET /audit`) with plan retention and upgrade prompt. *AC:* history older than retention not returned (authz + plan test).
 - [x] **feat(api): organizations** — Orgs, members, org-owned groups and billing subject. *AC:* group moved into org uses org plan.
-- [ ] **feat(billing): Team seats** — Seat counting per plans.md (content editors via any path; read-only free up to 10×), Stripe quantity sync. *AC:* viewer with an individual `edit` grant counts as a seat.
+- [x] **feat(billing): Team seats** — Seat counting per plans.md (content editors via any path; read-only free up to 10×), Stripe quantity sync. *AC:* viewer with an individual `edit` grant counts as a seat.
 
 ## M6 — LLM import
 
@@ -208,7 +208,7 @@ State and gaps: [llm-import.md §9](architecture/llm-import.md#9-not-implemented
 6. **LLM provider & data processing**: Anthropic as default sub-processor (EU data processing terms needed), and should the SaaS offer EU-only model hosting?
 7. **Hosting provider and domains** for Coolify (e.g. Hetzner DE) and email provider (SMTP: Postmark/Brevo/SES EU).
 8. **Default iCal label mode**: only read-only marked (`🔒`, proposed) or both read-only and editable marked?
-9. **Editors limit on Pro** (proposed 25): accept, tune, or drop?
+9. **Editors limit on Pro** (built with the proposed 25, `Plans__Pro__Editors`): accept, tune, or drop?
 10. **Team at paid launch?** Organizations + seats (two M5 items) could slip to after v1, launching with Free + Pro only.
 11. **External sharing by creators**: keep default `creatorsMayShareExternally = false`?
 12. **Poly edition name and brand**: product name, domain, logo and hue for the poly deployment (needed before its first deployment; the code only uses the edition key `poly`).

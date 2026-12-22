@@ -38,6 +38,7 @@ public sealed class OrganizationService(
     IUserDirectory users,
     IEntitlementService entitlements,
     PlanUsageService usage,
+    AudienceService audience,
     PlanEnforcementService enforcement,
     BillingService billing,
     IBillingProvider provider,
@@ -45,9 +46,6 @@ public sealed class OrganizationService(
     IErasureLog erasures,
     IClock clock)
 {
-    /// <summary>plans.md "Tiers": Team starts at three seats.</summary>
-    public const int MinSeats = 3;
-
     /// <summary>Whether organizations can be created here: self-hosted, or Team is for sale.</summary>
     public bool IsAvailable => billingOptions.Value.Provider == BillingProvider.None || provider.Sells(Plan.Team);
 
@@ -283,12 +281,13 @@ public sealed class OrganizationService(
         return await billing.GetAsync(BillingAccount.Organization(organizationId), cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>The checkout page for Team.</summary>
+    /// <summary>The checkout page for Team, with the seats in use now.</summary>
     public async Task<Uri> CheckoutAsync(Guid actorId, Guid organizationId, BillingInterval interval, CancellationToken cancellationToken = default)
     {
         await RequireAsync(actorId, organizationId, OrganizationAction.ManageBilling, cancellationToken).ConfigureAwait(false);
         var name = await db.Organizations.Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync(cancellationToken).ConfigureAwait(false);
-        return await billing.CheckoutAsync(BillingAccount.Organization(organizationId), actorId, interval, MinSeats, name, cancellationToken).ConfigureAwait(false);
+        var seats = (await audience.CountAsync(organizationId, cancellationToken).ConfigureAwait(false)).Seats;
+        return await billing.CheckoutAsync(BillingAccount.Organization(organizationId), actorId, interval, seats, name, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Uri> PortalAsync(Guid actorId, Guid organizationId, CancellationToken cancellationToken = default)

@@ -25,7 +25,7 @@ public sealed record CalendarTransfer(Guid? GroupId, RoleDefaultChanges? RoleDef
 /// may, and only to a group the actor administers or to themselves: nobody gets a calendar, and its use of their
 /// plan, pushed on them by a stranger. The new owner's plan applies at once: without a free calendar slot the
 /// transfer needs <see cref="CalendarTransfer.AcceptFreeze"/> and freezes this calendar (never one the new owner
-/// already had); with one, a frozen calendar thaws. Grants, events and their overrides stay; those of the new
+/// already had); with one, a frozen calendar thaws. More people who can edit than the plan allows refuse it. Grants, events and their overrides stay; those of the new
 /// owner become redundant and go. People who lose level lose their individual event shares, like with grants.
 /// </summary>
 public sealed class CalendarTransferService(
@@ -36,6 +36,7 @@ public sealed class CalendarTransferService(
     IAuditLog audit,
     IEntitlementService entitlements,
     PlanEnforcementService enforcement,
+    AudienceService audience,
     IClock clock)
 {
     /// <param name="precondition">Checks If-Match against the current state (after authorization); throws to refuse.</param>
@@ -101,6 +102,8 @@ public sealed class CalendarTransferService(
         {
             throw CalendarErrors.SelfLockout(); // an admin of the new group with admin → read
         }
+
+        await audience.EnsureEditorsAsync(plan, rules => rules.WithCalendar(after), cancellationToken).ConfigureAwait(false);
 
         calendar.AclVersion++;
         calendar.UpdatedAt = clock.Now();

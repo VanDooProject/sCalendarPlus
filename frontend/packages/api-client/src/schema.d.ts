@@ -4582,6 +4582,8 @@ export interface components {
       minIcsSyncMinutes: number
       /** Format: int32 */
       historyDays: null | number
+      /** Format: int32 */
+      editors: null | number
     }
     PlanUsageResponse: {
       /** Format: int32 */
@@ -4592,6 +4594,12 @@ export interface components {
       eventsWithOverrides: number
       eventsWithOverridesByCreator: components['schemas']['CreatorUsageResponse'][]
       membersPerGroup: components['schemas']['GroupUsageResponse'][]
+      /** Format: int32 */
+      editors: number
+      /** Format: int32 */
+      readers: number
+      /** Format: int32 */
+      seats: number
     }
     PreviewIcsSubscriptionRequest: {
       url: string

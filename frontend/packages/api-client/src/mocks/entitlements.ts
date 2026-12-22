@@ -21,6 +21,7 @@ export const mockEntitlements: EntitlementsResponse = {
     icsSubscriptions: 20,
     minIcsSyncMinutes: 60,
     historyDays: 365,
+    editors: 25,
   },
   usage: {
     ownedCalendars: 4,
@@ -33,6 +34,9 @@ export const mockEntitlements: EntitlementsResponse = {
     membersPerGroup: [
       { groupId: '0192f2c4-0000-7000-8000-000000000101', name: 'FC Lions', members: 14 },
     ],
+    editors: 9,
+    readers: 6,
+    seats: 9,
   },
 }
 

@@ -14,7 +14,8 @@
     "apiTokens",
     "readOnlyApiTokens",
     "webhooks",
-    "historyDays"
+    "historyDays",
+    "editors"
   ],
   "plans": [
     {
@@ -24,6 +25,7 @@
         "ownedCalendars": 3,
         "ownedGroups": 1,
         "membersPerGroup": 15,
+        "editors": 15,
         "eventsWithOverrides": 10,
         "overridesPerEvent": 3,
         "icsSubscriptions": 1,
@@ -47,6 +49,7 @@
         "ownedCalendars": 30,
         "ownedGroups": 10,
         "membersPerGroup": 150,
+        "editors": 25,
         "eventsWithOverrides": null,
         "overridesPerEvent": 25,
         "icsSubscriptions": 20,
@@ -70,6 +73,7 @@
         "ownedCalendars": 300,
         "ownedGroups": null,
         "membersPerGroup": 1000,
+        "editors": null,
         "eventsWithOverrides": null,
         "overridesPerEvent": 100,
         "icsSubscriptions": 100,

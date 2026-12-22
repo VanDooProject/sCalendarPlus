@@ -166,6 +166,7 @@
       "ownedCalendars": "Kalender",
       "ownedGroups": "Gruppen",
       "membersPerGroup": "Mitglieder pro Gruppe",
+      "editors": "Personen, die Termine anlegen oder ändern können",
       "eventsWithOverrides": "Anstehende Termine mit eigenen Berechtigungen",
       "overridesPerEvent": "Berechtigungsregeln pro Termin",
       "icsSubscriptions": "Abonnierte externe Kalender",

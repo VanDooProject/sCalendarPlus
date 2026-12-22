@@ -27,6 +27,7 @@ export const knownLimitKeys = [
   'overrides_per_event',
   'ics_subscriptions',
   'web_imports',
+  'editors',
 ] as const
 export type KnownLimitKey = (typeof knownLimitKeys)[number]
 

@@ -585,6 +585,7 @@
       "byCreator": "Nach Person",
       "membersOf": "Mitglieder: {name}",
       "formerMember": "Ehemaliges Mitglied",
+      "readers": "Dazu {count} Person, die nur liest (kostenlos). | Dazu {count} Personen, die nur lesen (kostenlos).",
       "overLimit": "Mehr, als dein Tarif erlaubt: Der Überschuss ist schreibgeschützt, bis du upgradest oder etwas löschst. Es geht nichts verloren.",
       "choose": {
         "open": "Aktive auswählen",
@@ -1298,6 +1299,7 @@
       "members_per_group": "Diese Gruppe ist voll",
       "events_with_overrides": "Limit für eigene Berechtigungen erreicht",
       "overrides_per_event": "Zu viele eigene Berechtigungen für diesen Termin",
+      "editors": "Limit für Bearbeiter erreicht",
       "ics_subscriptions": "Limit für abonnierte Kalender erreicht",
       "web_imports": "Limit für Webseiten-Importe erreicht",
       "unknown": "Limit des Tarifs erreicht",
@@ -1309,6 +1311,7 @@
       "members_per_group": "Mitglieder dieser Gruppe",
       "events_with_overrides": "Anstehende Termine mit eigenen Berechtigungen",
       "overrides_per_event": "Einträge mit eigenen Berechtigungen für diesen Termin",
+      "editors": "Personen, die Termine eintragen oder bearbeiten können",
       "ics_subscriptions": "Abonnierte Kalender",
       "web_imports": "Webseiten-Importe",
       "unknown": "Genutzt"
@@ -1337,12 +1340,14 @@
       "members_per_group": "Deine Gruppe wächst. Pro bietet Platz für viel mehr Mitglieder pro Gruppe.",
       "events_with_overrides": "Private und gesperrte Einträge sind die Stärke von Pro: unbegrenzt mit Pro.",
       "overrides_per_event": "Pro erlaubt viel mehr Einträge mit eigenen Berechtigungen pro Termin.",
+      "editors": "Pro bietet Platz für mehr Bearbeiter.",
       "ics_subscriptions": "Mit Pro können deine Kalender viel mehr andere Kalender abonnieren, stündlich aktualisiert.",
       "web_imports": "Mit Pro können deine Kalender mehr Webseiten folgen, und sie werden täglich geprüft.",
       "unknown": "Pro hebt dieses Limit an.",
       "feature": "Pro enthält sie.",
       "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro."
     },
+    "editorsHint": "Wer nur liest, zählt nicht: Lade solche Personen als Betrachter ein oder verringere die Rechte der Mitglieder im Kalender.",
     "ownerOnly": "Dieses Limit kommt aus dem Tarif des Besitzers, daher kann nur der Besitzer upgraden.",
     "comingSoon": "Upgrades kommen bald: Es gibt noch keinen Bezahlvorgang.",
     "notNow": "Nicht jetzt",
@@ -1502,12 +1507,14 @@
       "description": "Er gilt für die Gruppen der Organisation und deren Kalender.",
       "freeText": "Noch kein Abo.",
       "seats": "{count} Platz | {count} Plätze",
+      "seatsNext": "Derzeit wird {count} Platz genutzt; das Abo wird innerhalb eines Tages angepasst. | Derzeit werden {count} Plätze genutzt; das Abo wird innerhalb eines Tages angepasst.",
+      "seatsHint": "Ein Platz ist eine Person, die in den Kalendern der Gruppen Termine eintragen oder bearbeiten kann. Wer nur liest, ist kostenlos, bis zu {readers} Personen pro Platz; je {readers} weitere zählen als ein Platz.",
       "upgradeText": "Beliebig viele Gruppen und deutlich höhere Limits für Kalender und Mitglieder, bezahlt pro Platz.",
       "price": {
         "month": "{price} pro Platz und Monat",
         "year": "{price} pro Platz und Jahr"
       },
-      "priceNote": "Preise zzgl. USt. Mindestens {count} Plätze werden berechnet. Du kannst jederzeit kündigen.",
+      "priceNote": "Preise zzgl. USt. Plätze sind die Personen, die Termine eintragen oder bearbeiten können, mindestens {count}, täglich angepasst. Du kannst jederzeit kündigen.",
       "usageDescription": "Was die Gruppen der Organisation zusammen nutzen."
     },
     "groups": {

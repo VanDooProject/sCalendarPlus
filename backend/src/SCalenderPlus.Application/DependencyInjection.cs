@@ -63,6 +63,7 @@ public static class DependencyInjection
         services.AddSingleton<IValidateOptions<BillingOptions>, BillingOptionsValidator>();
         services.AddScoped<BillingService>();
         services.AddScoped<SubscriptionSync>();
+        services.AddScoped<SeatSync>();
         services.AddScoped<OrganizationService>();
         services.AddScoped<OrganizationAccountPurge>();
 
@@ -113,6 +114,7 @@ public static class DependencyInjection
         services.AddScoped<NotificationService>();
         services.AddScoped<NotificationSettingsService>();
 
+        services.AddScoped<AudienceService>();
         services.AddScoped<GroupService>();
         services.AddScoped<GroupMembershipService>();
         services.AddScoped<GroupInviteService>();
