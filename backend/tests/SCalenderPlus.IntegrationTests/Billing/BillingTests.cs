@@ -3,9 +3,11 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.IntegrationTests.Auth;
 using SCalenderPlus.IntegrationTests.Calendars;
@@ -272,13 +274,52 @@ public sealed class BillingTests(PostgresFixture postgres) : IAsyncDisposable
         }
 
         _stripe.Subscriptions["sub_1"] = new("sub_1", "cus_1", "price_pro_month");
-        await using (var scope = Host.Api.Services.CreateAsyncScope())
-        {
-            var job = ActivatorUtilities.CreateInstance<BillingReconcileJobHandler>(scope.ServiceProvider);
-            await job.HandleAsync(new JobContext(Guid.Empty, job.Type, 1, 1, "{}"), Ct);
-        }
+        await RunAsync<BillingReconcileJobHandler>();
 
         Assert.Equal("pro", await PlanAsync(olga));
+    }
+
+    [Fact]
+    public async Task Deleting_the_account_cancels_every_subscription()
+    {
+        await StartAsync();
+        var (email, olga) = await PersonAsync("olga");
+        await SubscribeAsync(olga);
+        _stripe.Subscriptions["sub_2"] = new("sub_2", "cus_1", "price_unknown");
+        _stripe.Subscriptions["sub_other"] = new("sub_other", "cus_other", "price_pro_month");
+        var olgaId = (await Host.FindUserAsync(email)).Id;
+
+        await PurgeAsync(olgaId);
+
+        // Queued with the deletion, so an unreachable provider only delays it.
+        Assert.Equal("active", _stripe.Subscriptions["sub_1"].Status);
+        var payload = await Host.QueryAsync(db => db.Database.SqlQuery<string>($"SELECT payload::text AS \"Value\" FROM jobs WHERE type = 'billing.cancel'").SingleAsync(Ct));
+        _stripe.Down = true;
+        await Assert.ThrowsAsync<AppException>(() => RunAsync<BillingCancelJobHandler>(payload));
+        _stripe.Down = false;
+        await RunAsync<BillingCancelJobHandler>(payload);
+        await RunAsync<BillingCancelJobHandler>(payload); // repeated: nothing left to cancel
+
+        Assert.Equal("canceled", _stripe.Subscriptions["sub_1"].Status);
+        Assert.Equal("canceled", _stripe.Subscriptions["sub_2"].Status);
+        Assert.Equal("active", _stripe.Subscriptions["sub_other"].Status);
+        Assert.Equal(SubscriptionStatus.Canceled, await Host.QueryAsync(db => db.Subscriptions.Where(s => s.SubjectId == olgaId).Select(s => s.Status).SingleAsync(Ct)));
+
+        // A checkout page that was still open and is paid afterwards.
+        _stripe.Subscriptions["sub_3"] = new("sub_3", "cus_1", "price_pro_month");
+        await RunAsync<BillingReconcileJobHandler>();
+        Assert.Equal("canceled", _stripe.Subscriptions["sub_3"].Status);
+    }
+
+    [Fact]
+    public async Task Deleting_an_account_without_a_customer_queues_nothing()
+    {
+        await StartAsync();
+        var (email, _) = await PersonAsync("olga");
+
+        await PurgeAsync((await Host.FindUserAsync(email)).Id);
+
+        Assert.Equal(0, await Host.QueryAsync(db => db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM jobs WHERE type = 'billing.cancel'").SingleAsync(Ct)));
     }
 
     [Fact]
@@ -324,6 +365,23 @@ public sealed class BillingTests(PostgresFixture postgres) : IAsyncDisposable
                 configure?.Invoke(s);
             },
             _stripe.Register);
+
+    /// <summary>Runs a worker job with the services of the api.</summary>
+    private async Task RunAsync<THandler>(string payload = "{}")
+        where THandler : IJobHandler
+    {
+        await using var scope = Host.Api.Services.CreateAsyncScope();
+        var job = ActivatorUtilities.CreateInstance<THandler>(scope.ServiceProvider);
+        await job.HandleAsync(new JobContext(Guid.Empty, job.Type, 1, 1, payload), Ct);
+    }
+
+    private async Task PurgeAsync(Guid userId)
+    {
+        await Host.ExecuteSqlAsync($"UPDATE users SET deleted_at = date_trunc('second', now()) - interval '15 days' WHERE id = {userId}");
+        await using var scope = Host.Api.Services.CreateAsyncScope();
+        var requestedAt = await Host.QueryAsync(db => db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.DeletedAt).SingleAsync(Ct));
+        Assert.True(await scope.ServiceProvider.GetRequiredService<AccountPurgeService>().PurgeAsync(userId, requestedAt!.Value, Ct));
+    }
 
     private async Task<(string Email, HttpClient Client)> PersonAsync(string name)
     {

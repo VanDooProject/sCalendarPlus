@@ -68,6 +68,22 @@ public sealed partial class SubscriptionSync(IAppDbContext db, IBillingProvider 
         }, cancellationToken);
     }
 
+    /// <summary>
+    /// Ends every subscription of the subject at the provider, also those of unknown prices, and mirrors the result.
+    /// Repeatable: ended ones are left alone.
+    /// </summary>
+    public async Task CancelAllAsync(BillingCustomer customer, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(customer);
+        var current = await provider.GetSubscriptionsAsync(customer.ProviderCustomerId, cancellationToken).ConfigureAwait(false);
+        foreach (var running in current.Where(s => s.Status != SubscriptionStatus.Canceled))
+        {
+            await provider.CancelSubscriptionAsync(running.Id, cancellationToken).ConfigureAwait(false);
+        }
+
+        await SyncAsync(customer, cancellationToken).ConfigureAwait(false);
+    }
+
     private async Task SyncLockedAsync(BillingCustomer customer, CancellationToken cancellationToken)
     {
         var current = await provider.GetSubscriptionsAsync(customer.ProviderCustomerId, cancellationToken).ConfigureAwait(false);

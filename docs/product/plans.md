@@ -111,6 +111,7 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 - Stripe is the source of truth for subscriptions; we mirror state in `subscriptions` via webhooks (idempotent by event id). Entitlements are computed from the mirrored state, never by calling Stripe on the request path.
 - Stripe Tax for EU VAT, Stripe Checkout and Customer Portal (no card forms of our own → minimal PCI scope).
 - A webhook only says which customer changed; the state is then read from Stripe, so late or reordered events cannot bring back an old plan. A daily job (`billing.reconcile`) repairs lost webhooks. `past_due` keeps the plan while Stripe retries; it ends when Stripe cancels or marks the subscription unpaid.
+- Deleting an account ends its subscriptions at Stripe when the 14-day grace period is over, without a refund (job `billing.cancel`; the daily job catches what it missed).
 - A subscription starts at the payment; days left of the reverse trial are not added.
 - Configuration: `Billing__Provider=stripe|none`, `Billing__Stripe__SecretKey`, `Billing__Stripe__WebhookSecret`, price ids per plan/interval ([coolify.md §16](../deployment/coolify.md#16-stripe)).
 

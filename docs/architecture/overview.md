@@ -184,4 +184,5 @@ Daily jobs are registered as `RecurringJob` (type and UTC time); the worker's `R
 | `digest.build` | every 5 min per user whose digest is due (06:00 in their time zone) | Sends through `IUserNotifier` (api.md "Digests"). |
 | `retention.trim` | daily 02:30 UTC | Removes data past its period (`Retention__*`, data-model.md §11). |
 | `tzdb.recompute` | on deploy when tzdb version changes | Recompute UTC instants of future events. |
-| `billing.reconcile` | daily | Compare with Stripe; repair missed webhooks. |
+| `billing.reconcile` | daily | Compare with Stripe; repair missed webhooks; cancel subscriptions of deleted accounts. |
+| `billing.cancel` | enqueued when an account is deleted | Ends all its subscriptions at Stripe (api.md "Account deletion"). |

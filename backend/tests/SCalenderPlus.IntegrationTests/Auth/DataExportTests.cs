@@ -11,8 +11,10 @@ using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
+using SCalenderPlus.Core.Entitlements;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
@@ -377,6 +379,39 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("failed", (string?)(await StateAsync(_mia))["status"]);
 
         await ExportAsync(_mia); // another try works
+    }
+
+    [Fact]
+    public async Task The_export_holds_the_users_own_subscriptions()
+    {
+        await _host.QueryAsync(async db =>
+        {
+            foreach (var subject in new[] { _miaId, _olgaId })
+            {
+                db.Subscriptions.Add(new()
+                {
+                    Id = Guid.CreateVersion7(),
+                    SubjectType = BillingSubjectType.User,
+                    SubjectId = subject,
+                    ProviderSubscriptionId = $"sub_{subject:N}",
+                    Plan = Plan.Pro,
+                    Interval = BillingInterval.Year,
+                    Seats = 1,
+                    Status = SubscriptionStatus.PastDue,
+                    StartedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+                    UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+                });
+            }
+
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var files = await ExportAsync(_mia);
+
+        var subscription = Assert.Single(JsonNode.Parse(files["data.json"])!["subscriptions"]!.AsArray())!;
+        Assert.Equal("pro", (string?)subscription["plan"]);
+        Assert.Equal("year", (string?)subscription["interval"]);
+        Assert.Equal("past_due", (string?)subscription["status"]);
     }
 
     [Fact]

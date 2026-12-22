@@ -177,6 +177,7 @@ public static class DependencyInjection
         services.AddScoped<RecurringJobScheduler>();
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
         services.AddScoped<IJobHandler, BillingReconcileJobHandler>();
+        services.AddScoped<IJobHandler, BillingCancelJobHandler>();
         services.AddSingleton(new RecurringJob(BillingReconcileJobHandler.JobType, new LocalTime(3, 0)));
         services.AddScoped<IJobHandler, AccountPurgeJobHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
@@ -204,6 +205,7 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, CalDavAccountsExportSection>();
         services.AddScoped<IDataExportSection, IcsSubscriptionsExportSection>();
         services.AddScoped<IDataExportSection, EventFilterExportSection>();
+        services.AddScoped<IDataExportSection, SubscriptionsExportSection>();
 
         return services;
     }
