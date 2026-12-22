@@ -101,6 +101,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 component: () => import('./views/settings/SecurityView.vue'),
                 meta: { title: 'settings.security.title' },
               },
+              {
+                path: 'notifications',
+                name: 'settings-notifications',
+                component: () => import('./views/settings/NotificationsView.vue'),
+                meta: { title: 'settings.notifications.title' },
+              },
             ],
           },
         ],

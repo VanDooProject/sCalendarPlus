@@ -23,4 +23,6 @@ public static class AccountAuditActions
     public const string RecoveryCodeRedeemed = "user.recovery_code_redeemed";
     public const string SessionsRevoked = "user.sessions_revoked";
     public const string ProfileUpdated = "user.profile_updated";
+    public const string TelegramLinked = "user.telegram_linked";
+    public const string TelegramUnlinked = "user.telegram_unlinked";
 }
