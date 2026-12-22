@@ -193,9 +193,9 @@ FK `event_id → events` (cascade; events are soft-deleted, their overrides stay
 
 `id, event_id, user_id null, email, display_name, role (req/opt), partstat (needs-action/accepted/declined/tentative), rsvp_token_hash` — inviting an internal user also inserts a `user → read` override (permissions rule 7).
 
-### `event_revisions` (v1)
+### `event_revisions`
 
-`id, event_id, revision int, snapshot jsonb, actor_user_id, actor_kind (user|import|api|caldav), created_at` — unique `(event_id, revision)`. Trimmed per plan retention.
+`id bigint identity, event_id FK → events (cascade), revision int, snapshot jsonb, actor_user_id (no FK), actor_kind smallint (0 user, 1 system), restored_from int null, created_at` — unique `(event_id, revision)`. The content (details, times, recurrence, exceptions; not permissions or calendar) after each change, written by `EventWriter`. Revision 1 is the state before the first change and is written together with revision 2, so events that never change have no rows. At most 100 per event; trimming per plan retention comes with the retention job (M5).
 
 ### `reminders`
 

@@ -1,5 +1,7 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using NodaTime;
+using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Events;
@@ -12,12 +14,12 @@ namespace SCalenderPlus.Application.Events;
 /// The write side of the event choke point (permissions.md §8): the only place besides
 /// <see cref="EventQueryService"/> that touches <c>IAppDbContext.Events</c> and <c>EventExceptions</c>
 /// (architecture test). It adds new rows (events, exceptions of a series), removes exceptions and appends the
-/// sync log (<c>calendar_changes</c>) for every change; changes of loaded events are tracked by the context (the
+/// sync log (<c>calendar_changes</c>) and the revisions (<c>event_revisions</c>) for every change; changes of loaded events are tracked by the context (the
 /// query service loads them, with their exceptions, for update). Permission checks happen before, in the use cases.
 /// Exception changes are logged as an <c>upsert</c> of their series (sync clients fetch the series resource).
 /// Staged only: the caller's <c>SaveChangesAsync</c> commits rows, log and audit together.
 /// </summary>
-public sealed class EventWriter(IAppDbContext db, IClock clock)
+public sealed class EventWriter(IAppDbContext db, IActorContext actor, IClock clock)
 {
     /// <summary>Stages a new event and its <c>upsert</c> log row.</summary>
     public void Add(Event ev)
@@ -27,11 +29,61 @@ public sealed class EventWriter(IAppDbContext db, IClock clock)
         Log(ev, CalendarChangeKind.Upsert);
     }
 
-    /// <summary>Logs a change of a (tracked) event: <c>upsert</c>, or <c>delete</c> once it is soft-deleted.</summary>
-    public void Changed(Event ev)
+    /// <summary>
+    /// Logs a change of a (tracked) event — <c>upsert</c>, or <c>delete</c> once it is soft-deleted — and adds its
+    /// revision (<see cref="EventRevision"/>). Call it in the transaction of the change, after changing the event and
+    /// its exceptions and before saving.
+    /// </summary>
+    public Task ChangedAsync(Event ev, CancellationToken cancellationToken) => ChangedAsync(ev, null, cancellationToken);
+
+    /// <inheritdoc cref="ChangedAsync(Event, CancellationToken)"/>
+    /// <param name="restoredFrom">The revision the event was restored to, if any.</param>
+    public async Task ChangedAsync(Event ev, int? restoredFrom, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ev);
         Log(ev, ev.IsDeleted ? CalendarChangeKind.Delete : CalendarChangeKind.Upsert);
+
+        // Concurrent changes number their revisions one after another; the later one then fails on the event's version.
+        await db.LockRowsAsync(LockedTable.Events, [ev.Id], exclusive: true, cancellationToken).ConfigureAwait(false);
+        var last = await db.EventRevisions.Where(r => r.EventId == ev.Id).MaxAsync(r => (int?)r.Revision, cancellationToken).ConfigureAwait(false);
+        if (last is null)
+        {
+            // Not saved yet: the database still has the state before this change.
+            var before = await db.Events.AsNoTracking().Include(e => e.Exceptions).SingleAsync(e => e.Id == ev.Id, cancellationToken).ConfigureAwait(false);
+            var untouched = before.UpdatedAt == before.CreatedAt;
+            db.EventRevisions.Add(new EventRevision
+            {
+                EventId = ev.Id,
+                Revision = 1,
+                Snapshot = EventSnapshot.Serialize(before),
+                ActorUserId = untouched ? before.CreatorUserId : null,
+                ActorKind = untouched && before.CreatorUserId is null ? RevisionActorKind.System : RevisionActorKind.User,
+                CreatedAt = before.UpdatedAt,
+            });
+            last = 1;
+        }
+
+        if (ev.IsDeleted)
+        {
+            return; // the content is unchanged
+        }
+
+        var by = actor.Current;
+        var number = last.Value + 1;
+        db.EventRevisions.Add(new EventRevision
+        {
+            EventId = ev.Id,
+            Revision = number,
+            Snapshot = EventSnapshot.Serialize(ev),
+            ActorUserId = by.UserId,
+            ActorKind = by.Kind == AuditActorKind.User ? RevisionActorKind.User : RevisionActorKind.System,
+            RestoredFrom = restoredFrom,
+            CreatedAt = ev.UpdatedAt,
+        });
+        if (number > EventRevision.MaxPerEvent)
+        {
+            await db.EventRevisions.Where(r => r.EventId == ev.Id && r.Revision <= number - EventRevision.MaxPerEvent).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>

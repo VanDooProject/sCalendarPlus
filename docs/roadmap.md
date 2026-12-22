@@ -138,7 +138,7 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 - [ ] **feat(caldav): write support with per-event ACL enforcement** — PUT/DELETE with If-Match, privilege sets, 403 need-privileges, plan gate. *AC:* fixture tests per client; read-only event PUT → 403.
 - [x] **feat(api): incremental changes endpoint** — `/changes?since=` with access-loss deletes. *AC:* event restricted to `none` appears as delete for that user.
 - [ ] **feat(web): availability view and conflict warnings** — *AC:* busy blocks respect permissions.
-- [ ] **feat(api): event revisions and restore** — *AC:* restore creates new revision and audit entry.
+- [x] **feat(api): event revisions and restore** — *AC:* restore creates new revision and audit entry.
 - [ ] **feat(web): offline read cache** — *AC:* agenda of next 14 days visible offline.
 - [ ] **feat(api): admin console** — Users, subscriptions, abuse flags, feature flags, import cost dashboard. *AC:* admin-only authz tested.
 - [ ] **perf: load tests for feeds and window queries** — k6 scenarios. *AC:* 200 feed req/s with 90 % 304 on 2 vCPU api.

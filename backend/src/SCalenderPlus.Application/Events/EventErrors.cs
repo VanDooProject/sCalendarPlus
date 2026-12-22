@@ -173,6 +173,9 @@ public static class EventAuditActions
     public const string Updated = "event.updated";
     public const string Deleted = "event.deleted";
 
+    /// <summary>A revision was restored (before: null for a deleted event; after: <c>{ event, revision }</c>).</summary>
+    public const string Restored = "event.restored";
+
     /// <summary>The event moved to another calendar (before/after <c>{ calendarId }</c>; recorded for both plan subjects when they differ).</summary>
     public const string Moved = "event.moved";
 

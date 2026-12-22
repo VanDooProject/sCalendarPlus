@@ -36,6 +36,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<CalendarChange> CalendarChanges => Set<CalendarChange>();
 
+    public DbSet<EventRevision> EventRevisions => Set<EventRevision>();
+
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
 
     public DbSet<EventExceptionEntry> EventExceptions => Set<EventExceptionEntry>();
@@ -90,6 +92,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             (LockedTable.Groups, true) => $"SELECT 1 FROM groups WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
             (LockedTable.Users, false) => $"SELECT 1 FROM users WHERE id = ANY({idList}) ORDER BY id FOR SHARE",
             (LockedTable.Users, true) => $"SELECT 1 FROM users WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
+            (LockedTable.Events, true) => $"SELECT 1 FROM events WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
             _ => throw new ArgumentOutOfRangeException(nameof(table), table, "Unknown table."),
         };
         await Database.ExecuteSqlAsync(sql, cancellationToken).ConfigureAwait(false);

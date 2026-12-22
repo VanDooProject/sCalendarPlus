@@ -681,6 +681,54 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SCalenderPlus.Core.Events.EventRevision", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<short>("ActorKind")
+                        .HasColumnType("smallint")
+                        .HasColumnName("actor_kind");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<int?>("RestoredFrom")
+                        .HasColumnType("integer")
+                        .HasColumnName("restored_from");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("Snapshot")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("snapshot");
+
+                    b.HasKey("Id")
+                        .HasName("pk_event_revisions");
+
+                    b.HasIndex("EventId", "Revision")
+                        .IsUnique()
+                        .HasDatabaseName("ix_event_revisions_event_id_revision");
+
+                    b.ToTable("event_revisions", (string)null);
+                });
+
             modelBuilder.Entity("SCalenderPlus.Core.Groups.Group", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1235,6 +1283,16 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_event_overrides_events_event_id");
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Events.EventRevision", b =>
+                {
+                    b.HasOne("SCalenderPlus.Core.Events.Event", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_revisions_events_event_id");
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Groups.Group", b =>

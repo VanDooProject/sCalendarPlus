@@ -40,6 +40,9 @@ public interface IAppDbContext
     /// <summary>The sync log (<c>calendar_changes</c>), appended by <c>Events.EventWriter</c>.</summary>
     DbSet<CalendarChange> CalendarChanges { get; }
 
+    /// <summary>Earlier versions of events (<c>event_revisions</c>), appended by <c>Events.EventWriter</c>; read only after a level check on the event.</summary>
+    DbSet<EventRevision> EventRevisions { get; }
+
     /// <summary>Event permission overrides (<c>event_overrides</c>), changed only by the override use cases and the membership lifecycle.</summary>
     DbSet<EventOverrideEntry> EventOverrides { get; }
 
@@ -84,4 +87,7 @@ public enum LockedTable
     Calendars,
     Groups,
     Users,
+
+    /// <summary>Exclusive only, after the access locks: numbers the revisions of an event one after another.</summary>
+    Events,
 }

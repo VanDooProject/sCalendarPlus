@@ -6,11 +6,12 @@ using SCalenderPlus.Core.Events;
 
 namespace SCalenderPlus.Infrastructure.Calendars;
 
-/// <summary><c>events</c>, <c>event_exceptions</c>, <c>event_overrides</c> and the sync log <c>calendar_changes</c> (docs/architecture/data-model.md §4).</summary>
+/// <summary><c>events</c>, <c>event_exceptions</c>, <c>event_overrides</c>, <c>event_revisions</c> and the sync log <c>calendar_changes</c> (docs/architecture/data-model.md §4).</summary>
 internal sealed class EventConfiguration :
     IEntityTypeConfiguration<Event>,
     IEntityTypeConfiguration<EventExceptionEntry>,
     IEntityTypeConfiguration<CalendarChange>,
+    IEntityTypeConfiguration<EventRevision>,
     IEntityTypeConfiguration<EventOverrideEntry>
 {
     /// <summary>
@@ -120,6 +121,18 @@ internal sealed class EventConfiguration :
 
         // The log of a deleted calendar goes with it; event ids stay without FK (events are soft-deleted, then purged).
         builder.HasOne<Calendar>().WithMany().HasForeignKey(c => c.CalendarId).OnDelete(DeleteBehavior.Cascade);
+    }
+
+    public void Configure(EntityTypeBuilder<EventRevision> builder)
+    {
+        builder.ToTable("event_revisions");
+        builder.Property(r => r.Id).UseIdentityByDefaultColumn();
+        builder.Property(r => r.Snapshot).HasColumnType("jsonb");
+        builder.Property(r => r.ActorKind).HasConversion<short>();
+        builder.HasIndex(r => new { r.EventId, r.Revision }).IsUnique();
+
+        // Revisions go with their event (purge, calendar deletion). The actor has no FK: a tombstone like the creator.
+        builder.HasOne<Event>().WithMany().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.Cascade);
     }
 
     public void Configure(EntityTypeBuilder<EventOverrideEntry> builder)

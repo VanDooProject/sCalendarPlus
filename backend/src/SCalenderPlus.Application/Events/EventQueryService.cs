@@ -52,10 +52,11 @@ public sealed class EventQueryService(
     /// <c>none</c> (incl. transparent events seen at <c>free_busy</c>).
     /// </summary>
     /// <param name="forUpdate">Track the event for changes (use cases check the required level before changing it).</param>
-    public async Task<EventView> GetAsync(Guid actorId, Guid eventId, bool forUpdate = false, CancellationToken cancellationToken = default)
+    /// <param name="includeDeleted">Also a deleted event, with the level it had (revisions and restore only).</param>
+    public async Task<EventView> GetAsync(Guid actorId, Guid eventId, bool forUpdate = false, bool includeDeleted = false, CancellationToken cancellationToken = default)
     {
         var events = forUpdate ? db.Events.Include(e => e.Exceptions) : db.Events.Include(e => e.Exceptions).AsNoTracking();
-        var ev = await events.SingleOrDefaultAsync(e => e.Id == eventId && e.DeletedAt == null, cancellationToken).ConfigureAwait(false)
+        var ev = await events.SingleOrDefaultAsync(e => e.Id == eventId && (includeDeleted || e.DeletedAt == null), cancellationToken).ConfigureAwait(false)
             ?? throw EventErrors.NotFound();
         var calendar = await calendars.FindAclAsync(ev.CalendarId, cancellationToken).ConfigureAwait(false)
             ?? throw EventErrors.NotFound();
@@ -69,10 +70,13 @@ public sealed class EventQueryService(
     /// The calendar an event is in, for the locks that writes take before they load and check it
     /// (<see cref="AccessFence"/>); <c>404</c> for unknown and deleted events. No level check: never return it to anyone.
     /// </summary>
-    internal async Task<Guid> CalendarOfAsync(Guid eventId, CancellationToken cancellationToken = default) =>
-        await db.Events.Where(e => e.Id == eventId && e.DeletedAt == null).Select(e => (Guid?)e.CalendarId)
+    internal async Task<Guid> CalendarOfAsync(Guid eventId, bool includeDeleted, CancellationToken cancellationToken = default) =>
+        await db.Events.Where(e => e.Id == eventId && (includeDeleted || e.DeletedAt == null)).Select(e => (Guid?)e.CalendarId)
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false)
         ?? throw EventErrors.NotFound();
+
+    /// <inheritdoc cref="CalendarOfAsync(Guid, bool, CancellationToken)"/>
+    internal Task<Guid> CalendarOfAsync(Guid eventId, CancellationToken cancellationToken = default) => CalendarOfAsync(eventId, false, cancellationToken);
 
     /// <summary>The calendars of the events whose overrides name <paramref name="groupId"/> (deleted events included), for the same locks.</summary>
     internal async Task<IReadOnlyList<Guid>> CalendarsWithOverridesForAsync(Guid groupId, CancellationToken cancellationToken = default) =>

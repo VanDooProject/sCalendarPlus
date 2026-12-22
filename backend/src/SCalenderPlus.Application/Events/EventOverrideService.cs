@@ -76,7 +76,7 @@ public sealed class EventOverrideService(
             var (namedGroups, namedUsers) = AccessFence.IdsOf(rows.Select(r => r.Principal).Concat(proposed.Select(p => p.Principal)));
             await fence.ForChangeAsync([], namedGroups, [actorId, .. namedUsers], ct).ConfigureAwait(false);
 
-            var view = await queries.GetAsync(actorId, eventId, forUpdate: true, ct).ConfigureAwait(false);
+            var view = await queries.GetAsync(actorId, eventId, forUpdate: true, cancellationToken: ct).ConfigureAwait(false);
             RequireRights(view);
             precondition?.Invoke(new EventOverridesView(view, await ViewsAsync(rows, ct).ConfigureAwait(false)));
 
