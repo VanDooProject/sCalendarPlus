@@ -25,7 +25,7 @@ public sealed class RecurringJobTests(PostgresFixture postgres)
     [Trait(PostgresFixture.Category, PostgresFixture.Docker)]
     public async Task Each_recurring_job_waits_once_however_often_it_is_scheduled()
     {
-        await using var host = await JobTestHost.StartAsync(await postgres.CreateDatabaseAsync(), new MutableClock());
+        await using var host = await JobTestHost.StartAsync(await postgres.CreateMigratedDatabaseAsync(), new MutableClock());
         for (var i = 0; i < 3; i++)
         {
             await using var scope = host.Services.CreateAsyncScope();

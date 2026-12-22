@@ -11,6 +11,7 @@ import { billingHandlers } from './billing'
 import { calendarHandlers, mockCalendars } from './calendars'
 import { dataExportHandlers } from './dataExport'
 import { entitlementHandlers } from './entitlements'
+import { embedHandlers } from './embed'
 import { historyHandlers } from './history'
 import { eventHandlers } from './events'
 import { appPasswordHandlers } from './appPasswords'
@@ -21,7 +22,9 @@ import { importHandlers } from './imports'
 import { subscriptionHandlers } from './subscriptions'
 import { notificationHandlers } from './notifications'
 import { reminderHandlers } from './reminders'
+import { webhookHandlers } from './webhooks'
 import { overrideHandlers } from './overrides'
+import { webImportHandlers } from './webImports'
 
 export { mockApiTokens, resetMockApiTokens } from './apiTokens'
 export {
@@ -55,6 +58,7 @@ export {
   mockBookingPage,
   mockBookings,
   mockBookingToken,
+  mockRemoteCalendar,
   resetMockBookings,
   type MockBookingsState,
 } from './bookings'
@@ -94,6 +98,7 @@ export {
   mockRemoteCalendars,
   resetMockCalDavAccounts,
 } from './caldavAccounts'
+export { mockEmbedTokens } from './embed'
 export { mockHistory } from './history'
 export { mockConflictTitle } from './events'
 export {
@@ -107,7 +112,15 @@ export {
 export { mockIcsReport, mockImports, resetMockImports } from './imports'
 export { mockSubscription, mockSubscriptions, resetMockSubscriptions } from './subscriptions'
 export { mockRuleDates } from './recurrence'
+export { mockWebhookId, mockWebhooks, resetMockWebhooks } from './webhooks'
 export { mockExplain, mockOverrideLimit } from './overrides'
+export {
+  mockApprovals,
+  mockWebImport,
+  mockWebImports,
+  resetMockWebImports,
+  type MockWebImportsState,
+} from './webImports'
 export {
   mockFullGroupEmail,
   mockGroup,
@@ -196,6 +209,9 @@ export const handlers = [
   ...attendeeHandlers(http),
 
   ...notificationHandlers(http),
+  ...webImportHandlers(http),
 
   ...reminderHandlers(http),
+  ...webhookHandlers(http),
+  ...embedHandlers(http),
 ]

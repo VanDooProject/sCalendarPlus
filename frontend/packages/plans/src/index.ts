@@ -22,6 +22,8 @@ export interface PlanLimits {
   icsSubscriptions: number | null
   /** Shortest interval at which those update. */
   minIcsSyncMinutes: number
+  /** Calendars shown on other websites. */
+  embeddedCalendars: number | null
   importSources: number | null
   importInterval: ImportInterval
   llmRunsPerMonth: number | null

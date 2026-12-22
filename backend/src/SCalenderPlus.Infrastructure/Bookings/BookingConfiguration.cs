@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NodaTime;
 using NodaTime.Text;
 using SCalenderPlus.Core.Bookings;
+using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 
@@ -18,7 +19,7 @@ internal sealed class BookingConfiguration :
 {
     public void Configure(EntityTypeBuilder<BookingPage> builder)
     {
-        builder.ToTable("booking_pages");
+        builder.ToTable("booking_pages", t => t.HasCheckConstraint("ck_booking_pages_remote", "remote_only OR remote_link_id IS NULL"));
         builder.Property(p => p.Id).ValueGeneratedNever();
         builder.Property(p => p.Slug).HasMaxLength(BookingPage.SlugMaxLength);
         builder.Property(p => p.Title).HasMaxLength(BookingPage.TitleMaxLength);
@@ -36,6 +37,9 @@ internal sealed class BookingConfiguration :
         builder.Property(p => p.Version).IsRowVersion();
         builder.HasIndex(p => p.Slug).IsUnique();
         builder.HasIndex(p => p.CalendarId);
+
+        // Without the link the page stays remote-only and offers nothing; it never falls back to storing here.
+        builder.HasOne<CalDavLink>().WithMany().HasForeignKey(p => p.RemoteLinkId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<Calendar>().WithMany().HasForeignKey(p => p.CalendarId).OnDelete(DeleteBehavior.Cascade);
     }
 
@@ -50,7 +54,9 @@ internal sealed class BookingConfiguration :
 
     public void Configure(EntityTypeBuilder<Booking> builder)
     {
-        builder.ToTable("bookings");
+        builder.ToTable("bookings", t => t.HasCheckConstraint(
+            "ck_bookings_remote",
+            "remote_href IS NULL OR (event_id IS NULL AND name = '' AND email IS NULL)")); // the guest's data is only in the remote calendar
         builder.Property(b => b.Id).ValueGeneratedNever();
         builder.Property(b => b.Name).HasMaxLength(Booking.NameMaxLength);
         builder.Property(b => b.Email).HasMaxLength(Booking.EmailMaxLength);
@@ -65,6 +71,10 @@ internal sealed class BookingConfiguration :
         builder.HasIndex(b => new { b.ClientIp, b.CreatedAt }).HasFilter("client_ip IS NOT NULL");
         builder.HasIndex(b => new { b.PageId, b.Id });
         builder.HasIndex(b => b.EventId).IsUnique();
+        builder.Property(b => b.RemoteHref).HasMaxLength(CalDavConnection.UrlMaxLength + 100);
+        builder.Ignore(b => b.IsRemote);
+        builder.HasIndex(b => new { b.RemoteLinkId, b.StartUtc }).HasFilter("remote_link_id IS NOT NULL");
+        builder.HasOne<CalDavLink>().WithMany().HasForeignKey(b => b.RemoteLinkId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<BookingPage>().WithMany().HasForeignKey(b => b.PageId).OnDelete(DeleteBehavior.Cascade);
 
         // A moved event can go with its new calendar; the booking then counts as cancelled.

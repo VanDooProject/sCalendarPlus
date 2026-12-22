@@ -20,6 +20,9 @@ public enum NotificationType
 
     /// <summary>The daily or weekly summary of changes (<see cref="DigestFrequency"/>).</summary>
     Digest,
+
+    /// <summary>Imported entries wait for the user's approval.</summary>
+    ImportApproval,
 }
 
 /// <summary>Wire and storage names (snake case) of <see cref="NotificationType"/>; never rename one.</summary>
@@ -34,6 +37,7 @@ public static class NotificationTypes
         NotificationType.EventInvite => "event_invite",
         NotificationType.EventChange => "event_change",
         NotificationType.Digest => "digest",
+        NotificationType.ImportApproval => "import_approval",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown notification type."),
     };
 

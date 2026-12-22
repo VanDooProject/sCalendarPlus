@@ -20,6 +20,8 @@ using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.Core.Users;
+using SCalenderPlus.Core.Webhooks;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.IntegrationTests.Calendars;
 using SCalenderPlus.IntegrationTests.Events;
 using SCalenderPlus.IntegrationTests.Groups;
@@ -231,6 +233,31 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
                 CreatedAt = now,
                 UpdatedAt = now,
             });
+            db.WebImportSources.Add(new WebImportSource
+            {
+                Id = Guid.CreateVersion7(),
+                CalendarId = calendar,
+                CreatedBy = _miaId,
+                Name = "League",
+                Url = "https://league.example.org/fixtures",
+                TimeZone = "Europe/Berlin",
+                IntervalHours = 168,
+                TermsAcceptedAt = now,
+                CreatedAt = now,
+                UpdatedAt = now,
+            });
+            db.Webhooks.Add(new Webhook
+            {
+                Id = Guid.CreateVersion7(),
+                OwnerId = _miaId,
+                Name = "Club site",
+                Url = "https://hooks.example.org/private-address",
+                CalendarIds = [calendar],
+                Events = ["event.created"],
+                ProtectedSecret = "protected-value",
+                CreatedAt = now,
+                UpdatedAt = now,
+            });
             var connection = new CalDavConnection
             {
                 Id = Guid.CreateVersion7(),
@@ -264,6 +291,8 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("Backup script", (string)Assert.Single(data["apiTokens"]!.AsArray())!["name"]!);
         Assert.Equal("iPhone", (string)Assert.Single(data["appPasswords"]!.AsArray())!["name"]!);
         Assert.Equal("ics.example.org", (string)Assert.Single(data["icsSubscriptions"]!.AsArray())!["host"]!);
+        Assert.Equal("League", (string)Assert.Single(data["webImports"]!.AsArray())!["name"]!);
+        Assert.Equal("hooks.example.org", (string)Assert.Single(data["webhooks"]!.AsArray())!["host"]!);
         Assert.Equal("Sport", (string)Assert.Single(data["categoryFilter"]!.AsArray())!);
         var account = Assert.Single(data["calDavAccounts"]!.AsArray())!;
         Assert.Equal("mia.work", (string)account["username"]!);
@@ -274,7 +303,7 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         }
 
         var other = JsonNode.Parse((await ExportAsync(_olga))["data.json"])!;
-        foreach (var section in new[] { "apiTokens", "appPasswords", "icsSubscriptions", "categoryFilter", "calDavAccounts" })
+        foreach (var section in new[] { "apiTokens", "appPasswords", "icsSubscriptions", "webhooks", "webImports", "categoryFilter", "calDavAccounts" })
         {
             Assert.Empty(other[section]!.AsArray());
         }

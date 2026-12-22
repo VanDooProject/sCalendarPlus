@@ -21,7 +21,8 @@ const { t } = useI18n()
           : t('booking.privacy.host')
       }}
     </p>
-    <p v-if="privacy.nameInEvent || privacy.detailsInEvent">
+    <p v-if="privacy.remoteOnly">{{ t('booking.privacy.remote') }}</p>
+    <p v-else-if="privacy.nameInEvent || privacy.detailsInEvent">
       {{
         t(
           privacy.nameInEvent && privacy.detailsInEvent
@@ -33,7 +34,11 @@ const { t } = useI18n()
       }}
     </p>
     <p>
-      {{ t('booking.privacy.deleted', { count: privacy.guestDataDays }) }}
+      {{
+        t(privacy.remoteOnly ? 'booking.privacy.deletedRemote' : 'booking.privacy.deleted', {
+          count: privacy.guestDataDays,
+        })
+      }}
       <template v-if="privacy.ipDays > 0">
         {{ t('booking.privacy.ip', { count: privacy.ipDays }) }}
       </template>
