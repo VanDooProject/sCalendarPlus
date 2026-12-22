@@ -31,7 +31,7 @@ How changes reach people's devices, what we can promise per client, and what we 
 | Write-through | Worker job on every `calendar_changes` entry affecting the user; idempotent by event id; periodic full reconcile for drift. |
 | Edits made in Google/Outlook | Ignored or reverted on reconcile (the dedicated calendar is a projection); edits happen in our app (later CalDAV). |
 | Import (two-way, later) | The same connectors read the user's own Google/Outlook calendars into one of our calendars (replacing manual ICS export), with the dedupe rules of ICS subscription import. |
-| Privacy levels | C: full or busy-only; B: busy-only with cover title; A: not available. |
+| Privacy levels | 0: full or busy-only; 1: title and times; 2: busy-only with cover title; 3: not available ([privacy-levels.md §2](privacy-levels.md#2-what-works-at-levels-1-and-2)). |
 | Plan gate | To be decided with the item (sync is a candidate Pro feature). |
 
 ## 4. What we control
