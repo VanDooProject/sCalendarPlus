@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NodaTime;
+using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Infrastructure.Identity;
@@ -38,6 +39,14 @@ public sealed class AppUser : IdentityUser<Guid>
     /// <summary>Set when the user requested deletion (14-day grace period, later milestone).</summary>
     public Instant? DeletedAt { get; set; }
 
+    /// <summary>Admin of the instance (admin console); set only by the command <c>admin grant</c>.</summary>
+    public bool IsAdmin { get; set; }
+
+    /// <summary>Suspended by an admin: no sign-in, feeds and share links answer 404.</summary>
+    public Instant? SuspendedAt { get; set; }
+
+    public string? SuspensionReason { get; set; }
+
     public UserPreferences Preferences => new(Locale, TimeZone, WeekStart);
 }
 
@@ -50,6 +59,7 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.Property(u => u.DisplayName).HasMaxLength(AppUser.DisplayNameMaxLength);
         builder.Property(u => u.Locale).HasMaxLength(10);
         builder.Property(u => u.TimeZone).HasMaxLength(64);
+        builder.Property(u => u.SuspensionReason).HasMaxLength(AdminService.ReasonMaxLength);
         builder.Property(u => u.WeekStart).HasConversion<short>();
 
         // Identity's indexes, with conventional names; one account per email (data-model.md §2).

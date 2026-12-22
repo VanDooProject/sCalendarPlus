@@ -37,7 +37,7 @@ public sealed record EventWindow(IReadOnlyList<EventView> Items, bool Truncated)
 /// Engine inputs come from <see cref="CalendarAccessLoader"/> (principal, calendar ACLs) and
 /// <see cref="IEventOverrideSource"/> (overrides, loaded only for events with <c>has_overrides</c>).
 /// </summary>
-public sealed class EventQueryService(
+public sealed partial class EventQueryService(
     IAppDbContext db,
     CalendarAccessLoader calendars,
     IEventOverrideSource overrides,
@@ -145,9 +145,60 @@ public sealed class EventQueryService(
         return [.. rows.Select(r => r.PrincipalType == PrincipalType.User ? Principal.User(r.PrincipalId!.Value) : Principal.Group(r.PrincipalId!.Value))];
     }
 
+    /// <summary>
+    /// Every event a subscription imported, with exceptions, tracked for update: deleted ones and those moved to other
+    /// calendars included. No permission check: for its sync and removal, which never return the rows to anyone.
+    /// </summary>
+    public async Task<IReadOnlyList<Event>> OfSubscriptionAsync(Guid subscriptionId, CancellationToken cancellationToken = default) =>
+        await db.Events.Include(e => e.Exceptions).Where(e => e.IcsSubscriptionId == subscriptionId).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Live events per subscription (no permission check: callers show them to calendar managers only).</summary>
+    public async Task<IReadOnlyDictionary<Guid, int>> SubscriptionEventCountsAsync(IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken = default)
+    {
+        var ids = subscriptionIds.Select(id => (Guid?)id).ToList();
+        return await db.Events.Where(e => ids.Contains(e.IcsSubscriptionId) && e.DeletedAt == null)
+            .GroupBy(e => e.IcsSubscriptionId!.Value)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The ids of all live events of a calendar (no permission check: callers resolve them with <see cref="ByIdsAsync"/>).</summary>
+    public async Task<IReadOnlyList<Guid>> LiveIdsAsync(Guid calendarId, CancellationToken cancellationToken = default) =>
+        await db.Events.Where(e => e.CalendarId == calendarId && e.DeletedAt == null).OrderBy(e => e.Id).Select(e => e.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    /// <summary>The live event with this UID (no permission check, like <see cref="LiveIdsAsync"/>).</summary>
+    public Task<Guid?> IdByUidAsync(Guid calendarId, string uid, CancellationToken cancellationToken = default) =>
+        db.Events.Where(e => e.CalendarId == calendarId && e.Uid == uid && e.DeletedAt == null).Select(e => (Guid?)e.Id)
+            .SingleOrDefaultAsync(cancellationToken);
+
     /// <summary>Whether a live event of <paramref name="calendarId"/> has <paramref name="uid"/> (no permission check: UIDs are per calendar).</summary>
     public Task<bool> UidTakenAsync(Guid calendarId, string uid, CancellationToken cancellationToken = default) =>
         db.Events.AnyAsync(e => e.CalendarId == calendarId && e.Uid == uid && e.DeletedAt == null, cancellationToken);
+
+    /// <summary>Whether the event is live and in <paramref name="calendarId"/> (no permission check: only to keep its resource name).</summary>
+    public Task<bool> IsLiveInAsync(Guid eventId, Guid calendarId, CancellationToken cancellationToken = default) =>
+        db.Events.AnyAsync(e => e.Id == eventId && e.CalendarId == calendarId && e.DeletedAt == null, cancellationToken);
+
+    /// <summary>
+    /// Which of <paramref name="uids"/> live events of <paramref name="calendarId"/> already have (ICS upload dedupe; no
+    /// permission check: UIDs are per calendar and only the uploader's own file values come back).
+    /// </summary>
+    public async Task<IReadOnlySet<string>> ExistingUidsAsync(Guid calendarId, IReadOnlyCollection<string> uids, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(uids);
+        var existing = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var chunk in uids.Distinct(StringComparer.Ordinal).Chunk(1000))
+        {
+            var found = await db.Events.AsNoTracking()
+                .Where(e => e.CalendarId == calendarId && e.DeletedAt == null && chunk.Contains(e.Uid))
+                .Select(e => e.Uid)
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            existing.UnionWith(found);
+        }
+
+        return existing;
+    }
 
     /// <summary>
     /// Events overlapping the window, as the actor sees them (permissions.md §8 listing): (1) the calendars the
@@ -272,6 +323,134 @@ public sealed class EventQueryService(
 
         return new EventWindow(await WithCreatorNamesAsync(views, cancellationToken).ConfigureAwait(false), truncated);
     }
+
+    /// <summary>
+    /// The events of an iCal feed (ical-caldav.md §1.2): series masters (with their exceptions, never expanded) and
+    /// single events overlapping <c>[from, ∞)</c> in <paramref name="included"/> — whatever the principal's calendar
+    /// level there: the engine decides per event — plus, with <paramref name="sharedWithMe"/>, the events whose
+    /// overrides name the user (or one of their groups) in calendars outside <paramref name="notShared"/> ("Shared
+    /// with me", rule 7). Resolved once per event (untraced engine); <c>none</c> and transparent events seen at
+    /// <c>free_busy</c> are left out. At most <paramref name="limit"/> rows per part, the latest ending first
+    /// ("oldest past events dropped first").
+    /// </summary>
+    /// <param name="notShared">The calendars the user sees (their events are not "shared with me").</param>
+    public async Task<IReadOnlyList<EventView>> FeedAsync(
+        PrincipalContext principal,
+        IReadOnlyList<(Calendar Calendar, CalendarAcl Acl)> included,
+        bool sharedWithMe,
+        IReadOnlyCollection<Guid> notShared,
+        Instant from,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        ArgumentNullException.ThrowIfNull(included);
+        ArgumentNullException.ThrowIfNull(notShared);
+        var calendarsById = included.ToDictionary(c => c.Calendar.Id, c => (c.Calendar, c.Acl));
+        var includedIds = calendarsById.Keys.ToHashSet();
+        var rows = calendarsById.Count == 0
+            ? []
+            : await db.Events.FromSql(FeedSql([.. calendarsById.Keys], from, limit)).AsNoTracking()
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        if (sharedWithMe && principal.UserId is { } userId)
+        {
+            var groupIds = principal.Groups.Keys.ToList();
+            var excluded = notShared.Concat(calendarsById.Keys).Distinct().ToList();
+            var shared = await db.Events.AsNoTracking()
+                .Where(e => e.DeletedAt == null
+                    && !excluded.Contains(e.CalendarId)
+                    && (e.Rrule == null ? e.EndUtc >= from : e.SeriesUntilUtc == null || e.SeriesUntilUtc >= from)
+                    && db.EventOverrides.Any(o => o.EventId == e.Id && o.Level > EventLevel.None
+                        && ((o.PrincipalType == PrincipalType.User && o.PrincipalId == userId)
+                            || (o.PrincipalType == PrincipalType.Group && groupIds.Contains(o.PrincipalId!.Value)))))
+                .OrderBy(e => e.Rrule != null && e.SeriesUntilUtc == null ? 0 : 1) // infinite series end last
+                .ThenByDescending(e => e.Rrule == null ? e.EndUtc : e.SeriesUntilUtc).ThenBy(e => e.Id)
+                .Take(limit)
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            if (shared.Count > 0)
+            {
+                rows.AddRange(shared);
+                var missing = shared.Select(r => r.CalendarId).Distinct().Where(id => !calendarsById.ContainsKey(id)).ToList();
+                var extra = await db.Calendars.AsNoTracking().Where(c => missing.Contains(c.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+                var extraAcls = await calendars.AclsAsync(extra, cancellationToken).ConfigureAwait(false);
+                foreach (var calendar in extra)
+                {
+                    calendarsById[calendar.Id] = (calendar, extraAcls[calendar.Id]);
+                }
+            }
+        }
+
+        await LoadExceptionsAsync(rows, cancellationToken).ConfigureAwait(false);
+        var eventOverrides = await OverridesAsync(rows, cancellationToken).ConfigureAwait(false);
+        var views = new List<EventView>(rows.Count);
+        foreach (var ev in rows)
+        {
+            var (calendar, acl) = calendarsById[ev.CalendarId];
+            var level = EventVisibility.Effective(PermissionEngine.ResolveLevel(principal, acl, ev.ToAcl(eventOverrides.GetValueOrDefault(ev.Id))), ev.Transparency);
+            if (level != EventLevel.None)
+            {
+                views.Add(new EventView(ev, calendar, acl, level, !includedIds.Contains(ev.CalendarId), null));
+            }
+        }
+
+        return views;
+    }
+
+    /// <summary>
+    /// The live events among <paramref name="ids"/> as the principal sees them (CalDAV reports; any calendar), plus the
+    /// ids of transparent events they would see if they blocked time: a busy-only viewer loses an event that turns
+    /// "free", which sync must report as gone.
+    /// </summary>
+    public async Task<(IReadOnlyList<EventView> Visible, IReadOnlySet<Guid> HiddenAsFree)> ByIdsAsync(PrincipalContext principal, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        ArgumentNullException.ThrowIfNull(ids);
+        var rows = new List<Event>(ids.Count);
+        foreach (var chunk in ids.Distinct().Chunk(1000))
+        {
+            rows.AddRange(await db.Events.AsNoTracking().Where(e => chunk.Contains(e.Id) && e.DeletedAt == null).ToListAsync(cancellationToken).ConfigureAwait(false));
+        }
+
+        var calendarIds = rows.Select(r => r.CalendarId).Distinct().ToList();
+        var byId = await db.Calendars.AsNoTracking().Where(c => calendarIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken).ConfigureAwait(false);
+        var acls = await calendars.AclsAsync(byId.Values, cancellationToken).ConfigureAwait(false);
+        await LoadExceptionsAsync(rows, cancellationToken).ConfigureAwait(false);
+        var eventOverrides = await OverridesAsync(rows, cancellationToken).ConfigureAwait(false);
+        var views = new List<EventView>(rows.Count);
+        var free = new HashSet<Guid>();
+        foreach (var ev in rows.Where(r => byId.ContainsKey(r.CalendarId)))
+        {
+            var acl = acls[ev.CalendarId];
+            var level = PermissionEngine.ResolveLevel(principal, acl, ev.ToAcl(eventOverrides.GetValueOrDefault(ev.Id)));
+            if (EventVisibility.Effective(level, ev.Transparency) is var effective and not EventLevel.None)
+            {
+                views.Add(new EventView(ev, byId[ev.CalendarId], acl, effective, PermissionEngine.ResolveCalendarLevel(principal, acl) == CalendarLevel.None, null));
+            }
+            else if (level != EventLevel.None)
+            {
+                free.Add(ev.Id);
+            }
+        }
+
+        return (views, free);
+    }
+
+    /// <summary>
+    /// The candidate query of a feed: live events of <paramref name="calendarIds"/> whose <c>occurs_range</c> reaches
+    /// <paramref name="from"/> or later (GiST index per calendar, like <see cref="WindowSql"/>), the latest ending
+    /// first, at most <paramref name="limit"/>.
+    /// </summary>
+    public static FormattableString FeedSql(Guid[] calendarIds, Instant from, int limit) =>
+        $"""
+        SELECT e.* FROM unnest({calendarIds}::uuid[]) AS c(id)
+        CROSS JOIN LATERAL (
+            SELECT *, xmin FROM events
+            WHERE calendar_id = c.id AND deleted_at IS NULL AND occurs_range && tstzrange({from}, 'infinity'::timestamptz, '[)')
+        ) AS e
+        ORDER BY upper(e.occurs_range) DESC, e.id
+        LIMIT {limit}
+        """;
 
     /// <summary>
     /// The candidate query of a window: live events of <paramref name="calendarIds"/> whose <c>occurs_range</c>

@@ -4,7 +4,7 @@ namespace SCalenderPlus.Application.Auditing;
 /// Records audit events (<c>audit_events</c>, docs/architecture/data-model.md §8). <see cref="Record"/> stages
 /// the event in the current unit of work, so it is written in the same transaction as the mutation it
 /// describes (<c>IAppDbContext.SaveChangesAsync</c>) — no audit row without the change and vice versa.
-/// Actor, IP address, user agent and correlation id come from <see cref="IActorContext"/>.
+/// Actor, user agent and correlation id come from <see cref="IActorContext"/>.
 /// </summary>
 public interface IAuditLog
 {
@@ -25,7 +25,7 @@ public interface IActorContext
 
 /// <param name="Kind">user (signed in), anonymous (unauthenticated request) or system (worker jobs, migrations).</param>
 /// <param name="UserId">The signed-in user, if any.</param>
-/// <param name="IpAddress">Client address (after trusted forwarded headers).</param>
+/// <param name="IpAddress">Client address (after trusted forwarded headers). Never part of the audit log.</param>
 /// <param name="UserAgent">Client user agent, truncated.</param>
 /// <param name="CorrelationId">W3C trace id of the request or job: links the audit row to logs and traces.</param>
 public sealed record AuditActor(AuditActorKind Kind, Guid? UserId, string? IpAddress, string? UserAgent, string? CorrelationId);

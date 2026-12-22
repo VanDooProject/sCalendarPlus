@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "sCalenderPlus API",
-    "description": "Public REST API of sCalenderPlus. See docs/architecture/api.md.",
+    "title": "sCalendarPlus API",
+    "description": "Public REST API of sCalendarPlus. See docs/architecture/api.md.",
     "version": "v1"
   },
   "paths": {
@@ -340,7 +340,7 @@
           "Auth"
         ],
         "summary": "Set a new password with the token from the reset link",
-        "description": "Also confirms the email address (the link proved ownership), lifts a lockout and ends all sessions.",
+        "description": "Also confirms the email address (the link proved ownership), lifts a lockout and ends all sessions. rotateFeedTokens: true also replaces the secrets of all the account's iCal feed links (old URLs 404 at once; get new ones by rotating, needsNewLink).",
         "operationId": "ResetPassword",
         "requestBody": {
           "content": {
@@ -416,7 +416,7 @@
           "Auth"
         ],
         "summary": "Sign in with a passkey",
-        "description": "Sets the session cookie. A passkey verifies its user on the device, so there is no second factor to enter. Failures (unknown passkey, wrong or expired challenge) are 401 invalid_credentials.",
+        "description": "Sets the session cookie. A passkey verifies its user on the device, so there is no second factor to enter. Failures (unknown passkey, wrong or expired challenge) are 401 invalid_credentials; a suspended account is 403 account_suspended.",
         "operationId": "LoginWithPasskey",
         "requestBody": {
           "content": {
@@ -599,6 +599,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "account:read"
+            ]
           }
         ]
       },
@@ -1061,6 +1066,128 @@
         ]
       }
     },
+    "/api/v1/api-tokens": {
+      "get": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "My usable API tokens (never the secret)",
+        "description": "Oldest first, without expired and revoked ones. disabled: over the plan's limit after a downgrade; requests with it get 402 plan_limit_reached.",
+        "operationId": "ListApiTokens",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiTokenListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "Create an API token (the secret is shown once)",
+        "description": "scopes: account:read, calendars:read, calendars:write, events:read, events:write, groups:read, groups:write; a write scope does not include read. Scopes only narrow what I may do. expiresInDays: 1–366, or absent for no expiry. Over the plan's limit: 402 plan_limit_reached; write scopes on a read-only plan: 402 feature_not_in_plan.",
+        "operationId": "CreateApiToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateApiTokenResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/api-tokens/{id}": {
+      "delete": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "Revoke an API token (idempotent)",
+        "operationId": "RevokeApiToken",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/groups": {
       "get": {
         "tags": [
@@ -1111,6 +1238,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:read"
+            ]
           }
         ]
       },
@@ -1155,6 +1287,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -1203,6 +1340,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:read"
+            ]
           }
         ]
       },
@@ -1271,6 +1413,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       },
@@ -1316,6 +1463,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -1379,6 +1531,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:read"
+            ]
           }
         ]
       }
@@ -1460,6 +1617,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       },
@@ -1522,6 +1684,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -1638,6 +1805,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       },
@@ -1698,6 +1870,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:read"
+            ]
           }
         ]
       }
@@ -1739,6 +1916,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -1786,6 +1968,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "groups:write"
+            ]
           }
         ]
       }
@@ -1882,6 +2069,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       },
@@ -1927,6 +2119,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       }
@@ -1975,6 +2172,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       },
@@ -2050,6 +2252,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       },
@@ -2080,6 +2287,76 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/calendars/{id}/transfer": {
+      "post": {
+        "tags": [
+          "Calendars"
+        ],
+        "summary": "Hand the calendar to a group I administer, or take a group's calendar over (owners only, requires If-Match)",
+        "description": "groupId: a group where the caller is admin or owner (below: 403, not a member: 404); null or absent: the caller becomes the owner. Events, their permission overrides and the grants stay. keepGroupAccess (default true) turns the former group's role defaults into grants; false takes its members' access and their individual event shares away. The new owner's plan applies at once: without a free calendar slot 409 transfer_would_freeze (limit, plan) unless acceptFreeze is true, then the calendar is frozen; a frozen calendar thaws when there is room. The current owner again: 400.",
+        "operationId": "TransferCalendar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferCalendarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error (RFC 9457 problem details with a stable `code`).",
@@ -2158,6 +2435,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       },
@@ -2214,6 +2496,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       }
@@ -2300,6 +2587,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       },
@@ -2362,6 +2654,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
           }
         ]
       }
@@ -2410,6 +2707,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
           }
         ]
       },
@@ -2473,6 +2775,342 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:write"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/calendars/{id}/share-links": {
+      "get": {
+        "tags": [
+          "Calendars"
+        ],
+        "summary": "The calendar's share links (manage; without secrets)",
+        "description": "Links that are not revoked, ordered by creation (expired ones too, with expiresAt). Below manage: 403; no level: 404.",
+        "operationId": "ListShareLinks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLinkListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Calendars"
+        ],
+        "summary": "Create an anonymous share link (manage; the URL is shown once)",
+        "description": "level: free_busy or read — a ceiling for everyone holding the link (event overrides for everyone/anonymous only restrict further). expiresInDays: 1–3650, absent = never. The response carries the secret and the feed URLs (https and webcal); only the hash is stored. Needs a verified email (403 email_not_verified). Frozen calendars: 409 calendar_frozen; at most 20 active links (409 conflict).",
+        "operationId": "CreateShareLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShareLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedShareLinkResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/calendars/{id}/ics-upload": {
+      "post": {
+        "tags": [
+          "Calendars"
+        ],
+        "summary": "Import an .ics file into the calendar (contribute; preview with dryRun=true, the default)",
+        "description": "Body: the iCalendar file (Content-Type text/calendar, UTF-8, at most 5 MB and 5,000 VEVENTs: 413 payload_too_large / 422 ics_too_many_events; not iCalendar: 422 ics_invalid). Series keep their RRULE, EXDATEs and RECURRENCE-ID overrides (as exceptions; cancelled ones as cancelled occurrences); TZIDs map to IANA zones (Windows names of Outlook exports too), floating times use X-WR-TIMEZONE or the calendar's zone. Events whose UID the calendar already has are duplicates and left out, so uploading the same file again creates nothing. The uploader becomes the creator; no permission overrides are set. Needs calendar level contribute (below: 403; none: 404), a verified email (403 email_not_verified) and a calendar that is not frozen (409 calendar_frozen).",
+        "operationId": "UploadIcs",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/calendar": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IcsUploadResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/calendars/{id}/ics-subscriptions": {
+      "get": {
+        "tags": [
+          "Calendars"
+        ],
+        "summary": "External calendars this calendar subscribes to (manage)",
+        "description": "Ordered by creation, with the state of the last sync. Only the host of each URL is returned (the URL is often a secret). Below manage: 403; no level: 404.",
+        "operationId": "ListIcsSubscriptions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IcsSubscriptionListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Calendars"
+        ],
+        "summary": "Subscribe the calendar to an external .ics URL (manage)",
+        "description": "url: http(s) or webcal, without credentials. The first sync is queued at once, later ones every intervalMinutes (at least minIntervalMinutes of the list). Counts against ics_subscriptions of the owner's plan (402 plan_limit_reached). Frozen calendars: 409 calendar_frozen; the same URL again: 409 conflict. Needs a verified email.",
+        "operationId": "CreateIcsSubscription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIcsSubscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IcsSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/calendars/{id}/ics-subscriptions/preview": {
+      "post": {
+        "tags": [
+          "Calendars"
+        ],
+        "summary": "Load an external calendar and report what subscribing would import (manage; stores nothing)",
+        "description": "Same report as ics-upload with dryRun=true. The URL cannot be loaded: 422 ics_fetch_failed with reason (unreachable, timeout, blocked_address, redirect, access_denied, not_found, http_error, too_large); its content: 422 ics_invalid, ics_too_many_events or ics_too_complex. Needs a verified email.",
+        "operationId": "PreviewIcsSubscription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewIcsSubscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IcsUploadResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
           }
         ]
       }
@@ -2510,6 +3148,375 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "calendars:read"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/share-links/{id}": {
+      "delete": {
+        "tags": [
+          "Calendars"
+        ],
+        "summary": "Revoke a share link (manage on its calendar; idempotent)",
+        "description": "The link's feed answers 404 at once. Allowed in frozen calendars. Unknown links and calendars without a level: 404.",
+        "operationId": "RevokeShareLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/event-filter": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "My category filter (with ETag)",
+        "description": "Clients show only events with one of these categories (ignoring case); empty: no filter. GET /events is not filtered.",
+        "operationId": "GetMyEventFilter",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventFilterResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Replace my category filter (requires If-Match)",
+        "description": "At most 50 names of up to 50 characters; an empty list removes the filter. If-Match: the ETag of GET /me/event-filter (or *).",
+        "operationId": "PutMyEventFilter",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutEventFilterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventFilterResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/entitlements": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My plan and its limits",
+        "description": "plan: free, pro, team or selfhost. trialEndsAt: end of the reverse trial while it runs (plan pro, then free), else null. limits: null = unlimited. The plan of a resource's owner governs it (a group's billing owner, a calendar's owner), so limits of shared resources may differ from mine.",
+        "operationId": "GetMyEntitlements",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntitlementsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/abuse-reports": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Report a publicly shared calendar",
+        "description": "url: the address of the share link. 404 when no active link has it. Stored without the address and without the sender's IP; details and email are deleted when an admin resolves the report.",
+        "operationId": "CreateAbuseReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAbuseReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ics-subscriptions/{id}": {
+      "patch": {
+        "tags": [
+          "Calendars"
+        ],
+        "summary": "Rename, reschedule, pause or resume a subscription (manage; JSON Merge Patch)",
+        "description": "Absent or null members stay unchanged. Resuming (enabled: true) syncs at once and makes the caller the creator of events imported from then on.",
+        "operationId": "UpdateIcsSubscription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIcsSubscriptionRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIcsSubscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IcsSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Calendars"
+        ],
+        "summary": "Unsubscribe (manage)",
+        "description": "Deletes the imported events too, except those edited or moved here; keepEvents=true keeps all of them.",
+        "operationId": "DeleteIcsSubscription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "keepEvents",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/ics-subscriptions/{id}/sync": {
+      "post": {
+        "tags": [
+          "Calendars"
+        ],
+        "summary": "Sync now (manage)",
+        "description": "Queues a sync and answers 202; lastRunAt changes when it is done. Paused: 409 conflict.",
+        "operationId": "SyncIcsSubscription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
           }
         ]
       }
@@ -2520,7 +3527,7 @@
           "Events"
         ],
         "summary": "Events in a time window, as I see them (not paged)",
-        "description": "Events of every calendar I see (or only calendarIds; unknown or invisible ids are ignored) plus events shared with me, overlapping [from, to) (RFC 3339 instants; at most 13 months), ordered by start; each with myLevel. free_busy events come as the busy projection (title null, times only); transparent events are left out for free_busy, and none-level events never appear. All-day events are dates: with timeZone (IANA) they are placed by their dates in that zone, without it every all-day event whose dates overlap the window in some zone (UTC−12 … UTC+14) is returned. Series: without expand their master (with recurrence and exceptions) when an occurrence overlaps the window (sync clients); with expand=occurrences each occurrence in the window (occurrenceId, recurrenceId, exceptions applied, cancelled ones left out; etag = the series' ETag) for calendar views. At most 5,000 items (truncated: true when more matched; at most 1,000 occurrences per series).",
+        "description": "Events of every calendar I see (or only calendarIds; unknown or invisible ids are ignored) plus events shared with me, overlapping [from, to) (RFC 3339 instants; at most 13 months), ordered by start; each with myLevel. free_busy events come as the busy projection (title null, times and coverTitle only); transparent events are left out for free_busy, and none-level events never appear. All-day events are dates: with timeZone (IANA) they are placed by their dates in that zone, without it every all-day event whose dates overlap the window in some zone (UTC−12 … UTC+14) is returned. Series: without expand their master (with recurrence and exceptions) when an occurrence overlaps the window (sync clients); with expand=occurrences each occurrence in the window (occurrenceId, recurrenceId, exceptions applied, cancelled ones left out; etag = the series' ETag) for calendar views. At most 5,000 items (truncated: true when more matched; at most 1,000 occurrences per series).",
         "operationId": "ListEvents",
         "parameters": [
           {
@@ -2590,6 +3597,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
           }
         ]
       },
@@ -2635,6 +3647,112 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/events/search": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Full-text search in the events I may read",
+        "description": "q (2–200 characters, at most 10 words): every word must occur in title, description or location as a word prefix; case and accents are ignored. Upcoming events first (by start), then past ones (latest first). A series appears once, as its next occurrence (its last one when it is over) or as the one modified occurrence that matches. Events seen only as busy never match. limit: 1–100 (default 25); truncated: true when more match.",
+        "operationId": "SearchEvents",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventSearchResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/events/categories": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Categories of the events I may read",
+        "description": "Distinct names ignoring case, sorted, at most 500; categories of events seen only as busy are left out.",
+        "operationId": "ListEventCategories",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventCategoriesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
           }
         ]
       }
@@ -2645,7 +3763,7 @@
           "Events"
         ],
         "summary": "An event I see (with ETag)",
-        "description": "free_busy callers get the busy projection (times only, title null). 404 for events the caller has no level on, and for transparent events at free_busy (no existence leaks).",
+        "description": "free_busy callers get the busy projection (times and coverTitle only, title null). 404 for events the caller has no level on, and for transparent events at free_busy (no existence leaks).",
         "operationId": "GetEvent",
         "parameters": [
           {
@@ -2683,6 +3801,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
           }
         ]
       },
@@ -2691,7 +3814,7 @@
           "Events"
         ],
         "summary": "Change an event, or all occurrences of a series (edit; JSON Merge Patch, requires If-Match)",
-        "description": "Absent or null members stay unchanged; an empty description, location, url or color, or empty categories, remove the value. recurrence: a new rule (or null to stop recurring). Series: when the first occurrence moves, the exceptions (and rdates/exdates unless recurrence is given) shift with it; exceptions that no longer match an occurrence are dropped and listed in droppedExceptions. Below edit: 403. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /events/{id} (or *); stale: 412.",
+        "description": "Absent or null members stay unchanged (except coverTitle: null removes it); an empty coverTitle, description, location, url or color, or empty categories, remove the value. recurrence: a new rule (or null to stop recurring). Series: when the first occurrence moves, the exceptions (and rdates/exdates unless recurrence is given) shift with it; exceptions that no longer match an occurrence are dropped and listed in droppedExceptions. Below edit: 403. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /events/{id} (or *); stale: 412.",
         "operationId": "UpdateEvent",
         "parameters": [
           {
@@ -2751,6 +3874,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       },
@@ -2797,6 +3925,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -2807,7 +3940,7 @@
           "Events"
         ],
         "summary": "Change one occurrence of a series (edit; JSON Merge Patch, requires If-Match of the series)",
-        "description": "This occurrence only: title, description, location, status, transparency and its times (same kind and zone as the series) — stored as an exception keyed by recurrenceId (the occurrence's original start: UTC instant, or date for all-day series). Values equal to the series' follow the series again. 404: not a series, or no such occurrence (cancelled ones included). Below edit on the series: 403. Frozen calendars: 409. If-Match: the ETag of GET /events/{id} (or *); stale: 412. The response is the occurrence; its ETag header the series' new ETag.",
+        "description": "This occurrence only: title, coverTitle (null or empty: none for this occurrence), description, location, status, transparency and its times (same kind and zone as the series) — stored as an exception keyed by recurrenceId (the occurrence's original start: UTC instant, or date for all-day series). Values equal to the series' follow the series again. 404: not a series, or no such occurrence (cancelled ones included). Below edit on the series: 403. Frozen calendars: 409. If-Match: the ETag of GET /events/{id} (or *); stale: 412. The response is the occurrence; its ETag header the series' new ETag.",
         "operationId": "UpdateOccurrence",
         "parameters": [
           {
@@ -2875,6 +4008,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       },
@@ -2929,6 +4067,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -2994,6 +4137,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -3059,6 +4207,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -3107,6 +4260,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
           }
         ]
       },
@@ -3170,6 +4328,11 @@
         "security": [
           {
             "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:write"
+            ]
           }
         ]
       }
@@ -3208,6 +4371,1012 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AccessExplanationResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "events:read"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{id}/attendees": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Who is invited and how they answered (event level read)",
+        "operationId": "ListEventAttendees",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventAttendeesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Invite users to the event (event level edit)",
+        "description": "For the whole event (a series: all occurrences). People who cannot read the event get a user → read override with the invitation, which needs event level manage (else 403 insufficient_permission, also for unknown ids) and follows the rules of PUT /events/{id}/overrides: 422 override_invalid (not selectable), 403 external_sharing_not_allowed, 402 plan_limit_reached. Frozen calendars: 409 calendar_frozen. Needs a verified email.",
+        "operationId": "InviteEventAttendees",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteAttendeesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventAttendeesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{id}/attendees/{userId}": {
+      "delete": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Withdraw an invitation (event level edit), or remove myself",
+        "description": "Read access that came with the invitation ends when the caller has event level manage; otherwise it stays until someone who may change the event's permissions removes it.",
+        "operationId": "RemoveEventAttendee",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{id}/rsvp": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Answer my invitation: accepted, declined or tentative",
+        "description": "For the whole event (a series: all occurrences); can be changed any time. Not invited: 404.",
+        "operationId": "RespondToEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RsvpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventAttendeesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/feed-tokens": {
+      "get": {
+        "tags": [
+          "Feeds"
+        ],
+        "summary": "My iCal feed links (without secrets)",
+        "description": "Active links, ordered by creation. The URLs are shown only when created or rotated.",
+        "operationId": "ListFeedTokens",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedTokenListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Feeds"
+        ],
+        "summary": "Create an iCal feed link (the URL is shown once)",
+        "description": "scope: calendar (with calendarId of a calendar I see, else 404), aggregate (every calendar I see and have not hidden, plus Shared with me — recommended) or shared_with_me. labelMode default prefix_emoji, includePastDays 0–365 (default 90). The response carries the secret, the https URL and the webcal URL — they cannot be read again (only the hash is stored). At most 50 active links (409 conflict).",
+        "operationId": "CreateFeedToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeedTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedFeedTokenResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/feed-tokens/rotate-all": {
+      "post": {
+        "tags": [
+          "Feeds"
+        ],
+        "summary": "New secrets for all my feed links (each URL shown once)",
+        "description": "Every old URL stops working at once (404); settings stay. For a lost device or after a password reset.",
+        "operationId": "RotateAllFeedTokens",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedFeedTokenListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/feed-tokens/{id}": {
+      "get": {
+        "tags": [
+          "Feeds"
+        ],
+        "summary": "One of my feed links (without the secret, with ETag)",
+        "operationId": "GetFeedToken",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedTokenResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Feeds"
+        ],
+        "summary": "Change a feed link's name, label mode or past days (JSON Merge Patch, requires If-Match)",
+        "description": "Absent or null members stay unchanged; an empty name removes it. The URL stays the same. If-Match: the etag of the link (or *).",
+        "operationId": "UpdateFeedToken",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeedTokenRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeedTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedTokenResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Feeds"
+        ],
+        "summary": "Revoke a feed link",
+        "description": "Its URL answers 404 from now on, also where a render of it is cached. Calendar apps keep what they already synced until their next poll.",
+        "operationId": "RevokeFeedToken",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/feed-tokens/{id}/rotate": {
+      "post": {
+        "tags": [
+          "Feeds"
+        ],
+        "summary": "A new secret for a feed link (the new URL is shown once)",
+        "description": "The old URL stops working at once (404); settings stay. Clears needsNewLink.",
+        "operationId": "RotateFeedToken",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedFeedTokenResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Numbers of the instance",
+        "description": "All /admin operations need a session of an admin (404 for everybody else) with two-factor authentication (403 two_factor_required).",
+        "operationId": "GetAdminOverview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Accounts, newest first (cursor-paginated)",
+        "description": "search matches parts of email address and name.",
+        "operationId": "AdminListUsers",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "suspended",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "An account with its plan and the numbers of what it owns",
+        "operationId": "AdminGetUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetailsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/suspend": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Suspend an account (idempotent)",
+        "description": "No sign-in, sessions end within a minute, feeds and share links of the account answer 404. Nothing is deleted. Admins: 409.",
+        "operationId": "AdminSuspendUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/unsuspend": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Lift a suspension (idempotent)",
+        "description": "Feeds and share links work again.",
+        "operationId": "AdminUnsuspendUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/abuse-reports": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Open reports, oldest first; with resolved=true the resolved ones, newest first",
+        "operationId": "AdminListAbuseReports",
+        "parameters": [
+          {
+            "name": "resolved",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbuseReportListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/abuse-reports/{id}/resolve": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Dismiss a report or take the share link down",
+        "description": "taken_down revokes the link and closes all open reports about it. Already resolved: 409.",
+        "operationId": "AdminResolveAbuseReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveAbuseReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbuseReportResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/features": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Feature switches",
+        "operationId": "AdminListFeatures",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlagListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/features/{key}": {
+      "put": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Switch a feature on or off",
+        "description": "Applies at once. Switched-off features answer 403 feature_disabled. Features set by the deployment: 409.",
+        "operationId": "AdminSetFeature",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFeatureFlagRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlagResponse"
                 }
               }
             }
@@ -3414,10 +5583,796 @@
           }
         ]
       }
+    },
+    "/api/v1/app-passwords": {
+      "get": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "My app passwords for calendar apps (without secrets), and the CalDAV server address",
+        "operationId": "ListAppPasswords",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppPasswordListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Create an app password for a calendar app (shown once)",
+        "description": "For CalDAV only: sign in to the app with the account's email address and this password. It does not work for the web app or this api. At most 25 active ones (409 conflict). A password reset revokes all of them.",
+        "operationId": "CreateAppPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAppPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedAppPasswordResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app-passwords/{id}": {
+      "delete": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Revoke an app password",
+        "description": "The app using it can no longer sign in; what it already synced stays on the device.",
+        "operationId": "RevokeAppPassword",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/caldav-connections": {
+      "get": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "My accounts on external calendar servers, with their linked calendars",
+        "description": "Passwords are never returned.",
+        "operationId": "ListCalDavConnections",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalDavConnectionListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Connect an account on an external calendar server",
+        "description": "Signs in first; when that fails: 422 caldav_failed with reason (access_denied, not_caldav, unreachable, timeout, blocked_address, redirect, http_error, too_large). The password is stored encrypted. The same account again or more than 10: 409 conflict. Needs a verified email.",
+        "operationId": "CreateCalDavConnection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCalDavConnectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalDavConnectionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/caldav-connections/{id}": {
+      "patch": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Rename an account or enter its new password (JSON Merge Patch)",
+        "description": "Absent or null members stay unchanged. A new password is tried first (422 caldav_failed) and resumes the sync.",
+        "operationId": "UpdateCalDavConnection",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCalDavConnectionRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCalDavConnectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalDavConnectionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Disconnect an account",
+        "description": "Deletes the stored password and ends all syncs with it. Events stay where they are, on both sides.",
+        "operationId": "DeleteCalDavConnection",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/caldav-connections/{id}/calendars": {
+      "get": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "The calendars the account has now (asks the server)",
+        "description": "Failures: 422 caldav_failed with reason, as when connecting.",
+        "operationId": "ListRemoteCalendars",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteCalendarListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/caldav-connections/{id}/links": {
+      "post": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Link one of the account's calendars",
+        "description": "two_way and pull_only sync it with a calendar I manage (calendarId) and queue the first sync; live_only is for booking pages and never copies its events. Events with permissions of their own are not sent unless sendRestricted. two_way on the Free plan: 402 plan_limit_reached; either calendar linked already: 409 conflict; frozen: 409 calendar_frozen.",
+        "operationId": "CreateCalDavLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCalDavLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalDavLinkResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/caldav-links/{id}": {
+      "patch": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Change the direction of a synced calendar (JSON Merge Patch)",
+        "description": "Absent or null members stay unchanged. live_only cannot be changed to or from.",
+        "operationId": "UpdateCalDavLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCalDavLinkRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCalDavLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalDavLinkResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Unlink a calendar",
+        "description": "Ends the sync. Events stay where they are, on both sides.",
+        "operationId": "DeleteCalDavLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/caldav-links/{id}/sync": {
+      "post": {
+        "tags": [
+          "CalDAV"
+        ],
+        "summary": "Sync now",
+        "description": "Queues a sync and answers 202; lastRunAt changes when it is done. confirmDeletions=true also deletes the pendingDeletions events that disappeared on the other server. live_only or needsReconnect: 409 conflict.",
+        "operationId": "SyncCalDavLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "confirmDeletions",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/ical/v1/{token}.ics": {
+      "get": {
+        "tags": [
+          "Feeds"
+        ],
+        "summary": "Personal iCal feed (the token is the credential)",
+        "description": "What the token's owner sees, per event through the permission engine: busy-only events as Busy without details, read-only and editable events labelled per the token's label mode. Series as RRULE plus exceptions, VTIMEZONE for every TZID. ETag/If-None-Match → 304; 404 for unknown and revoked tokens, 410 while the owner's account is being deleted. 60 requests per hour per token (burst 10) and 600 per hour per client IP over all feeds, then 429 with Retry-After.",
+        "operationId": "GetFeed",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ical/v1/s/{token}.ics": {
+      "get": {
+        "tags": [
+          "Feeds"
+        ],
+        "summary": "Anonymous share-link iCal feed (the token is the credential)",
+        "description": "The calendar as the anonymous principal sees it, the link's level (free_busy or read) as ceiling: no event is ever more than the link allows. No access labels or app links. 404 for unknown, revoked and expired links. Same caching and rate limit as personal feeds.",
+        "operationId": "GetShareLinkFeed",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AbuseReportCreator": {
+        "required": [
+          "id",
+          "email",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
+      "AbuseReportListResponse": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AbuseReportResponse"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AbuseReportResponse": {
+        "required": [
+          "id",
+          "reason",
+          "details",
+          "reporterEmail",
+          "createdAt",
+          "calendarName",
+          "linkLabel",
+          "linkActive",
+          "creator",
+          "resolvedAt",
+          "resolution",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "details": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reporterEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "calendarName": {
+            "type": "string"
+          },
+          "linkLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "linkActive": {
+            "type": "boolean"
+          },
+          "creator": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AbuseReportCreator"
+              }
+            ]
+          },
+          "resolvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "resolution": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AcceptInviteRequest": {
         "required": [
           "token"
@@ -3486,6 +6441,416 @@
             "maxLength": 100,
             "minLength": 0,
             "type": "string"
+          }
+        }
+      },
+      "AdminOverviewResponse": {
+        "required": [
+          "users",
+          "newUsers",
+          "suspendedUsers",
+          "openAbuseReports"
+        ],
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newUsers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "suspendedUsers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "openAbuseReports": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminUserDetailsResponse": {
+        "required": [
+          "user",
+          "plan",
+          "calendars",
+          "ownedGroups",
+          "memberships",
+          "activeShareLinks"
+        ],
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AdminUserResponse"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "calendars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ownedGroups": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "memberships": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeShareLinks": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminUserListResponse": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserResponse"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AdminUserResponse": {
+        "required": [
+          "id",
+          "email",
+          "emailVerified",
+          "displayName",
+          "twoFactorEnabled",
+          "isAdmin",
+          "createdAt",
+          "suspendedAt",
+          "suspensionReason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "twoFactorEnabled": {
+            "type": "boolean"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "suspendedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "suspensionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ApiTokenListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiTokenResponse"
+            }
+          }
+        }
+      },
+      "ApiTokenResponse": {
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "scopes",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt",
+          "disabled"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AppPasswordListResponse": {
+        "required": [
+          "items",
+          "serverUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppPasswordResponse"
+            }
+          },
+          "serverUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "AppPasswordResponse": {
+        "required": [
+          "id",
+          "name",
+          "lastUsedAt",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AttendeeResponse": {
+        "required": [
+          "userId",
+          "displayName",
+          "optional",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "respondedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "CalDavConnectionListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalDavConnectionResponse"
+            }
+          }
+        }
+      },
+      "CalDavConnectionResponse": {
+        "required": [
+          "id",
+          "name",
+          "serverUrl",
+          "username",
+          "needsReconnect",
+          "links",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "serverUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "username": {
+            "type": "string"
+          },
+          "needsReconnect": {
+            "type": "boolean"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalDavLinkResponse"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CalDavLinkResponse": {
+        "required": [
+          "id",
+          "url",
+          "name",
+          "mode",
+          "calendarId",
+          "sendRestricted",
+          "lastRunAt",
+          "lastSuccessAt",
+          "lastError",
+          "pendingDeletions",
+          "eventCount",
+          "skippedCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sendRestricted": {
+            "type": "boolean"
+          },
+          "lastRunAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastSuccessAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pendingDeletions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "eventCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skippedCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -3667,6 +7032,155 @@
           }
         }
       },
+      "CreateAbuseReportRequest": {
+        "required": [
+          "url",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "details": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CreateApiTokenRequest": {
+        "required": [
+          "name",
+          "scopes"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scopes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "expiresInDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CreateApiTokenResponse": {
+        "required": [
+          "apiToken",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "apiToken": {
+            "$ref": "#/components/schemas/ApiTokenResponse"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateAppPasswordRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateCalDavConnectionRequest": {
+        "required": [
+          "serverUrl",
+          "username",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "serverUrl": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 320,
+            "minLength": 0,
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
+      "CreateCalDavLinkRequest": {
+        "required": [
+          "url",
+          "mode"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sendRestricted": {
+            "type": "boolean"
+          }
+        }
+      },
       "CreateCalendarRequest": {
         "required": [
           "name",
@@ -3782,6 +7296,14 @@
               "string"
             ]
           },
+          "coverTitle": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "description": {
             "maxLength": 20000,
             "minLength": 0,
@@ -3847,6 +7369,47 @@
           }
         }
       },
+      "CreateFeedTokenRequest": {
+        "required": [
+          "scope"
+        ],
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "labelMode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "includePastDays": {
+            "maximum": 365,
+            "minimum": 0,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "CreateGrantRequest": {
         "required": [
           "principal",
@@ -3880,6 +7443,36 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "CreateIcsSubscriptionRequest": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "intervalMinutes": {
+            "maximum": 10080,
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -3937,6 +7530,34 @@
           }
         }
       },
+      "CreateShareLinkRequest": {
+        "required": [
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiresInDays": {
+            "maximum": 3650,
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "EnableTwoFactorRequest": {
         "required": [
           "code",
@@ -3956,11 +7577,36 @@
           }
         }
       },
+      "EntitlementsResponse": {
+        "required": [
+          "plan",
+          "trialEndsAt",
+          "limits"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string"
+          },
+          "trialEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/PlanLimitsResponse"
+          }
+        }
+      },
       "ErrorCode": {
         "enum": [
+          "account_suspended",
           "bad_request",
           "billing_owner_must_be_owner",
           "billing_owner_transfer_required",
+          "caldav_failed",
           "calendar_frozen",
           "conflict",
           "csrf_header_missing",
@@ -3968,9 +7614,14 @@
           "email_domain_not_allowed",
           "email_not_verified",
           "external_sharing_not_allowed",
+          "feature_disabled",
           "feature_not_in_plan",
           "group_frozen",
           "group_has_calendars",
+          "ics_fetch_failed",
+          "ics_invalid",
+          "ics_too_complex",
+          "ics_too_many_events",
           "insufficient_permission",
           "internal_error",
           "invalid_credentials",
@@ -3993,6 +7644,7 @@
           "time_zone_invalid",
           "token_expired",
           "token_invalid",
+          "transfer_would_freeze",
           "two_factor_required",
           "uid_conflict",
           "unauthenticated",
@@ -4001,6 +7653,39 @@
         ],
         "type": "string",
         "description": "Stable machine-readable error code (part of the contract; never renamed)."
+      },
+      "EventAttendeesResponse": {
+        "required": [
+          "eventId",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendeeResponse"
+            }
+          }
+        }
+      },
+      "EventCategoriesResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       },
       "EventCreatorResponse": {
         "required": [
@@ -4041,6 +7726,13 @@
               "null",
               "string"
             ]
+          },
+          "coverTitle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The occurrence's own cover title. \"\" (empty): explicitly no cover title for this occurrence (overrides the series; busy viewers see \"Busy\"). Absent or null: inherits the series' coverTitle."
           },
           "description": {
             "type": [
@@ -4085,6 +7777,24 @@
                 "$ref": "#/components/schemas/EventTimeResponse"
               }
             ]
+          }
+        }
+      },
+      "EventFilterResponse": {
+        "required": [
+          "categories",
+          "etag"
+        ],
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "etag": {
+            "type": "string"
           }
         }
       },
@@ -4199,6 +7909,12 @@
             ]
           },
           "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverTitle": {
             "type": [
               "null",
               "string"
@@ -4367,6 +8083,24 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "EventSearchResponse": {
+        "required": [
+          "items",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventResponse"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
           }
         }
       },
@@ -4565,6 +8299,135 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "FeatureFlagListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureFlagResponse"
+            }
+          }
+        }
+      },
+      "FeatureFlagResponse": {
+        "required": [
+          "key",
+          "enabled",
+          "locked",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "FeedTokenListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedTokenResponse"
+            }
+          }
+        }
+      },
+      "FeedTokenResponse": {
+        "required": [
+          "id",
+          "scope",
+          "calendarId",
+          "name",
+          "labelMode",
+          "includePastDays",
+          "needsNewLink",
+          "lastUsedAt",
+          "rotatedAt",
+          "createdAt",
+          "updatedAt",
+          "etag"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "labelMode": {
+            "type": "string"
+          },
+          "includePastDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "needsNewLink": {
+            "type": "boolean"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "rotatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "etag": {
+            "type": "string"
           }
         }
       },
@@ -4833,6 +8696,294 @@
           }
         }
       },
+      "IcsSubscriptionListResponse": {
+        "required": [
+          "items",
+          "minIntervalMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IcsSubscriptionResponse"
+            }
+          },
+          "minIntervalMinutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "IcsSubscriptionResponse": {
+        "required": [
+          "id",
+          "calendarId",
+          "name",
+          "host",
+          "intervalMinutes",
+          "enabled",
+          "lastRunAt",
+          "lastSuccessAt",
+          "lastError",
+          "nextRunAt",
+          "eventCount",
+          "createdBy",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "calendarId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "intervalMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "lastRunAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastSuccessAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nextRunAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "eventCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "IcsUploadCounts": {
+        "required": [
+          "total",
+          "created",
+          "duplicates",
+          "skipped",
+          "series",
+          "modifiedOccurrences",
+          "cancelledOccurrences"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "created": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "duplicates": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "series": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modifiedOccurrences": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelledOccurrences": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "IcsUploadItem": {
+        "required": [
+          "uid",
+          "title",
+          "start",
+          "end",
+          "allDay",
+          "rrule",
+          "modifiedOccurrences",
+          "cancelledOccurrences",
+          "action",
+          "reason",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "uid": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "start": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EventTimeResponse"
+              }
+            ]
+          },
+          "end": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EventTimeResponse"
+              }
+            ]
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "rrule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modifiedOccurrences": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelledOccurrences": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "IcsUploadResponse": {
+        "required": [
+          "calendarId",
+          "dryRun",
+          "counts",
+          "warnings",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/IcsUploadCounts"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IcsUploadWarning"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IcsUploadItem"
+            }
+          }
+        }
+      },
+      "IcsUploadWarning": {
+        "required": [
+          "code",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "InviteAttendeesRequest": {
+        "required": [
+          "userIds"
+        ],
+        "type": "object",
+        "properties": {
+          "userIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "optional": {
+            "type": "boolean"
+          }
+        }
+      },
       "InviteListResponse": {
         "required": [
           "items",
@@ -4935,6 +9086,85 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "IssuedAppPasswordResponse": {
+        "required": [
+          "appPassword",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "appPassword": {
+            "$ref": "#/components/schemas/AppPasswordResponse"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "IssuedFeedTokenListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssuedFeedTokenResponse"
+            }
+          }
+        }
+      },
+      "IssuedFeedTokenResponse": {
+        "required": [
+          "feedToken",
+          "token",
+          "url",
+          "webcalUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "feedToken": {
+            "$ref": "#/components/schemas/FeedTokenResponse"
+          },
+          "token": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "webcalUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "IssuedShareLinkResponse": {
+        "required": [
+          "shareLink",
+          "token",
+          "url",
+          "webcalUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "shareLink": {
+            "$ref": "#/components/schemas/ShareLinkResponse"
+          },
+          "token": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "webcalUrl": {
+            "type": "string",
+            "format": "uri"
           }
         }
       },
@@ -5076,6 +9306,7 @@
           "timeZone",
           "weekStart",
           "twoFactorEnabled",
+          "isAdmin",
           "createdAt"
         ],
         "type": "object",
@@ -5103,6 +9334,9 @@
             "type": "string"
           },
           "twoFactorEnabled": {
+            "type": "boolean"
+          },
+          "isAdmin": {
             "type": "boolean"
           },
           "createdAt": {
@@ -5268,6 +9502,79 @@
           }
         }
       },
+      "PlanLimitsResponse": {
+        "required": [
+          "ownedCalendars",
+          "ownedGroups",
+          "membersPerGroup",
+          "eventsWithOverrides",
+          "overridesPerEvent",
+          "icsSubscriptions",
+          "minIcsSyncMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "ownedCalendars": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "ownedGroups": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "membersPerGroup": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "eventsWithOverrides": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "overridesPerEvent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "icsSubscriptions": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "minIcsSyncMinutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PreviewIcsSubscriptionRequest": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
       "PreviewInviteRequest": {
         "required": [
           "token"
@@ -5371,7 +9678,7 @@
             "description": "Validation errors by field (code `validation_failed`)."
           }
         },
-        "description": "RFC 9457 problem details. Further members depend on the code (e.g. `limit`, `required`, `actual`)."
+        "description": "RFC 9457 problem details. Further members depend on the code (e.g. `limit`, `plan` and `trialEndsAt` for `plan_limit_reached`; `required`, `actual`)."
       },
       "PutCalendarPrefsRequest": {
         "required": [
@@ -5392,6 +9699,23 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "PutEventFilterRequest": {
+        "required": [
+          "categories"
+        ],
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -5466,6 +9790,40 @@
           }
         }
       },
+      "RemoteCalendarListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemoteCalendarResponse"
+            }
+          }
+        }
+      },
+      "RemoteCalendarResponse": {
+        "required": [
+          "url",
+          "name",
+          "readOnly"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "name": {
+            "type": "string"
+          },
+          "readOnly": {
+            "type": "boolean"
+          }
+        }
+      },
       "ReplaceOverridesRequest": {
         "required": [
           "overrides"
@@ -5503,6 +9861,31 @@
             "maxLength": 128,
             "minLength": 0,
             "type": "string"
+          },
+          "rotateFeedTokens": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "ResolveAbuseReportRequest": {
+        "required": [
+          "resolution"
+        ],
+        "type": "object",
+        "properties": {
+          "resolution": {
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5544,6 +9927,17 @@
             "type": "string"
           },
           "viewer": {
+            "type": "string"
+          }
+        }
+      },
+      "RsvpRequest": {
+        "required": [
+          "response"
+        ],
+        "type": "object",
+        "properties": {
+          "response": {
             "type": "string"
           }
         }
@@ -5595,6 +9989,88 @@
           }
         }
       },
+      "SetFeatureFlagRequest": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "ShareLinkListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShareLinkResponse"
+            }
+          }
+        }
+      },
+      "ShareLinkResponse": {
+        "required": [
+          "id",
+          "calendarId",
+          "level",
+          "label",
+          "expiresAt",
+          "createdBy",
+          "createdAt",
+          "lastUsedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "calendarId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "level": {
+            "type": "string"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "SplitEventRequest": {
         "required": [
           "recurrenceId"
@@ -5631,6 +10107,14 @@
           },
           "title": {
             "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverTitle": {
+            "maxLength": 200,
             "minLength": 0,
             "type": [
               "null",
@@ -5699,6 +10183,19 @@
                 "$ref": "#/components/schemas/EventRecurrenceRequest"
               }
             ]
+          }
+        }
+      },
+      "SuspendUserRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
           }
         }
       },
@@ -5772,6 +10269,40 @@
           }
         }
       },
+      "TransferCalendarRequest": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "groupRoleDefaults": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RoleDefaultsRequest"
+              }
+            ]
+          },
+          "keepGroupAccess": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "acceptFreeze": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "TwoFactorSetupResponse": {
         "required": [
           "sharedKey",
@@ -5800,6 +10331,44 @@
           "recoveryCodesLeft": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "UpdateCalDavConnectionRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "password": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "UpdateCalDavLinkRequest": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sendRestricted": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -5893,6 +10462,14 @@
               "string"
             ]
           },
+          "coverTitle": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "description": {
             "maxLength": 20000,
             "minLength": 0,
@@ -5958,6 +10535,34 @@
           }
         }
       },
+      "UpdateFeedTokenRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "labelMode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "includePastDays": {
+            "maximum": 365,
+            "minimum": 0,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "UpdateGrantRequest": {
         "type": "object",
         "properties": {
@@ -5996,6 +10601,34 @@
           }
         }
       },
+      "UpdateIcsSubscriptionRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "intervalMinutes": {
+            "maximum": 10080,
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "UpdateNotificationSettingsRequest": {
         "required": [
           "types"
@@ -6019,6 +10652,14 @@
         "properties": {
           "title": {
             "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverTitle": {
+            "maxLength": 200,
             "minLength": 0,
             "type": [
               "null",
@@ -6113,6 +10754,11 @@
         "description": "Session cookie set by POST /api/v1/auth/login (web app, same origin). Unsafe methods also need the header `X-Requested-With: scal`.",
         "name": "__Host-scal",
         "in": "cookie"
+      },
+      "apiToken": {
+        "type": "http",
+        "description": "Personal access token (`scal_pat_…`) created in the settings. Operations list the scope the token needs; operations without this scheme need a session.",
+        "scheme": "bearer"
       }
     }
   },
@@ -6127,6 +10773,9 @@
       "name": "Me"
     },
     {
+      "name": "API tokens"
+    },
+    {
       "name": "Groups"
     },
     {
@@ -6136,7 +10785,16 @@
       "name": "Events"
     },
     {
+      "name": "Administration"
+    },
+    {
+      "name": "Feeds"
+    },
+    {
       "name": "Notifications"
+    },
+    {
+      "name": "CalDAV"
     }
   ]
 }

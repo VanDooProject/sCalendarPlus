@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.IntegrationTests.Infrastructure;
 using SCalenderPlus.IntegrationTests.Problems;
@@ -64,6 +65,22 @@ public sealed class PasskeyTests(PostgresFixture postgres) : IAsyncLifetime
 
         using var login = await LoginAsync(_host.CreateClient(), authenticator);
         Assert.False((bool)JsonNode.Parse(await login.Content.ReadAsStringAsync(Ct))!["twoFactorRequired"]!);
+        client.Dispose();
+    }
+
+    [Fact]
+    public async Task A_suspended_account_is_refused()
+    {
+        var (_, userId, client) = await SignedInUserAsync();
+        using var authenticator = new SoftwareAuthenticator();
+        await AddPasskeyAsync(client, authenticator);
+        await _host.QueryAsync(db => db.Database.ExecuteSqlAsync($"UPDATE users SET suspended_at = now() WHERE id = {userId}", Ct));
+
+        using var other = _host.CreateClient();
+        using var login = await LoginAsync(other, authenticator);
+
+        await ProblemResponse.AssertProblemAsync(login, HttpStatusCode.Forbidden, ErrorCodes.AccountSuspended);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await other.GetAsync(Relative("/api/v1/me"), Ct)).StatusCode);
         client.Dispose();
     }
 

@@ -1,7 +1,109 @@
 {
   "app": {
-    "name": "sCalenderPlus",
     "tagline": "Shared calendars with per-event permissions."
+  },
+  "legal": {
+    "label": "Legal",
+    "imprint": "Imprint",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "support": "Support",
+    "agreement": "By creating an account you agree to the {terms} and acknowledge the {privacy}.",
+    "termsLink": "terms of use",
+    "privacyLink": "privacy policy",
+    "help": "Help",
+    "external": "The operator of {app} publishes this page on its own website:",
+    "contact": "Contact:",
+    "template": {
+      "title": "Template",
+      "text": "The operator of this {app} instance hasn't published this page yet. This is a minimal template that shows what belongs here. Operators: publish your own page and set"
+    },
+    "pages": {
+      "imprint": {
+        "title": "Imprint",
+        "variable": "PUBLIC_BRAND_IMPRINT_URL",
+        "provider": {
+          "title": "Service provider",
+          "text": "[Name of the person or company operating this service] · [Postal address]"
+        },
+        "contact": {
+          "title": "Contact",
+          "text": "[Email address] · [Phone number, if required]"
+        },
+        "register": {
+          "title": "Register entry and VAT ID",
+          "text": "[Commercial register, register number and VAT identification number, where applicable]"
+        },
+        "responsible": {
+          "title": "Responsible for the content",
+          "text": "[Name and address of the person responsible for the content]"
+        }
+      },
+      "privacy": {
+        "title": "Privacy policy",
+        "variable": "PUBLIC_BRAND_PRIVACY_URL",
+        "controller": {
+          "title": "Who is responsible",
+          "text": "[Name and contact details of the operator of {app}; data protection officer, if appointed]"
+        },
+        "data": {
+          "title": "What {app} stores",
+          "text": "Your account (email address, display name, password hash, two-factor settings, language and time zone); the calendars, events, permissions, memberships and invitations you create or that are shared with you; secret links to your personal calendar feeds; the addresses of external calendars you subscribe to; server, user name and encrypted password of calendar accounts you connect; names and times of use of your app passwords and API tokens; security records such as sign-ins and the change history of shared calendars."
+        },
+        "cookies": {
+          "title": "Cookies and browser storage",
+          "text": "One session cookie keeps you signed in. Your choice of language and theme and dismissed notices are stored in your browser. {app} uses no tracking or advertising cookies."
+        },
+        "emails": {
+          "title": "Emails and messages",
+          "text": "{app} sends emails to confirm your address, reset your password and deliver invitations you receive. If you link a Telegram chat, notifications also go there; Telegram then receives their text and your chat's id, under its own privacy policy."
+        },
+        "calendarApps": {
+          "title": "Calendar apps you connect",
+          "text": "When you subscribe to a feed in another calendar app (for example Google Calendar or Outlook), that provider receives and keeps a copy of what you may see, under its own privacy policy. When you connect a calendar account (for example iCloud or Nextcloud), {app} exchanges the events of the calendars you choose with that provider."
+        },
+        "rights": {
+          "title": "Your rights",
+          "text": "You can access, correct and export your data, delete your account, object to processing and complain to a data protection supervisory authority."
+        },
+        "operator": {
+          "title": "To be completed by the operator",
+          "text": "[Purposes and legal bases, retention periods, hosting provider and other recipients, transfers outside the EU, contact for data protection requests]"
+        }
+      },
+      "terms": {
+        "title": "Terms of use",
+        "variable": "PUBLIC_BRAND_TERMS_URL",
+        "service": {
+          "title": "The service",
+          "text": "[Who offers {app}] provides shared calendars with permissions per event, usable in the browser and through calendar feeds."
+        },
+        "account": {
+          "title": "Your account",
+          "text": "Give accurate information, keep your password and second factor safe and treat your feed links like passwords."
+        },
+        "use": {
+          "title": "Acceptable use",
+          "text": "No unlawful content, no harassment or spam, no attempts to access other people's data or to disrupt the service."
+        },
+        "content": {
+          "title": "Your content",
+          "text": "What you add stays yours and is your responsibility. You allow the operator to store it and show it to the people you share it with."
+        },
+        "plans": {
+          "title": "Plans and payment",
+          "text": "[Plans, prices, billing and cancellation, if paid plans are offered]"
+        },
+        "end": {
+          "title": "Ending your use",
+          "text": "You can delete your account at any time. [Conditions under which the operator may suspend or end accounts]"
+        },
+        "operator": {
+          "title": "To be completed by the operator",
+          "text": "[Availability, changes to these terms, liability, governing law and place of jurisdiction]"
+        }
+      }
+    }
   },
   "environment": "Environment: {name}",
   "common": {
@@ -44,7 +146,8 @@
     "groups": "My groups",
     "noGroups": "No groups yet.",
     "groupsError": "Groups could not be loaded.",
-    "newCalendar": "New calendar"
+    "newCalendar": "New calendar",
+    "categories": "Categories"
   },
   "verifyBanner": {
     "text": "Please confirm your email address {email} to invite others and accept invitations.",
@@ -65,6 +168,7 @@
     },
     "allDay": "All day",
     "busy": "Busy",
+    "busyCover": "{title} (busy)",
     "readOnly": "read-only",
     "sharedWithMe": "Shared with me",
     "emptyRange": "No events in this period.",
@@ -101,10 +205,13 @@
       "createdByName": "Created by {name}",
       "access": "Your access",
       "description": "Description",
-      "recurring": "Repeats"
+      "recurring": "Repeats",
+      "categories": "Categories",
+      "coverTitle": "Others who only see busy time see: {coverTitle}"
     },
     "settings": "Calendar settings",
-    "settingsOf": "Settings of {name}"
+    "settingsOf": "Settings of {name}",
+    "filteredBy": "Only events in: {categories}"
   },
   "calendarSettings": {
     "title": "{name}: settings",
@@ -228,6 +335,22 @@
       "changed": "Someone else changed this calendar. The current version was loaded; your edits are kept, please check and save again.",
       "forbidden": "You are not allowed to do that in this calendar.",
       "grantExists": "This person or group already has access. Change their level in the list instead."
+    },
+    "transfer": {
+      "title": "Transfer",
+      "description": "Give the calendar to a group you manage, or take it over from its group. Events and sharing stay.",
+      "open": "Transfer calendar",
+      "noTargets": "You can transfer calendars to groups where you are an admin or owner.",
+      "dialogTitle": "Transfer {name}",
+      "dialogDescription": "The new owner decides about the calendar, and it counts against their plan.",
+      "to": "New owner",
+      "me": "Me (personal calendar)",
+      "keepAccess": "Members of {group} keep their access",
+      "keepAccessHint": "Untick to remove their access, including events shared with them personally.",
+      "wouldFreeze": "The new owner's plan has no room for another calendar. The calendar would be frozen: everyone can still see it, but nobody can add or change events until the plan is upgraded or another calendar is removed.",
+      "submit": "Transfer",
+      "submitFreeze": "Transfer and freeze",
+      "done": "Calendar {name} transferred."
     }
   },
   "groups": {
@@ -458,7 +581,7 @@
       "recoveryLeft": "No recovery codes left | One recovery code left | {n} recovery codes left",
       "recoveryLow": "You're running out of recovery codes. Create new ones so you don't get locked out.",
       "recoveryCodes": "Recovery codes",
-      "recoveryFileHeader": "sCalenderPlus recovery codes. Each code works once. Keep them somewhere safe.",
+      "recoveryFileHeader": "{app} recovery codes. Each code works once. Keep them somewhere safe.",
       "codesTitle": "Save your recovery codes",
       "codesText": "If you lose your phone, each of these codes lets you sign in once. They are shown only now.",
       "codesSaved": "I saved my codes",
@@ -553,6 +676,7 @@
       "description": "Welcome back. Sign in to your calendars.",
       "forgot": "Forgot password?",
       "rememberMe": "Keep me signed in",
+      "rememberMeHint": "Also stores your next 14 days on this device, to read them offline.",
       "submit": "Sign in",
       "noAccount": "New here?",
       "register": "Create an account",
@@ -595,13 +719,16 @@
     },
     "reset": {
       "title": "Choose a new password",
-      "description": "Your new password signs you out on all other devices.",
+      "description": "Your new password signs you out on all other devices and revokes the app passwords of your calendar apps.",
       "submit": "Set new password",
       "doneTitle": "Password changed",
       "doneText": "You can now sign in with your new password.",
       "toLogin": "Sign in",
       "invalidText": "The reset link is invalid, expired or was already used. Request a new one.",
-      "requestNew": "Request a new link"
+      "requestNew": "Request a new link",
+      "rotateFeeds": "Also rotate my calendar feed links",
+      "rotateFeedsHint": "Gives every feed link a new secret address, in case someone else has one. Afterwards, get the new addresses under Settings → Calendar feeds.",
+      "feedsRotated": "Your feed links got new addresses. After signing in, get them under Settings → Calendar feeds and update your calendar apps."
     },
     "verify": {
       "title": "Confirm email address",
@@ -623,7 +750,8 @@
     "email": "Enter a valid email address.",
     "passwordLength": "Use at least {min} characters.",
     "passwordMismatch": "The passwords don't match.",
-    "code": "Enter the 6-digit code."
+    "code": "Enter the 6-digit code.",
+    "maxLength": "Use at most {max} characters."
   },
   "errors": {
     "unexpected": "Something went wrong. Please try again.",
@@ -631,7 +759,7 @@
     "checkFields": "Please check the highlighted fields.",
     "rateLimitedRetry": "Too many attempts. Please try again in {wait}.",
     "apiUnavailableTitle": "We can't reach the server",
-    "apiUnavailable": "sCalenderPlus is temporarily unavailable. Please try again in a moment.",
+    "apiUnavailable": "{app} is temporarily unavailable. Please try again in a moment.",
     "code": {
       "bad_request": "The request could not be processed.",
       "billing_owner_must_be_owner": "The billing owner must be an owner of the group.",
@@ -672,7 +800,15 @@
       "uid_conflict": "An event with this identifier already exists.",
       "unauthenticated": "Please sign in to continue.",
       "unsupported_media_type": "This file type is not supported.",
-      "validation_failed": "Please check your input."
+      "validation_failed": "Please check your input.",
+      "account_suspended": "This account is suspended. Contact the operator.",
+      "feature_disabled": "This feature is switched off at the moment.",
+      "ics_invalid": "The file is not a valid calendar (.ics) file.",
+      "ics_too_complex": "The file takes too long to process. Split it into smaller files (for example by year).",
+      "ics_too_many_events": "The file has more than 5,000 events. Split it into smaller files.",
+      "transfer_would_freeze": "The new owner's plan has no room for this calendar; it would be frozen.",
+      "ics_fetch_failed": "The calendar could not be loaded from this address.",
+      "caldav_failed": "The other calendar server could not be used."
     }
   },
   "notFound": {
@@ -708,7 +844,11 @@
       "more": "More options",
       "timeZone": "Time zone",
       "timeZoneHint": "The event keeps this zone's wall-clock time.",
-      "endBeforeStart": "The end must be after the start."
+      "endBeforeStart": "The end must be after the start.",
+      "categories": "Categories",
+      "categoriesHint": "Separate several with Enter or a comma.",
+      "coverTitle": "Cover title",
+      "coverTitleHint": "Optional. Shown instead of “Busy” to people who may only see that you're busy."
     },
     "scope": {
       "label": "Apply the change to",
@@ -717,6 +857,7 @@
       "all": "All events",
       "deleteThis": "Delete this event only",
       "deleteAll": "Delete all events of the series",
+      "categoriesHint": "Categories apply to the whole series, so they can’t be changed for one event only.",
       "ruleHint": "A new repeat rule can't apply to a single event.",
       "countHint": "The new series has {n} events, counted from this one.",
       "deleteFollowing": "Delete this and following events"
@@ -804,6 +945,12 @@
       }
     }
   },
+  "offline": {
+    "title": "No connection",
+    "text": "Your next days as of {time}. Changes are not possible right now.",
+    "empty": "No events in the stored days.",
+    "untitled": "Untitled event"
+  },
   "permissions": {
     "tabs": {
       "label": "Event sections",
@@ -872,7 +1019,8 @@
       "result": "{name}: {level}",
       "resultMe": "Your access: {level}",
       "hiddenAsTransparent": "{name}: Hidden (the event is marked as free, so busy-only viewers don't see it)",
-      "decisive": "Decides"
+      "decisive": "Decides",
+      "busySees": "Sees “{title}” instead of the title, and no details."
     },
     "steps": {
       "share_link": "Access through a share link: {calendarLevel}.",
@@ -894,6 +1042,793 @@
       "link_ceiling": "A share link gives at most what the link allows: {level}.",
       "result": "Result: {level}.",
       "unknown": "Step “{kind}”."
+    },
+    "busyPreview": "People with “Busy only” see “{title}” instead of the title, and no details."
+  },
+  "trial": {
+    "daysLeft": "Pro trial: {n} day left | Pro trial: {n} days left",
+    "until": "Your account has the Pro plan's limits until {date}, then the Free plan's.",
+    "dismiss": "Hide the trial notice"
+  },
+  "paywall": {
+    "title": {
+      "owned_calendars": "Calendar limit reached",
+      "owned_groups": "Group limit reached",
+      "members_per_group": "This group is full",
+      "events_with_overrides": "Limit for custom permissions reached",
+      "overrides_per_event": "Too many custom permissions on this event",
+      "ics_subscriptions": "Limit for subscribed calendars reached",
+      "unknown": "Plan limit reached",
+      "feature": "Not included in this plan"
+    },
+    "label": {
+      "owned_calendars": "Calendars",
+      "owned_groups": "Groups you own",
+      "members_per_group": "Members of this group",
+      "events_with_overrides": "Upcoming events with custom permissions",
+      "overrides_per_event": "Custom permission entries on this event",
+      "ics_subscriptions": "Subscribed calendars",
+      "unknown": "Used"
+    },
+    "used": "{used} of {max}",
+    "max": "Limit: {max}",
+    "plan": {
+      "free": "This is the limit of the Free plan.",
+      "trial": "This is the limit of Pro, which applies during the trial until {date}.",
+      "pro": "This is the limit of the Pro plan.",
+      "team": "This is the limit of the Team plan.",
+      "selfhost": "The operator of this server has set this limit.",
+      "unknown": "This is the limit of the current plan."
+    },
+    "feature": "This feature isn't part of the {plan} plan.",
+    "featureUnknownPlan": "This feature isn't part of the current plan.",
+    "planNames": {
+      "free": "Free",
+      "pro": "Pro",
+      "team": "Team",
+      "selfhost": "self-hosted"
+    },
+    "benefit": {
+      "owned_calendars": "Pro has room for many more calendars.",
+      "owned_groups": "Running several groups? Pro lets you own more of them.",
+      "members_per_group": "Your group is growing. Pro has room for many more members per group.",
+      "events_with_overrides": "Private and locked entries are Pro's superpower: unlimited with Pro.",
+      "overrides_per_event": "Pro allows many more custom permission entries per event.",
+      "ics_subscriptions": "Pro lets your calendars follow many more external calendars, and updates them every hour.",
+      "unknown": "Pro raises this limit.",
+      "feature": "Pro includes it.",
+      "trial": "After the trial ends on {date}, the Free plan's limits apply unless you upgrade to Pro."
+    },
+    "ownerOnly": "This limit comes from the owner's plan, so only the owner can upgrade it.",
+    "comingSoon": "Upgrades are coming soon: there is no checkout during the beta.",
+    "notNow": "Not now",
+    "ok": "OK"
+  },
+  "icsImport": {
+    "cardTitle": "Import events",
+    "cardDescription": "Bring your events from Google Calendar, Outlook or Apple Calendar: export them as an .ics file and upload it here. You see what will be added before anything changes.",
+    "open": "Import .ics file",
+    "frozen": "Importing is paused while the calendar is frozen.",
+    "title": "Import into {name}",
+    "description": "Recurring events keep their rules, changed and cancelled dates. Events this calendar already has are left out, so importing the same file again adds nothing.",
+    "noFile": "No file chosen",
+    "choose": "Choose file",
+    "chooseAnother": "Choose another file",
+    "hint": "An .ics file of up to 5 MB and 5,000 events. In Google Calendar: Settings → Import & export → Export. In Outlook: save the calendar as an iCalendar file.",
+    "tooLarge": "The file is larger than 5 MB. Export a shorter period or split the calendar.",
+    "counts": {
+      "created": "Nothing new | 1 new event | {n} new events",
+      "duplicates": "None already here | 1 already here | {n} already here",
+      "skipped": "None skipped | 1 can't be imported | {n} can't be imported",
+      "series": "{series} with {modified} and {cancelled}.",
+      "seriesCount": "No recurring events | 1 recurring event | {n} recurring events"
+    },
+    "recurring": "Recurring",
+    "modified": "no changed dates | 1 changed date | {n} changed dates",
+    "cancelled": "no cancelled dates | 1 cancelled date | {n} cancelled dates",
+    "listLabel": "Events in the file",
+    "more": "and {n} more",
+    "nothing": "There is nothing new to import: every event of this file is already in the calendar or can't be imported.",
+    "submit": "Import | Import 1 event | Import {n} events",
+    "done": "Nothing imported | 1 event imported | {n} events imported",
+    "actions": {
+      "create": "New",
+      "duplicate": "Already here",
+      "skip": "Skipped"
+    },
+    "reasons": {
+      "exists": "already in this calendar",
+      "duplicate_in_file": "appears twice in the file",
+      "start_missing": "has no start",
+      "time_invalid": "its time can't be read",
+      "recurrence_not_supported": "this kind of repetition isn't supported (e.g. hourly)",
+      "recurrence_invalid": "its repeat rule is invalid",
+      "cancelled": "cancelled"
+    },
+    "warnings": {
+      "time_zone_unknown": "1 event has an unknown time zone: its times were read in the calendar's time zone. | {n} events have an unknown time zone: their times were read in the calendar's time zone.",
+      "floating_time": "1 event has no time zone: its times were read in the calendar's time zone. | {n} events have no time zone: their times were read in the calendar's time zone.",
+      "title_missing": "1 event has no title and is imported as \"(No title)\". | {n} events have no title and are imported as \"(No title)\".",
+      "truncated": "1 event has texts that are too long; they are shortened. | {n} events have texts that are too long; they are shortened.",
+      "url_invalid": "1 event has an invalid link, which is left out. | {n} events have an invalid link, which is left out.",
+      "private_event": "1 event is marked private in the file. Everyone who sees this calendar will see it – restrict it after the import if needed. | {n} events are marked private in the file. Everyone who sees this calendar will see them – restrict them after the import if needed.",
+      "end_before_start": "1 event ends before it starts; it gets no duration. | {n} events end before they start; they get no duration.",
+      "time_adjusted_dst": "1 event starts at a time that doesn't exist (clock change); it is moved forward. | {n} events start at a time that doesn't exist (clock change); they are moved forward.",
+      "uid_generated": "1 event has no usable ID; it gets one, so importing the file again still adds nothing. | {n} events have no usable ID; they get one, so importing the file again still adds nothing.",
+      "dates_capped": "1 recurring event has too many extra or excluded dates; only the first are kept. | {n} recurring events have too many extra or excluded dates; only the first are kept.",
+      "rdate_period_ignored": "1 recurring event has extra dates given as periods; they are left out. | {n} recurring events have extra dates given as periods; they are left out.",
+      "occurrence_not_found": "1 recurring event has changes for dates it doesn't have; they are left out. | {n} recurring events have changes for dates they don't have; they are left out.",
+      "occurrence_ignored": "1 event has changes of single dates that can't be imported; they are left out. | {n} events have changes of single dates that can't be imported; they are left out.",
+      "orphan_occurrence": "1 changed date has no recurring event in the file; it is imported on its own. | {n} changed dates have no recurring event in the file; they are imported on their own.",
+      "unsupported_components": "The file also contains tasks or notes; only events are imported. | The file also contains tasks or notes; only events are imported."
     }
+  },
+  "apiTokens": {
+    "title": "API tokens",
+    "description": "Let scripts and other tools use the API as you. A token never has more access than you do.",
+    "create": "New token",
+    "createTitle": "New API token",
+    "name": "Name",
+    "nameHint": "What the token is for, e.g. “Backup script”.",
+    "expiry": "Expires after",
+    "expiryDays": "{n} days",
+    "expiryNever": "Never",
+    "access": "Access",
+    "accessHint": "Give the token only what it needs.",
+    "accessRequired": "Choose access for at least one area.",
+    "areas": {
+      "calendars": "Calendars and sharing",
+      "events": "Events",
+      "groups": "Groups and members",
+      "account": "Your profile"
+    },
+    "levels": {
+      "none": "No access",
+      "read": "Read",
+      "write": "Read and change"
+    },
+    "none": "You have no API tokens.",
+    "createdOn": "Created {date}",
+    "expiresOn": "Expires {date}",
+    "noExpiry": "Does not expire",
+    "lastUsed": "Last used {date}",
+    "neverUsed": "Never used",
+    "disabled": "Disabled: your plan allows fewer tokens. Revoke older ones or upgrade.",
+    "revoke": "Revoke",
+    "revokeOf": "Revoke {name}",
+    "revokeTitle": "Revoke “{name}”?",
+    "revokeText": "Tools that use this token lose access at once. This can’t be undone.",
+    "revoked": "Token revoked.",
+    "secretTitle": "Copy your token",
+    "secretText": "This is the only time the token is shown. Store it like a password.",
+    "secretLabel": "API token",
+    "secretDone": "I’ve stored it"
+  },
+  "feeds": {
+    "title": "Calendar feeds",
+    "description": "Personal links that show your calendars in Apple Calendar, Google Calendar, Outlook and other apps, exactly as you may see them in {app}. Treat each link like a password.",
+    "help": "How to subscribe in your calendar app",
+    "latency": "Revoking a link or giving it a new address stops the old address at once; calendar apps notice at their next refresh.",
+    "scope": {
+      "aggregate": "All my calendars",
+      "calendarNamed": "Calendar: {name}",
+      "calendarGone": "A calendar you no longer see",
+      "shared_with_me": "Shared with me"
+    },
+    "labelModes": {
+      "prefix_emoji": {
+        "label": "🔒 before read-only events (recommended)",
+        "example": "Read-only: “🔒 Board meeting”; events you can edit stay unmarked."
+      },
+      "prefix_emoji_both": {
+        "label": "🔒 read-only and ✏️ editable",
+        "example": "“🔒 Board meeting”, “✏️ Training”."
+      },
+      "suffix_text": {
+        "label": "A word after the title",
+        "example": "“Board meeting [read-only]”, “Training [editable]”."
+      },
+      "description_only": {
+        "label": "Only in the description",
+        "example": "Titles stay unchanged; the description says whether you can edit the event."
+      },
+      "none": {
+        "label": "No marks",
+        "example": "Titles and descriptions stay unchanged."
+      }
+    },
+    "list": {
+      "emptyTitle": "No feed links yet",
+      "emptyText": "Create one link for all your calendars and add it to your calendar app.",
+      "empty": "No feed links.",
+      "lastUsed": "Last used {when}",
+      "neverUsed": "Not used yet",
+      "created": "created {when}",
+      "pastDays": "Upcoming events only | Includes the past day | Includes the past {n} days"
+    },
+    "needsNew": {
+      "title": "A feed link stopped working | {n} feed links stopped working",
+      "text": "Your password reset gave them new secret addresses. Get a new address for each and update the subscription in your calendar app.",
+      "badge": "Needs a new address",
+      "action": "Get new address"
+    },
+    "create": {
+      "action": "New link",
+      "title": "New feed link",
+      "description": "Choose what the link shows. You'll see its address once.",
+      "scope": "Shows",
+      "scopes": {
+        "aggregate": "All my calendars (recommended)",
+        "calendar": "One calendar",
+        "shared_with_me": "Only events shared with me"
+      },
+      "scopeHints": {
+        "aggregate": "Every calendar you see and haven't hidden, plus events shared with you: one subscription for everything.",
+        "calendar": "The events of one calendar, as you see them.",
+        "shared_with_me": "Events people shared with you personally, from calendars you don't see otherwise."
+      },
+      "calendar": "Calendar",
+      "calendarPlaceholder": "Choose a calendar",
+      "pickCalendar": "Choose a calendar first.",
+      "labelMode": "Mark events by what you may do",
+      "name": "Name",
+      "nameHint": "Optional, e.g. the device you use it on.",
+      "pastDays": "Past events",
+      "pastDaysOption": "Upcoming only | The past day too | The past {n} days too",
+      "submit": "Create link"
+    },
+    "reveal": {
+      "title": "Your feed link",
+      "newTitle": "New address",
+      "once": "Copy the address now: it is shown only this once. Anyone who has it sees what the link shows, so keep it private.",
+      "address": "Feed address",
+      "copyFailed": "Copying didn't work: select the address and copy it yourself.",
+      "openApp": "Open in calendar app",
+      "qrLabel": "QR code of the feed address",
+      "qrHint": "Scan with your phone's camera to subscribe.",
+      "done": "Done"
+    },
+    "rotate": {
+      "action": "New address",
+      "actionFor": "New address for {name}",
+      "title": "New address for {name}?",
+      "text": "The current address stops working at once. Update the subscription in your calendar apps with the new one."
+    },
+    "revoke": {
+      "action": "Revoke",
+      "actionFor": "Revoke {name}",
+      "title": "Revoke {name}?",
+      "text": "The address stops working at once and calendar apps stop receiving updates.",
+      "done": "{name} revoked."
+    },
+    "rotateAll": {
+      "title": "New addresses for all links",
+      "description": "If a link may have got into the wrong hands, replace every address at once. Each new address is shown once.",
+      "action": "Replace all addresses",
+      "confirmTitle": "Replace all feed addresses?",
+      "confirmText": "Every current address stops working at once. Update each subscription in your calendar apps afterwards.",
+      "revealTitle": "New addresses"
+    },
+    "subscribe": {
+      "action": "Subscribe in calendar app",
+      "title": "Subscribe to {name}",
+      "text": "Get a personal address for {name} and add it to your calendar app. It shows the calendar exactly as you see it here.",
+      "existing": "You already have a link for this calendar (last used: {when}). Its address was shown only when it was created.",
+      "notYet": "not yet",
+      "existingBroken": "Your link for this calendar stopped working after a password reset. Get a new address for it.",
+      "existingChoices": "Give that link a new address (the old one stops working), or create another link, e.g. for a second device.",
+      "another": "Create another link",
+      "renew": "New address",
+      "create": "Create link",
+      "aggregateTip": "Tip: one link can show all your calendars at once.",
+      "allLinks": "All feed links",
+      "cardTitle": "Calendar apps",
+      "cardDescription": "See this calendar in Apple Calendar, Google Calendar, Outlook or another app."
+    },
+    "errors": {
+      "limit": "You have reached the maximum number of feed links. Revoke one you no longer use."
+    }
+  },
+  "shareLinks": {
+    "title": "Share links",
+    "description": "Anyone with such a link can subscribe to this calendar in a calendar app, without an account.",
+    "empty": "No share links.",
+    "verifyFirst": "Confirm your email address to create share links.",
+    "frozenHint": "Frozen: share links can be revoked, not created.",
+    "levels": {
+      "free_busy": {
+        "label": "Busy times only",
+        "hint": "Shows when the calendar is busy, no titles or details."
+      },
+      "read": {
+        "label": "Events with details",
+        "hint": "Shows events with their titles and details, except events whose own permissions hide them from people with the link."
+      }
+    },
+    "list": {
+      "expires": "expires {when}",
+      "expired": "expired {when}",
+      "noExpiry": "never expires"
+    },
+    "create": {
+      "action": "New share link",
+      "title": "New share link",
+      "description": "The link works without signing in. You'll see its address once.",
+      "level": "Shows",
+      "label": "Label",
+      "labelHint": "Optional, e.g. where you publish it.",
+      "expiry": "Expires",
+      "never": "Never",
+      "days": "After one day | After {n} days",
+      "submit": "Create link",
+      "createdTitle": "Your share link"
+    },
+    "revoke": {
+      "action": "Revoke",
+      "actionFor": "Revoke {name}",
+      "title": "Revoke {name}?",
+      "text": "The address stops working at once.",
+      "done": "{name} revoked."
+    },
+    "errors": {
+      "limit": "This calendar has the maximum number of share links. Revoke one first."
+    }
+  },
+  "eventLink": {
+    "title": "Event",
+    "opening": "Opening the event…",
+    "goneTitle": "Event not available",
+    "goneText": "It may have been deleted, or you no longer have access to it.",
+    "toCalendar": "Go to the calendar"
+  },
+  "help": {
+    "calendarApps": {
+      "title": "Calendar apps",
+      "intro": "Subscribe to your calendars from {app} in Apple Calendar, Google Calendar, Outlook or Thunderbird.",
+      "before": {
+        "title": "Before you start",
+        "link": "Each feed link is personal: it shows exactly what you may see in {app}, with busy-only and hidden events applied. A link starting with webcal:// opens a calendar app directly on devices that have one.",
+        "private": "Treat the link like a password: anyone who has it sees what you see. If it leaks, replace it with a new one; the old link stops working.",
+        "readOnly": "Subscribed calendars are read-only. Make changes in {app}; calendar apps pick them up when they next refresh."
+      },
+      "apple": {
+        "title": "Apple Calendar (Mac, iPhone, iPad)",
+        "mac": "On a Mac: in Calendar choose File → New Calendar Subscription, paste the link and click Subscribe. Choose iCloud as the location to see it on your other Apple devices as well.",
+        "ios": "On iPhone or iPad: tap a webcal:// link, or go to Settings → Calendar (iOS 18: Settings → Apps → Calendar) → Calendar Accounts → Add Account → Other → Add Subscribed Calendar and paste the link.",
+        "refresh": "Refresh: as often as you set it (Mac: Auto-refresh in the calendar's info, every 5 or 15 minutes is fine; iPhone and iPad: Fetch New Data in the calendar accounts settings)."
+      },
+      "google": {
+        "title": "Google Calendar",
+        "web": "On a computer, open Google Calendar in the browser. Next to “Other calendars” click + → From URL, paste the link and click Add calendar. If the link starts with webcal://, replace that part with https://.",
+        "mobile": "Calendars can't be added by link in the Google Calendar app, but once added on the web they show up there too (on Android, turn on Sync for the calendar in the app's settings).",
+        "refresh": "Refresh: Google decides, usually every few hours and sometimes only once a day. Neither you nor {app} can change this."
+      },
+      "outlook": {
+        "title": "Outlook",
+        "web": "Outlook on the web, Outlook.com and the new Outlook for Windows: in the calendar choose Add calendar → Subscribe from web, paste the link, give it a name and click Import.",
+        "classic": "Classic Outlook for Windows: in the calendar choose Add Calendar → From Internet, paste the link and confirm.",
+        "mobile": "Calendars subscribed in Outlook on the web also appear in Outlook for iPhone and Android.",
+        "refresh": "Refresh: Outlook decides, usually every few hours; a change can take up to a day to appear."
+      },
+      "thunderbird": {
+        "title": "Thunderbird",
+        "steps": "In the calendar, create a new calendar, choose On the Network, paste the link as its location and finish the wizard. Keep it read-only.",
+        "refresh": "Refresh: as often as you set it under Refresh calendar in the calendar's properties (every 15 or 30 minutes is plenty)."
+      },
+      "caveats": {
+        "title": "Good to know",
+        "delay": "Changes reach a calendar app only when it refreshes; {app} itself always shows the current state.",
+        "recall": "Removing someone's access stops future updates, but copies a calendar app has already downloaded stay there until its next refresh. Nobody can recall them sooner.",
+        "busy": "Busy-only events appear as “Busy” in calendar apps too; hidden events don't appear at all.",
+        "rate": "Links that are refreshed very often are slowed down; once every 15 minutes is enough."
+      },
+      "caldav": {
+        "title": "Two-way sync with CalDAV",
+        "intro": "To change events in a calendar app as well, connect it with an app password instead of a feed link. Create one under Settings → Calendar feeds; you get the server address, your user name and the password.",
+        "mac": "On a Mac: Calendar → Settings → Accounts → + → Other CalDAV Account, account type Manual.",
+        "ios": "On iPhone or iPad: Settings → Calendar (iOS 18: Settings → Apps → Calendar) → Calendar Accounts → Add Account → Other → Add CalDAV Account.",
+        "thunderbird": "Thunderbird: create a new calendar, choose On the Network, enter the user name and server address and click Find Calendars.",
+        "android": "Android has no built-in CalDAV support. Install an app such as DAVx⁵, add an account with the server address and user name, and select the calendars.",
+        "unsupported": "Google Calendar and Outlook can't connect this way. Use a feed link there.",
+        "limits": "Permissions are the same as in {app}: hidden events don't appear, busy-only events show as “Busy”, and changes to events you may not edit are refused. Invitations, colors and new calendars are managed in {app} only."
+      }
+    }
+  },
+  "admin": {
+    "title": "Administration",
+    "description": "Accounts, reports and feature switches of this instance.",
+    "twoFactor": "The admin console needs two-factor authentication.",
+    "twoFactorAction": "Turn it on",
+    "loadMore": "Load more",
+    "yes": "Yes",
+    "no": "No",
+    "overview": {
+      "users": "Accounts",
+      "newUsers": "New in 7 days",
+      "suspendedUsers": "Suspended",
+      "openAbuseReports": "Open reports"
+    },
+    "users": {
+      "title": "Accounts",
+      "description": "Newest first. Calendars and events are never shown here.",
+      "search": "Search by name or email",
+      "onlySuspended": "Only suspended",
+      "empty": "No accounts found.",
+      "createdAt": "Created {when}",
+      "suspendedBadge": "Suspended",
+      "adminBadge": "Admin",
+      "details": "Details",
+      "detailsFor": "Details of {email}",
+      "plan": "Plan",
+      "created": "Created",
+      "emailVerified": "Email confirmed",
+      "twoFactor": "Two-factor authentication",
+      "calendars": "Personal calendars",
+      "ownedGroups": "Groups billed to the account",
+      "memberships": "Group memberships",
+      "shareLinks": "Active share links",
+      "suspendedSince": "Suspended since {when}",
+      "isAdmin": "Admins can't be suspended.",
+      "reason": "Reason for the suspension",
+      "reasonHint": "Kept with the account and in the audit log. The person can no longer sign in; feeds and share links stop. Nothing is deleted.",
+      "suspend": "Suspend",
+      "unsuspend": "Lift suspension",
+      "suspendedDone": "{email} is suspended.",
+      "unsuspended": "The suspension of {email} is lifted."
+    },
+    "reports": {
+      "title": "Reports",
+      "description": "Reports about public share links.",
+      "showResolved": "Show resolved reports",
+      "empty": "No open reports.",
+      "emptyResolved": "No resolved reports.",
+      "reported": "Reported {when}",
+      "reporter": "by {email}",
+      "active": "Link active",
+      "inactive": "Link inactive",
+      "takenDownAt": "Taken down {when}",
+      "dismissedAt": "Dismissed {when}",
+      "takeDown": "Take down",
+      "dismiss": "Dismiss",
+      "creator": "Account of {name}",
+      "creatorGone": "The creator's account no longer exists.",
+      "takeDownTitle": "Take the share link down?",
+      "takeDownText": "The link stops working for good and all open reports about it are closed. The creator is not notified.",
+      "dismissTitle": "Dismiss the report?",
+      "dismissText": "The link keeps working.",
+      "note": "Note",
+      "noteHint": "Kept with the report and in the audit log. The reporter's text and email address are deleted.",
+      "takenDownDone": "The link is taken down.",
+      "dismissedDone": "The report is dismissed."
+    },
+    "features": {
+      "title": "Features",
+      "description": "Switches apply at once, for everybody.",
+      "on": "On",
+      "off": "Off",
+      "locked": "set by the deployment",
+      "changed": "changed {when}",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "turnOnNamed": "Turn on: {name}",
+      "turnOffNamed": "Turn off: {name}",
+      "names": {
+        "sign_up": "Sign-up",
+        "share_links": "Share links",
+        "ics_import": "Import of .ics files"
+      },
+      "texts": {
+        "sign_up": "New accounts. Existing accounts can still sign in.",
+        "share_links": "New public share links. Existing links keep working.",
+        "ics_import": "Upload of calendar files."
+      }
+    }
+  },
+  "abuse": {
+    "title": "Report a shared calendar",
+    "description": "Use this form when a publicly shared calendar contains spam, fraud or illegal content.",
+    "url": "Address of the shared calendar",
+    "urlHint": "The link you received or subscribed to. It ends with .ics.",
+    "reason": "Reason",
+    "reasons": {
+      "spam": "Spam",
+      "phishing": "Phishing or fraud",
+      "illegal": "Illegal content",
+      "other": "Something else"
+    },
+    "details": "Details",
+    "email": "Your email address",
+    "emailHint": "Optional, for questions. Deleted once the report is handled.",
+    "submit": "Send report",
+    "linkUnknown": "There is no active shared calendar with this address.",
+    "doneTitle": "Report sent",
+    "doneText": "Thank you. The operator will check the calendar."
+  },
+  "attendees": {
+    "title": "Attendees",
+    "yourAnswer": "Your answer",
+    "answers": {
+      "accepted": "Yes",
+      "tentative": "Maybe",
+      "declined": "No"
+    },
+    "status": {
+      "needs_action": "No answer yet",
+      "accepted": "Accepted",
+      "tentative": "Maybe",
+      "declined": "Declined"
+    },
+    "optionalMark": "(optional)",
+    "remove": "Remove {name}",
+    "invite": "Invite",
+    "person": "Person",
+    "personPlaceholder": "Choose someone from your groups",
+    "hint": "They are invited to the whole event, including all repeats. If they can't see it yet, the invitation lets them view it.",
+    "optional": "Attendance is optional",
+    "errors": {
+      "cannotShare": "This person can't see the event, and you may not share it. Ask someone who manages the calendar."
+    }
+  },
+  "icsSubscriptions": {
+    "title": "Subscribed calendars",
+    "description": "Show the events of another calendar here, for example a team schedule or your work calendar. Paste its address and the events stay up to date on their own.",
+    "verifyFirst": "Confirm your email address to subscribe to calendars.",
+    "frozenHint": "Subscriptions are paused while the calendar is frozen.",
+    "empty": "This calendar does not subscribe to any other calendar.",
+    "events": "No events | 1 event | {n} events",
+    "status": {
+      "waiting": "First update is running",
+      "paused": "Paused",
+      "updated": "Updated {when}",
+      "failed": "Last update failed: {reason}"
+    },
+    "interval": {
+      "label": "Update",
+      "minutes": "Every minute | Every {n} minutes",
+      "hours": "Every hour | Every {n} hours",
+      "days": "Every day | Every {n} days"
+    },
+    "actions": {
+      "add": "Subscribe to calendar",
+      "sync": "Update now",
+      "syncFor": "Update {name} now",
+      "edit": "Edit",
+      "editFor": "Edit {name}",
+      "pause": "Pause",
+      "pauseFor": "Pause {name}",
+      "resume": "Resume",
+      "resumeFor": "Resume {name}",
+      "remove": "Remove",
+      "removeFor": "Remove {name}"
+    },
+    "add": {
+      "title": "Subscribe to calendar",
+      "description": "Paste the calendar's address (iCal link, ends with .ics or starts with webcal://).",
+      "url": "Calendar address",
+      "urlHint": "Treat private addresses like a password. Only the server name is shown here afterwards.",
+      "name": "Name",
+      "nameHint": "Optional. Shown in this list only.",
+      "check": "Check address",
+      "submit": "Subscribe",
+      "found": "The calendar can be loaded:",
+      "private": "1 event is marked private there. Everyone who can see this calendar will see it. | {n} events are marked private there. Everyone who can see this calendar will see them.",
+      "done": "Subscribed. The events appear in a moment."
+    },
+    "edit": {
+      "title": "Edit {name}",
+      "done": "Saved."
+    },
+    "editing": "If you change or delete a subscribed event here, later updates leave it alone.",
+    "syncStarted": "Updating {name}.",
+    "remove": {
+      "title": "Remove {name}?",
+      "text": "The calendar stops updating these events.",
+      "keep": "Keep the events",
+      "keepHint": "Otherwise they are deleted, except events that were changed here.",
+      "done": "{name} was removed."
+    },
+    "errors": {
+      "limit": "The plan doesn't allow more subscribed calendars. Remove one or upgrade the plan of the calendar's owner.",
+      "exists": "This calendar already subscribes to that address.",
+      "address": "Enter the https:// or webcal:// address of a calendar from outside this app, without user name and password.",
+      "notIcs": "There is no calendar at this address. Look for an iCal or .ics link.",
+      "fetch": "The calendar could not be loaded: {reason}"
+    },
+    "reasons": {
+      "unreachable": "the server can't be reached.",
+      "timeout": "the server took too long to answer.",
+      "blocked_address": "this server is not on the public internet.",
+      "redirect": "the address redirects to a place that can't be used.",
+      "access_denied": "the server refuses access. The calendar may have to be shared publicly or by secret link.",
+      "not_found": "there is nothing at this address any more.",
+      "http_error": "the server reported an error.",
+      "too_large": "the calendar is larger than 5 MB.",
+      "not_ics": "there is no calendar at this address.",
+      "too_many_events": "the calendar has more than 5,000 events.",
+      "too_complex": "the calendar takes too long to process.",
+      "calendar_frozen": "this calendar is frozen.",
+      "creator_lost_access": "whoever added it can no longer manage this calendar. Resume it to take over.",
+      "unknown": "unknown reason."
+    }
+  },
+  "categories": {
+    "clear": "Clear filter",
+    "add": "Add a category",
+    "remove": "Remove {name}",
+    "changed": "Your filter was changed elsewhere. We loaded the latest one; please try again.",
+    "loadError": "Categories could not be loaded."
+  },
+  "search": {
+    "open": "Search events",
+    "title": "Search events",
+    "label": "Search",
+    "placeholder": "Title, description or location",
+    "hint": "Enter at least two characters.",
+    "results": "{n} event | {n} events",
+    "none": "No events found for “{query}”.",
+    "truncated": "Only the first {n} results are shown. Add a word to narrow the search.",
+    "error": "The search failed."
+  },
+  "caldav": {
+    "title": "Two-way sync (CalDAV)",
+    "description": "Connect a calendar app that supports CalDAV, such as Apple Calendar, Thunderbird or DAVx⁵ on Android. Changes you make there are saved in {app}, as far as you may edit the event.",
+    "server": "Server address",
+    "user": "User name",
+    "password": "App password",
+    "listTitle": "App passwords",
+    "empty": "No app is connected yet.",
+    "lastUsed": "Last used {when}",
+    "neverUsed": "Not used yet",
+    "created": "created {when}",
+    "help": "How to connect your calendar app",
+    "create": {
+      "action": "New app password",
+      "title": "New app password",
+      "description": "Use one password per device, so you can disconnect each on its own.",
+      "name": "Device or app",
+      "namePlaceholder": "e.g. iPhone",
+      "submit": "Create password"
+    },
+    "reveal": {
+      "title": "Connect {name}",
+      "text": "Enter these three values in your calendar app.",
+      "once": "Copy the password now: it is shown only this once. It works for calendar sync only, not for signing in to {app}.",
+      "done": "Done"
+    },
+    "revoke": {
+      "action": "Revoke",
+      "actionFor": "Revoke {name}",
+      "title": "Revoke {name}?",
+      "text": "The app can no longer sync. Events it has already downloaded stay on the device.",
+      "done": "{name} revoked."
+    }
+  },
+  "caldavAccounts": {
+    "title": "Other calendar accounts",
+    "description": "Sync calendars of Zoho, iCloud, Fastmail, Nextcloud or another CalDAV server with {app}.",
+    "empty": "No account is connected.",
+    "verifyFirst": "Confirm your email address to connect accounts.",
+    "noLinks": "No calendar of this account is synced yet.",
+    "syncedWith": "With “{name}” · {mode}",
+    "skipped": "1 event can't be synced. | {n} events can't be synced.",
+    "modes": {
+      "two_way": "Changes go both ways",
+      "pull_only": "Only receive changes",
+      "live_only": "For booking pages only, not copied"
+    },
+    "status": {
+      "waiting": "First sync is running",
+      "synced": "Synced {when}",
+      "stopped": "Sync stopped",
+      "problem": "Problem at the last sync: {reason}"
+    },
+    "providers": {
+      "zoho": "Zoho Calendar",
+      "icloud": "iCloud",
+      "fastmail": "Fastmail",
+      "other": "Nextcloud or another server"
+    },
+    "serverHints": {
+      "zoho": "Use the ending of your Zoho address, for example calendar.zoho.eu for accounts in the EU.",
+      "icloud": "You need an app-specific password from your Apple account.",
+      "fastmail": "You need an app password from the Fastmail settings.",
+      "other": "The CalDAV address from the provider's help. For Nextcloud it ends with /remote.php/dav."
+    },
+    "connect": {
+      "action": "Connect account",
+      "title": "Connect calendar account",
+      "description": "The sign-in is checked before it is saved. The password is stored encrypted.",
+      "provider": "Provider",
+      "server": "Server address",
+      "username": "User name",
+      "usernameHint": "Usually the email address of the account.",
+      "password": "Password",
+      "passwordHint": "If the account uses two-factor sign-in, create an app-specific password at the provider.",
+      "submit": "Connect"
+    },
+    "password": {
+      "needed": "The server no longer accepts the saved password. Nothing is synced until you enter the current one.",
+      "action": "Enter password",
+      "title": "New password for {name}",
+      "text": "The password is checked before it is saved. The sync then continues.",
+      "submit": "Save",
+      "done": "{name} is connected again."
+    },
+    "link": {
+      "action": "Add calendar",
+      "actionFor": "Add calendar from {name}",
+      "title": "Add calendar from {name}",
+      "description": "Choose a calendar and where its events appear in {app}.",
+      "loading": "Loading calendars",
+      "none": "There is no further calendar. If one is missing, check that CalDAV sync is switched on for it at the provider.",
+      "remote": "Calendar",
+      "remoteHint": "Is one missing? Zoho, for example, only offers the main calendar until you switch on CalDAV for others in its settings.",
+      "target": "Calendar in {app}",
+      "newCalendar": "New calendar “{name}”",
+      "mode": "Direction",
+      "readOnly": "You can only read this calendar on the other server.",
+      "restricted": "Also send events with their own permissions",
+      "restrictedHint": "Otherwise they stay here. {account} doesn't know these permissions.",
+      "visibility": "Permissions from {app} don't apply there: everyone who can see the calendar in {account} sees every event sent to it. Reminders are not synced.",
+      "submit": "Sync",
+      "done": "{name} is being synced. This can take a moment."
+    },
+    "sync": {
+      "action": "Sync now",
+      "actionFor": "Sync {name} now",
+      "started": "Syncing {name}."
+    },
+    "unlink": {
+      "action": "Remove",
+      "actionFor": "Remove {name}",
+      "title": "Stop syncing {name}?",
+      "text": "The events stay in both calendars. Later changes are no longer exchanged.",
+      "confirm": "Stop syncing",
+      "done": "{name} is no longer synced."
+    },
+    "disconnect": {
+      "action": "Disconnect",
+      "actionFor": "Disconnect {name}",
+      "title": "Disconnect {name}?",
+      "text": "{app} deletes the saved password and stops syncing all calendars of this account. The events stay in both places.",
+      "confirm": "Disconnect",
+      "done": "{name} is disconnected."
+    },
+    "deletions": {
+      "action": "Review deletions",
+      "title": "Delete events of {name} here too?",
+      "text": "Unusually many events ({count}) have disappeared on the other server. They stay here until you confirm. If that was a mistake, restore them there first.",
+      "confirm": "Delete here too",
+      "done": "The events of {name} are being deleted."
+    },
+    "errors": {
+      "failed": "This did not work: {reason}",
+      "address": "Enter the https:// address of the server and the user name without a colon.",
+      "exists": "This account is already connected, or you have reached 10 accounts.",
+      "linked": "One of the two calendars is already synced.",
+      "plan": "Two-way sync isn't included in the Free plan. Choose “Only receive changes”, or upgrade the plan of the calendar's owner."
+    },
+    "reasons": {
+      "unreachable": "the server can't be reached.",
+      "timeout": "the server took too long to answer.",
+      "blocked_address": "this server is not on the public internet.",
+      "redirect": "the address redirects to a place that can't be used.",
+      "access_denied": "the server refuses the user name or password. With two-factor sign-in you need an app-specific password.",
+      "forbidden": "the server refuses access to this calendar.",
+      "http_error": "the server reported an error.",
+      "too_large": "the calendar has more than 10,000 events or its answers are too large.",
+      "not_caldav": "there is no CalDAV calendar at this address.",
+      "calendar_gone": "the calendar no longer exists there.",
+      "calendar_frozen": "the calendar here is frozen because of the plan limit.",
+      "lost_access": "you can no longer manage the calendar here.",
+      "plan_read_only": "the plan only allows receiving changes; your changes are not sent.",
+      "many_deletions": "unusually many events were deleted there.",
+      "unknown": "something unexpected happened."
+    }
+  },
+  "pwa": {
+    "updateAvailable": "A new version is available.",
+    "reload": "Reload",
+    "later": "Later"
   }
 }

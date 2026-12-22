@@ -11,7 +11,7 @@ using SCalenderPlus.Infrastructure.Identity;
 namespace SCalenderPlus.Api.Auth;
 
 /// <summary>
-/// <c>/api/v1/auth/sessions</c> (docs/architecture/api.md §3.3): where the user is signed in, and signing other
+/// <c>/api/v1/auth/sessions</c> (docs/architecture/api.md §3.4): where the user is signed in, and signing other
 /// browsers out. A revoked session answers <c>401 unauthenticated</c> from its next request on.
 /// </summary>
 internal static class SessionEndpoints
