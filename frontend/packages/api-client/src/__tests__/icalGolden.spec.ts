@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 const goldenDir = join(
   dirname(fileURLToPath(import.meta.url)),
-  '../../../../../backend/tests/SCalenderPlus.Application.Tests/Feeds/Golden',
+  '../../../../../backend/tests/SCalendarPlus.Application.Tests/Feeds/Golden',
 )
 const files = readdirSync(goldenDir)
   .filter((f) => f.endsWith('.ics'))

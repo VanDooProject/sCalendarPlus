@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UiButton, UiDialog, UiSpinner } from '@scalenderplus/ui'
+import { UiButton, UiDialog, UiSpinner } from '@scalendarplus/ui'
 import PlanGrantSection from '@/components/admin/PlanGrantSection.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import { useAdminOrganization, useDateTime } from '@/composables/admin'

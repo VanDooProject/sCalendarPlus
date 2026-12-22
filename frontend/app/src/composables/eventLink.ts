@@ -2,7 +2,7 @@ import { Temporal } from 'temporal-polyfill'
 import { watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { queryOptions, useQueryClient } from '@tanstack/vue-query'
-import type { EventResponse } from '@scalenderplus/api-client'
+import type { EventResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { ApiError, call } from '@/lib/apiError'
 

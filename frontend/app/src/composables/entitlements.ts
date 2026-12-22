@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
-import type { components } from '@scalenderplus/api-client'
+import type { components } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { call } from '@/lib/apiError'
 import { useSession } from './session'

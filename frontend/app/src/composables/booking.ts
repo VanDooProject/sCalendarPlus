@@ -1,6 +1,6 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { infiniteQueryOptions, useInfiniteQuery, useQuery } from '@tanstack/vue-query'
-import type { BookingPageResponse } from '@scalenderplus/api-client'
+import type { BookingPageResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { ApiError, call } from '@/lib/apiError'
 

@@ -6,7 +6,7 @@ import {
   mockEntitlements,
   mockFrozenCalendar,
   mockPersonalCalendar,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import { leaveTo } from '@/lib/leave'
 import { byTestId, click, mountApp, queryTestId, resetDom, settle, until } from './app'
 import { useMockApi } from './msw'

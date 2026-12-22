@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { UiButton } from '@scalenderplus/ui'
+import { UiButton } from '@scalendarplus/ui'
 import BrandMark from '@/components/BrandMark.vue'
 import LegalLinks from '@/components/LegalLinks.vue'
 

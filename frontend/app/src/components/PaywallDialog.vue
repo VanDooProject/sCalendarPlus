@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Sparkles } from '@lucide/vue'
-import { UiButton, UiDialog } from '@scalenderplus/ui'
+import { UiButton, UiDialog } from '@scalendarplus/ui'
 import { useBilling } from '@/composables/billing'
 import { closePaywall, paywallOffer } from '@/composables/paywall'
 import UsageMeter from '@/components/UsageMeter.vue'

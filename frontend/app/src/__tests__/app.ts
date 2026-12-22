@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createMemoryHistory } from 'vue-router'
-import { useToast } from '@scalenderplus/ui'
+import { useToast } from '@scalendarplus/ui'
 import App from '@/App.vue'
 import { configKey, defaultConfig, type AppConfig } from '@/config'
 import { createAppContext } from '@/appContext'

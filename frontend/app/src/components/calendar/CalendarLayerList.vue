@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { CalendarPlus, Check, Palette, Settings } from '@lucide/vue'
-import { UiMenu, UiMenuItem, UiMenuSeparator } from '@scalenderplus/ui'
+import { UiMenu, UiMenuItem, UiMenuSeparator } from '@scalendarplus/ui'
 import {
   useCalendarLayers,
   useSharedWithMe,

@@ -102,7 +102,7 @@ function editionShell(edition: string): Plugin {
 }
 
 // `--mode mock` (`pnpm dev:mock`): no backend; MSW intercepts requests in the browser with the
-// shared handlers from @scalenderplus/api-client/mocks. The plugin serves the service worker
+// shared handlers from @scalendarplus/api-client/mocks. The plugin serves the service worker
 // script; it is not part of normal builds.
 export default defineConfig(({ mode }) => {
   const edition = resolveEdition(mode)

@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SCalendarPlus.Api/SCalendarPlus.Api.csproj" />
+    <Project Path="src/SCalendarPlus.Application/SCalendarPlus.Application.csproj" />
+    <Project Path="src/SCalendarPlus.Core/SCalendarPlus.Core.csproj" />
+    <Project Path="src/SCalendarPlus.Infrastructure/SCalendarPlus.Infrastructure.csproj" />
+    <Project Path="src/SCalendarPlus.Worker/SCalendarPlus.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SCalendarPlus.Application.Tests/SCalendarPlus.Application.Tests.csproj" />
+    <Project Path="tests/SCalendarPlus.ArchitectureTests/SCalendarPlus.ArchitectureTests.csproj" />
+    <Project Path="tests/SCalendarPlus.Core.Tests/SCalendarPlus.Core.Tests.csproj" />
+    <Project Path="tests/SCalendarPlus.IntegrationTests/SCalendarPlus.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

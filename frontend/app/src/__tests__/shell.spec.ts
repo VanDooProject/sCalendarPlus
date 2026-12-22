@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
-import { http, mockEntitlements, mockUser, resetMockAuth } from '@scalenderplus/api-client/mocks'
+import { http, mockEntitlements, mockUser, resetMockAuth } from '@scalendarplus/api-client/mocks'
 import { trialDaysLeft, useTrialDaysLeft } from '@/composables/entitlements'
 import { sessionQueryKey } from '@/composables/session'
 import { defaultConfig } from '@/config'

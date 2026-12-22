@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
-import type { EventResponse } from '@scalenderplus/api-client'
+import type { EventResponse } from '@scalendarplus/api-client'
 import {
   http,
   mockCalendar,
   mockCalendars,
   mockOccurrences,
   mockPersonalCalendar,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import { api } from '@/api'
 import {
   contrastText,

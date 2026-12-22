@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill'
-import type { components, EventResponse } from '@scalenderplus/api-client'
+import type { components, EventResponse } from '@scalendarplus/api-client'
 import {
   alignTo,
   countBefore,

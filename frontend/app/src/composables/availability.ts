@@ -1,6 +1,6 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
-import type { components } from '@scalenderplus/api-client'
+import type { components } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { call } from '@/lib/apiError'
 import { principalsPerRequest, type AvailabilityPrincipal } from '@/lib/availability'

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { errorCodes } from '@scalenderplus/api-client'
+import { errorCodes } from '@scalendarplus/api-client'
 import { detectLocale, persistLocale } from '@/i18n'
 
 // The raw files: imported normally, the i18n plugin precompiles messages to functions/ASTs.

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SearchX, ShieldAlert } from '@lucide/vue'
-import { UiAlert, UiButton, UiSpinner } from '@scalenderplus/ui'
+import { UiAlert, UiButton, UiSpinner } from '@scalendarplus/ui'
 import EmptyState from '@/components/EmptyState.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import PageHeader from '@/components/PageHeader.vue'

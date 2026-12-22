@@ -10,8 +10,8 @@ import {
   UiField,
   UiSelect,
   useToast,
-} from '@scalenderplus/ui'
-import type { CalendarResponse } from '@scalenderplus/api-client'
+} from '@scalendarplus/ui'
+import type { CalendarResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'

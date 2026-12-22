@@ -9,7 +9,7 @@ import {
   UiInput,
   UiSpinner,
   useToast,
-} from '@scalenderplus/ui'
+} from '@scalendarplus/ui'
 import PlanGrantSection from '@/components/admin/PlanGrantSection.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import { useAdminActions, useAdminUser, useDateTime } from '@/composables/admin'

@@ -1,8 +1,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { useToast } from '@scalenderplus/ui'
-import type { SessionResponse } from '@scalenderplus/api-client'
+import { useToast } from '@scalendarplus/ui'
+import type { SessionResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { call } from '@/lib/apiError'
 

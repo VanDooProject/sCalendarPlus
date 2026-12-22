@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { UiAlert } from '@scalenderplus/ui'
+import { UiAlert } from '@scalendarplus/ui'
 import CopyBlock from '@/components/CopyBlock.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import WebsiteCode from '@/components/WebsiteCode.vue'

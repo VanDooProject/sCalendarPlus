@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Copy, Download } from '@lucide/vue'
-import { UiButton } from '@scalenderplus/ui'
+import { UiButton } from '@scalendarplus/ui'
 import { useBrand } from '@/config'
 
 /** One-time display of new recovery codes with copy and download. */

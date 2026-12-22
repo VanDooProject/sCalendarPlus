@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { http, mockCalendar, mockGroup, mockHistory } from '@scalenderplus/api-client/mocks'
+import { http, mockCalendar, mockGroup, mockHistory } from '@scalendarplus/api-client/mocks'
 import { actionLabel, actorLabel, historyLines, valueText, type HistoryEntry } from '@/lib/history'
 import en from '../locales/en.json?raw'
 import { byTestId, click, mountApp, queryTestId, resetDom, settle, until } from './app'

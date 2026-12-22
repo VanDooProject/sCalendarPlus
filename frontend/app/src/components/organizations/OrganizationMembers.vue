@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { UiButton, UiField, UiSelect, UiSpinner, useToast } from '@scalenderplus/ui'
+import { UiButton, UiField, UiSelect, UiSpinner, useToast } from '@scalendarplus/ui'
 import { api } from '@/api'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import FormAlert from '@/components/FormAlert.vue'

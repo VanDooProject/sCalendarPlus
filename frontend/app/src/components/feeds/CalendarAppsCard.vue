@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CalendarPlus } from '@lucide/vue'
-import { UiButton } from '@scalenderplus/ui'
+import { UiButton } from '@scalendarplus/ui'
 import SettingsCard from '@/components/SettingsCard.vue'
 import TextLink from '@/components/TextLink.vue'
 import SubscribeCalendarDialog from '@/components/feeds/SubscribeCalendarDialog.vue'

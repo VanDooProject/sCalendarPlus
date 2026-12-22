@@ -12,8 +12,8 @@ import {
   mockShareLink,
   mockUser,
   resetMockAuth,
-} from '@scalenderplus/api-client/mocks'
-import type { EventResponse } from '@scalenderplus/api-client'
+} from '@scalendarplus/api-client/mocks'
+import type { EventResponse } from '@scalendarplus/api-client'
 import { defaultConfig } from '@/config'
 import { eventLinkDate } from '@/composables/eventLink'
 import {

@@ -1,5 +1,5 @@
 import { onScopeDispose, shallowRef, watch } from 'vue'
-import type { components } from '@scalenderplus/api-client'
+import type { components } from '@scalendarplus/api-client'
 import { useBrand } from '@/config'
 import { paletteOf } from '@/lib/brandColor'
 import { isEmbedPath } from '@/lib/embed'

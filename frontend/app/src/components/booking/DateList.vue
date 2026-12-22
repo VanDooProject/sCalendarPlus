@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight, Globe } from '@lucide/vue'
-import type { PublicBookingDateResponse } from '@scalenderplus/api-client'
+import type { PublicBookingDateResponse } from '@scalendarplus/api-client'
 import { dateRange } from '@/lib/bookingDates'
 
 /** The dates guests can register for; full and closed ones stay listed, but cannot be picked. */

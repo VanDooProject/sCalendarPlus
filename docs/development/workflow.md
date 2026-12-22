@@ -59,7 +59,7 @@ and skips exempt prefixes.
 1. Open an issue (or pick one from the roadmap); branch from `main`.
 2. Small PRs (target < 400 changed lines excluding generated files). Draft PRs welcome early.
 3. PR template: summary, linked issue (`Closes #…`), screenshots for UI, checklist (tests, docs, OpenAPI updated, migration added, i18n keys).
-4. Required checks green (see §5). At least **1 approving review** (CODEOWNERS for `backend/src/SCalenderPlus.Core/Permissions/**` require the architecture owner — the permission engine is security-critical).
+4. Required checks green (see §5). At least **1 approving review** (CODEOWNERS for `backend/src/SCalendarPlus.Core/Permissions/**` require the architecture owner — the permission engine is security-critical).
 5. **Squash merge only**; PR title = commit message. Branch auto-deleted.
 6. `main` is protected: no direct pushes, linear history, required checks, up-to-date branch (merge queue once traffic justifies it).
 
@@ -137,7 +137,7 @@ Caching: NuGet (`~/.nuget/packages` keyed by the `packages.lock.json` files), pn
 | **Unit (backend)** | xUnit v3, CsCheck (property tests), Verify | Permission engine (table-driven from permissions.md examples + property tests), recurrence, TZ conversion, dedupe keys, entitlement rules, iCal projection (golden `.ics` files) | every PR, < 30 s |
 | **Integration (backend)** | xUnit + `WebApplicationFactory` + Testcontainers Postgres (CI: same image), Respawn between tests | Endpoints end-to-end through EF/Postgres: authz on every endpoint (matrix test: each endpoint × each level), migrations apply from scratch, feed ETags, job queue SKIP LOCKED | every PR |
 | **Unit (frontend)** | Vitest + Vue Test Utils + MSW | Composables, components (access badges, override editor), i18n key completeness | every PR |
-| **E2E mocked** ("without backend") | Playwright project `mocked` against the Vite dev server in mock mode (`pnpm --filter app dev:mock` = `vite --mode mock`, MSW in the browser with the shared handlers from `@scalenderplus/api-client/mocks`) | UI flows, error/edge states that are hard to produce for real (402 paywall, 412 conflict, 500), a11y (`@axe-core/playwright`); visual regression snapshots only once the UI stabilises (post-beta) | every PR chromium, nightly 3 browsers |
+| **E2E mocked** ("without backend") | Playwright project `mocked` against the Vite dev server in mock mode (`pnpm --filter app dev:mock` = `vite --mode mock`, MSW in the browser with the shared handlers from `@scalendarplus/api-client/mocks`) | UI flows, error/edge states that are hard to produce for real (402 paywall, 412 conflict, 500), a11y (`@axe-core/playwright`); visual regression snapshots only once the UI stabilises (post-beta) | every PR chromium, nightly 3 browsers |
 | **E2E full-stack** ("with backend") | Playwright project `fullstack` against the docker compose stack (`deploy/docker-compose.yml --profile with-db --profile with-mailpit`: Postgres, api, worker, web, Mailpit; fake LLM server from M6) at `E2E_FULLSTACK_BASE_URL`, emails read from the Mailpit API at `E2E_MAILPIT_URL` (default `http://localhost:8025`) | Critical journeys: sign-up + email verify (Mailpit API), create group + invite, calendar + per-event override seen differently by two users, iCal feed download & assertions, import dry-run with fake LLM, paywall on limit | every PR (chromium), nightly (all browsers) |
 | **Contract** | OpenAPI diff + oasdiff, typed MSW handlers | API compatibility | every PR |
 | **Load** | k6 ([load-tests.md](load-tests.md)) | feed polling and event window queries | by hand, pre-release |
@@ -146,8 +146,8 @@ Rules:
 
 - Every bug fix includes a regression test at the lowest possible layer.
 - **Tenant isolation**: the authz matrix includes a cross-tenant case per endpoint (valid id from another user's calendar → 404), and an architecture test forbids reading events/calendars outside the permission-aware query service.
-- **Authorization matrix test is mandatory** for every new endpoint: `AuthorizationMatrixCoverageTests` enumerates the operations of the served OpenAPI document and fails if one has no entry; `AuthorizationMatrixTests` runs every case against the api + PostgreSQL. Protected operations need `anonymous → 401` and, with path parameters, a cross-tenant `404`; public ones are listed explicitly with a reason. How to add cases: [`backend/tests/SCalenderPlus.IntegrationTests/Authorization/README.md`](../../backend/tests/SCalenderPlus.IntegrationTests/Authorization/README.md).
-- Coverage: Core ≥ 90 % lines; the permission engine (`Core/Permissions`) needs **100 % lines and branches**, enforced in CI by `python3 backend/scripts/engine-coverage.py` (Microsoft.Testing.Extensions.CodeCoverage, settings `backend/tests/SCalenderPlus.Core.Tests/permission-engine.coverage.xml`; compiler-generated record members are excluded, so keep branching logic out of lambdas there); no global coverage gate otherwise.
+- **Authorization matrix test is mandatory** for every new endpoint: `AuthorizationMatrixCoverageTests` enumerates the operations of the served OpenAPI document and fails if one has no entry; `AuthorizationMatrixTests` runs every case against the api + PostgreSQL. Protected operations need `anonymous → 401` and, with path parameters, a cross-tenant `404`; public ones are listed explicitly with a reason. How to add cases: [`backend/tests/SCalendarPlus.IntegrationTests/Authorization/README.md`](../../backend/tests/SCalendarPlus.IntegrationTests/Authorization/README.md).
+- Coverage: Core ≥ 90 % lines; the permission engine (`Core/Permissions`) needs **100 % lines and branches**, enforced in CI by `python3 backend/scripts/engine-coverage.py` (Microsoft.Testing.Extensions.CodeCoverage, settings `backend/tests/SCalendarPlus.Core.Tests/permission-engine.coverage.xml`; compiler-generated record members are excluded, so keep branching logic out of lambdas there); no global coverage gate otherwise.
 - Test data builders (`A.Calendar().OwnedBy(group).WithGrant(...)`) mirror the permissions doc vocabulary.
 - E2E tests use `data-testid` attributes, never CSS structure; full-stack tests create their own users via a test-only seeding endpoint enabled only when `Testing__SeedEndpoint=true` (never in prod images' default config).
 
@@ -155,8 +155,8 @@ Rules:
 
 ```sh
 docker compose -f deploy/docker-compose.dev.yml up -d   # postgres + mailpit
-dotnet run --project backend/src/SCalenderPlus.Api       # applies migrations in Development
-dotnet run --project backend/src/SCalenderPlus.Worker
+dotnet run --project backend/src/SCalendarPlus.Api       # applies migrations in Development
+dotnet run --project backend/src/SCalendarPlus.Worker
 pnpm -C frontend install && pnpm -C frontend --filter app dev   # Vite proxies /api → :5080
 pnpm -C frontend --filter app dev:mock                   # UI only, MSW mocks, no backend
 ```
@@ -175,15 +175,15 @@ docker compose -f deploy/docker-compose.yml --profile with-db --profile with-mai
 
 With a preinstalled Chromium of a different revision (e.g. a sandbox), set `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome` instead of installing browsers. Failed CI runs upload the Playwright report (and compose logs) as artifacts.
 
-Unit tests reuse the same mock handlers: `useMockApi()` in `frontend/app/src/__tests__/msw.ts` starts an MSW node server (and resets the mock session after each test); `server.use(http.get(...))` with the typed `http` from `@scalenderplus/api-client/mocks` overrides a response per test, `resetMockAuth({ signedIn: false })` starts signed out. `mountApp(path)` in `__tests__/app.ts` mounts the whole app (router, i18n, query client) for page tests. UI primitives have their own Vitest suite in `frontend/packages/ui`. Mocked e2e tests start signed out with `startSignedOut(page)` (`e2e/mocked/fixtures.ts`) and check accessibility with `expectAccessible(page, name)` (`e2e/support/a11y.ts`, axe: no serious or critical WCAG 2.2 AA violations).
+Unit tests reuse the same mock handlers: `useMockApi()` in `frontend/app/src/__tests__/msw.ts` starts an MSW node server (and resets the mock session after each test); `server.use(http.get(...))` with the typed `http` from `@scalendarplus/api-client/mocks` overrides a response per test, `resetMockAuth({ signedIn: false })` starts signed out. `mountApp(path)` in `__tests__/app.ts` mounts the whole app (router, i18n, query client) for page tests. UI primitives have their own Vitest suite in `frontend/packages/ui`. Mocked e2e tests start signed out with `startSignedOut(page)` (`e2e/mocked/fixtures.ts`) and check accessibility with `expectAccessible(page, name)` (`e2e/support/a11y.ts`, axe: no serious or critical WCAG 2.2 AA violations).
 
-Database migrations (EF Core, in `SCalenderPlus.Infrastructure/Persistence/Migrations`):
+Database migrations (EF Core, in `SCalendarPlus.Infrastructure/Persistence/Migrations`):
 
 ```sh
 dotnet tool restore                                       # dotnet-ef from dotnet-tools.json
-dotnet ef migrations add <Name> --project backend/src/SCalenderPlus.Infrastructure \
-  --startup-project backend/src/SCalenderPlus.Infrastructure --output-dir Persistence/Migrations
-dotnet run --project backend/src/SCalenderPlus.Api -- migrate   # what the compose `migrate` service runs
+dotnet ef migrations add <Name> --project backend/src/SCalendarPlus.Infrastructure \
+  --startup-project backend/src/SCalendarPlus.Infrastructure --output-dir Persistence/Migrations
+dotnet run --project backend/src/SCalendarPlus.Api -- migrate   # what the compose `migrate` service runs
 ```
 
 Backend tests use Docker (Testcontainers Postgres) for tests marked `[Trait("Category", "Docker")]`. Without a Docker daemon, skip them with `SCAL_SKIP_DOCKER_TESTS=true dotnet test --solution backend` (reported as skipped) or exclude them with `dotnet test --solution backend -- --filter-not-trait "Category=Docker"`. CI always runs them.

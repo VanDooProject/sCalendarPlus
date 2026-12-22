@@ -8,7 +8,7 @@ import {
   mockMembers,
   mockPersonalCalendar,
   mockUser,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import { daySegments, mergeBusy } from '@/lib/availability'
 import { conflictCalendarIds, conflictingEvents, formWindow } from '@/lib/eventConflicts'
 import { newEventValues, type EventFormValues } from '@/lib/eventForm'

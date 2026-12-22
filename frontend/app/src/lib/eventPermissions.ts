@@ -1,4 +1,4 @@
-import type { ExplainStepResponse, OverrideResponse } from '@scalenderplus/api-client'
+import type { ExplainStepResponse, OverrideResponse } from '@scalendarplus/api-client'
 import { ApiError } from './apiError'
 
 /**

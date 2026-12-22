@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Monitor, Moon, Sun } from '@lucide/vue'
-import { UiButton, UiMenu, UiMenuRadioGroup } from '@scalenderplus/ui'
+import { UiButton, UiMenu, UiMenuRadioGroup } from '@scalendarplus/ui'
 import { themePreferences, useTheme, type ThemePreference } from '@/composables/theme'
 
 const { t } = useI18n()

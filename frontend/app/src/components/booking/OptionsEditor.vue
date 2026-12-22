@@ -2,7 +2,7 @@
 import { nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowUp, CornerDownRight, Plus, X } from '@lucide/vue'
-import { UiButton, UiInput } from '@scalenderplus/ui'
+import { UiButton, UiInput } from '@scalendarplus/ui'
 import type { Locale } from '@/i18n'
 import {
   maxOptions,

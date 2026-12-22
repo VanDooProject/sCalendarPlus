@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { edition } from '@edition'
-import { mockAppPassword, mockAppPasswords, mockUser } from '@scalenderplus/api-client/mocks'
+import { mockAppPassword, mockAppPasswords, mockUser } from '@scalendarplus/api-client/mocks'
 import { byTestId, click, mountApp, queryTestId, resetDom, submit, type, until } from './app'
 import { useMockApi } from './msw'
 

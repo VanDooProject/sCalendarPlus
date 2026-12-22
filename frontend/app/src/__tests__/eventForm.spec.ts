@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { EventResponse } from '@scalenderplus/api-client'
-import { mockEvent, mockResolveWallTime, mockSeries } from '@scalenderplus/api-client/mocks'
+import type { EventResponse } from '@scalendarplus/api-client'
+import { mockEvent, mockResolveWallTime, mockSeries } from '@scalendarplus/api-client/mocks'
 import {
   droppedTimes,
   endBeforeStart,

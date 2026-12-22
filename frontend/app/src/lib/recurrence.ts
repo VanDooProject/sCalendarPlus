@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill'
-import type { components } from '@scalenderplus/api-client'
+import type { components } from '@scalendarplus/api-client'
 
 type RecurrenceRequest = components['schemas']['EventRecurrenceRequest']
 type RecurrenceResponse = components['schemas']['EventRecurrenceResponse']

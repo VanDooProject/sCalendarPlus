@@ -5,7 +5,7 @@ import type {
   InvitePreviewResponse,
   InviteResponse,
   MemberResponse,
-} from '@scalenderplus/api-client'
+} from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { ApiError, call } from '@/lib/apiError'
 import { isApiError } from '@/lib/errorMessages'

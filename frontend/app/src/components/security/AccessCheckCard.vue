@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UiButton } from '@scalenderplus/ui'
+import { UiButton } from '@scalendarplus/ui'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import TextLink from '@/components/TextLink.vue'

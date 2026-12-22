@@ -7,7 +7,7 @@ import {
   mockGroup,
   mockGroupLimitName,
   mockPlanLimitName,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import { offerUpgrade } from '@/composables/paywall'
 import { ApiError } from '@/lib/apiError'
 import { isSuppressed, notNowDays, planKind, planProblemOf, suppress } from '@/lib/planLimits'

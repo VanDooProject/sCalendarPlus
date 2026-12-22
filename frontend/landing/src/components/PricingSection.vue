@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Check, Minus } from '@lucide/vue'
-import type { Plan } from '@scalenderplus/plans'
+import type { Plan } from '@scalendarplus/plans'
 import { cell, formatNumber, formatPrice, visibleRows, type Cell } from '@/lib/pricing'
 import { appLink, edition, plans, usePage } from '@/site'
 
 /**
- * Pricing cards and the comparison table, generated from @scalenderplus/plans (plans.json, checked
+ * Pricing cards and the comparison table, generated from @scalendarplus/plans (plans.json, checked
  * against the backend's defaults) with the edition's overrides; nothing here hard-codes a number.
  */
 const { locale, t } = usePage()

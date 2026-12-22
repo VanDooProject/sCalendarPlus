@@ -27,8 +27,8 @@ fi
 
 filters=()
 for name in $names; do
-  filters+=("$option" "SCalenderPlus.IntegrationTests.$name")
+  filters+=("$option" "SCalendarPlus.IntegrationTests.$name")
 done
 
 cd "$(dirname "$0")/.."
-dotnet test --project tests/SCalenderPlus.IntegrationTests "$@" "${filters[@]}"
+dotnet test --project tests/SCalendarPlus.IntegrationTests "$@" "${filters[@]}"

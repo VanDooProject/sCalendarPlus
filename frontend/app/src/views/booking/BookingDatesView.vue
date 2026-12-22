@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryClient } from '@tanstack/vue-query'
 import { CalendarPlus, Link, Plus, Repeat, Users } from '@lucide/vue'
-import type { BookingDateResponse, BookingDatesResponse } from '@scalenderplus/api-client'
+import type { BookingDateResponse, BookingDatesResponse } from '@scalendarplus/api-client'
 import {
   UiAlert,
   UiButton,
@@ -12,7 +12,7 @@ import {
   UiInput,
   UiTextarea,
   useToast,
-} from '@scalenderplus/ui'
+} from '@scalendarplus/ui'
 import { api } from '@/api'
 import EmptyState from '@/components/EmptyState.vue'
 import FormAlert from '@/components/FormAlert.vue'

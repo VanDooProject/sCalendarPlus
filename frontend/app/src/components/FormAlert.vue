@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CircleAlert } from '@lucide/vue'
-import { UiAlert } from '@scalenderplus/ui'
+import { UiAlert } from '@scalendarplus/ui'
 
 /** The form-level error of a failed submit, announced immediately. */
 defineProps<{ message: string | null }>()

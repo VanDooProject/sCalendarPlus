@@ -1,7 +1,7 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/vue-query'
-import type { components } from '@scalenderplus/api-client'
+import type { components } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { useClock } from '@/composables/timeFormat'
 import { ApiError, call } from '@/lib/apiError'

@@ -22,7 +22,7 @@ import {
   resetMockWebhooks,
   resetMockWebImports,
   resetMockOrganizations,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 
 /**
  * MSW for Vitest with the shared API handlers; call in a spec file's top level. The stateful auth

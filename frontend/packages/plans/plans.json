@@ -1,5 +1,5 @@
 {
-  "$comment": "Prices and limits of docs/product/plans.md for marketing (landing pricing table). null = unlimited. The limits listed in backendLimits are enforced by the api and must equal the defaults of PlansOptions (backend/src/SCalenderPlus.Application/Entitlements/EntitlementOptions.cs); src/__tests__/backend.spec.ts checks it. The others are documented in plans.md and enforced once their features exist.",
+  "$comment": "Prices and limits of docs/product/plans.md for marketing (landing pricing table). null = unlimited. The limits listed in backendLimits are enforced by the api and must equal the defaults of PlansOptions (backend/src/SCalendarPlus.Application/Entitlements/EntitlementOptions.cs); src/__tests__/backend.spec.ts checks it. The others are documented in plans.md and enforced once their features exist.",
   "currency": "EUR",
   "trialDays": 90,
   "backendLimits": [

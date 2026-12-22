@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill'
-import type { components } from '@scalenderplus/api-client'
+import type { components } from '@scalendarplus/api-client'
 
 export type BusyBlock = components['schemas']['BusyBlockResponse']
 export type AvailabilityPrincipal = components['schemas']['AvailabilityPrincipalDto']

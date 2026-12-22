@@ -6,7 +6,7 @@ import {
   mockGrant,
   mockPlanLimitName,
   mockReadOnlyCalendar,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import { ApiError } from '@/lib/apiError'
 import {
   blockedByFrozen,

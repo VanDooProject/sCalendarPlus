@@ -2,7 +2,7 @@
 import { nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { UiToaster } from '@scalenderplus/ui'
+import { UiToaster } from '@scalendarplus/ui'
 import PaywallDialog from '@/components/PaywallDialog.vue'
 import UpdatePrompt from '@/components/UpdatePrompt.vue'
 import QuickHideScreen from '@/components/QuickHideScreen.vue'

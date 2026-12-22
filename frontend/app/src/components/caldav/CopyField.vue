@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Copy } from '@lucide/vue'
-import { UiButton, UiField, UiInput } from '@scalenderplus/ui'
+import { UiButton, UiField, UiInput } from '@scalendarplus/ui'
 
 /** A read-only value with a copy button. */
 const props = defineProps<{ label: string; value: string; testid: string }>()

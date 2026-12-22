@@ -47,10 +47,10 @@ importers:
       '@lucide/vue':
         specifier: ^1.94.0
         version: 1.95.0(vue@3.5.48(typescript@6.0.3))
-      '@scalenderplus/api-client':
+      '@scalendarplus/api-client':
         specifier: workspace:*
         version: link:../packages/api-client
-      '@scalenderplus/ui':
+      '@scalendarplus/ui':
         specifier: workspace:*
         version: link:../packages/ui
       '@tanstack/vue-query':
@@ -129,10 +129,10 @@ importers:
       '@lucide/vue':
         specifier: ^1.94.0
         version: 1.95.0(vue@3.5.48(typescript@6.0.3))
-      '@scalenderplus/plans':
+      '@scalendarplus/plans':
         specifier: workspace:*
         version: link:../packages/plans
-      '@scalenderplus/ui':
+      '@scalendarplus/ui':
         specifier: workspace:*
         version: link:../packages/ui
       '@unhead/vue':

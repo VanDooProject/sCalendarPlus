@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UiButton, UiDialog, UiField, UiInput } from '@scalenderplus/ui'
+import { UiButton, UiDialog, UiField, UiInput } from '@scalendarplus/ui'
 import FormAlert from './FormAlert.vue'
 import PasswordInput from './PasswordInput.vue'
 import { useForm, useValidators } from '@/composables/form'

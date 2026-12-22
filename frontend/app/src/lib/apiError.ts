@@ -1,4 +1,4 @@
-import { isErrorCode, type ErrorCode, type ProblemDetails } from '@scalenderplus/api-client'
+import { isErrorCode, type ErrorCode, type ProblemDetails } from '@scalendarplus/api-client'
 
 /** A problem response of the api (RFC 9457, `code` from the contract). */
 export class ApiError extends Error {

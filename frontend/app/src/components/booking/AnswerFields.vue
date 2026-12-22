@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { BookingFieldEntry } from '@scalenderplus/api-client'
-import { UiCheckbox, UiField, UiInput, UiNativeSelect, UiTextarea } from '@scalenderplus/ui'
+import type { BookingFieldEntry } from '@scalendarplus/api-client'
+import { UiCheckbox, UiField, UiInput, UiNativeSelect, UiTextarea } from '@scalendarplus/ui'
 import { useGuestI18n } from '@/composables/guestI18n'
 import {
   addressTouched,

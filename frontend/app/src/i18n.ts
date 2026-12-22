@@ -1,5 +1,5 @@
 import { createI18n } from 'vue-i18n'
-import type { ErrorCode } from '@scalenderplus/api-client'
+import type { ErrorCode } from '@scalendarplus/api-client'
 import { edition } from '@edition'
 import type { LocaleOverlay } from './editions/types'
 import en from './locales/en.json'

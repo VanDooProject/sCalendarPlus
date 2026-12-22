@@ -10,7 +10,7 @@ import {
   UiInput,
   UiSpinner,
   useToast,
-} from '@scalenderplus/ui'
+} from '@scalendarplus/ui'
 import { useBrand } from '@/config'
 import CopyField from '@/components/caldav/CopyField.vue'
 import FormAlert from '@/components/FormAlert.vue'

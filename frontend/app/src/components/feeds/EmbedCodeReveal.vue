@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ExternalLink, KeyRound } from '@lucide/vue'
-import { UiAlert, UiButton } from '@scalenderplus/ui'
+import { UiAlert, UiButton } from '@scalendarplus/ui'
 import WebsiteCode from '@/components/WebsiteCode.vue'
 import type { IssuedShareLink } from '@/composables/feeds'
 import { widgetIframe, widgetSnippet, widgetUrl, widgetWixElement } from '@/lib/embeddedCalendar'

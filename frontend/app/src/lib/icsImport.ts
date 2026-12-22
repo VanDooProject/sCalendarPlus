@@ -1,5 +1,5 @@
 import type { ClockOptions } from '@/lib/timeFormat'
-import type { IcsUploadItem, IcsUploadResponse } from '@scalenderplus/api-client'
+import type { IcsUploadItem, IcsUploadResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { call } from './apiError'
 

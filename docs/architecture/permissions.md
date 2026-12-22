@@ -2,7 +2,7 @@
 
 > This is the core of sCalendarPlus: **different permissions for different events inside the same calendar.**
 > Everything else (UI, iCal, CalDAV, API) is a projection of the algorithm defined here.
-> The algorithm lives in one pure, dependency-free module (`SCalenderPlus.Core/Permissions`) and is the
+> The algorithm lives in one pure, dependency-free module (`SCalendarPlus.Core/Permissions`) and is the
 > single source of truth. No endpoint, feed or DAV handler may implement its own access logic.
 
 ## 1. Vocabulary
@@ -273,7 +273,7 @@ Every non-busy VEVENT of a personal feed gets a description footer (unless the t
 
 ## 8. Implementation notes
 
-- **Pure engine** (`SCalenderPlus.Core/Permissions`): `PermissionEngine.Resolve(PrincipalContext, CalendarAcl, EventAcl) → EventAccess` (level, `Lc`, trace) and `PermissionEngine.ResolveCalendar(PrincipalContext, CalendarAcl) → CalendarAccess` for the explainer; `ResolveLevel`/`ResolveCalendarLevel` run the same code without a trace and allocate nothing (listings, feeds: ~40 ns per event with a few overrides vs ~280 ns and ~800 B traced); `OverridePolicy` (rights, external sharing, principal selection, `EvaluateChange` for a proposed override set, `InvalidInTarget` for moves) and `AccessPolicy` (required levels of calendar/event actions, 404-vs-403, grants/role defaults/share links). Inputs are plain objects loaded in batch; no EF types, no I/O. Every resolution returns its steps (`ResolutionStep`: share link, owner, matched grants, role default, floors, base, matched overrides with tier, applied tier, restrict-only, caps, result) — the explain endpoint renders them. 100 % line and branch coverage (CI gate) plus property tests (CsCheck) for invariants:
+- **Pure engine** (`SCalendarPlus.Core/Permissions`): `PermissionEngine.Resolve(PrincipalContext, CalendarAcl, EventAcl) → EventAccess` (level, `Lc`, trace) and `PermissionEngine.ResolveCalendar(PrincipalContext, CalendarAcl) → CalendarAccess` for the explainer; `ResolveLevel`/`ResolveCalendarLevel` run the same code without a trace and allocate nothing (listings, feeds: ~40 ns per event with a few overrides vs ~280 ns and ~800 B traced); `OverridePolicy` (rights, external sharing, principal selection, `EvaluateChange` for a proposed override set, `InvalidInTarget` for moves) and `AccessPolicy` (required levels of calendar/event actions, 404-vs-403, grants/role defaults/share links). Inputs are plain objects loaded in batch; no EF types, no I/O. Every resolution returns its steps (`ResolutionStep`: share link, owner, matched grants, role default, floors, base, matched overrides with tier, applied tier, restrict-only, caps, result) — the explain endpoint renders them. 100 % line and branch coverage (CI gate) plus property tests (CsCheck) for invariants:
   - managers/owner never get less than `manage`; floors are never lowered by overrides;
   - `manage` comes only from a floor (no override yields `manage`, even a stored one);
   - anonymous never exceeds `read` nor the link level; a link of another calendar sees nothing;

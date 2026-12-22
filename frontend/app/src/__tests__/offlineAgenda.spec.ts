@@ -5,7 +5,7 @@ import {
   mockCalendars,
   mockCredentials,
   resetMockAuth,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import {
   offlineAgendaDays,
   readOfflineAgenda,

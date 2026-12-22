@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { CircleCheck, Info } from '@lucide/vue'
-import { UiAlert, UiSpinner } from '@scalenderplus/ui'
+import { UiAlert, UiSpinner } from '@scalendarplus/ui'
 import type { CheckoutReturned } from '@/composables/checkoutReturn'
 
 /** What came of a checkout the user is back from (composables/checkoutReturn.ts). */

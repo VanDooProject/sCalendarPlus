@@ -6,7 +6,7 @@ import {
   mockSharedCalendarBlocker,
   mockSoleOwnerBlocker,
   resetMockAccount,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import { defaultConfig, type AppConfig } from '@/config'
 import { formatPurgeDate } from '@/lib/accountDeletion'
 import { byTestId, click, mountApp, queryTestId, resetDom, settle, type, until } from './app'

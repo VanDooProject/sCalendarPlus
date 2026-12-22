@@ -17,7 +17,7 @@ import type {
   components,
   WebhookDeliveryResponse,
   WebhookResponse,
-} from '@scalenderplus/api-client'
+} from '@scalendarplus/api-client'
 import {
   UiAlert,
   UiButton,
@@ -27,7 +27,7 @@ import {
   UiInput,
   UiSpinner,
   useToast,
-} from '@scalenderplus/ui'
+} from '@scalendarplus/ui'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'

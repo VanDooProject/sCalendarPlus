@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { MailCheck } from '@lucide/vue'
-import { UiButton, UiField, UiInput } from '@scalenderplus/ui'
+import { UiButton, UiField, UiInput } from '@scalendarplus/ui'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
 import FormAlert from '@/components/FormAlert.vue'

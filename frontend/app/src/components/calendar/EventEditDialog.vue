@@ -3,7 +3,7 @@ import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryClient } from '@tanstack/vue-query'
 import { ChevronDown, Trash2 } from '@lucide/vue'
-import type { components, EventResponse } from '@scalenderplus/api-client'
+import type { components, EventResponse } from '@scalendarplus/api-client'
 import {
   UiAlert,
   UiButton,
@@ -13,7 +13,7 @@ import {
   UiInput,
   UiSelect,
   useToast,
-} from '@scalenderplus/ui'
+} from '@scalendarplus/ui'
 import { api } from '@/api'
 import TimeInput from '@/components/TimeInput.vue'
 import CategoryInput from '@/components/calendar/CategoryInput.vue'

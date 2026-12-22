@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UiButton, UiCheckbox, UiDialog, UiField, UiInput, useToast } from '@scalenderplus/ui'
+import { UiButton, UiCheckbox, UiDialog, UiField, UiInput, useToast } from '@scalendarplus/ui'
 import AdminList from '@/components/admin/AdminList.vue'
 import UserDialog from '@/components/admin/UserDialog.vue'
 import FormAlert from '@/components/FormAlert.vue'

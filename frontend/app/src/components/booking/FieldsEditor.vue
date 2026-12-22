@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UiButton } from '@scalenderplus/ui'
+import { UiButton } from '@scalendarplus/ui'
 import { useReorder } from '@/composables/reorder'
 import type { Locale } from '@/i18n'
 import { maxFields, newField, type FieldDraft, type FieldType } from '@/lib/bookingForm'

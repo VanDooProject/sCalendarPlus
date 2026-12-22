@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { catalogue, withOverrides } from '@scalenderplus/plans'
+import { catalogue, withOverrides } from '@scalendarplus/plans'
 import { edition } from '@edition'
 import de from '@/locales/de.json'
 import en from '@/locales/en.json'

@@ -17,15 +17,15 @@ ENV DOTNET_NOLOGO=true DOTNET_CLI_TELEMETRY_OPTOUT=true
 # `--no-restore` publish below would then find an empty package folder (NETSDK1064).
 COPY global.json .editorconfig ./
 COPY backend/Directory.Build.props backend/Directory.Packages.props backend/
-COPY backend/src/SCalenderPlus.Core/*.csproj backend/src/SCalenderPlus.Core/packages.lock.json backend/src/SCalenderPlus.Core/
-COPY backend/src/SCalenderPlus.Application/*.csproj backend/src/SCalenderPlus.Application/packages.lock.json backend/src/SCalenderPlus.Application/
-COPY backend/src/SCalenderPlus.Infrastructure/*.csproj backend/src/SCalenderPlus.Infrastructure/packages.lock.json backend/src/SCalenderPlus.Infrastructure/
-COPY backend/src/SCalenderPlus.Worker/*.csproj backend/src/SCalenderPlus.Worker/packages.lock.json backend/src/SCalenderPlus.Worker/
-RUN dotnet restore backend/src/SCalenderPlus.Worker/SCalenderPlus.Worker.csproj --locked-mode
+COPY backend/src/SCalendarPlus.Core/*.csproj backend/src/SCalendarPlus.Core/packages.lock.json backend/src/SCalendarPlus.Core/
+COPY backend/src/SCalendarPlus.Application/*.csproj backend/src/SCalendarPlus.Application/packages.lock.json backend/src/SCalendarPlus.Application/
+COPY backend/src/SCalendarPlus.Infrastructure/*.csproj backend/src/SCalendarPlus.Infrastructure/packages.lock.json backend/src/SCalendarPlus.Infrastructure/
+COPY backend/src/SCalendarPlus.Worker/*.csproj backend/src/SCalendarPlus.Worker/packages.lock.json backend/src/SCalendarPlus.Worker/
+RUN dotnet restore backend/src/SCalendarPlus.Worker/SCalendarPlus.Worker.csproj --locked-mode
 
 COPY backend/src/ backend/src/
 # OpenApiGenerateDocuments=false: the committed backend/openapi/v1.json is not part of the image.
-RUN dotnet publish backend/src/SCalenderPlus.Worker/SCalenderPlus.Worker.csproj --no-restore --configuration Release --output /app \
+RUN dotnet publish backend/src/SCalendarPlus.Worker/SCalendarPlus.Worker.csproj --no-restore --configuration Release --output /app \
       -p:UseAppHost=false -p:OpenApiGenerateDocuments=false
 
 # Most package licenses require shipping their copyright notice and text with the binaries.
@@ -50,5 +50,5 @@ USER $APP_UID
 EXPOSE 8081
 # Built-in probe (no curl in chiseled images): GET /health/ready on localhost, exit 0/1.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
-  CMD ["dotnet", "SCalenderPlus.Worker.dll", "healthcheck"]
-ENTRYPOINT ["dotnet", "SCalenderPlus.Worker.dll"]
+  CMD ["dotnet", "SCalendarPlus.Worker.dll", "healthcheck"]
+ENTRYPOINT ["dotnet", "SCalendarPlus.Worker.dll"]

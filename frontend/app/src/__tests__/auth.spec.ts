@@ -6,7 +6,7 @@ import {
   mockUser,
   resetMockAuth,
   mockProblem,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import { edition } from '@edition'
 import { sessionQueryKey, type Session } from '@/composables/session'
 import {

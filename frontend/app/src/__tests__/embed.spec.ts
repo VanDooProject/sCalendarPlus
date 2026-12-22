@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { http, mockCalendar, mockEmbedTokens } from '@scalenderplus/api-client/mocks'
+import { http, mockCalendar, mockEmbedTokens } from '@scalendarplus/api-client/mocks'
 import { http as rawHttp, HttpResponse } from 'msw'
 import { formatWhen } from '@/lib/eventTimes'
 import { parseWidgetView, toWidgetEvent } from '@/lib/embeddedCalendar'

@@ -1,4 +1,4 @@
-import type { ApprovalContentResponse, ImportApproverResponse } from '@scalenderplus/api-client'
+import type { ApprovalContentResponse, ImportApproverResponse } from '@scalendarplus/api-client'
 
 type Translate = (key: string, named?: Record<string, unknown>) => string
 

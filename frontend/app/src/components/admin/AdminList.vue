@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { UiButton, UiSpinner } from '@scalenderplus/ui'
+import { UiButton, UiSpinner } from '@scalendarplus/ui'
 import FormAlert from '@/components/FormAlert.vue'
 import { errorMessage } from '@/lib/errorMessages'
 

@@ -1,6 +1,6 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useQuery, type QueryClient } from '@tanstack/vue-query'
-import type { ApprovalResponse } from '@scalenderplus/api-client'
+import type { ApprovalResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { call } from '@/lib/apiError'
 

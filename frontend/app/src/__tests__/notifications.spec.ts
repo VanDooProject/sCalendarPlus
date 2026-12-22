@@ -4,7 +4,7 @@ import {
   mockNotifications,
   mockProblem,
   resetMockNotifications,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import { byTestId, click, mountApp, queryTestId, resetDom, settle } from './app'
 import { useMockApi } from './msw'
 

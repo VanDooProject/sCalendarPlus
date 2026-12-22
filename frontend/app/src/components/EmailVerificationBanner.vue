@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { useMutation } from '@tanstack/vue-query'
 import { MailWarning } from '@lucide/vue'
-import { useToast } from '@scalenderplus/ui'
+import { useToast } from '@scalendarplus/ui'
 import { api } from '@/api'
 import { call } from '@/lib/apiError'
 

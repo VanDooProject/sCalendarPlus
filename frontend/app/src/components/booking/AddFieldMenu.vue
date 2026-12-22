@@ -2,7 +2,7 @@
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus } from '@lucide/vue'
-import { UiButton, UiMenu, UiMenuItem } from '@scalenderplus/ui'
+import { UiButton, UiMenu, UiMenuItem } from '@scalendarplus/ui'
 import { canTakeFiles, fieldTypes, type FieldType } from '@/lib/bookingForm'
 import { fieldIcons } from './fieldIcons'
 

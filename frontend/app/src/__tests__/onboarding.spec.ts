@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import type { EventResponse } from '@scalenderplus/api-client'
-import { mockEvent, mockNewUser, mockUser, resetMockAuth } from '@scalenderplus/api-client/mocks'
+import type { EventResponse } from '@scalendarplus/api-client'
+import { mockEvent, mockNewUser, mockUser, resetMockAuth } from '@scalendarplus/api-client/mocks'
 import { defaultConfig } from '@/config'
 import { resetOnboardingState, triesCoreFeature } from '@/composables/onboarding'
 import {

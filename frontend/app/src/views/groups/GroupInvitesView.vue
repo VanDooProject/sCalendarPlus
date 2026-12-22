@@ -11,8 +11,8 @@ import {
   UiInput,
   UiSelect,
   useToast,
-} from '@scalenderplus/ui'
-import type { GroupRole, InviteResponse } from '@scalenderplus/api-client'
+} from '@scalendarplus/ui'
+import type { GroupRole, InviteResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import QrCode from '@/components/QrCode.vue'

@@ -2,8 +2,8 @@
 import { computed, nextTick, provide, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CircleCheck } from '@lucide/vue'
-import type { BookingFileLimitsResponse } from '@scalenderplus/api-client'
-import { UiAlert, UiButton } from '@scalenderplus/ui'
+import type { BookingFileLimitsResponse } from '@scalendarplus/api-client'
+import { UiAlert, UiButton } from '@scalendarplus/ui'
 import { provideGuestLocale } from '@/composables/guestI18n'
 import type { Locale } from '@/i18n'
 import {

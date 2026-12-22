@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { PublicBookingPageResponse } from '@scalenderplus/api-client'
+import type { PublicBookingPageResponse } from '@scalendarplus/api-client'
 
 /** What happens to the guest's data, shown before they send it. */
 defineProps<{

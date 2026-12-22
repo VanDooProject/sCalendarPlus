@@ -1,5 +1,5 @@
 import type { RouterHistory } from 'vue-router'
-import { useToast } from '@scalenderplus/ui'
+import { useToast } from '@scalendarplus/ui'
 import { sessionQueryKey } from './composables/session'
 import { createAppI18n, type Locale } from './i18n'
 import { errorMessage } from './lib/errorMessages'

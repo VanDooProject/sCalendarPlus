@@ -51,8 +51,8 @@ printf '\n==> Starting the api\n'
 docker run -d --name "$name-api" --network "$name" "${app_env[@]}" "$api_image" > /dev/null
 ready=false
 for _ in $(seq 60); do
-  # /health/ready: database reachable, schema at the version the api expects.
-  if docker exec "$name-api" dotnet SCalenderPlus.Api.dll healthcheck > /dev/null 2>&1; then ready=true; break; fi
+  # The image's HEALTHCHECK, /health/ready: database reachable, schema at the version the api expects.
+  if [ "$(docker inspect --format '{{.State.Health.Status}}' "$name-api")" = healthy ]; then ready=true; break; fi
   sleep 1
 done
 [ "$ready" = true ] || { echo "error: the api did not become ready" >&2; exit 1; }

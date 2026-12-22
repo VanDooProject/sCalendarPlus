@@ -6,7 +6,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/vue-query'
-import type { MeResponse } from '@scalenderplus/api-client'
+import type { MeResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { dropPushSubscription } from '@/composables/push'
 import { useConfig } from '@/config'

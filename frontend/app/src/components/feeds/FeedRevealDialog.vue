@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { KeyRound } from '@lucide/vue'
-import { UiAlert, UiButton, UiDialog } from '@scalenderplus/ui'
+import { UiAlert, UiButton, UiDialog } from '@scalendarplus/ui'
 import FeedAddressReveal from '@/components/feeds/FeedAddressReveal.vue'
 import TextLink from '@/components/TextLink.vue'
 import type { FeedAddress } from '@/composables/feeds'

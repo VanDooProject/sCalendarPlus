@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ExternalLink } from '@lucide/vue'
-import { UiAlert } from '@scalenderplus/ui'
+import { UiAlert } from '@scalendarplus/ui'
 import { useBrand } from '@/config'
 import { legalSections, legalUrl, type LegalDocument } from '@/lib/legal'
 

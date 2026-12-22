@@ -8,8 +8,8 @@ import type {
   BookingSlotResponse,
   CreatedBookingResponse,
   PublicBookingDateResponse,
-} from '@scalenderplus/api-client'
-import { UiAlert, UiButton, UiSpinner } from '@scalenderplus/ui'
+} from '@scalendarplus/api-client'
+import { UiAlert, UiButton, UiSpinner } from '@scalendarplus/ui'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
 import FormAlert from '@/components/FormAlert.vue'

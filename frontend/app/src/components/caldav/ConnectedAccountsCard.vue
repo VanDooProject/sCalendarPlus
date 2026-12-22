@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CalendarPlus, KeyRound, Plus, RefreshCw, Trash2, TriangleAlert } from '@lucide/vue'
-import { UiAlert, UiButton, UiDialog, UiSpinner, useToast } from '@scalenderplus/ui'
+import { UiAlert, UiButton, UiDialog, UiSpinner, useToast } from '@scalendarplus/ui'
 import { useBrand } from '@/config'
 import { api } from '@/api'
 import ConnectAccountDialog from '@/components/caldav/ConnectAccountDialog.vue'

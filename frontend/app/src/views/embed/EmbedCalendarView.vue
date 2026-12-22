@@ -27,8 +27,8 @@ import {
   MapPin,
   UserPlus,
 } from '@lucide/vue'
-import type { EmbeddedEventResponse } from '@scalenderplus/api-client'
-import { UiAlert, UiButton, UiSpinner } from '@scalenderplus/ui'
+import type { EmbeddedEventResponse } from '@scalendarplus/api-client'
+import { UiAlert, UiButton, UiSpinner } from '@scalendarplus/ui'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
 import FormAlert from '@/components/FormAlert.vue'

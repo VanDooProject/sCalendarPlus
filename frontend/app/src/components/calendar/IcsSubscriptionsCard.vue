@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryClient } from '@tanstack/vue-query'
 import { Pause, Pencil, Play, Plus, RefreshCw, Rss, Trash2 } from '@lucide/vue'
-import type { IcsUploadResponse } from '@scalenderplus/api-client'
+import type { IcsUploadResponse } from '@scalendarplus/api-client'
 import {
   UiAlert,
   UiButton,
@@ -13,7 +13,7 @@ import {
   UiInput,
   UiSelect,
   useToast,
-} from '@scalenderplus/ui'
+} from '@scalendarplus/ui'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'

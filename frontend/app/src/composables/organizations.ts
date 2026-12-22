@@ -6,7 +6,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/vue-query'
-import type { components } from '@scalenderplus/api-client'
+import type { components } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { ApiError, call } from '@/lib/apiError'
 import { leaveTo } from '@/lib/leave'
