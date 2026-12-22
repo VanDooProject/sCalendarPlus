@@ -7,6 +7,7 @@ import { ApiError, call } from '@/lib/apiError'
 export const bookingKeys = {
   pages: ['booking-pages'] as const,
   page: (id: string) => ['booking-pages', id] as const,
+  remoteCalendars: (id?: string) => ['booking-remote-calendars', id ?? null] as const,
   bookings: (id: string) => ['booking-pages', id, 'bookings'] as const,
   publicPage: (slug: string) => ['public-booking-page', slug] as const,
   slots: (slug: string) => ['public-booking-page', slug, 'slots'] as const,
@@ -20,6 +21,20 @@ export function useBookingPages() {
   return useQuery({
     queryKey: bookingKeys.pages,
     queryFn: async () => (await call(api.GET('/api/v1/booking-pages'))).data.items,
+  })
+}
+
+/** Remote calendars that can hold appointments: mine, and the one the page uses. */
+export function useRemoteCalendars(pageId?: string) {
+  return useQuery({
+    queryKey: bookingKeys.remoteCalendars(pageId),
+    queryFn: async () =>
+      (
+        await call(
+          api.GET('/api/v1/booking-pages/remote-calendars', { params: { query: { pageId } } }),
+        )
+      ).data.items,
+    retry,
   })
 }
 

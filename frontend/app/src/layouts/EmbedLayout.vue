@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { postToHost } from '@/lib/embed'
 
-/** Booking page inside an iframe of another website: no header, reports its height to the script. */
+/** Page inside an iframe of another website: no header, reports its height to the script. */
 const root = ref<HTMLElement>()
 let observer: ResizeObserver | undefined
 

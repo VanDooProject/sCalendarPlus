@@ -28,6 +28,8 @@
     "language": "Sprache",
     "languageLabel": "Sprache: {current}",
     "userMenu": "Kontomenü von {name}",
+    "approvals": "Freigaben",
+    "approvalsWaiting": "{n} Eintrag wartet | {n} Einträge warten",
     "booking": "Terminbuchung"
   },
   "theme": {
@@ -618,6 +620,7 @@
       },
       "types": {
         "group_invite": "Einladungen in Gruppen",
+        "import_approval": "Importierte Einträge, die auf Freigabe warten",
         "event_reminder": "Erinnerungen an Termine",
         "event_invite": "Einladungen zu Terminen",
         "event_change": "Änderungen an Terminen, zu denen du eingeladen bist",
@@ -1249,6 +1252,7 @@
       "events_with_overrides": "Limit für eigene Berechtigungen erreicht",
       "overrides_per_event": "Zu viele eigene Berechtigungen für diesen Termin",
       "ics_subscriptions": "Limit für abonnierte Kalender erreicht",
+      "web_imports": "Limit für Webseiten-Importe erreicht",
       "unknown": "Limit des Tarifs erreicht",
       "feature": "Nicht in diesem Tarif enthalten"
     },
@@ -1259,6 +1263,7 @@
       "events_with_overrides": "Anstehende Termine mit eigenen Berechtigungen",
       "overrides_per_event": "Einträge mit eigenen Berechtigungen für diesen Termin",
       "ics_subscriptions": "Abonnierte Kalender",
+      "web_imports": "Webseiten-Importe",
       "unknown": "Genutzt"
     },
     "used": "{used} von {max}",
@@ -1286,6 +1291,7 @@
       "events_with_overrides": "Private und gesperrte Einträge sind die Stärke von Pro: unbegrenzt mit Pro.",
       "overrides_per_event": "Pro erlaubt viel mehr Einträge mit eigenen Berechtigungen pro Termin.",
       "ics_subscriptions": "Mit Pro können deine Kalender viel mehr andere Kalender abonnieren, stündlich aktualisiert.",
+      "web_imports": "Mit Pro können deine Kalender mehr Webseiten folgen, und sie werden täglich geprüft.",
       "unknown": "Pro hebt dieses Limit an.",
       "feature": "Pro enthält sie.",
       "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro."
@@ -1378,6 +1384,7 @@
       "calendars": "Kalender und Freigaben",
       "events": "Termine",
       "groups": "Gruppen und Mitglieder",
+      "webhooks": "Webhooks (senden Termine, die du siehst)",
       "account": "Dein Profil"
     },
     "levels": {
@@ -1546,7 +1553,8 @@
     "list": {
       "expires": "läuft am {when} ab",
       "expired": "am {when} abgelaufen",
-      "noExpiry": "läuft nie ab"
+      "noExpiry": "läuft nie ab",
+      "website": "auf einer Website"
     },
     "create": {
       "action": "Neuer Freigabelink",
@@ -1559,7 +1567,9 @@
       "never": "Nie",
       "days": "Nach einem Tag | Nach {n} Tagen",
       "submit": "Link erstellen",
-      "createdTitle": "Dein Freigabelink"
+      "createdTitle": "Dein Freigabelink",
+      "website": "Für eine Website",
+      "websiteHint": "Du bekommst Code, der den Kalender auf deiner Seite zeigt. Alle, die die Seite besuchen, können ihn sehen."
     },
     "revoke": {
       "action": "Widerrufen",
@@ -1569,7 +1579,17 @@
       "done": "{name} widerrufen."
     },
     "errors": {
-      "limit": "Dieser Kalender hat die maximale Zahl an Freigabelinks. Widerrufe zuerst einen."
+      "limit": "Dieser Kalender hat die maximale Zahl an Freigabelinks. Widerrufe zuerst einen.",
+      "embedLimit": "Dein Tarif erlaubt keinen weiteren Kalender auf einer Website. Widerrufe die Website-Links eines anderen Kalenders oder wechsle den Tarif."
+    },
+    "embed": {
+      "title": "Code für deine Website",
+      "once": "Kopiere den Code jetzt: Er wird nur dieses eine Mal angezeigt.",
+      "code": "Code",
+      "codeHint": "Füge ihn dort ein, wo der Kalender erscheinen soll. Die Höhe passt sich von selbst an.",
+      "iframe": "Ohne Skript",
+      "iframeHint": "Für Website-Baukästen, die keine Skripte erlauben. Die Höhe ist fest.",
+      "preview": "Vorschau"
     }
   },
   "eventLink": {
@@ -1876,6 +1896,138 @@
       "done": "{name} widerrufen."
     }
   },
+  "imports": {
+    "title": "Import von Webseiten",
+    "description": "Liest regelmäßig Termine von einer öffentlichen Webseite. Neue und geänderte Einträge warten auf Freigabe.",
+    "empty": "Noch wird keine Webseite importiert.",
+    "add": "Seite importieren",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "run": "Jetzt ausführen",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "running": "Läuft gleich…",
+    "neverRun": "Noch nicht gelaufen",
+    "lastSucceeded": "Letzter Lauf {at}: {found} Einträge gefunden",
+    "lastUnchanged": "Letzter Lauf {at}: Seite unverändert",
+    "lastFailed": "Letzter Lauf {at} fehlgeschlagen",
+    "incomplete": "Die Seite hat mehr Einträge, als gelesen werden konnten.",
+    "pending": "{n} Eintrag wartet auf Freigabe | {n} Einträge warten auf Freigabe",
+    "approvedBy": "Freigabe durch {names} oder Verwaltende des Kalenders",
+    "approvedByManagers": "Freigabe durch die Verwaltenden des Kalenders",
+    "paused": {
+      "user": "Pausiert",
+      "too_many_failures": "Pausiert nach fünf fehlgeschlagenen Läufen in Folge",
+      "creator_lost_access": "Pausiert: Wer den Import eingerichtet hat, darf diesen Kalender nicht mehr verwalten"
+    },
+    "runStarted": "Der Import läuft gleich.",
+    "pausedNow": "Import pausiert.",
+    "resumed": "Import fortgesetzt.",
+    "deleted": "Import gelöscht.",
+    "saved": "Import gespeichert.",
+    "added": "Import angelegt. Der erste Lauf startet gleich.",
+    "deleteTitle": "Import „{name}“ löschen?",
+    "deleteHint": "Einträge, die auf Freigabe warten, werden verworfen. Termine, die schon im Kalender stehen, bleiben.",
+    "interval": {
+      "hourly": "Jede Stunde",
+      "daily": "Jeden Tag",
+      "weekly": "Jede Woche",
+      "hours": "Alle {n} Stunden",
+      "days": "Alle {n} Tage"
+    },
+    "form": {
+      "addTitle": "Webseite importieren",
+      "editTitle": "Import bearbeiten",
+      "description": "Hat die Seite keine maschinenlesbaren Termine, liest sie ein Sprachmodell.",
+      "url": "Webseite",
+      "urlHint": "Eine öffentliche Seite mit Terminen. Kalenderdateien (.ics) bitte abonnieren statt importieren.",
+      "name": "Name",
+      "nameHint": "Leer: der Name der Website.",
+      "hints": "Welche Termine?",
+      "hintsHint": "In eigenen Worten, z. B. „nur Heimspiele“. Leer: alle.",
+      "interval": "Wie oft",
+      "timeZone": "Zeitzone der Seite",
+      "approval": "Freigabe",
+      "approvalAlways": "Jeder Eintrag braucht eine Freigabe",
+      "approvalWhenUnsure": "Nur unklare Einträge brauchen eine Freigabe",
+      "approvalAlwaysHint": "Nichts erscheint im Kalender, bevor es jemand freigibt.",
+      "approvalWhenUnsureHint": "Klare Einträge erscheinen sofort. Unklare, mögliche Duplikate und Termine, die von der Seite verschwinden, brauchen weiter eine Freigabe.",
+      "terms": "Ich darf diese Seite importieren",
+      "termsHint": "Die Nutzungsbedingungen der Website erlauben es, und ich beachte das Urheberrecht."
+    },
+    "approvers": {
+      "title": "Wer gibt frei",
+      "hint": "Personen und Gruppen, die diesen Kalender sehen. Eine Freigabe reicht. Verwaltende des Kalenders können immer freigeben; ohne Auswahl hier werden sie benachrichtigt.",
+      "add": "Person oder Gruppe hinzufügen",
+      "remove": "{name} entfernen",
+      "roleOf": "Mitglieder von {name}, die freigeben dürfen",
+      "notify": "Über neue Einträge benachrichtigen",
+      "gone": "Nicht mehr verfügbar"
+    },
+    "runErrors": {
+      "address_not_allowed": "Diese Adresse kann nicht importiert werden.",
+      "blocked_by_robots": "Die Website erlaubt kein automatisches Lesen (robots.txt).",
+      "unreachable": "Die Website war nicht erreichbar.",
+      "http_error": "Die Website hat die Anfrage abgelehnt oder mit einem Fehler geantwortet.",
+      "too_large": "Die Seite ist zu groß.",
+      "unsupported_content": "Die Adresse ist keine Webseite.",
+      "is_calendar_file": "Die Adresse ist eine Kalenderdatei. Bitte abonnieren statt importieren.",
+      "no_content": "Die Seite hat keinen lesbaren Text. Vielleicht funktioniert sie nur mit JavaScript.",
+      "llm_not_configured": "Die Seite hat keine maschinenlesbaren Termine, und auf dieser Instanz ist kein Sprachmodell eingerichtet.",
+      "llm_failed": "Das Sprachmodell hat keine brauchbare Antwort gegeben.",
+      "quota_exceeded": "Die Läufe des Tarifs für diesen Monat sind aufgebraucht.",
+      "internal": "Beim Lesen der Seite ist etwas schiefgegangen."
+    }
+  },
+  "approvals": {
+    "title": "Freigaben",
+    "description": "Importierte Einträge, die auf deine Entscheidung warten.",
+    "emptyTitle": "Nichts freizugeben",
+    "empty": "Neue Einträge deiner Importe erscheinen hier.",
+    "filtered": "Nur Einträge eines Imports. {name}",
+    "showAll": "Alle zeigen",
+    "selectAll": "Alle auswählen",
+    "acceptSelected": "Auswahl freigeben",
+    "rejectSelected": "Auswahl ablehnen",
+    "accept": "Freigeben",
+    "reject": "Ablehnen",
+    "edit": "Bearbeiten",
+    "acceptName": "{title} freigeben",
+    "rejectName": "{title} ablehnen",
+    "editName": "{title} bearbeiten",
+    "action": {
+      "create": "Neu",
+      "update": "Änderung",
+      "cancel": "Absage"
+    },
+    "field": {
+      "title": "Titel",
+      "times": "Zeit",
+      "location": "Ort",
+      "description": "Beschreibung",
+      "url": "Link",
+      "status": "Status"
+    },
+    "status": {
+      "confirmed": "Bestätigt",
+      "tentative": "Vorläufig",
+      "cancelled": "Abgesagt"
+    },
+    "none": "(leer)",
+    "cancelHint": "Die Seite führt diesen Termin nicht mehr. Mit der Freigabe wird er als abgesagt markiert.",
+    "duplicate": "Steht vielleicht schon im Kalender: „{title}“.",
+    "unsure": "Der Import war sich bei diesem Eintrag nicht sicher. Vergleiche ihn mit der Seite.",
+    "from": "Für {calendar}, von",
+    "editedMark": "bearbeitet",
+    "done": {
+      "accept": "{n} Eintrag freigegeben. | {n} Einträge freigegeben.",
+      "reject": "{n} Eintrag abgelehnt. | {n} Einträge abgelehnt."
+    },
+    "failed": "{n} Eintrag konnte nicht entschieden werden. Vielleicht wurde er geändert oder schon entschieden. | {n} Einträge konnten nicht entschieden werden. Vielleicht wurden sie geändert oder schon entschieden.",
+    "editTitle": "Eintrag korrigieren",
+    "editHint": "Das kommt in den Kalender, wenn der Eintrag freigegeben wird.",
+    "edited": "Eintrag geändert."
+  },
   "caldavAccounts": {
     "title": "Andere Kalenderkonten",
     "description": "Synchronisiere Kalender von Zoho, iCloud, Fastmail, Nextcloud oder einem anderen CalDAV-Server mit {app}.",
@@ -1944,7 +2096,10 @@
       "restrictedHint": "Sonst bleiben sie hier. {account} kennt diese Berechtigungen nicht.",
       "visibility": "Berechtigungen aus {app} gelten dort nicht: Wer den Kalender in {account} sieht, sieht jeden Termin, der dorthin gesendet wird. Erinnerungen werden nicht synchronisiert.",
       "submit": "Synchronisieren",
-      "done": "{name} wird synchronisiert. Das kann einen Moment dauern."
+      "done": "{name} wird synchronisiert. Das kann einen Moment dauern.",
+      "liveHint": "Buchungsseiten können in diesem Kalender freie Zeiten nachsehen und Termine nur dort speichern. Seine Termine erscheinen nicht in {app}.",
+      "submitLive": "Hinzufügen",
+      "doneLive": "{name} kann jetzt in den Einstellungen einer Buchungsseite gewählt werden."
     },
     "sync": {
       "action": "Jetzt synchronisieren",
@@ -1997,6 +2152,13 @@
       "plan_read_only": "Der Tarif erlaubt nur das Empfangen; deine Änderungen werden nicht gesendet.",
       "many_deletions": "Dort wurden ungewöhnlich viele Termine gelöscht.",
       "unknown": "Etwas Unerwartetes ist passiert."
+    },
+    "bookingPages": "1 Buchungsseite speichert ihre Termine nur dort. Sie bietet dann keine Zeiten mehr an, und ihre Gäste können nicht mehr online absagen. | {n} Buchungsseiten speichern ihre Termine nur dort. Sie bieten dann keine Zeiten mehr an, und ihre Gäste können nicht mehr online absagen.",
+    "unlinkLive": {
+      "title": "{name} entfernen?",
+      "text": "Buchungsseiten können diesen Kalender dann nicht mehr verwenden. Seine Termine bleiben auf dem anderen Server.",
+      "confirm": "Entfernen",
+      "done": "{name} wurde entfernt."
     }
   },
   "pwa": {
@@ -2111,7 +2273,9 @@
       "started": "Der Termin hat bereits begonnen und kann nicht mehr abgesagt werden.",
       "bookAgain": "Neuen Termin buchen",
       "invalidTitle": "Termin nicht gefunden",
-      "invalidText": "Der Link ist unvollständig oder den Termin gibt es nicht mehr."
+      "invalidText": "Der Link ist unvollständig oder den Termin gibt es nicht mehr.",
+      "mayHaveChanged": "Der Kalender des Gastgebers ist gerade nicht erreichbar. Das ist der Termin, wie er gebucht wurde; er kann seitdem geändert worden sein.",
+      "disconnected": "Er kann nicht online abgesagt werden. Bitte wende dich an den Gastgeber."
     },
     "privacy": {
       "title": "Datenschutz",
@@ -2123,9 +2287,13 @@
       "seenBoth": "Alle, die den Kalender des Gastgebers lesen können, sehen deinen Namen und deine Antworten.",
       "deleted": "Sie werden {count} Tag nach dem Termin gelöscht, bei aktuellen Kunden später. Du kannst den Gastgeber bitten, sie früher zu löschen. | Sie werden {count} Tage nach dem Termin gelöscht, bei aktuellen Kunden später. Du kannst den Gastgeber bitten, sie früher zu löschen.",
       "ip": "Zum Schutz vor Spam wird deine IP-Adresse {count} Tag gespeichert. | Zum Schutz vor Spam wird deine IP-Adresse {count} Tage gespeichert.",
-      "policy": "Datenschutzerklärung"
+      "policy": "Datenschutzerklärung",
+      "remote": "Dein Name und deine Antworten werden nur im Kalender des Gastgebers auf einem anderen Server gespeichert. Alle, die diesen Kalender lesen können, sehen sie, und der Gastgeber löscht sie dort.",
+      "deletedRemote": "Diese Website speichert nur die Zeit des Termins, bis {count} Tag danach. | Diese Website speichert nur die Zeit des Termins, bis {count} Tage danach."
     },
-    "tooMany": "Von deiner Verbindung wurden heute zu viele Termine gebucht. Bitte versuche es morgen noch einmal oder wende dich an den Gastgeber."
+    "tooMany": "Von deiner Verbindung wurden heute zu viele Termine gebucht. Bitte versuche es morgen noch einmal oder wende dich an den Gastgeber.",
+    "unavailable": "Der Kalender ist gerade nicht erreichbar, daher können keine freien Zeiten angezeigt werden. Bitte versuche es später noch einmal.",
+    "notBooked": "Der Kalender ist gerade nicht erreichbar. Es wurde nichts gebucht. Deine Angaben bleiben erhalten, bitte versuche es später noch einmal."
   },
   "bookingPages": {
     "intro": "Öffentliche Seiten, auf denen andere Termine in deinen Kalendern buchen.",
@@ -2308,7 +2476,7 @@
     },
     "danger": {
       "title": "Buchungsseite löschen",
-      "description": "Löscht die Seite und die Daten der Gäste. Die Ereignisse bleiben ohne Namen und Antworten im Kalender, die Links der Gäste funktionieren nicht mehr.",
+      "description": "Löscht die Seite und die Daten der Gäste. Die Ereignisse bleiben ohne Namen und Antworten im Kalender, die Links der Gäste funktionieren nicht mehr. Ereignisse in einem externen Kalender werden nicht geändert.",
       "delete": "Buchungsseite löschen",
       "deleted": "Buchungsseite gelöscht.",
       "confirmTitle": "Diese Buchungsseite löschen?"
@@ -2351,6 +2519,104 @@
       "upcoming": "Dieser Termin hat noch nicht stattgefunden. Sage ihn zuerst ab, wenn er nicht stattfinden soll.",
       "all": "Auch alle anderen Termine von {email} in diesem Kalender",
       "deleted": "Daten gelöscht."
+    },
+    "storage": {
+      "label": "Termine speichern",
+      "here": "Hier, im Kalender dieser Seite",
+      "hereHint": "Das Ereignis, der Name des Gastes und die Antworten werden hier gespeichert.",
+      "remote": "Nur in „{calendar}“ ({account})",
+      "remoteHint": "Name und Antworten kommen direkt in das Ereignis dort und sind für alle sichtbar, die diesen Kalender lesen können. Hier werden nur die Zeit, die Adresse des Ereignisses und vorübergehend die IP-Adresse des Gastes gespeichert. Ist der Kalender nicht erreichbar, kann nichts gebucht werden. Bestehende Termine bleiben, wo sie sind.",
+      "disconnected": "Nur in einem externen Kalender (getrennt)",
+      "disconnectedText": "Der externe Kalender wurde getrennt, daher kann nichts gebucht werden. Wähle einen anderen Ort für neue Termine.",
+      "reconnect": "Der externe Server lehnt die Anmeldung ab, daher kann nichts gebucht werden. Verbinde das Konto neu.",
+      "answers": "Antworten werden immer in das Ereignis geschrieben, weil diese Seite Termine nur in einem externen Kalender speichert.",
+      "list": "Namen, Antworten und spätere Änderungen der Zeit stehen nur im externen Kalender. Die Zeiten unten sind die gebuchten.",
+      "guest": "Termin im externen Kalender",
+      "cancelText": "Das Ereignis wird aus dem externen Kalender entfernt. Der Gast wird nicht informiert, weil die Adresse hier nicht gespeichert ist. Sieh vorher dort nach, wenn du Bescheid geben möchtest.",
+      "cannotCancel": "Der externe Kalender ist nicht mehr verbunden. Sage den Termin dort ab.",
+      "connectHint": "Termine können auch nur in einem Kalender auf einem anderen Server gespeichert werden. Füge ihn dort mit „{mode}“ hinzu.",
+      "connect": "Kalender verbinden",
+      "daysHint": "Ab dem Termin gezählt: der Eintrag hier. Das Ereignis mit Name und Antworten bleibt im externen Kalender, bis du es dort löschst. Leer: Standard dieser Instanz.",
+      "removedOn": "Dieser Eintrag wird am {date} entfernt. Das Ereignis bleibt im externen Kalender.",
+      "deleteTitle": "Daten dieses Termins löschen?",
+      "deleteText": "Das Ereignis mit Name und Antworten wird aus dem externen Kalender gelöscht, ebenso dieser Eintrag. Der Link des Gastes funktioniert dann nicht mehr, und der Gast wird nicht informiert. Ist der Kalender nicht mehr verbunden, lösche das Ereignis dort selbst."
     }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "description": "Benachrichtige einen anderen Server, wenn sich in deinen Kalendern etwas ändert. Er erhält nur, was du selbst sehen kannst.",
+    "add": "Webhook hinzufügen",
+    "addTitle": "Webhook hinzufügen",
+    "editTitle": "Webhook bearbeiten",
+    "editOf": "{name} bearbeiten",
+    "saved": "Webhook gespeichert.",
+    "none": "Du hast keine Webhooks.",
+    "notInPlan": "Dein Tarif enthält keine Webhooks.",
+    "url": "Adresse",
+    "urlHint": "Die https://-Adresse, die die Nachrichten empfängt.",
+    "urlInvalid": "Gib eine https://-Adresse ohne Benutzername und Passwort ein.",
+    "name": "Name",
+    "nameHint": "Leer lassen, um den Namen des Servers zu verwenden.",
+    "calendars": "Kalender",
+    "calendarsRequired": "Wähle mindestens einen Kalender.",
+    "events": "Nachricht senden bei",
+    "eventsRequired": "Wähle mindestens eine Art von Nachricht.",
+    "gone": "{n} Kalender, den du nicht siehst | {n} Kalender, die du nicht siehst",
+    "types": {
+      "event_created": "Termin erstellt",
+      "event_updated": "Termin geändert",
+      "event_deleted": "Termin gelöscht",
+      "calendar_updated": "Kalendereinstellungen geändert",
+      "ping": "Testnachricht"
+    },
+    "off": "Pausiert",
+    "overLimit": "Nicht aktiv: Dein Tarif erlaubt weniger Webhooks. Entferne ältere oder wechsle den Tarif.",
+    "disabledByFailures": "Abgeschaltet, weil der Server dauerhaft Fehler gemeldet hat. Setze ihn fort, sobald der Server wieder funktioniert.",
+    "failing": "Die letzte Nachricht ist fehlgeschlagen. Nächster Versuch: {when}",
+    "pause": "Pausieren",
+    "pauseOf": "{name} pausieren",
+    "resume": "Fortsetzen",
+    "resumeOf": "{name} fortsetzen",
+    "remove": "Entfernen",
+    "removeOf": "{name} entfernen",
+    "removeTitle": "„{name}“ entfernen?",
+    "removeText": "Es werden keine Nachrichten mehr gesendet, und das Zustellprotokoll wird gelöscht.",
+    "removed": "Webhook entfernt.",
+    "secretTitle": "Signaturschlüssel kopieren",
+    "secretText": "Damit prüft dein Server, dass Nachrichten von dieser App stammen. Er wird nur dieses eine Mal angezeigt.",
+    "secretDone": "Ich habe ihn gespeichert",
+    "log": "Zustellungen",
+    "logOf": "Zustellungen von {name}",
+    "logTitle": "Zustellungen von „{name}“",
+    "logText": "Die letzten 100 Nachrichten der vergangenen 30 Tage. Fehlgeschlagene werden bis zu 24 Stunden lang erneut gesendet.",
+    "logEmpty": "Es wurde noch nichts gesendet.",
+    "attempts": "noch kein Versuch | {n} Versuch | {n} Versuche",
+    "test": "Testnachricht senden",
+    "status": {
+      "pending": "Wartet",
+      "succeeded": "Zugestellt",
+      "failed": "Nicht zugestellt"
+    },
+    "reasons": {
+      "unreachable": "der Server ist nicht erreichbar",
+      "timeout": "der Server hat zu lange gebraucht",
+      "blocked_address": "dieser Server ist nicht öffentlich erreichbar",
+      "http_error": "der Server hat mit einem Fehler geantwortet",
+      "disabled": "der Webhook wurde abgeschaltet",
+      "secret_unreadable": "der Signaturschlüssel ist verloren, füge den Webhook neu hinzu"
+    },
+    "edit": "Bearbeiten"
+  },
+  "widget": {
+    "notFoundTitle": "Dieser Kalender ist nicht verfügbar",
+    "notFoundText": "Der Link wurde widerrufen, ist abgelaufen oder falsch.",
+    "notFoundPage": "Diese Seite ist nicht verfügbar",
+    "back": "Zurück zum Kalender",
+    "timeZone": "Zeiten in {zone}",
+    "poweredBy": "Erstellt mit {name}",
+    "report": "Kalender melden",
+    "cancelled": "Abgesagt",
+    "tentative": "Vorläufig",
+    "link": "Mehr Informationen"
   }
 }

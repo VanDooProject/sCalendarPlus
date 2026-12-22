@@ -31,8 +31,13 @@ export interface DateHours {
   ranges: TimeRange[]
 }
 
+/** Storage of appointments: here, or only in a remote calendar whose connection is gone. Else a remote calendar's id. */
+export const storedHere = 'here'
+export const disconnected = 'disconnected'
+
 export interface PageDraft {
   calendarId: string
+  storage: string
   /** Of all texts of the page, also of its form. */
   language: Locale
   title: Texts
@@ -64,6 +69,7 @@ export function newPage(calendarId: string, timeZone: string, language: Locale):
   const office = () => [{ start: '09:00', end: '17:00' }]
   return {
     calendarId,
+    storage: storedHere,
     language,
     title: emptyTexts(),
     slug: '',
@@ -108,6 +114,7 @@ export function fromResponse(page: BookingPageResponse): PageDraft {
     makeTexts((l) => (l === language ? page[member] : page.translations[l]?.[member]) ?? '')
   return {
     calendarId: page.calendarId,
+    storage: page.remoteOnly ? (page.remoteCalendarId ?? disconnected) : storedHere,
     language,
     title: texts('title'),
     slug: page.slug,
@@ -172,6 +179,8 @@ export function toRequest(draft: PageDraft, form: FormPart): SaveBookingPageRequ
     nameInEvent: draft.nameInEvent,
     controller: draft.controller.trim() || null,
     privacyUrl: draft.privacyUrl.trim() || null,
+    remoteOnly: draft.storage !== storedHere,
+    remoteCalendarId: [storedHere, disconnected].includes(draft.storage) ? null : draft.storage,
     weeklyHours: weekdays.flatMap((day) => draft.weekly[day].map((range) => ({ day, ...range }))),
     dateHours: draft.dates.map((d) => ({ date: d.date, ranges: d.ranges })),
     ...form,
