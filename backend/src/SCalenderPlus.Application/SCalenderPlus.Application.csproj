@@ -15,4 +15,8 @@
     <EmbeddedResource Include="Accounts/disposable-email-domains.txt" LogicalName="SCalenderPlus.Application.Accounts.disposable-email-domains.txt" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="SCalenderPlus.Application.Tests" />
+  </ItemGroup>
+
 </Project>

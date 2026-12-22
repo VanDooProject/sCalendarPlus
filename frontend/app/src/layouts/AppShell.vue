@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Menu, CloudOff } from '@lucide/vue'
 import { UiButton, UiSheet, UiSpinner } from '@scalenderplus/ui'
@@ -12,13 +12,25 @@ import LocaleMenu from '@/components/LocaleMenu.vue'
 import NotificationMenu from '@/components/NotificationMenu.vue'
 import SkipLink from '@/components/SkipLink.vue'
 import ThemeMenu from '@/components/ThemeMenu.vue'
+import TrialNotice from '@/components/TrialNotice.vue'
 import UserMenu from '@/components/UserMenu.vue'
+import { claimPushSubscription } from '@/composables/push'
 import { useEmailVerified, useSession } from '@/composables/session'
+import { useBrand } from '@/config'
 
 const { t } = useI18n()
 const { query, user } = useSession()
 const verified = useEmailVerified()
+const brand = useBrand()
 const drawerOpen = ref(false)
+
+watch(
+  () => user.value?.id,
+  (id) => {
+    if (id) void claimPushSubscription()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -57,11 +69,12 @@ const drawerOpen = ref(false)
         <RouterLink
           :to="{ name: 'calendar' }"
           class="rounded-lg focus-visible:outline-2 focus-visible:outline-focus lg:hidden"
-          :aria-label="t('app.name')"
+          :aria-label="brand.name"
         >
           <BrandMark :show-name="false" />
         </RouterLink>
-        <div class="ml-auto flex items-center gap-1 sm:gap-2">
+        <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
+          <TrialNotice v-if="user" />
           <EnvironmentBadge />
           <NotificationMenu v-if="user" />
           <LocaleMenu />
@@ -80,7 +93,7 @@ const drawerOpen = ref(false)
         <EmptyState
           v-else-if="query.isError.value"
           :title="t('errors.apiUnavailableTitle')"
-          :description="t('errors.apiUnavailable')"
+          :description="t('errors.apiUnavailable', { app: brand.name })"
           data-testid="api-unavailable"
         >
           <template #icon><CloudOff aria-hidden="true" /></template>

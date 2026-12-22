@@ -44,6 +44,7 @@ public sealed class TelegramLinkService(
     IAuditLog audit,
     IOptions<TelegramOptions> options,
     IOptions<AppOptions> app,
+    IOptions<BrandOptions> brand,
     IClock clock)
 {
     /// <summary>Below <c>App:PublicBaseUrl</c>.</summary>
@@ -125,8 +126,8 @@ public sealed class TelegramLinkService(
 
         var user = (await users.GetAsync([userId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(userId);
         var template = IsGerman(user?.Locale)
-            ? new EmailTemplate("Testnachricht", ["Benachrichtigungen von sCalenderPlus kommen in diesem Chat an."])
-            : new EmailTemplate("Test message", ["Notifications from sCalenderPlus arrive in this chat."]);
+            ? new EmailTemplate(brand.Value, "Testnachricht", [$"Benachrichtigungen von {brand.Value.ProductName} kommen in diesem Chat an."])
+            : new EmailTemplate(brand.Value, "Test message", [$"Notifications from {brand.Value.ProductName} arrive in this chat."]);
         await jobs.EnqueueUniqueAsync(
             SendTelegramJobHandler.JobType,
             new TelegramMessage(userId, TelegramHtml.Render(template), Silent: false),

@@ -8,6 +8,7 @@ import {
 } from '@tanstack/vue-query'
 import type { MeResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
+import { dropPushSubscription } from '@/composables/push'
 import { useConfig } from '@/config'
 import { ApiError, call } from '@/lib/apiError'
 
@@ -79,6 +80,7 @@ export function useLogout() {
       }
     },
     onSuccess: () => {
+      void dropPushSubscription()
       queryClient.clear()
       queryClient.setQueryData(sessionQueryKey, null)
     },

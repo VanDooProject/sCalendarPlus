@@ -3,6 +3,7 @@ import type { paths } from '../schema'
 import { attendeeHandlers } from './attendees'
 import { authHandlers, sessionGuard } from './auth'
 import { calendarHandlers } from './calendars'
+import { entitlementHandlers } from './entitlements'
 import { eventHandlers } from './events'
 import { groupHandlers } from './groups'
 import { notificationHandlers } from './notifications'
@@ -29,6 +30,7 @@ export {
   mockPersonalCalendar,
   mockPlanLimitName,
   mockCalendarEtag,
+  mockOccurrences,
   mockReadOnlyCalendar,
   mockSeries,
   mockResolveWallTime,
@@ -42,10 +44,13 @@ export {
 } from './notifications'
 export { mockReminders, resetMockReminders } from './reminders'
 export { mockAttendees, resetMockAttendees } from './attendees'
+export { mockEntitlements } from './entitlements'
 export { mockConflictTitle } from './events'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
+  mockFullGroupEmail,
   mockGroup,
+  mockGroupLimitName,
   mockGroups,
   mockInvite,
   mockInvitedGroup,
@@ -70,6 +75,7 @@ export const handlers = [
     response(200).json({ status: 'Healthy', checks: { database: 'Healthy' } }),
   ),
   ...authHandlers(http),
+  ...entitlementHandlers(http),
 
   ...groupHandlers(http),
 

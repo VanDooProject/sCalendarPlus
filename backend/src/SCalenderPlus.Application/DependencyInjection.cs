@@ -12,6 +12,7 @@ using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Notifications;
+using SCalenderPlus.Application.Push;
 using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Telegram;
 
@@ -24,6 +25,12 @@ public static class DependencyInjection
     {
         services.AddOptions<AppOptions>()
             .Bind(configuration.GetSection(AppOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<BrandOptions>()
+            .Bind(configuration.GetSection(BrandOptions.SectionName))
+            .PostConfigure(o => o.Normalize())
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
@@ -55,9 +62,17 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddScoped<TelegramLinkService>();
 
+        services.AddOptions<WebPushOptions>()
+            .Bind(configuration.GetSection(WebPushOptions.SectionName))
+            .PostConfigure(o => o.Normalize())
+            .Validate(o => o.IsValid(), "WebPush:VapidPublicKey and WebPush:VapidPrivateKey must be a matching pair (base64url), or both empty.")
+            .ValidateOnStart();
+        services.AddScoped<PushSubscriptionService>();
+
         services.AddScoped<IUserNotifier, UserNotifier>();
         services.AddScoped<INotificationChannel, EmailNotificationChannel>();
         services.AddScoped<INotificationChannel, TelegramNotificationChannel>();
+        services.AddScoped<INotificationChannel, PushNotificationChannel>();
         services.AddScoped<INotificationChannel, InAppNotificationChannel>();
         services.AddScoped<NotificationService>();
         services.AddScoped<NotificationSettingsService>();
@@ -103,6 +118,7 @@ public static class DependencyInjection
     {
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
         services.AddScoped<IJobHandler, SendTelegramJobHandler>();
+        services.AddScoped<IJobHandler, SendPushJobHandler>();
         services.AddScoped<IJobHandler, ProcessRemindersJobHandler>();
         services.AddScoped<IJobHandler, BuildDigestJobHandler>();
 

@@ -2150,13 +2150,50 @@
         ]
       }
     },
+    "/api/v1/me/entitlements": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My plan and its limits",
+        "description": "plan: free, pro, team or selfhost. trialEndsAt: end of the reverse trial while it runs (plan pro, then free), else null. limits: null = unlimited. The plan of a resource's owner governs it (a group's billing owner, a calendar's owner), so limits of shared resources may differ from mine.",
+        "operationId": "GetMyEntitlements",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntitlementsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/events": {
       "get": {
         "tags": [
           "Events"
         ],
         "summary": "Events in a time window, as I see them (not paged)",
-        "description": "Events of every calendar I see (or only calendarIds; unknown or invisible ids are ignored) plus events shared with me, overlapping [from, to) (RFC 3339 instants; at most 13 months), ordered by start; each with myLevel. free_busy events come as the busy projection (title null, times only); transparent events are left out for free_busy, and none-level events never appear. All-day events are dates: with timeZone (IANA) they are placed by their dates in that zone, without it every all-day event whose dates overlap the window in some zone (UTC−12 … UTC+14) is returned. Series: without expand their master (with recurrence and exceptions) when an occurrence overlaps the window (sync clients); with expand=occurrences each occurrence in the window (occurrenceId, recurrenceId, exceptions applied, cancelled ones left out; etag = the series' ETag) for calendar views. At most 5,000 items (truncated: true when more matched; at most 1,000 occurrences per series).",
+        "description": "Events of every calendar I see (or only calendarIds; unknown or invisible ids are ignored) plus events shared with me, overlapping [from, to) (RFC 3339 instants; at most 13 months), ordered by start; each with myLevel. free_busy events come as the busy projection (title null, times and coverTitle only); transparent events are left out for free_busy, and none-level events never appear. All-day events are dates: with timeZone (IANA) they are placed by their dates in that zone, without it every all-day event whose dates overlap the window in some zone (UTC−12 … UTC+14) is returned. Series: without expand their master (with recurrence and exceptions) when an occurrence overlaps the window (sync clients); with expand=occurrences each occurrence in the window (occurrenceId, recurrenceId, exceptions applied, cancelled ones left out; etag = the series' ETag) for calendar views. At most 5,000 items (truncated: true when more matched; at most 1,000 occurrences per series).",
         "operationId": "ListEvents",
         "parameters": [
           {
@@ -2281,7 +2318,7 @@
           "Events"
         ],
         "summary": "An event I see (with ETag)",
-        "description": "free_busy callers get the busy projection (times only, title null). 404 for events the caller has no level on, and for transparent events at free_busy (no existence leaks).",
+        "description": "free_busy callers get the busy projection (times and coverTitle only, title null). 404 for events the caller has no level on, and for transparent events at free_busy (no existence leaks).",
         "operationId": "GetEvent",
         "parameters": [
           {
@@ -2327,7 +2364,7 @@
           "Events"
         ],
         "summary": "Change an event, or all occurrences of a series (edit; JSON Merge Patch, requires If-Match)",
-        "description": "Absent or null members stay unchanged; an empty description, location, url or color, or empty categories, remove the value. recurrence: a new rule (or null to stop recurring). Series: when the first occurrence moves, the exceptions (and rdates/exdates unless recurrence is given) shift with it; exceptions that no longer match an occurrence are dropped and listed in droppedExceptions. Below edit: 403. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /events/{id} (or *); stale: 412.",
+        "description": "Absent or null members stay unchanged (except coverTitle: null removes it); an empty coverTitle, description, location, url or color, or empty categories, remove the value. recurrence: a new rule (or null to stop recurring). Series: when the first occurrence moves, the exceptions (and rdates/exdates unless recurrence is given) shift with it; exceptions that no longer match an occurrence are dropped and listed in droppedExceptions. Below edit: 403. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /events/{id} (or *); stale: 412.",
         "operationId": "UpdateEvent",
         "parameters": [
           {
@@ -2443,7 +2480,7 @@
           "Events"
         ],
         "summary": "Change one occurrence of a series (edit; JSON Merge Patch, requires If-Match of the series)",
-        "description": "This occurrence only: title, description, location, status, transparency and its times (same kind and zone as the series) — stored as an exception keyed by recurrenceId (the occurrence's original start: UTC instant, or date for all-day series). Values equal to the series' follow the series again. 404: not a series, or no such occurrence (cancelled ones included). Below edit on the series: 403. Frozen calendars: 409. If-Match: the ETag of GET /events/{id} (or *); stale: 412. The response is the occurrence; its ETag header the series' new ETag.",
+        "description": "This occurrence only: title, coverTitle (null or empty: none for this occurrence), description, location, status, transparency and its times (same kind and zone as the series) — stored as an exception keyed by recurrenceId (the occurrence's original start: UTC instant, or date for all-day series). Values equal to the series' follow the series again. 404: not a series, or no such occurrence (cancelled ones included). Below edit on the series: 403. Frozen calendars: 409. If-Match: the ETag of GET /events/{id} (or *); stale: 412. The response is the occurrence; its ETag header the series' new ETag.",
         "operationId": "UpdateOccurrence",
         "parameters": [
           {
@@ -3220,8 +3257,8 @@
         "tags": [
           "Notifications"
         ],
-        "summary": "Change which notification types arrive by email and in Telegram (requires If-Match)",
-        "description": "Only the listed types change. telegram: on, silent (no sound) or off. email: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.",
+        "summary": "Change which notification types arrive by email, in Telegram and in my browsers (requires If-Match)",
+        "description": "Only the listed types change. telegram: on, silent (no sound) or off. email, push: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.",
         "operationId": "UpdateNotificationSettings",
         "parameters": [
           {
@@ -3346,6 +3383,93 @@
         "responses": {
           "202": {
             "description": "Accepted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/push-subscriptions": {
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Send my notifications to this browser (idempotent)",
+        "description": "Takes the members of the browser's PushSubscription, created with push.publicKey of GET /me/notifications. A browser that belonged to another account moves to mine. No VAPID keys on the instance: 409 conflict.",
+        "operationId": "SavePushSubscription",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePushSubscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/push-subscriptions/{id}": {
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Stop sending notifications to a browser (idempotent)",
+        "operationId": "DeletePushSubscription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "default": {
             "description": "Error (RFC 9457 problem details with a stable `code`).",
@@ -3840,6 +3964,14 @@
               "string"
             ]
           },
+          "coverTitle": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "description": {
             "maxLength": 20000,
             "minLength": 0,
@@ -4014,6 +4146,29 @@
           }
         }
       },
+      "EntitlementsResponse": {
+        "required": [
+          "plan",
+          "trialEndsAt",
+          "limits"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string"
+          },
+          "trialEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/PlanLimitsResponse"
+          }
+        }
+      },
       "ErrorCode": {
         "enum": [
           "bad_request",
@@ -4118,6 +4273,13 @@
               "null",
               "string"
             ]
+          },
+          "coverTitle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The occurrence's own cover title. \"\" (empty): explicitly no cover title for this occurrence (overrides the series; busy viewers see \"Busy\"). Absent or null: inherits the series' coverTitle."
           },
           "description": {
             "type": [
@@ -4296,6 +4458,12 @@
             ]
           },
           "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverTitle": {
             "type": [
               "null",
               "string"
@@ -5335,6 +5503,7 @@
       "NotificationSettingsResponse": {
         "required": [
           "telegram",
+          "push",
           "types",
           "digest"
         ],
@@ -5342,6 +5511,9 @@
         "properties": {
           "telegram": {
             "$ref": "#/components/schemas/TelegramStatusResponse"
+          },
+          "push": {
+            "$ref": "#/components/schemas/PushStatusResponse"
           },
           "types": {
             "type": "array",
@@ -5358,7 +5530,8 @@
         "required": [
           "type",
           "telegram",
-          "email"
+          "email",
+          "push"
         ],
         "type": "object",
         "properties": {
@@ -5369,6 +5542,12 @@
             "type": "string"
           },
           "email": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "push": {
             "type": [
               "null",
               "boolean"
@@ -5392,6 +5571,12 @@
             ]
           },
           "email": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "push": {
             "type": [
               "null",
               "boolean"
@@ -5442,6 +5627,53 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PlanLimitsResponse": {
+        "required": [
+          "ownedCalendars",
+          "ownedGroups",
+          "membersPerGroup",
+          "eventsWithOverrides",
+          "overridesPerEvent"
+        ],
+        "type": "object",
+        "properties": {
+          "ownedCalendars": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "ownedGroups": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "membersPerGroup": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "eventsWithOverrides": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "overridesPerEvent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -5548,7 +5780,33 @@
             "description": "Validation errors by field (code `validation_failed`)."
           }
         },
-        "description": "RFC 9457 problem details. Further members depend on the code (e.g. `limit`, `required`, `actual`)."
+        "description": "RFC 9457 problem details. Further members depend on the code (e.g. `limit`, `plan` and `trialEndsAt` for `plan_limit_reached`; `required`, `actual`)."
+      },
+      "PushStatusResponse": {
+        "required": [
+          "publicKey"
+        ],
+        "type": "object",
+        "properties": {
+          "publicKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PushSubscriptionResponse": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
       },
       "PutCalendarPrefsRequest": {
         "required": [
@@ -5751,6 +6009,26 @@
           }
         }
       },
+      "SavePushSubscriptionRequest": {
+        "required": [
+          "endpoint",
+          "p256dh",
+          "auth"
+        ],
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "p256dh": {
+            "type": "string"
+          },
+          "auth": {
+            "type": "string"
+          }
+        }
+      },
       "SplitEventRequest": {
         "required": [
           "recurrenceId"
@@ -5787,6 +6065,14 @@
           },
           "title": {
             "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverTitle": {
+            "maxLength": 200,
             "minLength": 0,
             "type": [
               "null",
@@ -6049,6 +6335,14 @@
               "string"
             ]
           },
+          "coverTitle": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "description": {
             "maxLength": 20000,
             "minLength": 0,
@@ -6178,6 +6472,14 @@
         "properties": {
           "title": {
             "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverTitle": {
+            "maxLength": 200,
             "minLength": 0,
             "type": [
               "null",

@@ -39,6 +39,7 @@ public sealed class DigestNotice(ReminderNotice notice)
         }
 
         return new EmailTemplate(
+            notice.Brand,
             german ? "Neues in deinen Kalendern" : "What changed in your calendars",
             paragraphs,
             new EmailAction(german ? "Kalender öffnen" : "Open calendar", notice.DayLink(now.InZone(zone).Date)));

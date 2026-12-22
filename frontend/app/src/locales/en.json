@@ -1,6 +1,5 @@
 {
   "app": {
-    "name": "sCalenderPlus",
     "tagline": "Shared calendars with per-event permissions."
   },
   "environment": "Environment: {name}",
@@ -101,10 +100,12 @@
       "createdByName": "Created by {name}",
       "access": "Your access",
       "description": "Description",
-      "recurring": "Repeats"
+      "recurring": "Repeats",
+      "coverTitle": "Others who only see busy time see: {coverTitle}"
     },
     "settings": "Calendar settings",
-    "settingsOf": "Settings of {name}"
+    "settingsOf": "Settings of {name}",
+    "busyCover": "{title} (busy)"
   },
   "calendarSettings": {
     "title": "{name}: settings",
@@ -458,7 +459,7 @@
       "recoveryLeft": "No recovery codes left | One recovery code left | {n} recovery codes left",
       "recoveryLow": "You're running out of recovery codes. Create new ones so you don't get locked out.",
       "recoveryCodes": "Recovery codes",
-      "recoveryFileHeader": "sCalenderPlus recovery codes. Each code works once. Keep them somewhere safe.",
+      "recoveryFileHeader": "{app} recovery codes. Each code works once. Keep them somewhere safe.",
       "codesTitle": "Save your recovery codes",
       "codesText": "If you lose your phone, each of these codes lets you sign in once. They are shown only now.",
       "codesSaved": "I saved my codes",
@@ -482,6 +483,16 @@
         "event_invite": "Event invitations",
         "event_change": "Changes to events you are invited to",
         "digest": "Summary of changes"
+      },
+      "push": {
+        "title": "This device",
+        "description": "Get notifications on this device, even when the app is closed.",
+        "on": "Notifications are on.",
+        "enable": "Turn on",
+        "disable": "Turn off",
+        "blocked": "Notifications are blocked for this site. Allow them in the browser's settings, then reload the page.",
+        "unsupported": "This browser cannot receive notifications. On an iPhone or iPad, add the app to the home screen and open it from there.",
+        "type": "Devices"
       },
       "telegram": {
         "title": "Telegram",
@@ -601,7 +612,8 @@
     "email": "Enter a valid email address.",
     "passwordLength": "Use at least {min} characters.",
     "passwordMismatch": "The passwords don't match.",
-    "code": "Enter the 6-digit code."
+    "code": "Enter the 6-digit code.",
+    "maxLength": "Use at most {max} characters."
   },
   "errors": {
     "unexpected": "Something went wrong. Please try again.",
@@ -609,7 +621,7 @@
     "checkFields": "Please check the highlighted fields.",
     "rateLimitedRetry": "Too many attempts. Please try again in {wait}.",
     "apiUnavailableTitle": "We can't reach the server",
-    "apiUnavailable": "sCalenderPlus is temporarily unavailable. Please try again in a moment.",
+    "apiUnavailable": "{app} is temporarily unavailable. Please try again in a moment.",
     "code": {
       "bad_request": "The request could not be processed.",
       "billing_owner_must_be_owner": "The billing owner must be an owner of the group.",
@@ -686,7 +698,9 @@
       "more": "More options",
       "timeZone": "Time zone",
       "timeZoneHint": "The event keeps this zone's wall-clock time.",
-      "endBeforeStart": "The end must be after the start."
+      "endBeforeStart": "The end must be after the start.",
+      "coverTitle": "Cover title",
+      "coverTitleHint": "Optional. Shown instead of “Busy” to people who may only see that you're busy."
     },
     "scope": {
       "label": "Apply the change to",
@@ -795,7 +809,8 @@
       "result": "{name}: {level}",
       "resultMe": "Your access: {level}",
       "hiddenAsTransparent": "{name}: Hidden (the event is marked as free, so busy-only viewers don't see it)",
-      "decisive": "Decides"
+      "decisive": "Decides",
+      "busySees": "Sees “{title}” instead of the title, and no details."
     },
     "steps": {
       "share_link": "Access through a share link: {calendarLevel}.",
@@ -817,7 +832,8 @@
       "link_ceiling": "A share link gives at most what the link allows: {level}.",
       "result": "Result: {level}.",
       "unknown": "Step “{kind}”."
-    }
+    },
+    "busyPreview": "People with “Busy only” see “{title}” instead of the title, and no details."
   },
   "reminders": {
     "title": "My reminders",
@@ -870,5 +886,73 @@
     "errors": {
       "cannotShare": "This person can't see the event, and you may not share it. Ask someone who manages the calendar."
     }
+  },
+  "legal": {
+    "label": "Legal",
+    "imprint": "Imprint",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "support": "Support"
+  },
+  "trial": {
+    "daysLeft": "Pro trial: {n} day left | Pro trial: {n} days left",
+    "until": "Your account has the Pro plan's limits until {date}, then the Free plan's.",
+    "dismiss": "Hide the trial notice"
+  },
+  "pwa": {
+    "updateAvailable": "A new version is available.",
+    "reload": "Reload",
+    "later": "Later"
+  },
+  "paywall": {
+    "title": {
+      "owned_calendars": "Calendar limit reached",
+      "owned_groups": "Group limit reached",
+      "members_per_group": "This group is full",
+      "events_with_overrides": "Limit for custom permissions reached",
+      "overrides_per_event": "Too many custom permissions on this event",
+      "unknown": "Plan limit reached",
+      "feature": "Not included in this plan"
+    },
+    "label": {
+      "owned_calendars": "Calendars",
+      "owned_groups": "Groups you own",
+      "members_per_group": "Members of this group",
+      "events_with_overrides": "Upcoming events with custom permissions",
+      "overrides_per_event": "Custom permission entries on this event",
+      "unknown": "Used"
+    },
+    "used": "{used} of {max}",
+    "max": "Limit: {max}",
+    "plan": {
+      "free": "This is the limit of the Free plan.",
+      "trial": "This is the limit of Pro, which applies during the trial until {date}.",
+      "pro": "This is the limit of the Pro plan.",
+      "team": "This is the limit of the Team plan.",
+      "selfhost": "The operator of this server has set this limit.",
+      "unknown": "This is the limit of the current plan."
+    },
+    "feature": "This feature isn't part of the {plan} plan.",
+    "featureUnknownPlan": "This feature isn't part of the current plan.",
+    "planNames": {
+      "free": "Free",
+      "pro": "Pro",
+      "team": "Team",
+      "selfhost": "self-hosted"
+    },
+    "benefit": {
+      "owned_calendars": "Pro has room for many more calendars.",
+      "owned_groups": "Running several groups? Pro lets you own more of them.",
+      "members_per_group": "Your group is growing. Pro has room for many more members per group.",
+      "events_with_overrides": "Private and locked entries are Pro's superpower: unlimited with Pro.",
+      "overrides_per_event": "Pro allows many more custom permission entries per event.",
+      "unknown": "Pro raises this limit.",
+      "feature": "Pro includes it.",
+      "trial": "After the trial ends on {date}, the Free plan's limits apply unless you upgrade to Pro."
+    },
+    "ownerOnly": "This limit comes from the owner's plan, so only the owner can upgrade it.",
+    "comingSoon": "Upgrades are coming soon: there is no checkout during the beta.",
+    "notNow": "Not now",
+    "ok": "OK"
   }
 }

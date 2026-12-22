@@ -7,13 +7,16 @@ using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Push;
 using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Infrastructure.Auditing;
 using SCalenderPlus.Infrastructure.Email;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Jobs;
+using SCalenderPlus.Infrastructure.Net;
 using SCalenderPlus.Infrastructure.Persistence;
+using SCalenderPlus.Infrastructure.Push;
 using SCalenderPlus.Infrastructure.Security;
 using SCalenderPlus.Infrastructure.Telegram;
 
@@ -71,6 +74,16 @@ public static class DependencyInjection
             // Email:Enabled=false: no SMTP settings needed; jobs queued while email was on are dropped.
             services.AddSingleton<IEmailSender, DiscardingEmailSender>();
         }
+
+        // Endpoints are secret and come from users: no request logs or HTTP activity, public addresses only.
+        services.AddHttpClient<IWebPushClient, WebPushClient>(http => http.Timeout = WebPushClient.Timeout)
+            .ConfigurePrimaryHttpMessageHandler(() =>
+            {
+                var handler = PublicHttpHandler.Create(WebPushClient.Timeout);
+                handler.ActivityHeadersPropagator = null;
+                return handler;
+            })
+            .RemoveAllLoggers();
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<TelegramWebhookRegistration>();

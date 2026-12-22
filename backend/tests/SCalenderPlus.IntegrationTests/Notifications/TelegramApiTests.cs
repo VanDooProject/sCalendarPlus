@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Notifications;
@@ -205,7 +206,7 @@ public sealed class TelegramApiTests(PostgresFixture postgres) : IAsyncLifetime
             await scope.ServiceProvider.GetRequiredService<IUserNotifier>().QueueAsync(
                 [mia, max, una, max],
                 NotificationType.EventReminder,
-                user => new EmailTemplate("For " + user.DisplayName, ["Text"]),
+                user => new EmailTemplate(new BrandOptions(), "For " + user.DisplayName, ["Text"]),
                 cancellationToken: Ct);
             Assert.Empty(await QueuedAsync()); // nothing before the unit of work is saved
             await scope.ServiceProvider.GetRequiredService<IAppDbContext>().SaveChangesAsync(Ct);
