@@ -22,4 +22,8 @@ public static class AccountAuditActions
     public const string RecoveryCodesRegenerated = "user.recovery_codes_regenerated";
     public const string RecoveryCodeRedeemed = "user.recovery_code_redeemed";
     public const string ProfileUpdated = "user.profile_updated";
+    public const string Suspended = "user.suspended";
+    public const string Unsuspended = "user.unsuspended";
+    public const string AdminGranted = "user.admin_granted";
+    public const string AdminRevoked = "user.admin_revoked";
 }

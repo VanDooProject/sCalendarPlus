@@ -25,7 +25,7 @@ internal static class AuthenticationSetup
     public static IServiceCollection AddApiAuthentication(this IServiceCollection services)
     {
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
-        services.AddAppIdentity().AddSignInManager();
+        services.AddAppIdentity().AddSignInManager<AppSignInManager>();
 
         services.ConfigureApplicationCookie(options =>
         {

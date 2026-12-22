@@ -1,4 +1,5 @@
 using NodaTime;
+using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
@@ -58,6 +59,7 @@ public sealed class IcsImportService(
     EventQueryService queries,
     EventWriter writer,
     IAuditLog audit,
+    FeatureFlagService features,
     IClock clock)
 {
     /// <summary>Largest file accepted (ical-caldav.md §2): 5 MB.</summary>
@@ -69,6 +71,7 @@ public sealed class IcsImportService(
     public async Task<IcsImportResult> UploadAsync(Guid actorId, Guid calendarId, string content, bool dryRun, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
+        await features.RequireAsync(Features.IcsImport, cancellationToken).ConfigureAwait(false);
         var access = await calendars.RequireAsync(actorId, calendarId, CalendarAction.CreateEvent, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (access.Calendar.FrozenAt is not null)
         {

@@ -36,6 +36,7 @@ public static class RateLimitingSetup
     public const string InviteCreate = "invite-create";
     public const string InviteAccept = "invite-accept";
     public const string InvitePreview = "invite-preview";
+    public const string AbuseReport = "abuse-report";
     public const string Feed = "feed";
 
     /// <summary>
@@ -52,7 +53,7 @@ public static class RateLimitingSetup
             .Bind(configuration.GetSection(RateLimitingOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(
-                o => Valid(o.Auth) && Valid(o.SignUp) && Valid(o.Session) && Valid(o.InviteCreate) && Valid(o.InviteAccept) && Valid(o.InvitePreview) && Valid(o.FeedPerClient)
+                o => Valid(o.Auth) && Valid(o.SignUp) && Valid(o.Session) && Valid(o.InviteCreate) && Valid(o.InviteAccept) && Valid(o.InvitePreview) && Valid(o.AbuseReport) && Valid(o.FeedPerClient)
                     && o.Feed is { TokenLimit: >= 1, TokensPerPeriod: >= 1 } && o.Feed.ReplenishmentPeriod >= TimeSpan.FromSeconds(1) && o.Feed.ReplenishmentPeriod <= TimeSpan.FromDays(1),
                 "RateLimiting: every PermitLimit/TokenLimit must be ≥ 1 and every Window/ReplenishmentPeriod between 1 second and 1 day.")
             .ValidateOnStart();
@@ -68,6 +69,7 @@ public static class RateLimitingSetup
             options.AddPolicy(InviteCreate, context => FixedWindowPerUser(context, InviteCreate, settings.InviteCreate));
             options.AddPolicy(InviteAccept, context => FixedWindowPerUser(context, InviteAccept, settings.InviteAccept));
             options.AddPolicy(InvitePreview, context => FixedWindowPerClient(context, InvitePreview, settings.InvitePreview));
+            options.AddPolicy(AbuseReport, context => FixedWindowPerClient(context, AbuseReport, settings.AbuseReport));
             options.AddPolicy(Feed, context => BucketPerFeed(context, settings.Feed));
             options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
                 PartitionedRateLimiter.Create<HttpContext, string>(context => GlobalPartition(context.User, settings)),
