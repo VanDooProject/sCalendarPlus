@@ -2,7 +2,8 @@
 # - something a client can use was removed or renamed (a rename is a removal plus an addition)
 # - a request needs something it did not need before
 # - a type changed in a way that existing clients cannot handle, including null
-# Extended enums (e.g. a new error code) and other additions do not count.
+# - a request limit got tighter (length, range, count, pattern, fixed values)
+# Extended enums (e.g. a new error code), other additions and response fields becoming optional do not count.
 # Every other check, including new ones after an oasdiff update, is reported but never blocks.
 # All check ids: oasdiff checks changelog
 
@@ -96,3 +97,140 @@ response-property-became-nullable
 response-property-list-of-types-widened
 response-property-type-changed
 response-property-type-generalized
+
+## Tighter limits in requests
+
+# Body
+request-body-all-of-added
+request-body-became-enum
+request-body-const-added
+request-body-const-changed
+request-body-contains-added
+request-body-content-encoding-changed
+request-body-content-media-type-changed
+request-body-content-schema-added
+request-body-dependent-required-added
+request-body-dependent-required-changed
+request-body-dependent-schema-added
+request-body-else-added
+request-body-exclusive-max-decreased
+request-body-exclusive-max-set
+request-body-exclusive-min-increased
+request-body-exclusive-min-set
+request-body-if-added
+request-body-max-contains-decreased
+request-body-max-contains-set
+request-body-max-decreased
+request-body-max-items-decreased
+request-body-max-items-set
+request-body-max-length-decreased
+request-body-max-length-set
+request-body-max-properties-decreased
+request-body-max-properties-set
+request-body-max-set
+request-body-media-type-item-schema-added
+request-body-media-type-schema-added
+request-body-min-contains-increased
+request-body-min-contains-set
+request-body-min-increased
+request-body-min-items-increased
+request-body-min-items-set
+request-body-min-length-increased
+request-body-min-length-set
+request-body-min-properties-increased
+request-body-min-properties-set
+request-body-min-set
+request-body-multiple-of-changed
+request-body-multiple-of-set
+request-body-pattern-property-added
+request-body-prefix-items-added
+request-body-property-names-added
+request-body-schema-became-false
+request-body-then-added
+request-body-unevaluated-items-added
+request-body-unevaluated-properties-added
+request-body-unique-items-set
+
+# Parameters and headers
+request-header-property-became-enum
+request-parameter-became-enum
+request-parameter-exclusive-max-decreased
+request-parameter-exclusive-max-set
+request-parameter-exclusive-min-increased
+request-parameter-exclusive-min-set
+request-parameter-max-contains-decreased
+request-parameter-max-contains-set
+request-parameter-max-decreased
+request-parameter-max-items-decreased
+request-parameter-max-items-set
+request-parameter-max-length-decreased
+request-parameter-max-length-set
+request-parameter-max-properties-decreased
+request-parameter-max-properties-set
+request-parameter-max-set
+request-parameter-min-contains-increased
+request-parameter-min-contains-set
+request-parameter-min-increased
+request-parameter-min-items-increased
+request-parameter-min-items-set
+request-parameter-min-length-increased
+request-parameter-min-length-set
+request-parameter-min-properties-increased
+request-parameter-min-properties-set
+request-parameter-min-set
+request-parameter-multiple-of-set
+request-parameter-pattern-added
+request-parameter-pattern-changed
+request-parameter-property-schema-became-false
+request-parameter-schema-became-false
+
+# Properties
+request-property-all-of-added
+request-property-became-enum
+request-property-const-added
+request-property-const-changed
+request-property-contains-added
+request-property-content-encoding-changed
+request-property-content-media-type-changed
+request-property-content-schema-added
+request-property-dependent-required-added
+request-property-dependent-required-changed
+request-property-dependent-schema-added
+request-property-else-added
+request-property-exclusive-max-decreased
+request-property-exclusive-max-set
+request-property-exclusive-min-increased
+request-property-exclusive-min-set
+request-property-if-added
+request-property-max-contains-decreased
+request-property-max-contains-set
+request-property-max-decreased
+request-property-max-items-decreased
+request-property-max-items-set
+request-property-max-length-decreased
+request-property-max-length-set
+request-property-max-properties-decreased
+request-property-max-properties-set
+request-property-max-set
+request-property-min-contains-increased
+request-property-min-contains-set
+request-property-min-increased
+request-property-min-items-increased
+request-property-min-items-set
+request-property-min-length-increased
+request-property-min-length-set
+request-property-min-properties-increased
+request-property-min-properties-set
+request-property-min-set
+request-property-multiple-of-changed
+request-property-multiple-of-set
+request-property-pattern-added
+request-property-pattern-changed
+request-property-pattern-property-added
+request-property-prefix-items-added
+request-property-property-names-added
+request-property-schema-became-false
+request-property-then-added
+request-property-unevaluated-items-added
+request-property-unevaluated-properties-added
+request-property-unique-items-set

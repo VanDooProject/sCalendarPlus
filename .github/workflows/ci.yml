@@ -210,7 +210,7 @@ jobs:
           cat "$RUNNER_TEMP/changes.md"
           oasdiff breaking /specs/base.json /revision.json --severity-levels /specs/levels.txt --format githubactions --fail-on ERR \
             || { if [ "$ENFORCE" = "true" ]; then
-                   echo "::error::Breaking API change (removal, rename, new required input or changed type). Bump to /api/v2 or, if intended, add the label 'api-breaking-approved'."
+                   echo "::error::Breaking API change (removal, rename, new required input, changed type or tighter limit). Bump to /api/v2 or, if intended, add the label 'api-breaking-approved'."
                    exit 1
                  fi
                  echo "::warning::Breaking API change (not enforced for this event or approved by label)."; }
