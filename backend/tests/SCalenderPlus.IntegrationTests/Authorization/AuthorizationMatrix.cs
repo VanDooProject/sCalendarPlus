@@ -101,7 +101,7 @@ public static class AuthorizationMatrix
         Anonymous(
             "POST",
             "/api/v1/abuse-reports",
-            "Report of a public share link; knowing the link is the only requirement, the answer says nothing about it.",
+            "Report of a public share link or booking page; knowing the link is the only requirement, the answer says nothing about it.",
             s => JsonContent.Create(new { url = $"https://localhost/ical/v1/s/{s.Get("share-secret:lions")}.ics", reason = "spam" })),
 
         // Calendar widget on other websites: visitors have no account; the secret of a share link made for a website

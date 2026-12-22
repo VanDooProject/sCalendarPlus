@@ -65,10 +65,10 @@ const calendarName = computed(
             <span class="flex items-center gap-2">
               <span class="truncate font-semibold">{{ page.title }}</span>
               <span
-                v-if="!page.active"
+                v-if="page.takenDownAt || !page.active"
                 class="shrink-0 rounded-full bg-surface-hover px-2 py-0.5 text-xs font-medium text-on-surface-muted"
               >
-                {{ t('bookingPages.inactive') }}
+                {{ t(page.takenDownAt ? 'bookingPages.takenDown' : 'bookingPages.inactive') }}
               </span>
             </span>
             <span class="truncate text-sm text-on-surface-muted">

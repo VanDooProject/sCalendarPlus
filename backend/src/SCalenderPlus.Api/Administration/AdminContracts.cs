@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using SCalenderPlus.Application.Administration;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Core.Administration;
 
 namespace SCalenderPlus.Api.Administration;
@@ -50,7 +51,7 @@ public sealed class SuspendUserRequest
 
 public sealed class CreateAbuseReportRequest
 {
-    /// <summary>The address of the shared calendar (<c>https</c> or <c>webcal</c>).</summary>
+    /// <summary>The address of the shared calendar (<c>https</c> or <c>webcal</c>) or of the booking page.</summary>
     [Required]
     [MaxLength(2048)]
     public string Url { get; init; } = string.Empty;
@@ -70,8 +71,14 @@ public sealed class CreateAbuseReportRequest
 
 public sealed record AbuseReportCreator(Guid Id, string Email, string DisplayName);
 
-/// <param name="LinkActive">The share link still works.</param>
-/// <param name="Creator">Who created the link; null when the account is gone.</param>
+/// <summary>The reported booking page; its address works only while the report says linkActive.</summary>
+public sealed record AbuseReportBookingPage(Guid Id, string Title, string Url);
+
+/// <param name="CalendarName">The shared calendar, or the one the booking page belongs to.</param>
+/// <param name="LinkLabel">Label of the share link; null for booking pages.</param>
+/// <param name="LinkActive">The share link or booking page still works.</param>
+/// <param name="BookingPage">Null when the report is about a share link.</param>
+/// <param name="Creator">Who created the link or page; null when the account is gone.</param>
 /// <param name="Resolution"><c>dismissed</c> or <c>taken_down</c>; null while open.</param>
 public sealed record AbuseReportResponse(
     Guid Id,
@@ -82,12 +89,13 @@ public sealed record AbuseReportResponse(
     string CalendarName,
     string? LinkLabel,
     bool LinkActive,
+    AbuseReportBookingPage? BookingPage,
     AbuseReportCreator? Creator,
     DateTimeOffset? ResolvedAt,
     string? Resolution,
     string? Note)
 {
-    internal static AbuseReportResponse From(AbuseReportView v) => new(
+    internal static AbuseReportResponse From(AbuseReportView v, BookingEmails links) => new(
         v.Report.Id,
         Format(v.Report.Reason),
         v.Report.Details,
@@ -96,6 +104,7 @@ public sealed record AbuseReportResponse(
         v.CalendarName,
         v.LinkLabel,
         v.LinkActive,
+        v.BookingPage is { } p ? new AbuseReportBookingPage(p.Id, p.Title, links.PageLink(p.Slug).AbsoluteUri) : null,
         v.Creator is { } c ? new AbuseReportCreator(c.Id, c.Email, c.DisplayName) : null,
         v.Report.ResolvedAt?.ToDateTimeOffset(),
         v.Report.Resolution switch { AbuseResolution.Dismissed => "dismissed", AbuseResolution.TakenDown => "taken_down", _ => null },

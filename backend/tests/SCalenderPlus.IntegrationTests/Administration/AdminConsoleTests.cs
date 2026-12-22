@@ -244,12 +244,69 @@ public sealed class AdminConsoleTests(PostgresFixture postgres) : IAsyncLifetime
             await ProblemResponse.AssertProblemAsync(reason, HttpStatusCode.BadRequest, ErrorCodes.ValidationFailed);
         }
 
-        for (var i = 0; i < AbuseReportService.MaxOpenPerLink + 2; i++)
+        for (var i = 0; i < AbuseReportService.MaxOpenPerTarget + 2; i++)
         {
             await ReportAsync((string)_link["url"]!, "spam");
         }
 
-        Assert.Equal(AbuseReportService.MaxOpenPerLink, await _host.QueryAsync(db => db.AbuseReports.CountAsync(Ct)));
+        Assert.Equal(AbuseReportService.MaxOpenPerTarget, await _host.QueryAsync(db => db.AbuseReports.CountAsync(Ct)));
+    }
+
+    [Fact]
+    public async Task Takedown_switches_a_booking_page_off_for_good()
+    {
+        var page = await CreatePageAsync("Win a phone");
+        var other = await CreatePageAsync("Consultation");
+        var slug = (string)page["slug"]!;
+        await ReportAsync((string)page["url"]!, "phishing", "Asks for card numbers", "rita@example.test");
+        await ReportAsync((string)page["embedUrl"]! + "?lang=de#top", "spam");
+        await ReportAsync((string)other["url"]! + "/", "other");
+
+        var open = (await GetAsync("/abuse-reports"))["items"]!.AsArray();
+        Assert.Equal(3, open.Count);
+        var report = open[0]!;
+        Assert.Equal(
+            ("Club", true, _samId, (Guid)page["id"]!, "Win a phone", (string)page["url"]!),
+            ((string)report["calendarName"]!, (bool)report["linkActive"]!, (Guid)report["creator"]!["id"]!, (Guid)report["bookingPage"]!["id"]!, (string)report["bookingPage"]!["title"]!, (string)report["bookingPage"]!["url"]!));
+        var emails = await _host.EmailsToAsync("abuse@example.test");
+        Assert.Equal(2, emails.Count); // one per page
+        Assert.All(emails, e => Assert.Contains("booking page", e.TextBody, StringComparison.Ordinal));
+
+        Assert.Equal(HttpStatusCode.OK, await PublicPageStatusAsync(slug));
+        var resolved = await SendAsync(HttpMethod.Post, $"/abuse-reports/{(Guid)report["id"]!}/resolve", new { resolution = "taken_down", note = "Phishing" });
+        Assert.Equal(("taken_down", false), ((string)resolved["resolution"]!, (bool)resolved["linkActive"]!));
+        Assert.Equal(HttpStatusCode.NotFound, await PublicPageStatusAsync(slug));
+        Assert.Equal(HttpStatusCode.OK, await PublicPageStatusAsync((string)other["slug"]!));
+        Assert.Single((await GetAsync("/abuse-reports"))["items"]!.AsArray());
+        var closed = await _host.QueryAsync(db => db.AbuseReports.AsNoTracking().Where(r => r.ResolvedAt != null).ToListAsync(Ct));
+        Assert.Equal(2, closed.Count);
+        Assert.All(closed, r => Assert.True(r is { Details: null, ReporterEmail: null }));
+        Assert.Contains(await _host.AuditEventsAsync("booking_page", (Guid)page["id"]!), a => a.Action == "booking_page.taken_down");
+
+        // Sam sees it, and neither switching the page on nor a new address brings it back.
+        using (var saved = await _sam.SendJsonAsync(HttpMethod.Put, $"/api/v1/booking-pages/{(Guid)page["id"]!}", PageSettings("Win a phone", slug + "-2"), "*"))
+        {
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+            var body = await saved.Content.ReadFromJsonAsync<JsonNode>(Ct);
+            Assert.True((bool)body!["active"]!);
+            Assert.NotNull(body["takenDownAt"]);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, await PublicPageStatusAsync(slug + "-2"));
+        using var again = await PostReportAsync($"https://app.example.test/book/{slug}-2", "spam");
+        await ProblemResponse.AssertProblemAsync(again, HttpStatusCode.NotFound, ErrorCodes.NotFound);
+    }
+
+    [Fact]
+    public async Task Reports_about_a_booking_page_go_with_it()
+    {
+        var page = await CreatePageAsync("Consultation");
+        await ReportAsync((string)page["url"]!, "spam");
+
+        using var deleted = await _sam.SendJsonAsync(HttpMethod.Delete, $"/api/v1/booking-pages/{(Guid)page["id"]!}", null, "*");
+
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Empty((await GetAsync("/abuse-reports"))["items"]!.AsArray());
     }
 
     [Fact]
@@ -298,6 +355,31 @@ public sealed class AdminConsoleTests(PostgresFixture postgres) : IAsyncLifetime
         using var response = await _sam.SendJsonAsync(HttpMethod.Post, $"/api/v1/calendars/{_club}/share-links", new { level = "read" });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<JsonNode>(Ct))!;
+    }
+
+    private static object PageSettings(string title, string? slug = null, Guid? calendarId = null) => new
+    {
+        calendarId,
+        title,
+        slug,
+        timeZone = "Europe/Berlin",
+        durationMinutes = 60,
+        weeklyHours = new[] { new { day = "monday", start = "08:00", end = "18:00" } },
+        fields = Array.Empty<object>(),
+    };
+
+    private async Task<JsonNode> CreatePageAsync(string title)
+    {
+        using var response = await _sam.SendJsonAsync(HttpMethod.Post, "/api/v1/booking-pages", PageSettings(title, calendarId: _club));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<JsonNode>(Ct))!;
+    }
+
+    private async Task<HttpStatusCode> PublicPageStatusAsync(string slug)
+    {
+        using var client = _host.CreateClient();
+        using var response = await client.GetAsync(new Uri($"/api/v1/public/booking-pages/{slug}", UriKind.Relative), Ct);
+        return response.StatusCode;
     }
 
     private Task<HttpResponseMessage> PostReportAsync(string url, string reason, string? details = null, string? email = null) =>

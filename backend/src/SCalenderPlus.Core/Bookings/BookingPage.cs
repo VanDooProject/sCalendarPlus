@@ -61,6 +61,9 @@ public sealed partial class BookingPage
     /// <summary>Inactive pages answer 404; existing appointments stay.</summary>
     public bool Active { get; set; } = true;
 
+    /// <summary>When an admin of the instance took the page down after a report: it answers 404 for good, whatever <see cref="Active"/> says.</summary>
+    public Instant? TakenDownAt { get; set; }
+
     /// <summary>IANA zone of <see cref="Hours"/>.</summary>
     public string TimeZone { get; set; } = "UTC";
 

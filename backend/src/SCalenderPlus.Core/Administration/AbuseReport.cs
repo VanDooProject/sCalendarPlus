@@ -16,13 +16,13 @@ public enum AbuseResolution
     /// <summary>Checked, nothing wrong.</summary>
     Dismissed = 0,
 
-    /// <summary>The share link was revoked.</summary>
+    /// <summary>The share link was revoked, the booking page switched off for good.</summary>
     TakenDown = 1,
 }
 
 /// <summary>
-/// A report about a public share link (<c>abuse_reports</c>, data-model.md §8). Holds the link's id, never its
-/// secret. <see cref="Details"/> and <see cref="ReporterEmail"/> are deleted when the report is resolved.
+/// A report about a public share link or a booking page (<c>abuse_reports</c>, data-model.md §8); exactly one of
+/// <see cref="ShareLinkId"/> and <see cref="BookingPageId"/> is set. Holds the link's id, never its secret. <see cref="Details"/> and <see cref="ReporterEmail"/> are deleted when the report is resolved.
 /// </summary>
 public sealed class AbuseReport
 {
@@ -32,7 +32,9 @@ public sealed class AbuseReport
 
     public Guid Id { get; set; }
 
-    public Guid ShareLinkId { get; set; }
+    public Guid? ShareLinkId { get; set; }
+
+    public Guid? BookingPageId { get; set; }
 
     public AbuseReason Reason { get; set; }
 
@@ -50,6 +52,6 @@ public sealed class AbuseReport
 
     public AbuseResolution? Resolution { get; set; }
 
-    /// <summary>Why, for the statement to the link's creator.</summary>
+    /// <summary>Why, for the statement to the creator.</summary>
     public string? Note { get; set; }
 }

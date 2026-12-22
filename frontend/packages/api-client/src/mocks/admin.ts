@@ -21,7 +21,7 @@ export interface MockAdminState {
   features: FeatureFlag[]
 }
 
-/** The address `POST /abuse-reports` knows; any other is `not_found`. */
+/** The share link `POST /abuse-reports` knows; it also takes addresses of booking pages, any other is `not_found`. */
 export const mockReportableUrl = 'https://app.example.test/ical/v1/s/mockReportable.ics'
 
 const user = (n: number, displayName: string, email: string): AdminUser => ({
@@ -61,6 +61,7 @@ const report = (n: number, reason: string, details: string | null): AbuseReport 
   calendarName: 'Win a phone',
   linkLabel: 'Website',
   linkActive: true,
+  bookingPage: null,
   creator: { id: mockSpammer.id, email: mockSpammer.email, displayName: mockSpammer.displayName },
   resolvedAt: null,
   resolution: null,
@@ -70,6 +71,17 @@ const report = (n: number, reason: string, details: string | null): AbuseReport 
 /** Two open reports about the same link. */
 export const mockAbuseReport = report(1, 'phishing', 'Every event links to a fake bank.')
 export const mockSecondAbuseReport = report(2, 'spam', null)
+/** An open report about a booking page. */
+export const mockPageAbuseReport: AbuseReport = {
+  ...report(3, 'phishing', 'The form asks for card numbers.'),
+  calendarName: 'Prizes',
+  linkLabel: null,
+  bookingPage: {
+    id: '0192f2c4-0000-7000-8000-000000000960',
+    title: 'Collect your prize',
+    url: 'https://app.example.test/book/collect-your-prize',
+  },
+}
 
 function seed(): MockAdminState {
   return {
@@ -81,7 +93,7 @@ function seed(): MockAdminState {
     organizations: [{ ...mockAdminOrganization }],
     planGrants: {},
     subscribed: [],
-    reports: [{ ...mockAbuseReport }, { ...mockSecondAbuseReport }],
+    reports: [{ ...mockAbuseReport }, { ...mockSecondAbuseReport }, { ...mockPageAbuseReport }],
     features: ['sign_up', 'share_links', 'ics_import'].map((key) => ({
       key,
       enabled: key !== 'ics_import',
@@ -92,6 +104,9 @@ function seed(): MockAdminState {
 }
 
 export const mockAdmin: MockAdminState = seed()
+
+const openAbout = (report: AbuseReport) =>
+  mockAdmin.reports.filter((r) => !r.resolvedAt && r.bookingPage?.id === report.bookingPage?.id)
 
 export function resetMockAdmin(): void {
   Object.assign(mockAdmin, seed())
@@ -122,7 +137,8 @@ export function adminHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
   return [
     http.post('/api/v1/abuse-reports', async ({ request, response }) => {
       const body = await request.json()
-      if (body.url !== mockReportableUrl) return problem('not_found', 404, '/api/v1/abuse-reports')
+      if (body.url !== mockReportableUrl && !/\/book\/[a-z0-9-]+$/.test(body.url))
+        return problem('not_found', 404, '/api/v1/abuse-reports')
       return response(202).empty()
     }),
 
@@ -282,7 +298,7 @@ export function adminHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
       if (found.resolvedAt) return problem('conflict', 409, instance)
       const { resolution, note } = await request.json()
       const takenDown = resolution === 'taken_down'
-      for (const r of takenDown ? mockAdmin.reports.filter((r) => !r.resolvedAt) : [found]) {
+      for (const r of takenDown ? openAbout(found) : [found]) {
         Object.assign(r, {
           resolvedAt: new Date().toISOString(),
           resolution,

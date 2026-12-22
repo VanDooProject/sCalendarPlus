@@ -77,7 +77,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `Booking__GuestDataDays`, `Booking__IpDays`, `Booking__MaxPerIpPerDay` | api, worker | | `90`, `90`, `20` — booking guests: days after the appointment until their data is deleted (default of new pages, 1–1095), days their IP address is kept (`0` = never stored), bookings per IP address and day. Compose: `BOOKING_GUEST_DATA_DAYS`, `BOOKING_IP_DAYS`, `BOOKING_MAX_PER_IP_PER_DAY` |
 | `RateLimiting__AbuseReport__PermitLimit`, `RateLimiting__AbuseReport__Window` | api | | `10`, `01:00:00` — per client IP: reports about share links |
 | `Features__sign_up`, `Features__share_links`, `Features__ics_import` | api | | unset: admins switch these features in the console; `true` or `false` fixes them |
-| `Abuse__NotifyEmail` (compose: `ABUSE_NOTIFY_EMAIL`) | api | | unset — gets an email when a share link is reported, one per link until its reports are resolved (needs email on the instance) |
+| `Abuse__NotifyEmail` (compose: `ABUSE_NOTIFY_EMAIL`) | api | | unset — gets an email when a share link or booking page is reported, one per link or page until its reports are resolved (needs email on the instance) |
 | `RateLimiting__Session__PermitLimit`, `RateLimiting__Session__Window` | api | | `600`, `00:01:00` — per signed-in user (web app sessions; abuse limit only) |
 | `RateLimiting__Feed__TokenLimit`, `__TokensPerPeriod`, `__ReplenishmentPeriod` | api | | `10`, `1`, `00:01:00` — per iCal feed token (token bucket: 60/h, bursts of 10) |
 | `RateLimiting__CalDav__PermitLimit`, `RateLimiting__CalDav__Window` | api | | `1200`, `00:01:00` — per client IP over all CalDAV requests |

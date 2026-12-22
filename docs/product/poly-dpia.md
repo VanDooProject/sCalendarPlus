@@ -31,7 +31,7 @@ Applies to the poly deployment only ([editions.md §7.1](editions.md#71-gdpr-art
 | Notifications, reminders and digests | Title and text of the notice in the app; the same by email, push or Telegram, where switched on for the deployment and by the user; reminders per entry | Contract | Notices 90 days; settings until the account is deleted |
 | Personal data export | A zip with the user's data and calendars, built on request | Legal obligation, Art. 6(1)(c) | 7 days after it was built |
 | Administration of the instance | Admins see email address, name, plan, counts of calendars and constellations, suspensions; not the entries | Legitimate interest, Art. 6(1)(f) | with the account |
-| Reports of shared links (abuse) | Reason, optional email address of the reporter | Legitimate interest, Art. 6(1)(f) | Text and address until the report is resolved |
+| Reports of shared links and booking pages (abuse) | Reason, optional email address of the reporter | Legitimate interest, Art. 6(1)(f) | Text and address until the report is resolved |
 | Payment (only with billing) | Plan, status, payment provider's customer id; card data stays with the provider | Contract; tax law for invoices | [statutory period] |
 
 **Affected people:** account holders, invited people without an account, and **third parties named in entries** (partners, metamours, children) who never agreed to anything.

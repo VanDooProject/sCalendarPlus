@@ -31,8 +31,12 @@ const query = useQuery(
   })),
 )
 const appointment = computed(() => query.data.value)
-applyGuestLook(
-  () => appointment.value ?? (token.value !== '' && query.isPending.value ? undefined : null),
+applyGuestLook(() =>
+  appointment.value
+    ? { ...appointment.value, slug: appointment.value.pageSlug }
+    : token.value !== '' && query.isPending.value
+      ? undefined
+      : null,
 )
 const cancelled = computed(() => appointment.value?.status === 'cancelled')
 

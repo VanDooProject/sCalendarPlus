@@ -104,6 +104,7 @@ export const mockBookingPage: Page = {
   language: 'en',
   translations: { de: { title: 'Erstgespräch', description: 'Lerne den Verein kennen.' } },
   active: true,
+  takenDownAt: null,
   timeZone: 'Europe/Berlin',
   durationMinutes: 60,
   slotIntervalMinutes: 30,
@@ -257,7 +258,9 @@ const guestView = (page: Page, booking: Booking): Guest => ({
   ...publicLook(page.brandId),
 })
 
-function fromSettings(s: Settings): Omit<Page, 'id' | 'calendarId' | 'createdAt' | 'updatedAt'> {
+function fromSettings(
+  s: Settings,
+): Omit<Page, 'id' | 'calendarId' | 'takenDownAt' | 'createdAt' | 'updatedAt'> {
   const slug = s.slug ?? `${s.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-mock`
   return {
     slug,
@@ -318,7 +321,8 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
     ] as const
   const find = (id: string) => mockBookings.pages.find((p) => p.page.id === id)
   const open = (slug: string) =>
-    mockBookings.pages.find((p) => p.page.slug === slug && p.page.active)?.page
+    mockBookings.pages.find((p) => p.page.slug === slug && p.page.active && !p.page.takenDownAt)
+      ?.page
   const slugTaken = (slug: string | null | undefined, id?: string) =>
     mockBookings.pages.some((p) => p.page.slug === slug && p.page.id !== id)
   const unreachable = (page: Page) =>
@@ -343,6 +347,7 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
           ...fromSettings(body),
           id: crypto.randomUUID(),
           calendarId: body.calendarId,
+          takenDownAt: null,
           createdAt: now,
           updatedAt: now,
         },

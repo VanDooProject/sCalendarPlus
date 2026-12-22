@@ -193,7 +193,7 @@ State and gaps: [llm-import.md §9](architecture/llm-import.md#9-not-implemented
 - Custom roles, nested groups, SSO (Team).
 - Per-occurrence permission overrides; event share links (anonymous single-event sharing).
 - Attachments (S3), event comments, calendar archive, iTIP for external attendees.
-- Booking pages (the basics and customers' own branding are implemented, architecture/booking.md): approval, reminders, rescheduling by the guest, plan limits, a report link and a way to switch off a reported page.
+- Booking pages (the basics, customers' own branding, and reporting and taking down pages are implemented, architecture/booking.md): approval, reminders, rescheduling by the guest, plan limits.
 - Headless rendering for JS-heavy import sources; multi-page imports.
 
 ---

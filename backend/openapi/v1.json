@@ -4009,8 +4009,8 @@
         "tags": [
           "Administration"
         ],
-        "summary": "Report a publicly shared calendar",
-        "description": "url: the address of the share link. 404 when no active link has it. Stored without the address and without the sender's IP; details and email are deleted when an admin resolves the report.",
+        "summary": "Report a publicly shared calendar or a booking page",
+        "description": "url: the address of the share link or booking page. 404 when no active one has it. Stored without the address and without the sender's IP; details and email are deleted when an admin resolves the report.",
         "operationId": "CreateAbuseReport",
         "requestBody": {
           "content": {
@@ -7886,8 +7886,8 @@
         "tags": [
           "Administration"
         ],
-        "summary": "Dismiss a report or take the share link down",
-        "description": "taken_down revokes the link and closes all open reports about it. Already resolved: 409.",
+        "summary": "Dismiss a report or take the share link or booking page down",
+        "description": "taken_down revokes the link, or switches the booking page off for good, and closes all open reports about it. Already resolved: 409.",
         "operationId": "AdminResolveAbuseReport",
         "parameters": [
           {
@@ -10730,6 +10730,26 @@
   },
   "components": {
     "schemas": {
+      "AbuseReportBookingPage": {
+        "required": [
+          "id",
+          "title",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "AbuseReportCreator": {
         "required": [
           "id",
@@ -10781,6 +10801,7 @@
           "calendarName",
           "linkLabel",
           "linkActive",
+          "bookingPage",
           "creator",
           "resolvedAt",
           "resolution",
@@ -10822,6 +10843,16 @@
           },
           "linkActive": {
             "type": "boolean"
+          },
+          "bookingPage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AbuseReportBookingPage"
+              }
+            ]
           },
           "creator": {
             "oneOf": [
@@ -12165,6 +12196,7 @@
           "location",
           "translations",
           "active",
+          "takenDownAt",
           "timeZone",
           "durationMinutes",
           "slotIntervalMinutes",
@@ -12238,6 +12270,13 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "takenDownAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           },
           "timeZone": {
             "type": "string"

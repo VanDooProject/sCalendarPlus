@@ -11,6 +11,8 @@ export type GuestBrand = components['schemas']['PublicBrandResponse']
 export interface GuestLook {
   brand: GuestBrand | null
   poweredBy: boolean
+  /** Of the booking page, for the report link. */
+  slug: string
 }
 
 /**

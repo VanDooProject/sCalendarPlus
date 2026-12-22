@@ -2002,28 +2002,39 @@
     },
     "reports": {
       "title": "Reports",
-      "description": "Reports about public share links.",
+      "description": "Reports about public share links and booking pages.",
       "showResolved": "Show resolved reports",
       "empty": "No open reports.",
       "emptyResolved": "No resolved reports.",
       "reported": "Reported {when}",
       "reporter": "by {email}",
-      "active": "Link active",
-      "inactive": "Link inactive",
       "takenDownAt": "Taken down {when}",
       "dismissedAt": "Dismissed {when}",
       "takeDown": "Take down",
       "dismiss": "Dismiss",
       "creator": "Account of {name}",
       "creatorGone": "The creator's account no longer exists.",
-      "takeDownTitle": "Take the share link down?",
-      "takeDownText": "The link stops working for good and all open reports about it are closed. The creator is not notified.",
       "dismissTitle": "Dismiss the report?",
-      "dismissText": "The link keeps working.",
       "note": "Note",
       "noteHint": "Kept with the report and in the audit log. The reporter's text and email address are deleted.",
-      "takenDownDone": "The link is taken down.",
-      "dismissedDone": "The report is dismissed."
+      "dismissedDone": "The report is dismissed.",
+      "link": {
+        "active": "Link active",
+        "inactive": "Link inactive",
+        "takeDownTitle": "Take the share link down?",
+        "takeDownText": "The link stops working for good and all open reports about it are closed. The creator is not notified.",
+        "dismissText": "The link keeps working.",
+        "takenDownDone": "The link is taken down."
+      },
+      "page": {
+        "of": "Booking page of the calendar {calendar}",
+        "active": "Page active",
+        "inactive": "Page inactive",
+        "takeDownTitle": "Take the booking page down?",
+        "takeDownText": "The page goes offline for good, its managers can't switch it on again, and all open reports about it are closed. Existing appointments stay. The creator is not notified.",
+        "dismissText": "The page stays online.",
+        "takenDownDone": "The booking page is taken down."
+      }
     },
     "features": {
       "title": "Features",
@@ -2049,10 +2060,10 @@
     }
   },
   "abuse": {
-    "title": "Report a shared calendar",
-    "description": "Use this form when a publicly shared calendar contains spam, fraud or illegal content.",
-    "url": "Address of the shared calendar",
-    "urlHint": "The link you received or subscribed to. It ends with .ics.",
+    "title": "Report a calendar or booking page",
+    "description": "Use this form when a publicly shared calendar or a booking page contains spam, fraud or illegal content.",
+    "url": "Address of the calendar or booking page",
+    "urlHint": "The link you received, subscribed to or have open.",
     "reason": "Reason",
     "reasons": {
       "spam": "Spam",
@@ -2064,9 +2075,9 @@
     "email": "Your email address",
     "emailHint": "Optional, for questions. Deleted once the report is handled.",
     "submit": "Send report",
-    "linkUnknown": "There is no active shared calendar with this address.",
+    "linkUnknown": "There is no active shared calendar or booking page with this address.",
     "doneTitle": "Report sent",
-    "doneText": "Thank you. The operator will check the calendar."
+    "doneText": "Thank you. The operator will check it."
   },
   "icsSubscriptions": {
     "title": "Subscribed calendars",
@@ -2600,7 +2611,8 @@
     "tooMany": "Too many appointments were booked from your connection today. Please try again tomorrow or contact the host.",
     "unavailable": "The calendar cannot be reached at the moment, so no free times can be shown. Please try again later.",
     "notBooked": "The calendar cannot be reached at the moment. Nothing was booked. Your answers are kept, please try again later.",
-    "poweredBy": "Powered by {name}"
+    "poweredBy": "Powered by {name}",
+    "report": "Report this page"
   },
   "websiteCode": {
     "builder": "Your website is made with",
@@ -2647,6 +2659,8 @@
     "back": "All booking pages",
     "open": "Open page",
     "inactive": "Inactive",
+    "takenDown": "Taken down",
+    "takenDownText": "The operator of this service took this page down on {when} after a report. Guests can't open it any more, and it can't be switched on again. Existing appointments stay.",
     "emptyTitle": "No booking pages yet",
     "emptyText": "Create one to share a link, or embed it in your website. Only free times of your calendar are offered.",
     "loadError": "Booking pages could not be loaded.",

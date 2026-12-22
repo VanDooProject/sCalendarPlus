@@ -33,6 +33,7 @@ internal sealed class BookingPagesExportSection(BookingPageService pages, Bookin
                 page.Location,
                 page.Translations,
                 page.Active,
+                page.TakenDownAt,
                 page.TimeZone,
                 page.DurationMinutes,
                 page.SlotIntervalMinutes,
