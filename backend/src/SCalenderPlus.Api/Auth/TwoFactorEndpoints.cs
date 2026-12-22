@@ -59,9 +59,12 @@ internal static class TwoFactorEndpoints
 
     private static async Task<Results<Ok<TwoFactorSetupResponse>, UnauthorizedHttpResult, ProblemHttpResult>> SetupAsync(
         ClaimsPrincipal principal,
+        HttpContext context,
         UserManager<AppUser> users,
+        UserSessions sessions,
         SignInManager<AppUser> signIn,
-        IOptions<BrandOptions> brand)
+        IOptions<BrandOptions> brand,
+        CancellationToken cancellationToken)
     {
         var user = await users.GetUserAsync(principal).ConfigureAwait(false);
         if (user is null)
@@ -75,6 +78,7 @@ internal static class TwoFactorEndpoints
         }
 
         await users.ResetAuthenticatorKeyAsync(user).ConfigureAwait(false);
+        await sessions.EndAllAsync(user.Id, keep: context.SessionId(), cancellationToken).ConfigureAwait(false);
         await signIn.RefreshSignInAsync(user).ConfigureAwait(false);
         var key = (await users.GetAuthenticatorKeyAsync(user).ConfigureAwait(false))!;
         var issuer = Uri.EscapeDataString(brand.Value.ProductName); // the account's label in the authenticator app
@@ -87,7 +91,9 @@ internal static class TwoFactorEndpoints
     private static async Task<Results<Ok<RecoveryCodesResponse>, UnauthorizedHttpResult, ValidationProblem, ProblemHttpResult>> EnableAsync(
         EnableTwoFactorRequest request,
         ClaimsPrincipal principal,
+        HttpContext context,
         UserManager<AppUser> users,
+        UserSessions sessions,
         SignInManager<AppUser> signIn,
         IAppDbContext db,
         IAuditLog audit,
@@ -126,6 +132,7 @@ internal static class TwoFactorEndpoints
         {
             await users.SetTwoFactorEnabledAsync(user, true).ConfigureAwait(false);
             var generated = (await users.GenerateNewTwoFactorRecoveryCodesAsync(user, RecoveryCodeCount).ConfigureAwait(false))!.ToList();
+            await sessions.EndAllAsync(user.Id, keep: context.SessionId(), ct).ConfigureAwait(false);
             audit.Record(AccountAuditActions.TwoFactorEnabled, AccountAuditActions.ResourceType, user.Id.ToString(), new { TwoFactorEnabled = false }, new { TwoFactorEnabled = true }, user.Id);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return generated;
@@ -138,7 +145,9 @@ internal static class TwoFactorEndpoints
     private static async Task<Results<NoContent, UnauthorizedHttpResult, ProblemHttpResult>> DisableAsync(
         ReauthenticationRequest request,
         ClaimsPrincipal principal,
+        HttpContext context,
         UserManager<AppUser> users,
+        UserSessions sessions,
         SignInManager<AppUser> signIn,
         IAppDbContext db,
         IAuditLog audit,
@@ -165,6 +174,7 @@ internal static class TwoFactorEndpoints
             await users.SetTwoFactorEnabledAsync(user, false).ConfigureAwait(false);
             await users.ResetAuthenticatorKeyAsync(user).ConfigureAwait(false); // a later setup starts with a new secret
             await users.RemoveAuthenticationTokenAsync(user, RecoveryCodes.LoginProvider, RecoveryCodes.TokenName).ConfigureAwait(false);
+            await sessions.EndAllAsync(user.Id, keep: context.SessionId(), ct).ConfigureAwait(false);
             audit.Record(AccountAuditActions.TwoFactorDisabled, AccountAuditActions.ResourceType, user.Id.ToString(), new { TwoFactorEnabled = true }, new { TwoFactorEnabled = false }, user.Id);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return true;

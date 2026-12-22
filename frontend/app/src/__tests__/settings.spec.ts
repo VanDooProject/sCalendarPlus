@@ -154,3 +154,28 @@ describe('two-factor authentication', () => {
     expect(mockAuth.user.twoFactorEnabled).toBe(false)
   })
 })
+
+describe('sessions', () => {
+  it('lists the browsers and signs another one out', async () => {
+    await mountApp('/settings/security')
+    const rows = [...document.querySelectorAll('[data-testid="session"]')]
+    expect(rows.map((r) => r.querySelector('p')?.textContent?.trim())).toEqual([
+      expect.stringMatching(/^Chrome on Windows\s+This device$/),
+      'Safari on iPhone',
+    ])
+    expect(rows[0]!.querySelector('[data-testid="session-revoke"]')).toBeNull()
+
+    await click('session-revoke')
+
+    expect(mockAuth.sessions.map((s) => s.current)).toEqual([true])
+    expect(byTestId('toast').textContent).toContain('The device was signed out.')
+    expect(queryTestId('sessions-revoke-others')).toBeNull()
+  })
+
+  it('signs all other devices out', async () => {
+    await mountApp('/settings/security')
+    await click('sessions-revoke-others')
+    expect(mockAuth.sessions).toHaveLength(1)
+    expect(document.querySelectorAll('[data-testid="session"]')).toHaveLength(1)
+  })
+})

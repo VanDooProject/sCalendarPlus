@@ -81,3 +81,17 @@ internal sealed class ActivityExportSection(AppDbContext db) : IDataExportSectio
         });
     }
 }
+
+/// <summary><c>sessions</c>: the browsers the user is signed in with; not their ids, which the cookies carry.</summary>
+internal sealed class SessionsExportSection(UserSessions sessions) : IDataExportSection
+{
+    public string Name => "sessions";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken) =>
+        (await sessions.ListAsync(user.UserId!.Value, cancellationToken).ConfigureAwait(false)).Select(s => new
+        {
+            CreatedAt = s.CreatedAt.ToDateTimeOffset(),
+            LastSeenAt = s.LastSeenAt.ToDateTimeOffset(),
+            s.UserAgent,
+        });
+}

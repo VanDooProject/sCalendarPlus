@@ -180,9 +180,60 @@ export interface paths {
     put?: never
     /**
      * Set a new password with the token from the reset link
-     * @description Also confirms the email address (the link proved ownership), lifts a lockout and ends all other sessions. rotateFeedTokens: true also replaces the secrets of all the account's iCal feed links (old URLs 404 at once; get new ones by rotating, needsNewLink).
+     * @description Also confirms the email address (the link proved ownership), lifts a lockout and ends all sessions. rotateFeedTokens: true also replaces the secrets of all the account's iCal feed links (old URLs 404 at once; get new ones by rotating, needsNewLink).
      */
     post: operations['ResetPassword']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/sessions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** The signed-in user's active sessions, most recently used first */
+    get: operations['ListSessions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/sessions/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** End one session (the current one: like logout) */
+    delete: operations['RevokeSession']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/sessions/revoke-others': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Sign out everywhere else: end every session but the current one */
+    post: operations['RevokeOtherSessions']
     delete?: never
     options?: never
     head?: never
@@ -2768,6 +2819,19 @@ export interface components {
     RsvpRequest: {
       response: string
     }
+    SessionListResponse: {
+      items: components['schemas']['SessionResponse'][]
+    }
+    SessionResponse: {
+      /** Format: uuid */
+      id: string
+      current: boolean
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      lastSeenAt: string
+      userAgent: null | string
+    }
     SetFeatureFlagRequest: {
       enabled: null | boolean
     }
@@ -3240,6 +3304,91 @@ export interface operations {
         content: {
           'application/problem+json': components['schemas']['HttpValidationProblemDetails']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListSessions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SessionListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RevokeSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RevokeOtherSessions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {

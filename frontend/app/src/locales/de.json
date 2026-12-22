@@ -495,6 +495,20 @@
       "useCodeInstead": "Stattdessen einen Authenticator-Code verwenden",
       "usePasswordInstead": "Stattdessen das Passwort verwenden"
     },
+    "sessions": {
+      "title": "Wo du angemeldet bist",
+      "description": "Browser mit Zugriff auf dein Konto. Melde Geräte ab, die du nicht kennst, und ändere danach dein Passwort.",
+      "current": "Dieses Gerät",
+      "device": "{browser} auf {os}",
+      "unknownDevice": "Unbekanntes Gerät",
+      "signedIn": "angemeldet am {date}",
+      "lastSeen": "zuletzt aktiv am {date}",
+      "revoke": "Abmelden",
+      "revokeLabel": "{device} abmelden",
+      "revoked": "Das Gerät wurde abgemeldet.",
+      "revokeOthers": "Alle anderen Geräte abmelden",
+      "othersRevoked": "Alle anderen Geräte wurden abgemeldet."
+    },
     "notifications": {
       "title": "Benachrichtigungen",
       "saved": "Benachrichtigungen gespeichert.",

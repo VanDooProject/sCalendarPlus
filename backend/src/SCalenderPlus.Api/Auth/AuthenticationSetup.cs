@@ -14,7 +14,8 @@ namespace SCalenderPlus.Api.Auth;
 /// <list type="bullet">
 /// <item><c>__Host-scal</c> session cookie: HttpOnly, Secure (always, the api sees https through trusted
 /// forwarded headers), SameSite=Lax, path <c>/</c>, no domain; sliding expiry of <see cref="SessionLifetime"/>,
-/// re-validated against the security stamp every minute (password reset or 2FA change ends other sessions).</item>
+/// checked against <c>user_sessions</c> on every request (<see cref="SessionCookieEvents"/>) and against the security
+/// stamp every minute.</item>
 /// <item><c>__Host-scal-2fa</c>: the short-lived "password verified, second factor pending" cookie of a 2FA login.</item>
 /// <item>Requests with an API token instead of the cookie go to <see cref="ApiTokenAuthenticationHandler"/>.</item>
 /// <item>The api never redirects: unauthenticated → 401 <c>unauthenticated</c>, forbidden → 403 problem.</item>
@@ -27,7 +28,7 @@ internal static class AuthenticationSetup
 
     /// <summary>Picks the cookie or the API token handler per request; sign-in and sign-out stay with the cookie.</summary>
     private const string SelectorScheme = "session-or-api-token";
-    public static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(14);
+    public static readonly TimeSpan SessionLifetime = UserSessions.Lifetime.ToTimeSpan();
     public static readonly TimeSpan TwoFactorLoginLifetime = TimeSpan.FromMinutes(5);
 
     public static IServiceCollection AddApiAuthentication(this IServiceCollection services)
@@ -53,6 +54,8 @@ internal static class AuthenticationSetup
             ConfigureCookie(options, SessionCookieName);
             options.ExpireTimeSpan = SessionLifetime;
             options.SlidingExpiration = true;
+            options.Events.OnSigningIn = SessionCookieEvents.OnSigningInAsync;
+            options.Events.OnValidatePrincipal = SessionCookieEvents.OnValidatePrincipalAsync;
         });
         services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme, options =>
         {

@@ -158,7 +158,7 @@ Later in this track:
 - [x] **feat(api): personal API tokens** — Scoped PATs, plan limits. *AC:* scope without `events:write` → 403 on POST /events.
 - [ ] **feat(api): webhooks** — Signed webhooks with retries and delivery log, evaluated as owner. *AC:* signature verification sample passes; plan limits enforced.
 - [ ] **feat(auth): passkeys** — .NET 10 Identity passkeys. *AC:* Playwright virtual authenticator test passes.
-- [ ] **feat(auth): session management** — List/revoke sessions, "sign out everywhere" with feed-token rotation option. *AC:* revoked session cookie → 401.
+- [ ] **feat(auth): session management** — List/revoke sessions, "sign out everywhere" (the feed-token rotation option is still open). *AC:* revoked session cookie → 401.
 - [ ] **feat(auth): OAuth login (Google, Microsoft, Apple)** — *AC:* account linking to existing email requires verification.
 - [ ] **feat(web): embeddable calendar widget** — Share-link based iframe, "Powered by" on Free, abuse report link. *AC:* widget shows only what the link level allows.
 

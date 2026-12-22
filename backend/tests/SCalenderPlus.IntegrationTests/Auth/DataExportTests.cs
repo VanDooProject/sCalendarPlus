@@ -109,6 +109,18 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Sessions_are_exported_without_their_ids()
+    {
+        var session = await _host.QueryAsync(db => db.UserSessions.AsNoTracking().SingleAsync(s => s.UserId == _miaId, Ct));
+
+        var json = (await ExportAsync(_mia))["data.json"];
+
+        var exported = Assert.Single(JsonNode.Parse(json)!["sessions"]!.AsArray())!;
+        Assert.Equal(session.CreatedAt.ToDateTimeOffset(), (DateTimeOffset)exported["createdAt"]!);
+        Assert.DoesNotContain(session.Id.ToString(), json, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_telegram_link_is_exported_without_its_pending_code()
     {
         var code = new byte[32];

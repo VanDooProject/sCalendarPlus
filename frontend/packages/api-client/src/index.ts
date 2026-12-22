@@ -64,6 +64,9 @@ export type NotificationResponse = components['schemas']['NotificationResponse']
 export type UpdateNotificationSettingsRequest =
   components['schemas']['UpdateNotificationSettingsRequest']
 
+/** A signed-in browser of the user (`GET /api/v1/auth/sessions`). */
+export type SessionResponse = components['schemas']['SessionResponse']
+
 /** A personal API token (`GET /api/v1/api-tokens`); never contains the secret. */
 export type ApiTokenResponse = components['schemas']['ApiTokenResponse']
 

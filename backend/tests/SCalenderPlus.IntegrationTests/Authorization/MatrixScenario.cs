@@ -93,6 +93,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedUserAsync(Actors.UnverifiedUser.Name, emailConfirmed: false);
         await SeedUserAsync(Actors.OtherUser.Name, emailConfirmed: true);
         await SeedUserAsync(Actors.FreshSession.Name, emailConfirmed: true, signIn: false);
+        await SeedSessionAsync(Actors.FreshSession.Name);
         await SeedUserAsync(Actors.TwoFactorUser.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
         await SeedUserAsync(Actors.TwoFactorPending.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled, signIn: false);
 
@@ -364,6 +365,14 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
 
         await db.SaveChangesAsync();
         Set("group:" + name, group.Id.ToString());
+    }
+
+    /// <summary>Another browser of the actor, without a client; resource <c>session:{actor}</c>.</summary>
+    private async Task SeedSessionAsync(string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var id = await scope.ServiceProvider.GetRequiredService<UserSessions>().StartAsync(Guid.Parse(Get("user:" + actor)), userAgent: null);
+        Set("session:" + actor, id.ToString());
     }
 
     private enum TwoFactorSeed
