@@ -68,7 +68,7 @@ public sealed class PlansOptions
 {
     public const string SectionName = "Plans";
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, BookingFormFields = 5, BookingFormFlows = 0, RemoteBookingPages = 0 };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, BookingFormFields = 3, BookingFormFlows = 0, RemoteBookingPages = 0 };
 
     public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60 };
 

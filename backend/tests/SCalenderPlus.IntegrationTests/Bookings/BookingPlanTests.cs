@@ -45,12 +45,12 @@ public sealed class BookingPlanTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Free_has_five_fields_of_any_type_and_hidden_ones_do_not_count()
+    public async Task Free_has_three_fields_of_any_type_and_hidden_ones_do_not_count()
     {
-        object[] five = [_kind, new { key = "tel", type = "phone", label = "Phone" }, new { key = "bill", type = "billing_address", label = "Billing" }, Text("a"), Text("b")];
-        await SavedAsync(null, new { fields = five.Append(new { key = "later", type = "text", label = "Later", hidden = true }) });
+        object[] three = [_kind, new { key = "tel", type = "phone", label = "Phone" }, new { key = "bill", type = "billing_address", label = "Billing" }];
+        await SavedAsync(null, new { fields = three.Append(new { key = "later", type = "text", label = "Later", hidden = true }) });
 
-        await RefusedAsync(null, new { fields = five.Append(Text("c")) }, "booking_form_fields", 5);
+        await RefusedAsync(null, new { fields = three.Append(Text("c")) }, "booking_form_fields", 3);
     }
 
     [Fact]

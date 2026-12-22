@@ -51,7 +51,7 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | Personal API tokens | 1 (read-only scope) | 10 | 100 | Free can try the API. |
 | Webhooks | ✗ | 5 endpoints | 50 endpoints | Integrations = power. |
 | API rate limit (bearer tokens; web app sessions exempt, see api.md) | 60 req/min | 600 req/min | 1,200 req/min per org | |
-| Booking pages with a simple form (per page: the name and 5 more fields of any type) | ✓ | ✓ | ✓ | Phone, address, email and free text cover most appointments; every guest sees the product. |
+| Booking pages with a simple form (per page: the name and 3 more fields of any type) | ✓ | ✓ | ✓ | Three of e.g. phone, address, email and free text cover most appointments; every guest sees the product. |
 | Complex booking forms: more fields, or fields that depend on an answer | ✗ | ✓ | ✓ | Businesses that route requests by form pay. |
 | Booking pages that store appointments only in a remote calendar | ✗ | ✓ | ✓ | Every request of a guest costs a request to another server. |
 | Attachments (later) | ✗ | 1 GB | 5 GB + 1 GB/seat | |

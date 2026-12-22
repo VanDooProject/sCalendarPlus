@@ -123,7 +123,7 @@ The public endpoints are rate limited per client IP: reading and cancelling 120/
 
 ## 9. Plans
 
-The plan of the calendar's owner allows a number of visible fields besides the name (`booking_form_fields`, Free 5), of fields with `showIf` (`booking_form_flows`, Free 0) and of remote-only pages (`remote_booking_pages`, Free 0). Saving a page that gains more answers `402 plan_limit_reached`. What a page has already stays after a downgrade. Rule: `PlanLimits.CheckBookingPage`.
+The plan of the calendar's owner allows a number of visible fields besides the name (`booking_form_fields`, Free 3), of fields with `showIf` (`booking_form_flows`, Free 0) and of remote-only pages (`remote_booking_pages`, Free 0). Saving a page that gains more answers `402 plan_limit_reached`. What a page has already stays after a downgrade. Rule: `PlanLimits.CheckBookingPage`.
 
 ## 10. Not included
 

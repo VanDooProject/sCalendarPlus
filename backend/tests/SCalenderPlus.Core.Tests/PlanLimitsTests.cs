@@ -6,7 +6,7 @@ namespace SCalenderPlus.Core.Tests;
 /// <summary>Issue #52: what counts against plan limits (docs/product/plans.md).</summary>
 public sealed class PlanLimitsTests
 {
-    private static readonly PlanLimitValues _free = new(3, 1, 15, 10, 3) { IcsSubscriptions = 1, BookingFormFields = 5, BookingFormFlows = 0, RemoteBookingPages = 0 };
+    private static readonly PlanLimitValues _free = new(3, 1, 15, 10, 3) { IcsSubscriptions = 1, BookingFormFields = 3, BookingFormFlows = 0, RemoteBookingPages = 0 };
     private static readonly Instant _now = Instant.FromUtc(2026, 10, 3, 12, 0);
 
     [Theory]
@@ -16,7 +16,7 @@ public sealed class PlanLimitsTests
     [InlineData(PlanLimit.EventsWithOverrides, "events_with_overrides", 10)]
     [InlineData(PlanLimit.OverridesPerEvent, "overrides_per_event", 3)]
     [InlineData(PlanLimit.IcsSubscriptions, "ics_subscriptions", 1)]
-    [InlineData(PlanLimit.BookingFormFields, "booking_form_fields", 5)]
+    [InlineData(PlanLimit.BookingFormFields, "booking_form_fields", 3)]
     [InlineData(PlanLimit.BookingFormFlows, "booking_form_flows", 0)]
     [InlineData(PlanLimit.RemoteBookingPages, "remote_booking_pages", 0)]
     public void Limits_have_stable_keys(PlanLimit limit, string key, int free)
@@ -54,8 +54,8 @@ public sealed class PlanLimitsTests
     }
 
     [Theory]
-    [InlineData(0, 5, 0, 0, false, false, null)]
-    [InlineData(0, 6, 0, 0, false, false, PlanLimit.BookingFormFields)]
+    [InlineData(0, 3, 0, 0, false, false, null)]
+    [InlineData(0, 4, 0, 0, false, false, PlanLimit.BookingFormFields)]
     [InlineData(0, 2, 0, 1, false, false, PlanLimit.BookingFormFlows)]
     [InlineData(0, 0, 0, 0, false, true, PlanLimit.RemoteBookingPages)]
     [InlineData(8, 8, 3, 3, true, true, null)] // after a downgrade: saved again as it is
