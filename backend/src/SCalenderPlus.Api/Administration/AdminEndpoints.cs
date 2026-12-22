@@ -36,6 +36,12 @@ internal static class AdminEndpoints
         admin.MapPost("/users/{id:guid}/unsuspend", UnsuspendAsync).WithName("AdminUnsuspendUser")
             .WithSummary("Lift a suspension (idempotent)")
             .WithDescription("Feeds and share links work again.");
+        admin.MapGet("/organizations", ListOrganizationsAsync).WithName("AdminListOrganizations")
+            .WithSummary("Organizations, newest first (cursor-paginated)")
+            .WithDescription("search matches parts of the name.");
+        admin.MapGet("/organizations/{id:guid}", GetOrganizationAsync).WithName("AdminGetOrganization")
+            .WithSummary("An organization with its plan and owners");
+        admin.MapPlanGrants();
         admin.MapGet("/abuse-reports", ListReportsAsync).WithName("AdminListAbuseReports")
             .WithSummary("Open reports, oldest first; with resolved=true the resolved ones, newest first");
         admin.MapPost("/abuse-reports/{id:guid}/resolve", ResolveReportAsync).WithName("AdminResolveAbuseReport")
@@ -87,6 +93,20 @@ internal static class AdminEndpoints
 
     private static async Task<Ok<AdminUserResponse>> UnsuspendAsync(Guid id, AdminService admin, CancellationToken cancellationToken) =>
         TypedResults.Ok(AdminUserResponse.From(await admin.UnsuspendAsync(id, cancellationToken).ConfigureAwait(false)));
+
+    private static async Task<Ok<AdminOrganizationListResponse>> ListOrganizationsAsync(
+        [FromQuery] string? search, [FromQuery] int? limit, [FromQuery] string? cursor, OrganizationAdministration organizations, CancellationToken cancellationToken)
+    {
+        var page = await organizations.SearchAsync(search, PageRequest.Parse(limit, cursor), cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new AdminOrganizationListResponse([.. page.Items.Select(AdminOrganizationResponse.From)], page.NextCursor));
+    }
+
+    private static async Task<Ok<AdminOrganizationDetailsResponse>> GetOrganizationAsync(Guid id, OrganizationAdministration organizations, CancellationToken cancellationToken)
+    {
+        var d = await organizations.GetAsync(id, cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new AdminOrganizationDetailsResponse(
+            AdminOrganizationResponse.From(d.Organization), d.Plan.ToString().ToLowerInvariant(), [.. d.Owners.Select(o => new AdminOrganizationOwner(o.Id, o.Email, o.DisplayName))]));
+    }
 
     private static async Task<Ok<AbuseReportListResponse>> ListReportsAsync(
         [FromQuery] bool? resolved, [FromQuery] int? limit, [FromQuery] string? cursor, AbuseReportService reports, CancellationToken cancellationToken)

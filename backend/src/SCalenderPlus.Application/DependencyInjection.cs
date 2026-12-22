@@ -169,6 +169,7 @@ public static class DependencyInjection
         services.AddScoped<CalDavConnectionService>();
 
         services.AddScoped<AdminService>();
+        services.AddScoped<OrganizationAdministration>();
         services.AddScoped<AbuseReportService>();
         services.AddScoped<FeatureFlagService>();
 

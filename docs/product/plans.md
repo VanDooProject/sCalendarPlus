@@ -129,7 +129,7 @@ Freezing is done by `PlanEnforcementService` whenever a subscription changes, a 
 
 ## Plans given by an admin
 
-An instance admin can give a user Pro or an organization Team without a subscription, for customers who pay outside Stripe, such as by invoice (`PlanGrantService`, table `plan_grants`):
+An instance admin can give a user Pro or an organization Team without a subscription, for customers who pay outside Stripe, such as by invoice (`PlanGrantService`, table `plan_grants`), in the admin console in the details of the account or organization:
 
 - With an end date or open-ended, and with a note for the admins that the customer never sees. A new grant replaces the current one, for example to extend it. It can be revoked at any time.
 - It gives the whole plan. When it ends, the usual downgrade applies: limits at once, freezing within a day.

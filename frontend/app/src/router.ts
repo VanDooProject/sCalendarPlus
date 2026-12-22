@@ -119,6 +119,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 meta: { title: 'admin.title' },
               },
               {
+                path: 'organizations',
+                name: 'admin-organizations',
+                component: () => import('./views/admin/AdminOrganizationsView.vue'),
+                meta: { title: 'admin.title' },
+              },
+              {
                 path: 'reports',
                 name: 'admin-reports',
                 component: () => import('./views/admin/AdminReportsView.vue'),

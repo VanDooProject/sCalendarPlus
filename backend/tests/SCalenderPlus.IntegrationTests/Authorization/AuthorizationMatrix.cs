@@ -1206,6 +1206,41 @@ public static class AuthorizationMatrix
             .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
             .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
             .Expect(Actors.InstanceAdmin, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/admin/organizations")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/admin/organizations/{id}")
+            .WithRoute(s => Route(s, "org:acme"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/admin/plan-grants")
+            .WithQuery(s => $"subjectType=organization&subjectId={s.Get("org:acme")}")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.OK),
+        // The scenario runs without billing, where nothing can be given (PlanGrantTests).
+        .. For("POST", "/api/v1/admin/plan-grants")
+            .WithBody(s => JsonContent.Create(new { subjectType = "organization", subjectId = s.Get("org:acme") }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.Conflict),
+        .. For("DELETE", "/api/v1/admin/plan-grants/{id}")
+            .WithRoute(s => Route(s, "plan-grant:acme"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.InstanceAdminWithoutTwoFactor, HttpStatusCode.Forbidden, "two_factor_required")
+            .Expect(Actors.InstanceAdmin, HttpStatusCode.NoContent),
         .. For("POST", "/api/v1/admin/users/{id}/suspend")
             .WithRoute(s => Route(s, "user:suspendable"))
             .WithBody(_ => JsonContent.Create(new { reason = "Spam" }))

@@ -246,6 +246,10 @@
     "users": {
       "ownedGroups": "Über das Konto abgerechnete Konstellationen",
       "memberships": "Mitgliedschaften in Konstellationen"
+    },
+    "organizations": {
+      "description": "Neueste zuerst. Eine Organisation bezahlt ihre Konstellationen mit einem Tarif.",
+      "groups": "Konstellationen"
     }
   }
 }

@@ -11,6 +11,10 @@ using SCalenderPlus.Core.Billing;
 
 namespace SCalenderPlus.Application.Billing;
 
+/// <param name="Enabled">False on an instance without billing: nothing is limited there, and nothing can be given.</param>
+/// <param name="Subscribed">A paid subscription is active; nothing can be given meanwhile.</param>
+public sealed record PlanGrantOverview(bool Enabled, bool Subscribed, IReadOnlyList<PlanGrant> Grants);
+
 internal static class PlanGrantQueries
 {
     /// <summary>The grants of the subject that give their plan at <paramref name="now"/> (<see cref="PlanGrant.IsActive"/>).</summary>
@@ -38,6 +42,17 @@ public sealed class PlanGrantService(
     public const string AuditResourceType = "plan_grant";
     public const string AuditCreated = "plan_grant.created";
     public const string AuditRevoked = "plan_grant.revoked";
+
+    /// <summary>Whether a plan can be given to the subject now, and all its grants, the newest first.</summary>
+    /// <exception cref="AppException"><c>not_found</c>.</exception>
+    public async Task<PlanGrantOverview> GetAsync(BillingSubjectType type, Guid subjectId, CancellationToken cancellationToken = default)
+    {
+        await EnsureExistsAsync(type, subjectId, cancellationToken).ConfigureAwait(false);
+        return new(
+            billing.Value.Provider != BillingProvider.None,
+            await db.Subscriptions.EntitledOf(subjectId).AnyAsync(cancellationToken).ConfigureAwait(false),
+            await ListAsync(type, subjectId, cancellationToken).ConfigureAwait(false));
+    }
 
     /// <summary>All grants of a user or organization, the newest first.</summary>
     public async Task<IReadOnlyList<PlanGrant>> ListAsync(BillingSubjectType type, Guid subjectId, CancellationToken cancellationToken = default) =>

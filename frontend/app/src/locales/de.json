@@ -1908,6 +1908,33 @@
       "suspendedDone": "{email} ist gesperrt.",
       "unsuspended": "Die Sperre von {email} ist aufgehoben."
     },
+    "organizations": {
+      "title": "Organisationen",
+      "description": "Neueste zuerst. Eine Organisation bezahlt ihre Gruppen mit einem Tarif.",
+      "search": "Nach Name suchen",
+      "empty": "Keine Organisationen gefunden.",
+      "detailsFor": "Details zu {name}",
+      "members": "Mitglieder",
+      "groups": "Gruppen",
+      "owners": "Inhaber"
+    },
+    "planGrants": {
+      "title": "Manuell vergebener Tarif",
+      "subscribed": "Zahlt mit einem Abo. Ein Tarif kann erst vergeben werden, wenn es beendet ist.",
+      "none": "Für Kunden, die außerhalb der App zahlen, etwa per Rechnung: {plan} ohne Abo.",
+      "until": "{plan} ist bis {when} vergeben.",
+      "openEnded": "{plan} ist ohne Enddatum vergeben.",
+      "give": "{plan} vergeben",
+      "change": "Ändern",
+      "revoke": "Zurücknehmen",
+      "save": "Speichern",
+      "endsAt": "Letzter Tag",
+      "endsAtHint": "Leer lassen, damit der Tarif gilt, bis du ihn zurücknimmst.",
+      "note": "Notiz",
+      "noteHint": "Zum Beispiel die Rechnungsnummer. Nur Admins sehen sie.",
+      "given": "{plan} ist vergeben.",
+      "revoked": "{plan} ist zurückgenommen."
+    },
     "reports": {
       "title": "Meldungen",
       "description": "Meldungen zu öffentlichen Freigabelinks.",

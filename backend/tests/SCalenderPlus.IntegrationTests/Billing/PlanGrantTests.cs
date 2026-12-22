@@ -149,6 +149,49 @@ public sealed class PlanGrantTests(PostgresFixture postgres) : IAsyncDisposable
     }
 
     [Fact]
+    public async Task An_admin_gives_and_takes_back_through_the_console()
+    {
+        await StartAsync();
+        var adminEmail = ApiTestHost.UniqueEmail("ada");
+        var adaId = await Host.CreateUserAsync(adminEmail, displayName: "Ada");
+        var ada = await Host.SignedInClientAsync(adminEmail);
+        _clients.Add(ada);
+        await Host.ExecuteSqlAsync($"UPDATE users SET is_admin = true, two_factor_enabled = true WHERE id = {adaId}");
+        var (olgaId, olga) = await PersonAsync("Olga");
+        using var created = await olga.SendJsonAsync(HttpMethod.Post, "/api/v1/orgs", new { name = "Sports 100%" });
+        var org = Guid.Parse((string)(await created.JsonAsync())["id"]!);
+
+        var found = Assert.Single((await GetAsync(ada, "/api/v1/admin/organizations?search=0%25"))["items"]!.AsArray())!;
+        Assert.Equal((org, 1, 0), ((Guid)found["id"]!, (int)found["memberCount"]!, (int)found["groupCount"]!));
+        Assert.Empty((await GetAsync(ada, "/api/v1/admin/organizations?search=_"))["items"]!.AsArray());
+
+        foreach (var (type, id, plan) in new[] { ("user", olgaId, "pro"), ("organization", org, "team") })
+        {
+            using var given = await ada.SendJsonAsync(HttpMethod.Post, "/api/v1/admin/plan-grants", new { subjectType = type, subjectId = id, endsAt = "2099-12-31T23:59:59+01:00", note = "Invoice 17" });
+            Assert.Equal(HttpStatusCode.OK, given.StatusCode);
+            var listed = await GetAsync(ada, $"/api/v1/admin/plan-grants?subjectType={type}&subjectId={id}");
+            Assert.Equal((true, false), ((bool)listed["enabled"]!, (bool)listed["subscribed"]!));
+            var grant = Assert.Single(listed["items"]!.AsArray())!;
+            Assert.Equal((plan, true, "Invoice 17"), ((string?)grant["plan"], (bool)grant["active"]!, (string?)grant["note"]));
+            Assert.Equal(adaId, Assert.Single(await Host.AuditEventsAsync("plan_grant", (Guid)grant["id"]!)).ActorUserId);
+        }
+
+        var details = await GetAsync(ada, $"/api/v1/admin/organizations/{org}");
+        Assert.Equal(("team", "Olga"), ((string?)details["plan"], (string?)Assert.Single(details["owners"]!.AsArray())!["displayName"]));
+        Assert.Equal("pro", (string?)(await GetAsync(ada, $"/api/v1/admin/users/{olgaId}"))["plan"]);
+
+        var current = (Guid)(await GetAsync(ada, $"/api/v1/admin/plan-grants?subjectType=user&subjectId={olgaId}"))["items"]![0]!["id"]!;
+        using (var revoked = await ada.SendJsonAsync(HttpMethod.Delete, $"/api/v1/admin/plan-grants/{current}"))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, revoked.StatusCode);
+        }
+
+        Assert.Equal("free", await PlanAsync(olga));
+        using var bad = await ada.SendJsonAsync(HttpMethod.Post, "/api/v1/admin/plan-grants", new { subjectType = "group", subjectId = org });
+        await ProblemResponse.AssertProblemAsync(bad, HttpStatusCode.BadRequest, ErrorCodes.ValidationFailed);
+    }
+
+    [Fact]
     public async Task Deleting_the_account_deletes_its_grants_and_those_of_an_organization_it_was_alone_in()
     {
         await StartAsync();
