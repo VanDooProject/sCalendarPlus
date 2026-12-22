@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll } from 'vitest'
 import { setupServer } from 'msw/node'
 import {
   handlers,
+  resetMockAdmin,
   resetMockApiTokens,
   resetMockAttendees,
   resetMockAppPasswords,
@@ -32,6 +33,7 @@ export function useMockApi() {
     resetMockAppPasswords()
     resetMockCalDavAccounts()
     resetMockImports()
+    resetMockAdmin()
     resetMockSubscriptions()
     resetMockAttendees()
     resetMockNotifications()

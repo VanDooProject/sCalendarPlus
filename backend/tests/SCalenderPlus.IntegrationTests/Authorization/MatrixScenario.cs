@@ -3,9 +3,11 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Events;
@@ -13,6 +15,7 @@ using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Subscriptions;
+using SCalenderPlus.Core.Administration;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Feeds;
@@ -93,6 +96,16 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedUserAsync(Actors.TwoFactorUser.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
         await SeedUserAsync(Actors.TwoFactorPending.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled, signIn: false);
 
+        // Admin console: the role is set on the server only, never through the api.
+        await SeedUserAsync(Actors.InstanceAdmin.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
+        await SeedUserAsync(Actors.InstanceAdminWithoutTwoFactor.Name, emailConfirmed: true);
+        await SeedUserAsync("suspendable", emailConfirmed: true, signIn: false);
+        await using (var scope = Api.Services.CreateAsyncScope())
+        {
+            var admins = new[] { Actors.InstanceAdmin, Actors.InstanceAdminWithoutTwoFactor }.Select(a => Guid.Parse(Get("user:" + a.Name))).ToList();
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users
+                .Where(u => admins.Contains(u.Id)).ExecuteUpdateAsync(set => set.SetProperty(u => u.IsAdmin, true));
+        }
         await SeedApiTokenAsync("user", Actors.User.Name);
 
         // Groups (#34–#36).
@@ -171,6 +184,16 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         foreach (var name in new[] { "lions", "lions-revoked-by-admin", "lions-revoked-by-owner" })
         {
             await SeedShareLinkAsync(name, "lions");
+        }
+
+        // An abuse report about a link of its own.
+        await SeedShareLinkAsync("reported", "lions");
+        await using (var scope = Api.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AbuseReportService>()
+                .CreateAsync($"https://localhost/ical/v1/s/{Get("share-secret:reported")}.ics", AbuseReason.Spam, null, null);
+            var report = await scope.ServiceProvider.GetRequiredService<IAppDbContext>().AbuseReports.SingleAsync();
+            Set("abuse-report", report.Id.ToString());
         }
 
         foreach (var name in new[] { "lions", "lions-removed-by-admin", "lions-removed-by-owner" })

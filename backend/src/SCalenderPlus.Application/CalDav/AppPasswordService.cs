@@ -90,7 +90,7 @@ public sealed class AppPasswordService(IAppDbContext db, IUserDirectory users, I
 
     /// <summary>
     /// The user signing in with <paramref name="email"/> and an active app password of theirs; null when anything is
-    /// wrong (indistinguishable), also while the account is being deleted.
+    /// wrong (indistinguishable), also while the account is being deleted or suspended.
     /// </summary>
     public async Task<Guid?> AuthenticateAsync(string email, string secret, CancellationToken cancellationToken = default)
     {
@@ -106,7 +106,7 @@ public sealed class AppPasswordService(IAppDbContext db, IUserDirectory users, I
         if (password is null
             || await users.FindByEmailAsync(email, cancellationToken).ConfigureAwait(false) is not { } user
             || user.Id != password.UserId
-            || await users.FeedOwnerAsync(user.Id, cancellationToken).ConfigureAwait(false) is not { Deleted: false })
+            || await users.FeedOwnerAsync(user.Id, cancellationToken).ConfigureAwait(false) is not { Deleted: false, Suspended: false })
         {
             return null;
         }

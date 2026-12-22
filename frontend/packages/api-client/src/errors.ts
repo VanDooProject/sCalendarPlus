@@ -8,6 +8,7 @@ type ErrorCode = components['schemas']['ErrorCode']
  * the app's i18n test checks that every listed code has a message in each locale.
  */
 const errorCodeSet = {
+  account_suspended: true,
   bad_request: true,
   billing_owner_must_be_owner: true,
   billing_owner_transfer_required: true,
@@ -19,6 +20,7 @@ const errorCodeSet = {
   email_domain_not_allowed: true,
   email_not_verified: true,
   external_sharing_not_allowed: true,
+  feature_disabled: true,
   feature_not_in_plan: true,
   group_frozen: true,
   group_has_calendars: true,

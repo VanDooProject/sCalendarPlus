@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { ref } from 'vue'
-import { CalendarDays, Plus, Settings, Users } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { CalendarDays, Plus, Settings, ShieldCheck, Users } from '@lucide/vue'
 import { useGroups } from '@/composables/groups'
 import { useLoadState } from '@/composables/loadState'
+import { useSession } from '@/composables/session'
 import BrandMark from './BrandMark.vue'
 import CalendarLayerList from './calendar/CalendarLayerList.vue'
 import CategoryFilter from './calendar/CategoryFilter.vue'
@@ -16,11 +17,19 @@ const { t } = useI18n()
 const createOpen = ref(false)
 const route = useRoute()
 
-const nav = [
+const sections = [
   { to: { name: 'calendar' }, prefix: '/calendar', label: 'nav.calendar', icon: CalendarDays },
   { to: { name: 'groups' }, prefix: '/groups', label: 'nav.groups', icon: Users },
   { to: { name: 'settings-profile' }, prefix: '/settings', label: 'nav.settings', icon: Settings },
 ] as const
+const admin = {
+  to: { name: 'admin-users' },
+  prefix: '/admin',
+  label: 'admin.title',
+  icon: ShieldCheck,
+} as const
+const { user } = useSession()
+const nav = computed(() => (user.value?.isAdmin ? [...sections, admin] : sections))
 
 /** A section is current on its own pages and below (`/settings/security` → Settings). */
 const isCurrent = (prefix: string) => route.path === prefix || route.path.startsWith(`${prefix}/`)

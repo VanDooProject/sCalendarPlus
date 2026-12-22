@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
@@ -26,6 +27,11 @@ public static class DependencyInjection
     {
         services.AddOptions<AppOptions>()
             .Bind(configuration.GetSection(AppOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<AbuseOptions>()
+            .Bind(configuration.GetSection(AbuseOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
@@ -123,6 +129,10 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddScoped<CalDavSyncService>();
         services.AddScoped<CalDavConnectionService>();
+
+        services.AddScoped<AdminService>();
+        services.AddScoped<AbuseReportService>();
+        services.AddScoped<FeatureFlagService>();
 
         return services;
     }
