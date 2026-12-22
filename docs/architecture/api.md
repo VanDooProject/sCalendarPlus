@@ -117,7 +117,7 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 | **Availability** (v1) | `POST /availability` (principals + window → busy blocks, respecting permissions) |
 | **Feeds** | `GET/POST /feed-tokens`, `PATCH/DELETE /feed-tokens/{id}`, `POST /feed-tokens/{id}/rotate` |
 | **ICS upload** (MVP) | `POST /calendars/{id}/ics-upload?dryRun=true\|false` |
-| **Imports** (v1) | `GET/POST /calendars/{id}/import-sources`, `GET/PATCH/DELETE /import-sources/{id}`, `POST /import-sources/{id}/dry-run`, `POST /import-sources/{id}/run`, `GET /import-sources/{id}/runs`, `GET /import-candidates?state=pending`, `POST /import-candidates/decide` (bulk) |
+| **Imports** | `GET/POST /calendars/{id}/web-imports`, `PATCH/DELETE /web-imports/{id}`, `POST /web-imports/{id}/run`, `GET /web-imports/{id}/runs`, `GET /approvals?sourceId=`, `GET /approvals/count`, `PATCH /approvals/{id}`, `POST /approvals/decisions` (bulk, at most 200 ids; a result per id) |
 | **Changes** (later, with CalDAV/native apps) | `GET /changes?since={seq}&calendarIds=` (incremental sync; must also emit deletes when an event becomes `none` for the caller) |
 | **Notifications** (v1) | `GET /notifications`, `POST /notifications/read`, `PUT /me/push-subscriptions` |
 | **API tokens** (v1) | `GET/POST /api-tokens`, `DELETE /api-tokens/{id}` |

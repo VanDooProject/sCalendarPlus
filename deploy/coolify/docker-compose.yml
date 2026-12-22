@@ -20,6 +20,9 @@
 #                    invites by link only) | true (real delivery via SMTP_*)
 #   SMTP_HOST, SMTP_FROM, SMTP_PORT (587), SMTP_SECURITY (Auto), SMTP_USER, SMTP_PASSWORD
 #                    only with EMAIL_ENABLED=true (SMTP_HOST and SMTP_FROM then required by the worker)
+#   LLM_PROVIDER     None (default: imports read only pages with embedded schema.org events) | Anthropic |
+#                    OpenAiCompatible; with LLM_API_KEY, LLM_MODEL, LLM_BASE_URL
+#   IMPORT_ENABLED (true), IMPORT_BLOCKED_DOMAINS (comma-separated)
 #   API_UPSTREAM     optional, default api-${COOLIFY_RESOURCE_UUID}:8080 – the api container name, unique
 #                    on the shared `coolify` network (the bare service name `api` may resolve to another
 #                    stack's api there). Coolify sets COOLIFY_RESOURCE_UUID itself.
@@ -28,6 +31,8 @@ x-backend-env: &backend-env
   ConnectionStrings__Default: ${DATABASE_URL:?}
   App__PublicBaseUrl: ${APP_URL:?}
   Logging__Console__FormatterName: json
+  Import__Enabled: ${IMPORT_ENABLED:-true}
+  Import__BlockedDomains: ${IMPORT_BLOCKED_DOMAINS:-}
   Email__Enabled: ${EMAIL_ENABLED:-false}
 
 x-hardening: &hardening
@@ -82,6 +87,11 @@ services:
       Smtp__User: ${SMTP_USER:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__From: ${SMTP_FROM:-}
+      # Import from web pages (docs/architecture/llm-import.md). None = only pages with embedded schema.org events.
+      Llm__Provider: ${LLM_PROVIDER:-None}
+      Llm__ApiKey: ${LLM_API_KEY:-}
+      Llm__Model: ${LLM_MODEL:-}
+      Llm__BaseUrl: ${LLM_BASE_URL:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

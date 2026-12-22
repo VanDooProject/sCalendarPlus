@@ -8,7 +8,7 @@
 #   # external/Coolify-managed PostgreSQL: set DATABASE_URL, no profile.
 #
 # Variables (see deploy/.env.example): APP_URL, DATABASE_URL, POSTGRES_PASSWORD, IMAGE_TAG,
-# IMAGE_PREFIX, APP_ENVIRONMENT, WEB_PORT, EMAIL_ENABLED, SMTP_*, TRUSTED_PROXY_NETWORKS, MAILPIT_PORT. `build:` lets the stack run from a checkout; with IMAGE_TAG
+# IMAGE_PREFIX, APP_ENVIRONMENT, WEB_PORT, EMAIL_ENABLED, SMTP_*, LLM_*, IMPORT_*, TRUSTED_PROXY_NETWORKS, MAILPIT_PORT. `build:` lets the stack run from a checkout; with IMAGE_TAG
 # set to a published tag the images are pulled from GHCR instead (`--pull always`, no `--build`).
 name: scalenderplus
 
@@ -18,6 +18,8 @@ x-backend-env: &backend-env
   # Mail is off unless EMAIL_ENABLED=true (then the worker requires working SMTP_* or Mailpit).
   Email__Enabled: ${EMAIL_ENABLED:-false}
   Logging__Console__FormatterName: json
+  Import__Enabled: ${IMPORT_ENABLED:-true}
+  Import__BlockedDomains: ${IMPORT_BLOCKED_DOMAINS:-}
 
 x-hardening: &hardening
   read_only: true
@@ -88,6 +90,11 @@ services:
       Smtp__User: ${SMTP_USER:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__From: ${SMTP_FROM:-noreply@scalenderplus.localhost}
+      # Import from web pages (docs/architecture/llm-import.md). None = only pages with embedded schema.org events.
+      Llm__Provider: ${LLM_PROVIDER:-None}
+      Llm__ApiKey: ${LLM_API_KEY:-}
+      Llm__Model: ${LLM_MODEL:-}
+      Llm__BaseUrl: ${LLM_BASE_URL:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

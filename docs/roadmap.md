@@ -97,15 +97,17 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 
 ## M6 — LLM import
 
+State and gaps: [llm-import.md §9](architecture/llm-import.md#9-not-implemented). Sources, fetcher and extractor exist; their open parts (cron, per-domain throttle, cost in money, fake LLM server) keep the items below unticked.
+
 - [ ] **feat(import): import sources CRUD and scheduling** — Cron clamped to plan, next run calc (Cronos), ToS attestation, verified email required. *AC:* Free cannot set daily (402).
 - [ ] **feat(import): SSRF-safe fetcher with robots.txt and politeness** — IP range blocking, DNS pinning, redirects, size/time caps, per-domain throttle, conditional GET. *AC:* unit tests for private ranges (v4/v6), rebinding; robots disallow → source error.
 - [ ] **feat(import): ICS and JSON-LD fast paths** — Detect `text/calendar` and schema.org Event. *AC:* fixtures import without LLM call.
-- [ ] **feat(import): HTML sanitizer and change detection** — AngleSharp cleaning, token budget truncation, content hash skip. *AC:* unchanged page → `skipped_unchanged`, no quota used.
+- [x] **feat(import): HTML sanitizer and change detection** — AngleSharp cleaning, token budget truncation, content hash skip. *AC:* unchanged page → `skipped_unchanged`, no quota used.
 - [ ] **feat(import): LLM extractor abstraction with Anthropic and OpenAI-compatible providers** — Structured output schema, prompt versioning, usage/cost recording, fake extractor + fake LLM server for compose. *AC:* fixture corpus passes with recorded responses.
 - [ ] **feat(import): LLM cost guards** — Per-subject quotas, dry-run caps per user and subject, global daily Free budget, cost alerting. *AC:* exhausted Free budget defers HTML runs, ICS runs still execute.
-- [ ] **feat(import): validation, dedupe and update detection** — Import keys, pg_trgm fuzzy duplicates, local-edits-win, removal after 2 misses. *AC:* re-running same page creates 0 new events; moved event updates.
-- [ ] **feat(import): review queue API and UI** — Pending candidates, diff view, bulk accept/reject, edit-then-accept. *AC:* fullstack e2e with fake LLM: dry run → review → events appear.
-- [ ] **feat(import): auto-publish with confidence threshold and anomaly guard** — Pro/Team only. *AC:* anomaly (3× count) forces review.
+- [x] **feat(import): validation, dedupe and update detection** — Import keys, pg_trgm fuzzy duplicates, local-edits-win, removal after 2 misses. *AC:* re-running same page creates 0 new events; moved event updates.
+- [x] **feat(import): review queue API and UI** — Pending candidates, diff view, bulk accept/reject, edit-then-accept. *AC:* fullstack e2e with fake LLM: dry run → review → events appear.
+- [x] **feat(import): auto-publish with confidence threshold and anomaly guard** — Pro/Team only. *AC:* anomaly (3× count) forces review.
 - [ ] **feat(import): ICS subscription import** — Scheduled `ics.sync` reusing upload parser and dedupe. *AC:* changed upstream event updates, removed one is cancelled after 2 misses.
 - [ ] **ci: import evaluation workflow** — Manual/weekly real-provider run reporting precision/recall. *AC:* report artifact uploaded.
 

@@ -161,7 +161,8 @@ Constraints:
 | Edit calendar name/color/timezone/settings | `manage` |
 | Add/remove grants, share links, edit role defaults | `manage` (cannot grant `owner`; cannot grant above own level) |
 | Delete / transfer calendar | `owner` |
-| Configure LLM import into the calendar | `manage` |
+| Configure web page imports into the calendar, choose their approvers | `manage` |
+| Approve, correct or reject imported entries | `manage`, or being a named approver of the import (user, or group member with the minimum role) with `Lc ≥ read` |
 
 ### 4.6 Lifecycle rules (permission-relevant)
 
@@ -172,7 +173,7 @@ Constraints:
 | **Recurrence exceptions** | Inherit the series ACL (MVP); changing series overrides affects all occurrences, past included. Exceptions are rows of `event_exceptions` without overrides of their own, so revocations (`EventShareRevocation`) and `ForLifecycleAsync` act on the series master and cover its exceptions; listings resolve the level once per series. |
 | **Removed from group / demoted / left / grant removed or lowered / role defaults lowered / group deleted** | User `acl_version` bumped (role defaults and group grants: the group's) → effective immediately incl. feeds. Creator floor lapses with `Lc < contribute`. `user:` overrides naming that user on events of the calendars where their `Lc` dropped are **deleted by default** when they are shares — their level exceeds `impliedEventLevel(new Lc)` — and removing them does not raise the user (another tier, e.g. a `group` share, would otherwise decide for them); restrictions such as `user:X → none` stay. The remover can untick "also revoke their individual event shares" (`?revokeEventShares=false`). A deleted group's own `group:` overrides are deleted with it. Audited per event (`event.overrides.revoked`, `event.overrides.removed_with_group`); `Application/Events/EventShareRevocation`. |
 | **User deleted** (after grace) | Their grants, overrides and tokens are deleted (feeds → `410`); `creator_user_id` becomes a tombstone (no floor); owned calendars/groups must be transferred first, otherwise deleted with notice to members; their import sources move to the calendar owner or pause. |
-| **Import source creator loses `manage`** | Next run pauses the source and notifies calendar managers. |
+| **Import source creator loses `manage`** | Next run pauses the source; the calendar's settings show why. Whoever resumes it (`manage`) becomes its creator. |
 | **Calendar / group ownership transfer** | New owner's plan applies immediately (downgrade rules in plans.md); UI warns before confirming. |
 
 ## 5. Worked examples

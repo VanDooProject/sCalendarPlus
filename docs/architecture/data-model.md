@@ -11,7 +11,7 @@ users ─┬─< group_members >─ groups ─?─ organizations
        │                       ▼
        ├────────────────── calendars ──< calendar_grants
        │                       │──< share_links
-       │                       │──< import_sources ──< import_runs ──< import_candidates
+       │                       │──< web_import_sources ──< web_import_runs, web_import_items, web_import_candidates, web_import_approvers
        │                       ▼
        └── creator ──────── events ──< event_overrides
                                │──< event_exceptions (recurrence instances)
@@ -145,9 +145,6 @@ Unique `(calendar_id, principal_type, principal_id, min_role)` `NULLS NOT DISTIN
 | has_overrides | bool | fast path for permission engine |
 | sequence | int | iCal SEQUENCE, incremented on significant change |
 | category_ids | uuid[] | v1 |
-| import_source_id | uuid null | added with imports (v1) |
-| import_key | bytea null | dedupe key (see llm-import); added with imports |
-| locally_modified_at | timestamptz null | user edited an imported event → import won't overwrite those fields; added with imports |
 | search | tsvector | generated from title/description/location, `simple` config + unaccent; added with search (v1) |
 | deleted_at | timestamptz null | soft delete (needed for sync & restore); purged after 90 days |
 | created_at, updated_at, xmin | | `xmin` = concurrency token |
@@ -155,7 +152,7 @@ Unique `(calendar_id, principal_type, principal_id, min_role)` `NULLS NOT DISTIN
 Indexes:
 
 - GiST `(calendar_id, occurs_range) WHERE deleted_at IS NULL` (`ix_events_calendar_id_occurs_range`, extension btree_gist) → window queries per calendar (one lateral index scan per visible calendar, `EventQueryService.WindowSql`).
-- Unique `(calendar_id, uid) WHERE deleted_at IS NULL` (a deleted event's UID may be reused, e.g. by CalDAV); unique partial `(import_source_id, import_key) WHERE import_key IS NOT NULL` (with imports).
+- Unique `(calendar_id, uid) WHERE deleted_at IS NULL` (a deleted event's UID may be reused, e.g. by CalDAV).
 - CHECK `ck_events_times`: all-day rows have dates (end > start) and no wall clock/zone, timed rows the reverse.
 - GIN `(search)`.
 
@@ -216,9 +213,11 @@ Tokens are 32 random bytes (base64url) and stored only as SHA-256 hashes; lookup
 
 ## 6. Import (see llm-import.md)
 
-- `import_sources`: `id, calendar_id, created_by, kind (html_llm|ics|jsonld_auto), url, schedule_cron, time_zone, hints text, mode (review|auto), auto_threshold, enabled, last_content_hash, http_etag, http_last_modified, next_run_at, consecutive_failures, tos_attested_at`.
-- `import_runs`: `id, source_id, started_at, finished_at, status, path (ics|jsonld|llm|skipped_unchanged), tokens_in, tokens_out, cost_micros, stats jsonb, error`.
-- `import_candidates`: `id, run_id, source_id, import_key, payload jsonb, confidence, match_event_id null, action (create|update|cancel|duplicate?), review_state (pending|accepted|rejected|auto), reviewed_by, reviewed_at`.
+- `web_import_sources`: `id, calendar_id, created_by (no FK), name, url, interval_hours, time_zone, hints, approval (always|when_unsure), paused_reason, next_run_at, schedule_id, last_content_hash, http_etag, http_last_modified, consecutive_failures, terms_accepted_at`.
+- `web_import_approvers`: `id, source_id, principal_type (user|group), principal_id (no FK), min_role, notify`. No rows = the calendar's managers.
+- `web_import_runs`: `id, source_id null (kept after deletion: quota), billing_owner_id, started_at, finished_at, status (succeeded|unchanged|failed), path (structured|llm|none), error, found, pending, published, skipped, incomplete, model, prompt_version, tokens_in, tokens_out`.
+- `web_import_items`: `id, source_id, key, event_id, applied jsonb, missed_runs` — which event an entry of the page became, and the page's version last applied to it (local edits are the difference).
+- `web_import_candidates`: `id, source_id, run_id, key, action (create|update|cancel), proposed jsonb, original jsonb, fields, confidence, event_id, duplicate_of_event_id, state (pending|accepted|rejected|published|obsolete), reviewed_by, reviewed_at, ends_at`.
 
 ## 7. Billing and entitlements
 
