@@ -52,9 +52,11 @@ jobs:
             frontend:
               - 'frontend/**'
               - 'backend/openapi/**'
+              - 'backend/tests/SCalenderPlus.Application.Tests/Feeds/Golden/**' # parsed by ical.js
               - '.github/workflows/ci.yml'
             openapi:
               - 'backend/openapi/**'
+              - '.github/openapi-breaking-rules.txt'
               - '.github/workflows/ci.yml'
             e2e-mocked:
               - 'frontend/**'
@@ -200,14 +202,25 @@ jobs:
             echo "No $spec at base '$BASE_REF' (new document or new branch): nothing to compare." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          docker run --rm -v "$RUNNER_TEMP/base.json:/specs/base.json:ro" -v "$PWD/$spec:/specs/revision.json:ro" \
-            "$OASDIFF_IMAGE" breaking /specs/base.json /specs/revision.json --format markdown > "$RUNNER_TEMP/breaking.md"
-          { echo "### OpenAPI breaking changes vs \`$BASE_REF\`"; cat "$RUNNER_TEMP/breaking.md"; } >> "$GITHUB_STEP_SUMMARY"
-          cat "$RUNNER_TEMP/breaking.md"
-          docker run --rm -v "$RUNNER_TEMP/base.json:/specs/base.json:ro" -v "$PWD/$spec:/specs/revision.json:ro" \
-            "$OASDIFF_IMAGE" breaking /specs/base.json /specs/revision.json --format githubactions --fail-on ERR \
+          oasdiff() {
+            docker run --rm -v "$RUNNER_TEMP:/specs:ro" -v "$PWD/$spec:/revision.json:ro" "$OASDIFF_IMAGE" "$@"
+          }
+          # Only the checks in the rules file are errors; everything else is info.
+          grep -vE '^[[:space:]]*(#|$)' .github/openapi-breaking-rules.txt > "$RUNNER_TEMP/rules.txt"
+          oasdiff checks changelog --format json | jq -r '.[].id' > "$RUNNER_TEMP/checks.txt"
+          if unknown=$(grep -vxFf "$RUNNER_TEMP/checks.txt" "$RUNNER_TEMP/rules.txt"); then
+            echo "::error file=.github/openapi-breaking-rules.txt::Unknown oasdiff checks: ${unknown//$'\n'/, }"
+            exit 1
+          fi
+          awk 'NR == FNR { rule[$1]; next } { print $1, ($1 in rule ? "err" : "info") }' \
+            "$RUNNER_TEMP/rules.txt" "$RUNNER_TEMP/checks.txt" > "$RUNNER_TEMP/levels.txt"
+
+          oasdiff changelog /specs/base.json /revision.json --severity-levels /specs/levels.txt --format markdown > "$RUNNER_TEMP/changes.md"
+          { echo "### OpenAPI changes vs \`$BASE_REF\`"; cat "$RUNNER_TEMP/changes.md"; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/changes.md"
+          oasdiff breaking /specs/base.json /revision.json --severity-levels /specs/levels.txt --format githubactions --fail-on ERR \
             || { if [ "$ENFORCE" = "true" ]; then
-                   echo "::error::Breaking API change. Bump to /api/v2 or, if intended, add the label 'api-breaking-approved'."
+                   echo "::error::Breaking API change (removal, rename, new required input, changed type or tighter limit). Bump to /api/v2 or, if intended, add the label 'api-breaking-approved'."
                    exit 1
                  fi
                  echo "::warning::Breaking API change (not enforced for this event or approved by label)."; }
@@ -241,6 +254,10 @@ jobs:
             REVISION=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      # No iCal feed secret in the proxy's access or error log (ical-caldav.md §1.1).
+      - name: Web image redacts feed secrets in its logs
+        if: ${{ matrix.image == 'web' }}
+        run: deploy/caddy/test-log-redaction.sh "$IMAGE"
       - name: Trivy (fail on fixable CRITICAL)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
