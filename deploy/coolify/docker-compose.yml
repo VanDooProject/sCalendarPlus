@@ -4,8 +4,8 @@
 # Differences to deploy/docker-compose.yml (self-hosting/CI):
 # - `build:` without `image:`: Coolify tags the images <resource-uuid>_<service>:<commit>. The build context
 #   is relative to the repository root, because Coolify runs compose from the base directory (/);
-# - no bundled PostgreSQL: DATABASE_URL points at a Coolify-managed PostgreSQL (enable "Connect To
-#   Predefined Network" on the resource);
+# - no bundled PostgreSQL: DATABASE_URL points at a Coolify-managed PostgreSQL. Required on
+#   the resource: Advanced -> Predefined network -> "Connect to predefined network";
 # - no host ports (the Coolify proxy already binds 8080 on the host): Traefik routes the domain assigned to `web` (https://<domain>:8080) to the container;
 # - `migrate` is a one-shot excluded from the resource health status (`exclude_from_hc`, a Coolify-only key
 #   that plain `docker compose` rejects).
