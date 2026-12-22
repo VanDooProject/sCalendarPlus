@@ -6,6 +6,7 @@ using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Billing;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
@@ -70,6 +71,11 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(EmailOptions.SectionName))
             .ValidateOnStart();
 
+        services.AddOptions<BookingPrivacyOptions>()
+            .Bind(configuration.GetSection(BookingPrivacyOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddSingleton<AccountEmails>();
         services.AddScoped<AccountDeletionService>();
         services.AddScoped<AccountPurgeService>();
@@ -117,6 +123,9 @@ public static class DependencyInjection
         services.TryAddScoped<IEventOverrideSource, EventOverrideSource>();
         services.AddScoped<EventQueryService>();
         services.AddScoped<EventWriter>();
+        services.AddScoped<EventChangeFeed>();
+        services.AddScoped<EventRevisionService>();
+        services.AddScoped<AvailabilityService>();
         services.AddScoped<EventService>();
         services.AddScoped<EventOverrideService>();
         services.AddScoped<EventAttendeeService>();
@@ -139,6 +148,11 @@ public static class DependencyInjection
         services.AddScoped<IcsSyncService>();
         services.AddScoped<IGroupMembershipObserver>(sp => sp.GetRequiredService<EventShareRevocation>());
 
+        services.AddScoped<BookingPageService>();
+        services.AddScoped<BookingService>();
+        services.AddScoped<BookingEvents>();
+        services.AddScoped<BookingGuestData>();
+        services.AddSingleton<BookingEmails>();
         services.AddOptions<FeedOptions>()
             .Bind(configuration.GetSection(FeedOptions.SectionName))
             .ValidateDataAnnotations()
@@ -176,6 +190,7 @@ public static class DependencyInjection
     {
         services.AddScoped<RecurringJobScheduler>();
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
+        services.AddScoped<IJobHandler, BookingRetentionJobHandler>();
         services.AddScoped<IJobHandler, BillingReconcileJobHandler>();
         services.AddScoped<IJobHandler, BillingCancelJobHandler>();
         services.AddSingleton(new RecurringJob(BillingReconcileJobHandler.JobType, new LocalTime(3, 0)));
@@ -205,6 +220,7 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, CalDavAccountsExportSection>();
         services.AddScoped<IDataExportSection, IcsSubscriptionsExportSection>();
         services.AddScoped<IDataExportSection, EventFilterExportSection>();
+        services.AddScoped<IDataExportSection, BookingPagesExportSection>();
         services.AddScoped<IDataExportSection, SubscriptionsExportSection>();
 
         return services;

@@ -34,7 +34,7 @@ describe('profile', () => {
     expect(requests).toEqual([{ ifMatch: '"me-1"', body: { displayName: 'Mia Muster' } }])
     expect(mockAuth.user.displayName).toBe('Mia Muster')
     expect(byTestId('toast').textContent).toContain('Profile saved.')
-    expect(byTestId('user-menu-trigger').getAttribute('aria-label')).toContain('Mia Muster')
+    expect(byTestId('user-menu-trigger').textContent).toContain('Mia Muster')
     expect(save.disabled).toBe(true)
   })
 
