@@ -32,7 +32,7 @@ public sealed class BookingPlanTests(PostgresFixture postgres) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _host = await ApiTestHost.StartAsync(postgres, s => s["Billing:Provider"] = "stripe", s => s.AddSingleton<IFileStorage, MemoryStorage>());
+        _host = await ApiTestHost.StartAsync(postgres, s => (s["Billing:Provider"], s["Plans:TrialDays"]) = ("stripe", "0"), s => s.AddSingleton<IFileStorage, MemoryStorage>());
         var email = ApiTestHost.UniqueEmail("olga");
         _olgaId = await _host.CreateUserAsync(email);
         _olga = await _host.SignedInClientAsync(email);
