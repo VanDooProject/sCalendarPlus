@@ -115,7 +115,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedGroupAsync("other", (Actors.OtherTenant.Name, GroupRole.Owner));
 
         // Calendars (#41, #42): "lions" (group calendar, default role defaults) with user grants for the editor and
-        // free/busy actors; "lions-doomed" (deleted by a case); "other" (another tenant's calendar).
+        // free/busy actors; "lions-doomed" and "lions-transferred" (deleted and handed over by a case); "other" (another tenant's calendar).
         await SeedUserAsync(Actors.CalendarEditor.Name, emailConfirmed: true);
         await SeedUserAsync(Actors.CalendarFreeBusy.Name, emailConfirmed: true);
         await SeedUserAsync("grant-removed-by-admin", emailConfirmed: true, signIn: false);
@@ -128,6 +128,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
             ("grant-removed-by-admin", CalendarLevel.FreeBusy),
             ("grant-removed-by-owner", CalendarLevel.FreeBusy));
         await SeedCalendarAsync("lions-doomed", "lions");
+        await SeedCalendarAsync("lions-transferred", "lions");
         await SeedCalendarAsync("lions-target", "lions"); // target of moves (#48): the member contributes there
         await SeedCalendarAsync("other", "other");
 

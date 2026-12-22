@@ -50,18 +50,18 @@ public sealed class RateLimitingOptions
     public WindowLimit FeedPerClient { get; set; } = new() { PermitLimit = 600, Window = TimeSpan.FromHours(1) };
 
     /// <summary>
-    /// Per client IP (IPv6 by /64) over all CalDAV requests, signed in or not (fixed window, ical-caldav.md §3.1): a
-    /// first sync or an office behind one address makes hundreds of requests at once, so this only stops abuse.
-    /// </summary>
-    [Required]
-    public WindowLimit CalDav { get; set; } = new() { PermitLimit = 1200, Window = TimeSpan.FromMinutes(1) };
-
-    /// <summary>
     /// Per signed-in user: requests that fetch external calendars (preview, subscribe, sync now; fixed window). Keeps
     /// the server from being used to hammer or scan other hosts.
     /// </summary>
     [Required]
     public WindowLimit ExternalFetch { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromHours(1) };
+
+    /// <summary>
+    /// Per client IP (IPv6 by /64) over all CalDAV requests, signed in or not (fixed window, ical-caldav.md §3.1): a
+    /// first sync or an office behind one address makes hundreds of requests at once, so this only stops abuse.
+    /// </summary>
+    [Required]
+    public WindowLimit CalDav { get; set; } = new() { PermitLimit = 1200, Window = TimeSpan.FromMinutes(1) };
 
     /// <summary>Per API token and minute, by plan (plans.md "API rate limit"); applied once API tokens exist (v1).</summary>
     [Required]

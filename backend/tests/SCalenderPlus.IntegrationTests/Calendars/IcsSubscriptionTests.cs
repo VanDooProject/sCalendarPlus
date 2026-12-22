@@ -3,12 +3,15 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Infrastructure.Jobs;
+using SCalenderPlus.Infrastructure.Retention;
 using SCalenderPlus.IntegrationTests.Auth;
 using SCalenderPlus.IntegrationTests.Events;
 using SCalenderPlus.IntegrationTests.Groups;
@@ -108,6 +111,50 @@ public sealed class IcsSubscriptionTests(PostgresFixture postgres) : IAsyncLifet
         Assert.Equal(stored.Id, updated.Id);
         var exception = Assert.Single(updated.Exceptions);
         Assert.Equal(("Other", new LocalDateTime(2027, 12, 8, 21, 0)), (exception.Title, exception.StartLocal!.Value));
+    }
+
+    [Fact]
+    public async Task An_event_deleted_here_does_not_come_back_after_the_cleanup()
+    {
+        _fetcher.Serve(Event("a", "A"));
+        var id = (Guid)(await SubscribeAsync(_olga))["id"]!;
+        await SyncAsync(id);
+        var imported = Assert.Single(await EventsAsync()).Id;
+        await _host.ExecuteSqlAsync($"UPDATE events SET deleted_at = now() - interval '91 days', locally_modified_at = now() - interval '91 days' WHERE id = {imported}");
+
+        Assert.Equal(0, await CleanUpAsync());
+        _fetcher.Serve(Event("a", "A changed"));
+        await SyncAsync(id);
+        Assert.Empty(await EventsAsync());
+
+        using var request = Request(HttpMethod.Delete, $"/api/v1/ics-subscriptions/{id}");
+        using var removed = await _olga.SendAsync(request, Ct);
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        Assert.Equal(1, await CleanUpAsync());
+
+        Task<int> CleanUpAsync() => _host.QueryAsync(async db =>
+            (await new RetentionService(db, Options.Create(new RetentionOptions()), SystemClock.Instance, NullLogger<RetentionService>.Instance).RunAsync(Ct)).DeletedEvents);
+    }
+
+    [Fact]
+    public async Task A_sync_that_starts_while_its_creator_is_removed_writes_nothing()
+    {
+        _fetcher.Serve(Event("a", "A"));
+        var id = (Guid)(await SubscribeAsync(_ada))["id"]!;
+        await using var blocker = await _host.BlockAsync("LOCK TABLE audit_events IN SHARE MODE"); // stops the removal just before its commit
+        using var request = Request(HttpMethod.Delete, $"/api/v1/groups/{_lions}/members/{_adaId}");
+        var removing = _olga.SendAsync(request, Ct);
+        await _host.WaitForLockWaitsAsync(1);
+        var syncing = SyncAsync(id);
+        await _host.WaitForLockWaitsAsync(2);
+        await blocker.CommitAsync();
+
+        using var removed = await removing;
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        await syncing;
+        Assert.Empty(await EventsAsync());
+        var listed = await ListedAsync();
+        Assert.Equal((false, IcsSyncErrors.CreatorLostAccess), ((bool)listed["enabled"]!, (string?)listed["lastError"]));
     }
 
     [Fact]

@@ -19,8 +19,8 @@ namespace SCalenderPlus.Api.RateLimiting;
 /// IPv6 grouped by /64), fixed windows, on the anonymous auth endpoints.</item>
 /// <item><see cref="InviteCreate"/> and <see cref="InviteAccept"/> policies: per signed-in user, fixed windows
 /// (invite-email spam, invite-token guessing); <see cref="InvitePreview"/> per client IP (anonymous token guessing).</item>
-/// <item><see cref="CalDav"/> policy: per client IP; syncing devices make bursts of requests, so it only stops abuse.</item>
 /// <item><see cref="ExternalFetch"/> policy: per signed-in user, fixed window, on the endpoints that fetch external calendars.</item>
+/// <item><see cref="CalDav"/> policy: per client IP; syncing devices make bursts of requests, so it only stops abuse.</item>
 /// <item><see cref="Feed"/> policy: per feed token (the <c>{token}</c> route value, hashed, <c>u:</c>/<c>s:</c> for
 /// personal and share-link feeds), token bucket (60/h, burst 10); and, as part of the global limiter, per client
 /// IP over all feed requests (<see cref="RateLimitingOptions.FeedPerClient"/>, 600/h), which also throttles
@@ -39,8 +39,8 @@ public static class RateLimitingSetup
     public const string InviteAccept = "invite-accept";
     public const string InvitePreview = "invite-preview";
     public const string Feed = "feed";
-    public const string CalDav = "caldav";
     public const string ExternalFetch = "external-fetch";
+    public const string CalDav = "caldav";
 
     /// <summary>
     /// <see cref="ClaimsIdentity.AuthenticationType"/> the API token handler (v1) will give its identities; it
@@ -72,8 +72,8 @@ public static class RateLimitingSetup
             options.AddPolicy(InviteCreate, context => FixedWindowPerUser(context, InviteCreate, settings.InviteCreate));
             options.AddPolicy(InviteAccept, context => FixedWindowPerUser(context, InviteAccept, settings.InviteAccept));
             options.AddPolicy(InvitePreview, context => FixedWindowPerClient(context, InvitePreview, settings.InvitePreview));
-            options.AddPolicy(CalDav, context => FixedWindowPerClient(context, CalDav, settings.CalDav));
             options.AddPolicy(ExternalFetch, context => FixedWindowPerUser(context, ExternalFetch, settings.ExternalFetch));
+            options.AddPolicy(CalDav, context => FixedWindowPerClient(context, CalDav, settings.CalDav));
             options.AddPolicy(Feed, context => BucketPerFeed(context, settings.Feed));
             options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
                 PartitionedRateLimiter.Create<HttpContext, string>(context => GlobalPartition(context.User, settings)),

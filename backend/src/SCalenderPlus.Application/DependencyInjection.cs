@@ -13,7 +13,9 @@ using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Import;
 using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Application.Notifications;
 using SCalenderPlus.Application.Subscriptions;
+using SCalenderPlus.Application.Telegram;
 
 namespace SCalenderPlus.Application;
 
@@ -24,6 +26,12 @@ public static class DependencyInjection
     {
         services.AddOptions<AppOptions>()
             .Bind(configuration.GetSection(AppOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<BrandOptions>()
+            .Bind(configuration.GetSection(BrandOptions.SectionName))
+            .PostConfigure(o => o.Normalize())
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
@@ -49,6 +57,17 @@ public static class DependencyInjection
         services.AddSingleton<EmailDomainPolicy>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
 
+        services.AddOptions<TelegramOptions>()
+            .Bind(configuration.GetSection(TelegramOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<TelegramLinkService>();
+
+        services.AddScoped<IUserNotifier, UserNotifier>();
+        services.AddScoped<INotificationChannel, EmailNotificationChannel>();
+        services.AddScoped<TelegramNotificationChannel>();
+        services.AddScoped<INotificationChannel>(sp => sp.GetRequiredService<TelegramNotificationChannel>());
+
         services.AddScoped<GroupService>();
         services.AddScoped<GroupMembershipService>();
         services.AddScoped<GroupInviteService>();
@@ -56,8 +75,10 @@ public static class DependencyInjection
 
         services.AddScoped<CalendarAccessLoader>();
         services.AddScoped<AclVersions>();
+        services.AddScoped<AccessFence>();
         services.AddScoped<CalendarService>();
         services.AddScoped<CalendarGrantService>();
+        services.AddScoped<CalendarTransferService>();
         services.AddScoped<CalendarPrefsService>();
         services.AddScoped<CalendarGroupLifecycle>();
         services.AddScoped<ShareLinkService>();
@@ -67,6 +88,7 @@ public static class DependencyInjection
         services.AddScoped<EventWriter>();
         services.AddScoped<EventService>();
         services.AddScoped<EventOverrideService>();
+        services.AddScoped<EventAttendeeService>();
         services.AddScoped<EventAccessExplainer>();
         services.AddScoped<EventMoveService>();
         services.AddScoped<EventOccurrenceService>();
@@ -110,8 +132,10 @@ public static class DependencyInjection
     /// </summary>
     public static IServiceCollection AddJobHandlers(this IServiceCollection services)
     {
+        services.AddScoped<RecurringJobScheduler>();
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
+        services.AddScoped<IJobHandler, SendTelegramJobHandler>();
         services.AddScoped<IJobHandler, CalDavSyncJobHandler>();
 
         return services;

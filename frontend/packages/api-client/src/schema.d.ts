@@ -535,6 +535,26 @@ export interface paths {
     patch: operations['UpdateCalendar']
     trace?: never
   }
+  '/api/v1/calendars/{id}/transfer': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Hand the calendar to a group I administer, or take a group's calendar over (owners only, requires If-Match)
+     * @description groupId: a group where the caller is admin or owner (below: 403, not a member: 404); null or absent: the caller becomes the owner. Events, their permission overrides and the grants stay. keepGroupAccess (default true) turns the former group's role defaults into grants; false takes its members' access and their individual event shares away. The new owner's plan applies at once: without a free calendar slot 409 transfer_would_freeze (limit, plan) unless acceptFreeze is true, then the calendar is frozen; a frozen calendar thaws when there is room. The current owner again: 400.
+     */
+    post: operations['TransferCalendar']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/calendars/{id}/grants': {
     parameters: {
       query?: never
@@ -939,6 +959,67 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/events/{id}/attendees': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Who is invited and how they answered (event level read) */
+    get: operations['ListEventAttendees']
+    put?: never
+    /**
+     * Invite users to the event (event level edit)
+     * @description For the whole event (a series: all occurrences). People who cannot read the event get a user → read override with the invitation, which needs event level manage (else 403 insufficient_permission, also for unknown ids) and follows the rules of PUT /events/{id}/overrides: 422 override_invalid (not selectable), 403 external_sharing_not_allowed, 402 plan_limit_reached. Frozen calendars: 409 calendar_frozen. Needs a verified email.
+     */
+    post: operations['InviteEventAttendees']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/events/{id}/attendees/{userId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Withdraw an invitation (event level edit), or remove myself
+     * @description Read access that came with the invitation ends when the caller has event level manage; otherwise it stays until someone who may change the event's permissions removes it.
+     */
+    delete: operations['RemoveEventAttendee']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/events/{id}/rsvp': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Answer my invitation: accepted, declined or tentative
+     * @description For the whole event (a series: all occurrences); can be changed any time. Not invited: 404.
+     */
+    post: operations['RespondToEvent']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/feed-tokens': {
     parameters: {
       query?: never
@@ -1022,6 +1103,71 @@ export interface paths {
      * @description The old URL stops working at once (404); settings stay. Clears needsNewLink.
      */
     post: operations['RotateFeedToken']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/notifications': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My notification settings and linked Telegram chat (with ETag)
+     * @description telegram.available: the instance has a Telegram bot. The ETag covers the types only, not the chat.
+     */
+    get: operations['GetNotificationSettings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Change how notification types arrive in Telegram (requires If-Match)
+     * @description Only the listed types change. telegram: on, silent (no sound) or off. Emails are not affected.
+     */
+    patch: operations['UpdateNotificationSettings']
+    trace?: never
+  }
+  '/api/v1/me/telegram/link': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * One-time links that connect a Telegram chat
+     * @description Valid for 15 minutes; a new one replaces the previous one. Opening a link in Telegram links the chat (GET /me/notifications then says linked) and replaces the chat linked before. No bot on the instance: 409 conflict; Telegram unreachable: 503 service_unavailable.
+     */
+    post: operations['CreateTelegramLink']
+    /** Unlink the Telegram chat (idempotent) */
+    delete: operations['DeleteTelegramLink']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/telegram/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a test message to the linked chat
+     * @description Queued, so it arrives a moment later. No linked chat: 409 conflict.
+     */
+    post: operations['SendTelegramTest']
     delete?: never
     options?: never
     head?: never
@@ -1273,6 +1419,15 @@ export interface components {
       /** Format: date-time */
       createdAt: string
     }
+    AttendeeResponse: {
+      /** Format: uuid */
+      userId: string
+      displayName: string
+      optional: boolean
+      status: string
+      /** Format: date-time */
+      respondedAt?: null | string
+    }
     CalDavConnectionListResponse: {
       items: components['schemas']['CalDavConnectionResponse'][]
     }
@@ -1488,11 +1643,17 @@ export interface components {
       | 'time_zone_invalid'
       | 'token_expired'
       | 'token_invalid'
+      | 'transfer_would_freeze'
       | 'two_factor_required'
       | 'uid_conflict'
       | 'unauthenticated'
       | 'unsupported_media_type'
       | 'validation_failed'
+    EventAttendeesResponse: {
+      /** Format: uuid */
+      eventId: string
+      items: components['schemas']['AttendeeResponse'][]
+    }
     EventCreatorResponse: {
       /** Format: uuid */
       id: string
@@ -1776,6 +1937,10 @@ export interface components {
       /** Format: int32 */
       count: number
     }
+    InviteAttendeesRequest: {
+      userIds: null | string[]
+      optional?: boolean
+    }
     InviteListResponse: {
       items: components['schemas']['InviteResponse'][]
       nextCursor: null | string
@@ -1875,6 +2040,14 @@ export interface components {
       /** Format: uuid */
       targetCalendarId: null | string
     }
+    NotificationSettingsResponse: {
+      telegram: components['schemas']['TelegramStatusResponse']
+      types: components['schemas']['NotificationTypeResponse'][]
+    }
+    NotificationTypeResponse: {
+      type: string
+      telegram: string
+    }
     OverrideRequest: {
       principal: components['schemas']['PrincipalRequest']
       level: string
@@ -1969,6 +2142,9 @@ export interface components {
       member: string
       viewer: string
     }
+    RsvpRequest: {
+      response: string
+    }
     ShareLinkListResponse: {
       items: components['schemas']['ShareLinkResponse'][]
     }
@@ -2002,9 +2178,31 @@ export interface components {
       categories?: null | string[]
       recurrence?: null | components['schemas']['EventRecurrenceRequest']
     }
+    TelegramLinkResponse: {
+      url: string
+      groupUrl: string
+      command: string
+      botUsername: string
+      /** Format: date-time */
+      expiresAt: string
+    }
+    TelegramStatusResponse: {
+      available: boolean
+      linked: boolean
+      chatName: null | string
+      /** Format: date-time */
+      linkedAt: null | string
+    }
     TransferBillingRequest: {
       /** Format: uuid */
       userId: string
+    }
+    TransferCalendarRequest: {
+      /** Format: uuid */
+      groupId?: null | string
+      groupRoleDefaults?: null | components['schemas']['RoleDefaultsRequest']
+      keepGroupAccess?: null | boolean
+      acceptFreeze?: null | boolean
     }
     TwoFactorSetupResponse: {
       sharedKey: string
@@ -2064,6 +2262,9 @@ export interface components {
       /** Format: int32 */
       intervalMinutes?: null | number
       enabled?: null | boolean
+    }
+    UpdateNotificationSettingsRequest: {
+      types: null | components['schemas']['NotificationTypeResponse'][]
     }
     UpdateOccurrenceRequest: {
       title?: null | string
@@ -3295,6 +3496,43 @@ export interface operations {
       }
     }
   }
+  TransferCalendar: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TransferCalendarRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CalendarResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   ListCalendarGrants: {
     parameters: {
       query?: {
@@ -4279,6 +4517,137 @@ export interface operations {
       }
     }
   }
+  ListEventAttendees: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventAttendeesResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  InviteEventAttendees: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InviteAttendeesRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventAttendeesResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RemoveEventAttendee: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        userId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RespondToEvent: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RsvpRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventAttendeesResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   ListFeedTokens: {
     parameters: {
       query?: never
@@ -4487,6 +4856,153 @@ export interface operations {
         content: {
           'application/json': components['schemas']['IssuedFeedTokenResponse']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetNotificationSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NotificationSettingsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateNotificationSettings: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateNotificationSettingsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NotificationSettingsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateTelegramLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TelegramLinkResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteTelegramLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SendTelegramTest: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {

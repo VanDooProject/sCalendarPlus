@@ -568,6 +568,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       :initial="editInitial"
       :calendars="dialogCalendars"
       :time-zone="timeZone"
+      :first-day="firstDay"
     />
   </div>
 </template>
