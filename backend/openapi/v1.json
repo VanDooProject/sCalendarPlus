@@ -3177,6 +3177,217 @@
         ]
       }
     },
+    "/api/v1/events/{id}/attendees": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Who is invited and how they answered (event level read)",
+        "operationId": "ListEventAttendees",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventAttendeesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Invite users to the event (event level edit)",
+        "description": "For the whole event (a series: all occurrences). People who cannot read the event get a user → read override with the invitation, which needs event level manage (else 403 insufficient_permission, also for unknown ids) and follows the rules of PUT /events/{id}/overrides: 422 override_invalid (not selectable), 403 external_sharing_not_allowed, 402 plan_limit_reached. Frozen calendars: 409 calendar_frozen. Needs a verified email.",
+        "operationId": "InviteEventAttendees",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteAttendeesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventAttendeesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{id}/attendees/{userId}": {
+      "delete": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Withdraw an invitation (event level edit), or remove myself",
+        "description": "Read access that came with the invitation ends when the caller has event level manage; otherwise it stays until someone who may change the event's permissions removes it.",
+        "operationId": "RemoveEventAttendee",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{id}/rsvp": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Answer my invitation: accepted, declined or tentative",
+        "description": "For the whole event (a series: all occurrences); can be changed any time. Not invited: 404.",
+        "operationId": "RespondToEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RsvpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventAttendeesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/feed-tokens": {
       "get": {
         "tags": [
@@ -3498,6 +3709,191 @@
         ]
       }
     },
+    "/api/v1/me/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "My notification settings and linked Telegram chat (with ETag)",
+        "description": "telegram.available: the instance has a Telegram bot. The ETag covers the types only, not the chat.",
+        "operationId": "GetNotificationSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettingsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Change how notification types arrive in Telegram (requires If-Match)",
+        "description": "Only the listed types change. telegram: on, silent (no sound) or off. Emails are not affected.",
+        "operationId": "UpdateNotificationSettings",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettingsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/telegram/link": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "One-time links that connect a Telegram chat",
+        "description": "Valid for 15 minutes; a new one replaces the previous one. Opening a link in Telegram links the chat (GET /me/notifications then says linked) and replaces the chat linked before. No bot on the instance: 409 conflict; Telegram unreachable: 503 service_unavailable.",
+        "operationId": "CreateTelegramLink",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramLinkResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Unlink the Telegram chat (idempotent)",
+        "operationId": "DeleteTelegramLink",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/telegram/test": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Send a test message to the linked chat",
+        "description": "Queued, so it arrives a moment later. No linked chat: 409 conflict.",
+        "operationId": "SendTelegramTest",
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/ical/v1/{token}.ics": {
       "get": {
         "tags": [
@@ -3652,6 +4048,37 @@
             "items": {
               "$ref": "#/components/schemas/ExplainStepResponse"
             }
+          }
+        }
+      },
+      "AttendeeResponse": {
+        "required": [
+          "userId",
+          "displayName",
+          "optional",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "respondedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -4282,6 +4709,25 @@
         ],
         "type": "string",
         "description": "Stable machine-readable error code (part of the contract; never renamed)."
+      },
+      "EventAttendeesResponse": {
+        "required": [
+          "eventId",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendeeResponse"
+            }
+          }
+        }
       },
       "EventCreatorResponse": {
         "required": [
@@ -5370,6 +5816,27 @@
           }
         }
       },
+      "InviteAttendeesRequest": {
+        "required": [
+          "userIds"
+        ],
+        "type": "object",
+        "properties": {
+          "userIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "optional": {
+            "type": "boolean"
+          }
+        }
+      },
       "InviteListResponse": {
         "required": [
           "items",
@@ -5726,6 +6193,39 @@
           }
         }
       },
+      "NotificationSettingsResponse": {
+        "required": [
+          "telegram",
+          "types"
+        ],
+        "type": "object",
+        "properties": {
+          "telegram": {
+            "$ref": "#/components/schemas/TelegramStatusResponse"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationTypeResponse"
+            }
+          }
+        }
+      },
+      "NotificationTypeResponse": {
+        "required": [
+          "type",
+          "telegram"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "telegram": {
+            "type": "string"
+          }
+        }
+      },
       "OverrideRequest": {
         "required": [
           "principal",
@@ -6058,6 +6558,17 @@
           }
         }
       },
+      "RsvpRequest": {
+        "required": [
+          "response"
+        ],
+        "type": "object",
+        "properties": {
+          "response": {
+            "type": "string"
+          }
+        }
+      },
       "ShareLinkListResponse": {
         "required": [
           "items"
@@ -6230,6 +6741,64 @@
                 "$ref": "#/components/schemas/EventRecurrenceRequest"
               }
             ]
+          }
+        }
+      },
+      "TelegramLinkResponse": {
+        "required": [
+          "url",
+          "groupUrl",
+          "command",
+          "botUsername",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "groupUrl": {
+            "type": "string"
+          },
+          "command": {
+            "type": "string"
+          },
+          "botUsername": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TelegramStatusResponse": {
+        "required": [
+          "available",
+          "linked",
+          "chatName",
+          "linkedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "linked": {
+            "type": "boolean"
+          },
+          "chatName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "linkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -6497,6 +7066,24 @@
           }
         }
       },
+      "UpdateNotificationSettingsRequest": {
+        "required": [
+          "types"
+        ],
+        "type": "object",
+        "properties": {
+          "types": {
+            "maxItems": 50,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/NotificationTypeResponse"
+            }
+          }
+        }
+      },
       "UpdateOccurrenceRequest": {
         "type": "object",
         "properties": {
@@ -6620,6 +7207,9 @@
     },
     {
       "name": "Feeds"
+    },
+    {
+      "name": "Notifications"
     }
   ]
 }

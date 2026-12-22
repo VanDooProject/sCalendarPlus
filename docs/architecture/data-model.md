@@ -18,7 +18,7 @@ users ─┬─< group_members >─ groups ─?─ organizations
                                │──< event_attendees
                                │──< event_revisions
                                │──< reminders (per user)
-users ──< feed_tokens, api_tokens, user_calendar_prefs, notifications, passkeys (Identity)
+users ──< feed_tokens, api_tokens, user_calendar_prefs, telegram_links, notifications, passkeys (Identity)
 subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webhook_deliveries
 ```
 
@@ -41,6 +41,10 @@ subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webh
 | email_confirmed, password_hash, security_stamp, concurrency_stamp, lockout_end, lockout_enabled, access_failed_count, two_factor_enabled, phone_number, phone_number_confirmed | | ASP.NET Core Identity columns; `concurrency_stamp` changes on every update |
 
 Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator key; recovery codes as SHA-256 hashes, never in clear text) — `IdentityUserContext<AppUser, Guid>`, no Identity roles (roles are per group). `user_passkeys` follows with passkeys (v1).
+
+### `telegram_links`
+
+`user_id PK FK → users (cascade), chat_id bigint null, chat_name text null (≤ 200), linked_at null, code_hash bytea null unique, code_expires_at null, silent_types text[], off_types text[], updated_at` — index `(chat_id)` (not unique: several users may link the same group). `chat_id` null = not linked; unlinking keeps the row and with it the chosen types. `code_hash` is the SHA-256 of the pending one-time link code (15 minutes). The arrays hold the notification types (`group_invite`, …) that differ from the default "with sound", so new types are on.
 
 ### `organizations` (v1, Team plan)
 
@@ -189,9 +193,9 @@ Unique `(event_id, recurrence_id)` as a **deferrable** constraint `uq_event_exce
 
 FK `event_id → events` (cascade; events are soft-deleted, their overrides stay for a restore). CHECK `ck_event_overrides_principal`: users and groups have an id (groups also `min_role`), `anonymous`/`everyone` neither. Unique `(event_id, principal_type, principal_id, min_role)` (NULLS NOT DISTINCT); index `(principal_type, principal_id) WHERE principal_type IN (0,1)` to find "events shared with me" and the entries of a removed member or deleted group. Written only by `EventOverrideService` (replace) and the permission lifecycle (revocations, group deletion); `events.has_overrides` is kept in step in the same transaction.
 
-### `event_attendees` (v1)
+### `event_attendees`
 
-`id, event_id, user_id null, email, display_name, role (req/opt), partstat (needs-action/accepted/declined/tentative), rsvp_token_hash` — inviting an internal user also inserts a `user → read` override (permissions rule 7).
+`event_id, user_id, optional bool, status smallint (0 needs-action, 1 accepted, 2 declined, 3 tentative), shared_by_invite bool, invited_by (no FK, tombstone), invited_at, responded_at null` — PK `(event_id, user_id)`, index `(user_id)`, both FKs cascade. Internal users only; `shared_by_invite` marks invitations that created the user's `read` override (permissions rule 7). External attendees (email, RSVP token) come with iTIP later.
 
 ### `event_revisions` (v1)
 

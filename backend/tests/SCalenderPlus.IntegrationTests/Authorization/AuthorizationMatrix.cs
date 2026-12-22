@@ -105,6 +105,31 @@ public static class AuthorizationMatrix
             .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
 
+        // Notification settings and Telegram link (no bot in the matrix host: linking and testing are 409)
+        .. For("GET", "/api/v1/me/notifications")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.OK)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("PATCH", "/api/v1/me/notifications")
+            .WithBody(_ => JsonContent.Create(new { types = new[] { new { type = "group_invite", telegram = "on" } } }))
+            .WithHeaders(new Dictionary<string, string>(StringComparer.Ordinal) { ["If-Match"] = "*" })
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/me/telegram/link")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.Conflict)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("DELETE", "/api/v1/me/telegram/link")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NoContent)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/me/telegram/test")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.Conflict)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+
         // Two-factor authentication (#31)
         .. For("POST", "/api/v1/auth/login/2fa")
             .WithBody(s => JsonContent.Create(new { code = s.CurrentTotp(Actors.TwoFactorPending.Name) }))
@@ -509,6 +534,43 @@ public static class AuthorizationMatrix
             .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
             .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
             .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+
+        // Attendees: readers see the list, edit invites readers, sharing with the invitation needs manage (EventAttendeeTests).
+        .. For("GET", "/api/v1/events/{id}/attendees")
+            .WithRoute(LionsEvent)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.OK)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/events/{id}/attendees")
+            .WithRoute(LionsEvent)
+            .WithBody(s => JsonContent.Create(new { userIds = new[] { s.Get("user:" + Actors.GroupViewer.Name) } }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden) // not the creator: read
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .WithBody(s => JsonContent.Create(new { userIds = new[] { s.Get("user:" + Actors.CalendarFreeBusy.Name) } }))
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden), // the free_busy user cannot read it: needs manage
+        .. For("DELETE", "/api/v1/events/{id}/attendees/{userId}")
+            .WithRoute(s => new Dictionary<string, string> { ["id"] = s.Get("event:lions"), ["userId"] = s.Get("user:" + Actors.GroupOwner.Name) })
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.NotFound), // allowed, but the owner is not invited
+        .. For("POST", "/api/v1/events/{id}/rsvp")
+            .WithRoute(LionsEvent)
+            .WithBody(_ => JsonContent.Create(new { response = "accepted" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound), // sees it, but is not invited
 
         // Move (#48): manage on the event and contribute on the target.
         .. For("POST", "/api/v1/events/{id}/move")

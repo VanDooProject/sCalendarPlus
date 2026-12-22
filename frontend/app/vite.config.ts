@@ -39,6 +39,10 @@ export default defineConfig(({ mode }) => ({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    // License texts of all bundled packages, served next to the app (most licenses require shipping them).
+    license: { fileName: 'third-party-licenses.md' },
+  },
   server: {
     port: 5173,
     strictPort: true,

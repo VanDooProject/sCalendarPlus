@@ -12,6 +12,8 @@ using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Import;
 using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Application.Notifications;
+using SCalenderPlus.Application.Telegram;
 
 namespace SCalenderPlus.Application;
 
@@ -47,6 +49,17 @@ public static class DependencyInjection
         services.AddSingleton<EmailDomainPolicy>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
 
+        services.AddOptions<TelegramOptions>()
+            .Bind(configuration.GetSection(TelegramOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<TelegramLinkService>();
+
+        services.AddScoped<IUserNotifier, UserNotifier>();
+        services.AddScoped<INotificationChannel, EmailNotificationChannel>();
+        services.AddScoped<TelegramNotificationChannel>();
+        services.AddScoped<INotificationChannel>(sp => sp.GetRequiredService<TelegramNotificationChannel>());
+
         services.AddScoped<GroupService>();
         services.AddScoped<GroupMembershipService>();
         services.AddScoped<GroupInviteService>();
@@ -54,6 +67,7 @@ public static class DependencyInjection
 
         services.AddScoped<CalendarAccessLoader>();
         services.AddScoped<AclVersions>();
+        services.AddScoped<AccessFence>();
         services.AddScoped<CalendarService>();
         services.AddScoped<CalendarGrantService>();
         services.AddScoped<CalendarPrefsService>();
@@ -65,6 +79,7 @@ public static class DependencyInjection
         services.AddScoped<EventWriter>();
         services.AddScoped<EventService>();
         services.AddScoped<EventOverrideService>();
+        services.AddScoped<EventAttendeeService>();
         services.AddScoped<EventAccessExplainer>();
         services.AddScoped<EventMoveService>();
         services.AddScoped<EventOccurrenceService>();
@@ -93,6 +108,7 @@ public static class DependencyInjection
     public static IServiceCollection AddJobHandlers(this IServiceCollection services)
     {
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
+        services.AddScoped<IJobHandler, SendTelegramJobHandler>();
 
         services.AddScoped<IJobHandler, BuildDataExportJobHandler>();
         services.AddScoped<IJobHandler, ExpireDataExportJobHandler>();

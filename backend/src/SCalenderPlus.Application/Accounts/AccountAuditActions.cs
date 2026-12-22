@@ -24,4 +24,6 @@ public static class AccountAuditActions
     public const string ProfileUpdated = "user.profile_updated";
     public const string DataExportRequested = "user.data_export_requested";
     public const string DataExportDownloaded = "user.data_export_downloaded";
+    public const string TelegramLinked = "user.telegram_linked";
+    public const string TelegramUnlinked = "user.telegram_unlinked";
 }
