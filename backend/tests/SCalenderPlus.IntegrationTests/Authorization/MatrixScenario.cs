@@ -3,15 +3,27 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.Administration;
+using SCalenderPlus.Application.CalDav;
+using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Events;
+using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Subscriptions;
+using SCalenderPlus.Core.Administration;
+using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
+using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Permissions;
+using SCalenderPlus.Core.Users;
 using SCalenderPlus.Infrastructure.Identity;
+using SCalenderPlus.Infrastructure.Persistence;
 using SCalenderPlus.IntegrationTests.Infrastructure;
 using ApiProgram = SCalenderPlus.Api.Program;
 
@@ -85,6 +97,18 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedUserAsync(Actors.TwoFactorUser.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
         await SeedUserAsync(Actors.TwoFactorPending.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled, signIn: false);
 
+        // Admin console: the role is set on the server only, never through the api.
+        await SeedUserAsync(Actors.InstanceAdmin.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
+        await SeedUserAsync(Actors.InstanceAdminWithoutTwoFactor.Name, emailConfirmed: true);
+        await SeedUserAsync("suspendable", emailConfirmed: true, signIn: false);
+        await using (var scope = Api.Services.CreateAsyncScope())
+        {
+            var admins = new[] { Actors.InstanceAdmin, Actors.InstanceAdminWithoutTwoFactor }.Select(a => Guid.Parse(Get("user:" + a.Name))).ToList();
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users
+                .Where(u => admins.Contains(u.Id)).ExecuteUpdateAsync(set => set.SetProperty(u => u.IsAdmin, true));
+        }
+        await SeedApiTokenAsync("user", Actors.User.Name);
+
         // Groups (#34–#36).
         foreach (var actor in new[] { Actors.GroupOwner, Actors.GroupAdmin, Actors.GroupMember, Actors.GroupViewer, Actors.NonMember, Actors.OtherTenant })
         {
@@ -109,7 +133,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedGroupAsync("other", (Actors.OtherTenant.Name, GroupRole.Owner));
 
         // Calendars (#41, #42): "lions" (group calendar, default role defaults) with user grants for the editor and
-        // free/busy actors; "lions-doomed" (deleted by a case); "other" (another tenant's calendar).
+        // free/busy actors; "lions-doomed" and "lions-transferred" (deleted and handed over by a case); "other" (another tenant's calendar).
         await SeedUserAsync(Actors.CalendarEditor.Name, emailConfirmed: true);
         await SeedUserAsync(Actors.CalendarFreeBusy.Name, emailConfirmed: true);
         await SeedUserAsync("grant-removed-by-admin", emailConfirmed: true, signIn: false);
@@ -122,6 +146,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
             ("grant-removed-by-admin", CalendarLevel.FreeBusy),
             ("grant-removed-by-owner", CalendarLevel.FreeBusy));
         await SeedCalendarAsync("lions-doomed", "lions");
+        await SeedCalendarAsync("lions-transferred", "lions");
         await SeedCalendarAsync("lions-target", "lions"); // target of moves (#48): the member contributes there
         await SeedCalendarAsync("other", "other");
 
@@ -145,6 +170,108 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         {
             await SeedEventAsync(name, "lions", Actors.GroupAdmin.Name, new EventRecurrenceInput("FREQ=WEEKLY;COUNT=10"));
         }
+
+        // Feeds (M4): feed links of "user" (one read by the anonymous feed case, one each for revoke and rotate) and
+        // share links of "lions" (one read by the anonymous share-link feed case, one per successful revoke).
+        foreach (var name in new[] { "user", "user-revoked", "user-rotated" })
+        {
+            await SeedFeedTokenAsync(name, Actors.User.Name);
+        }
+
+        await SeedAppPasswordAsync("user", Actors.User.Name);
+        await SeedCalDavConnectionAsync("user", Actors.User.Name);
+        await SeedCalDavConnectionAsync("user-deleted", Actors.User.Name);
+        await SeedCalDavConnectionAsync("user-link-deleted", Actors.User.Name);
+        foreach (var name in new[] { "lions", "lions-revoked-by-admin", "lions-revoked-by-owner" })
+        {
+            await SeedShareLinkAsync(name, "lions");
+        }
+
+        // An abuse report about a link of its own.
+        await SeedShareLinkAsync("reported", "lions");
+        await using (var scope = Api.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AbuseReportService>()
+                .CreateAsync($"https://localhost/ical/v1/s/{Get("share-secret:reported")}.ics", AbuseReason.Spam, null, null);
+            var report = await scope.ServiceProvider.GetRequiredService<IAppDbContext>().AbuseReports.SingleAsync();
+            Set("abuse-report", report.Id.ToString());
+        }
+
+        foreach (var name in new[] { "lions", "lions-removed-by-admin", "lions-removed-by-owner" })
+        {
+            await SeedIcsSubscriptionAsync(name, "lions");
+        }
+    }
+
+    /// <summary>An aggregate feed link of <paramref name="actor"/>: resources <c>feed-token:{name}</c> and <c>feed-secret:{name}</c>.</summary>
+    private async Task SeedFeedTokenAsync(string name, string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var issued = await scope.ServiceProvider.GetRequiredService<FeedTokenService>()
+            .CreateAsync(Guid.Parse(Get("user:" + actor)), new NewFeedToken(FeedScope.Aggregate));
+        Set("feed-token:" + name, issued.Token.Id.ToString());
+        Set("feed-secret:" + name, issued.Secret);
+    }
+
+    /// <summary>An app password of <paramref name="actor"/>: resource <c>app-password:{name}</c>.</summary>
+    private async Task SeedAppPasswordAsync(string name, string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var issued = await scope.ServiceProvider.GetRequiredService<AppPasswordService>().CreateAsync(Guid.Parse(Get("user:" + actor)), "Phone");
+        Set("app-password:" + name, issued.Password.Id.ToString());
+    }
+
+    /// <summary>
+    /// A connected account of <paramref name="actor"/> (on an address that is never reached) with a live-only link:
+    /// resources <c>caldav-connection:{name}</c> and <c>caldav-link:{name}</c>.
+    /// </summary>
+    private async Task SeedCalDavConnectionAsync(string name, string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var connection = new CalDavConnection
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = Guid.Parse(Get("user:" + actor)),
+            Name = name,
+            ServerUrl = "https://127.0.0.1/",
+            Username = "user",
+            ProtectedPassword = scope.ServiceProvider.GetRequiredService<ICredentialProtector>().Protect("secret"),
+        };
+        connection.Links.Add(new CalDavLink { Id = Guid.CreateVersion7(), Url = "https://127.0.0.1/c/", Name = name, Mode = CalDavLinkMode.LiveOnly });
+        db.CalDavConnections.Add(connection);
+        await db.SaveChangesAsync();
+        Set("caldav-connection:" + name, connection.Id.ToString());
+        Set("caldav-link:" + name, connection.Links[0].Id.ToString());
+    }
+
+    /// <summary>A read share link of the calendar, created by the group admin: resources <c>share-link:{name}</c> and <c>share-secret:{name}</c>.</summary>
+    private async Task SeedShareLinkAsync(string name, string calendar)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var issued = await scope.ServiceProvider.GetRequiredService<ShareLinkService>()
+            .CreateAsync(Guid.Parse(Get("user:" + Actors.GroupAdmin.Name)), Guid.Parse(Get("calendar:" + calendar)), CalendarLevel.Read, name, null);
+        Set("share-link:" + name, issued.Link.Id.ToString());
+        Set("share-secret:" + name, issued.Secret);
+    }
+
+
+    /// <summary>A subscription of the calendar, added by the group admin: resource <c>ics-subscription:{name}</c>.</summary>
+    private async Task SeedIcsSubscriptionAsync(string name, string calendar)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var view = await scope.ServiceProvider.GetRequiredService<IcsSubscriptionService>()
+            .CreateAsync(Guid.Parse(Get("user:" + Actors.GroupAdmin.Name)), Guid.Parse(Get("calendar:" + calendar)), $"https://example.test/{name}.ics", name, null);
+        Set("ics-subscription:" + name, view.Subscription.Id.ToString());
+    }
+
+    /// <summary>An API token of <paramref name="actor"/>; resource <c>api-token:{name}</c>.</summary>
+    private async Task SeedApiTokenAsync(string name, string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var tokens = scope.ServiceProvider.GetRequiredService<ApiTokenService>();
+        var created = await tokens.CreateAsync(Guid.Parse(Get("user:" + actor)), new NewApiToken(name, [ApiScopes.AccountRead], null));
+        Set("api-token:" + name, created.Token.Id.ToString());
     }
 
     /// <summary>A timed event (a series with <paramref name="recurrence"/>) created by <paramref name="actor"/> through the use case; resource <c>event:{name}</c>.</summary>

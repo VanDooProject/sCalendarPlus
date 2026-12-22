@@ -8,7 +8,7 @@ using SCalenderPlus.Infrastructure.Identity;
 namespace SCalenderPlus.Api.Auth;
 
 /// <summary>
-/// Ties the session cookie to a row of <c>user_sessions</c> (docs/architecture/api.md §3.3). The row's id is kept in
+/// Ties the session cookie to a row of <c>user_sessions</c> (docs/architecture/api.md §3.4). The row's id is kept in
 /// the ticket's properties, not in a claim: Identity rebuilds the claims when it refreshes a sign-in or re-checks
 /// the security stamp, but carries the properties over, so the session stays the same one.
 /// </summary>

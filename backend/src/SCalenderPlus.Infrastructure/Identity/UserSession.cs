@@ -5,7 +5,7 @@ using NodaTime;
 namespace SCalenderPlus.Infrastructure.Identity;
 
 /// <summary>
-/// A signed-in browser (<c>user_sessions</c>, docs/architecture/api.md §3.3). The session cookie carries the id;
+/// A signed-in browser (<c>user_sessions</c>, docs/architecture/api.md §3.4). The session cookie carries the id;
 /// it is only valid while the row exists, so deleting the row signs that browser out with its next request.
 /// </summary>
 public sealed class UserSession

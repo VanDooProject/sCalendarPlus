@@ -1,9 +1,13 @@
-# sCalenderPlus api image (docs/deployment/coolify.md §2). Build context: repository root.
+# check=skip=ConsistentInstructionCasing
+# sCalendarPlus api image (docs/deployment/coolify.md §2). Build context: repository root.
 #   docker build -f deploy/docker/api.Dockerfile -t scalenderplus-api .
 # Framework-dependent, RID-neutral publish (no apphost): the build stage runs natively on the build
 # platform and the output runs on any target architecture of the runtime image (linux/amd64, linux/arm64).
+# `from` in lower case on purpose: Coolify's default settings insert an `ARG` for every variable, secrets
+# included, after each line starting with `FROM`, which stores the values in the image history
+# (checked by deploy/coolify/test-build.sh).
 
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+from --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 as build
 WORKDIR /src
 ENV DOTNET_NOLOGO=true DOTNET_CLI_TELEMETRY_OPTOUT=true
 
@@ -31,14 +35,14 @@ RUN bash deploy/docker/nuget-notices.sh /app deploy/licenses > /tmp/notices \
     && mv /tmp/notices /app/THIRD-PARTY-NOTICES.txt
 
 # Chiseled Ubuntu: no shell or package manager, runs as the non-root `app` user (UID 1654).
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled AS runtime
+from mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled as runtime
 ARG VERSION=0.0.0-dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="scalenderplus-api" \
-      org.opencontainers.image.description="sCalenderPlus REST API, iCal feeds and the one-shot migrate command" \
-      org.opencontainers.image.source="https://github.com/VanDooProject/sCalenderPlus" \
-      org.opencontainers.image.version="${VERSION}" \
-      org.opencontainers.image.revision="${REVISION}"
+      org.opencontainers.image.description="sCalendarPlus REST API, iCal feeds and the one-shot migrate command" \
+      org.opencontainers.image.source="https://github.com/VanDooProject/sCalendarPlus" \
+      org.opencontainers.image.version="${VERSION:-0.0.0-dev}" \
+      org.opencontainers.image.revision="${REVISION:-unknown}"
 WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=8080
 COPY --from=build --chown=root:root /app ./
