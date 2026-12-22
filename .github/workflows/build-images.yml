@@ -28,7 +28,9 @@ permissions:
 env:
   REGISTRY: ghcr.io
   # GHCR repository names must be lower case.
-  IMAGE_PREFIX: ghcr.io/vandooproject/scalenderplus
+  IMAGE_PREFIX: ghcr.io/vandooproject/scalendarplus
+  # The misspelled names used up to 0.1.0. Deployments still pull them, so every image is pushed under both.
+  OLD_IMAGE_PREFIX: ghcr.io/vandooproject/scalenderplus
 
 jobs:
   image:
@@ -93,16 +95,18 @@ jobs:
         with:
           # `git` context: revision/created come from the checked-out ref, not the triggering event.
           context: git
-          images: ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}
+          images: |
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}
+            ${{ env.OLD_IMAGE_PREFIX }}-${{ matrix.image }}
           flavor: latest=false
           tags: ${{ inputs.tags }}
           labels: |
-            org.opencontainers.image.title=scalenderplus-${{ matrix.image }}
+            org.opencontainers.image.title=scalendarplus-${{ matrix.image }}
             org.opencontainers.image.description=${{ matrix.description }}
             org.opencontainers.image.version=${{ inputs.version }}
             org.opencontainers.image.vendor=VanDooProject
           annotations: |
-            org.opencontainers.image.title=scalenderplus-${{ matrix.image }}
+            org.opencontainers.image.title=scalendarplus-${{ matrix.image }}
             org.opencontainers.image.description=${{ matrix.description }}
             org.opencontainers.image.version=${{ inputs.version }}
       - name: Build and push
@@ -137,7 +141,7 @@ jobs:
           TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           {
-            echo "### scalenderplus-$IMAGE"
+            echo "### scalendarplus-$IMAGE"
             echo "Digest: \`$DIGEST\`"
             echo
             echo '```text'
