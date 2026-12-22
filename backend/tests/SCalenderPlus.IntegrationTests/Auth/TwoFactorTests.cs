@@ -37,7 +37,7 @@ public sealed class TwoFactorTests(PostgresFixture postgres) : IAsyncLifetime
         var setup = await PostJsonAsync(client, "/api/v1/me/two-factor/setup", null, HttpStatusCode.OK);
         var secret = (string)setup["sharedKey"]!;
         Assert.Equal(
-            $"otpauth://totp/sCalenderPlus:{Uri.EscapeDataString(email)}?secret={secret}&issuer=sCalenderPlus&digits=6",
+            $"otpauth://totp/sCalendarPlus:{Uri.EscapeDataString(email)}?secret={secret}&issuer=sCalendarPlus&digits=6",
             (string?)setup["authenticatorUri"]);
 
         using (var wrong = await client.PostAsJsonAsync("/api/v1/me/two-factor/enable", new { code = "000000", password = ApiTestHost.Password }, Ct))

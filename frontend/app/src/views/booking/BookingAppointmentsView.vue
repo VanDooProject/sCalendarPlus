@@ -11,6 +11,7 @@ import FormAlert from '@/components/FormAlert.vue'
 import { bookingKeys, useBookings } from '@/composables/booking'
 import { useCurrentBookingPage } from '@/composables/currentBookingPage'
 import { useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { call } from '@/lib/apiError'
 import { countryName } from '@/lib/countries'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
@@ -21,6 +22,7 @@ const { t, locale } = useI18n()
 const toast = useToast()
 const queryClient = useQueryClient()
 const { user } = useSession()
+const clock = useClock()
 const { page } = useCurrentBookingPage()
 const query = useBookings(computed(() => page.value.id))
 const bookings = computed(() => query.data.value?.pages.flatMap((p) => p.items) ?? [])
@@ -32,6 +34,7 @@ const range = computed(
       dateStyle: 'full',
       timeStyle: 'short',
       timeZone: timeZone.value,
+      ...clock.value,
     }),
 )
 const day = computed(

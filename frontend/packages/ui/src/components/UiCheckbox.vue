@@ -7,16 +7,15 @@ const props = defineProps<{
   description?: string
   id?: string
   disabled?: boolean
-  /** Validation messages, e.g. of a consent that must be given. */
-  errors?: readonly string[]
+  /** Error message below; marks the checkbox as invalid. */
+  error?: string
 }>()
 const model = defineModel<boolean>({ default: false })
 const generated = useId()
 const id = props.id ?? `checkbox-${generated}`
-const invalid = computed(() => !!props.errors?.length)
 const describedBy = computed(
   () =>
-    [props.description ? `${id}-description` : null, invalid.value ? `${id}-error` : null]
+    [props.description && `${id}-description`, props.error && `${id}-error`]
       .filter(Boolean)
       .join(' ') || undefined,
 )
@@ -28,10 +27,9 @@ const describedBy = computed(
       :id="id"
       v-model="model"
       :disabled="disabled"
+      :aria-invalid="error ? true : undefined"
       :aria-describedby="describedBy"
-      :aria-invalid="invalid || undefined"
-      class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border bg-surface-raised text-on-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-55 data-[state=checked]:border-primary data-[state=checked]:bg-primary"
-      :class="invalid ? 'border-danger' : 'border-border-strong hover:border-on-surface-muted'"
+      class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border border-border-strong bg-surface-raised text-on-primary transition-colors hover:border-on-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-55 data-[state=checked]:border-primary data-[state=checked]:bg-primary"
     >
       <CheckboxIndicator>
         <svg viewBox="0 0 16 16" fill="none" class="size-3.5" aria-hidden="true">
@@ -51,12 +49,12 @@ const describedBy = computed(
         {{ description }}
       </p>
       <p
-        v-if="invalid"
+        v-if="error"
         :id="`${id}-error`"
-        class="text-sm text-on-danger-soft"
+        class="mt-1 text-sm text-danger"
         data-testid="field-error"
       >
-        {{ errors?.join(' ') }}
+        {{ error }}
       </p>
     </div>
   </div>

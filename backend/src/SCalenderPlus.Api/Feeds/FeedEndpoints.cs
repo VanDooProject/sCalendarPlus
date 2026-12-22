@@ -28,7 +28,7 @@ internal static class FeedEndpoints
         var feeds = endpoints.MapGroup(BasePath).WithTags(FeedTokenEndpoints.Tag).AllowAnonymous().RequireRateLimiting(RateLimitingSetup.Feed);
         feeds.MapGet("/{token}.ics", UserFeedAsync).WithName("GetFeed")
             .WithSummary("Personal iCal feed (the token is the credential)")
-            .WithDescription("What the token's owner sees, per event through the permission engine: busy-only events as Busy without details, read-only and editable events labelled per the token's label mode. Series as RRULE plus exceptions, VTIMEZONE for every TZID. ETag/If-None-Match → 304; 404 for unknown and revoked tokens, 410 while the owner's account is being deleted. 60 requests per hour per token (burst 10) and 600 per hour per client IP over all feeds, then 429 with Retry-After.")
+            .WithDescription("What the token's owner sees, per event through the permission engine: busy-only events as cover title or Busy without details, read-only and editable events labelled per the token's label mode. Series as RRULE plus exceptions, VTIMEZONE for every TZID. ETag/If-None-Match → 304; 404 for unknown and revoked tokens, 410 while the owner's account is being deleted. 60 requests per hour per token (burst 10) and 600 per hour per client IP over all feeds, then 429 with Retry-After.")
             .Produces<string>(StatusCodes.Status200OK, "text/calendar")
             .Produces(StatusCodes.Status304NotModified)
             .Produces<string>(StatusCodes.Status404NotFound, "text/plain")

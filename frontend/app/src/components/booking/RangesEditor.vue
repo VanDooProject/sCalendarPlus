@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { Plus, X } from '@lucide/vue'
-import { UiButton, UiInput } from '@scalenderplus/ui'
+import { UiButton } from '@scalenderplus/ui'
+import TimeInput from '@/components/TimeInput.vue'
 import type { TimeRange } from '@/lib/bookingPage'
 
 /** Time ranges of a day; none = closed. */
@@ -36,9 +37,8 @@ const end = (time: string) => (time === '00:00' ? '24:00' : time)
     </p>
     <div v-for="(range, i) in model" :key="i" class="flex items-center gap-1 sm:gap-2">
       <div class="min-w-0 flex-1">
-        <UiInput
+        <TimeInput
           class="max-sm:px-2"
-          type="time"
           :model-value="range.start"
           :invalid="!!error"
           :aria-label="t('bookingPages.hours.from', { day: label })"
@@ -48,9 +48,8 @@ const end = (time: string) => (time === '00:00' ? '24:00' : time)
       </div>
       <span aria-hidden="true">–</span>
       <div class="min-w-0 flex-1">
-        <UiInput
+        <TimeInput
           class="max-sm:px-2"
-          type="time"
           :model-value="shown(range.end)"
           :invalid="!!error"
           :aria-label="t('bookingPages.hours.to', { day: label })"

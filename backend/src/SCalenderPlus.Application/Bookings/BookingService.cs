@@ -11,6 +11,7 @@ using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
@@ -40,6 +41,7 @@ public sealed class BookingService(
     BookingPageService pages,
     EventQueryService events,
     EventWriter writer,
+    IUserDirectory users,
     BookingEmails emails,
     IEmailOutbox outbox,
     IOptions<EmailOptions> emailOptions,
@@ -50,7 +52,7 @@ public sealed class BookingService(
     /// <summary>Longest range of one slot query (six weeks: a month view).</summary>
     public const int MaxSlotDays = 42;
 
-    /// <summary>An active page; <c>404</c> otherwise, also while its calendar is frozen.</summary>
+    /// <summary>An active page; <c>404</c> otherwise, also while its calendar is frozen or its creator or the calendar's owner is suspended.</summary>
     public async Task<BookingPage> PublicPageAsync(string slug, CancellationToken cancellationToken = default) =>
         (await ActiveAsync(slug, cancellationToken).ConfigureAwait(false)).Page;
 
@@ -189,6 +191,12 @@ public sealed class BookingService(
             .Join(db.Calendars.AsNoTracking().Where(c => c.FrozenAt == null), p => p.CalendarId, c => c.Id, (p, c) => new { Page = p, Calendar = c })
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false)
             ?? throw BookingErrors.PageNotFound();
+        Guid[] responsible = found.Calendar.OwnerUserId is { } owner ? [found.Page.CreatedBy, owner] : [found.Page.CreatedBy];
+        if (await users.AnySuspendedAsync(responsible, cancellationToken).ConfigureAwait(false))
+        {
+            throw BookingErrors.PageNotFound();
+        }
+
         return (found.Page, found.Calendar);
     }
 

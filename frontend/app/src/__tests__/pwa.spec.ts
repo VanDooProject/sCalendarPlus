@@ -42,10 +42,10 @@ describe('web app manifest', () => {
   })
 
   it('writes name and short name where the web image can replace them', () => {
-    const json = JSON.stringify(webManifest({ name: 'sCalenderPlus', hue: 268 }), null, 2)
+    const json = JSON.stringify(webManifest({ name: 'sCalendarPlus', hue: 268 }), null, 2)
     // deploy/caddy/manifest.webmanifest.tmpl replaces exactly these two members.
-    expect(json).toContain('"name": "sCalenderPlus"')
-    expect(json).toContain('"short_name": "sCalenderPlus"')
+    expect(json).toContain('"name": "sCalendarPlus"')
+    expect(json).toContain('"short_name": "sCalendarPlus"')
     expect(manifestTemplate).toContain('regexReplaceAllLiteral `"name": "[^"\\\\]*"`')
     expect(manifestTemplate).toContain('regexReplaceAllLiteral `"short_name": "[^"\\\\]*"`')
     expect(caddyfile).toContain('rewrite * /manifest.webmanifest.tmpl')

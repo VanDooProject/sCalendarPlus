@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { components } from '@scalenderplus/api-client'
 import { api } from '@/api'
+import { useClock } from '@/composables/timeFormat'
 import { ApiError, call } from '@/lib/apiError'
 
 /** A personal iCal feed link (never the secret; api.md "Feeds"). */
@@ -113,8 +114,14 @@ export function useFeedActions() {
 /** Texts of a feed link: what it shows (scope and calendar) and the optional name. */
 export function useFeedLabels() {
   const { t, locale } = useI18n()
+  const clock = useClock()
   const dateTime = computed(
-    () => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }),
+    () =>
+      new Intl.DateTimeFormat(locale.value, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        ...clock.value,
+      }),
   )
   const date = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }))
 

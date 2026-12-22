@@ -27,6 +27,10 @@ public sealed class RateLimitingOptions
     [Required]
     public WindowLimit InvitePreview { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) };
 
+    /// <summary>Per client IP: abuse reports (fixed window).</summary>
+    [Required]
+    public WindowLimit AbuseReport { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromHours(1) };
+
     /// <summary>Per client IP: public booking pages, free times, and viewing or cancelling an appointment (fixed window).</summary>
     [Required]
     public WindowLimit BookingRead { get; set; } = new() { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) };

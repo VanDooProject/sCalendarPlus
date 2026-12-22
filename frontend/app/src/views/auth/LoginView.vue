@@ -8,17 +8,22 @@ import { UiButton, UiCheckbox, UiField, UiInput } from '@scalenderplus/ui'
 import type { MeResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
+import ExternalLoginButtons from '@/components/auth/ExternalLoginButtons.vue'
+import OrDivider from '@/components/auth/OrDivider.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import PasswordInput from '@/components/PasswordInput.vue'
 import TextLink from '@/components/TextLink.vue'
+import { useExternalProviders } from '@/composables/externalLogin'
 import { useForm, useValidators } from '@/composables/form'
 import { useLocaleSwitch } from '@/composables/locale'
 import { setSessionUser } from '@/composables/session'
 import { call } from '@/lib/apiError'
-import { isApiError } from '@/lib/errorMessages'
+import { errorMessage, isApiError } from '@/lib/errorMessages'
+import { startOfflineAgenda } from '@/lib/offlineAgenda'
 import { safeNext } from '@/lib/redirect'
 import { homeRoute } from '@/router'
 import { useConfig } from '@/config'
+import { getPasskey, PasskeyCancelledError, passkeysSupported } from '@/lib/passkeys'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -29,7 +34,12 @@ const rules = useValidators()
 /** No password reset without email on the instance. */
 const { emailEnabled } = useConfig()
 
-const step = ref<'password' | 'second-factor'>('password')
+const providers = useExternalProviders()
+
+/** A Google or Microsoft login of an account with 2FA arrives here for its second step. */
+const step = ref<'password' | 'second-factor'>(
+  route.query.step === 'second-factor' ? 'second-factor' : 'password',
+)
 const useRecoveryCode = ref(false)
 const passwordForm = ref<HTMLFormElement>()
 const secondForm = ref<HTMLFormElement>()
@@ -42,7 +52,7 @@ const registerLink = computed(() => ({
 }))
 
 const login = useForm(
-  { email: '', password: '', rememberMe: false },
+  { email: '', password: '', rememberMe: route.query.remember === 'true' },
   {
     formRef: passwordForm,
     validate: (v) => ({ email: rules.email(v.email), password: rules.required(v.password) }),
@@ -61,6 +71,7 @@ const second = useForm(
 )
 
 async function finish(user: MeResponse) {
+  startOfflineAgenda(login.values.rememberMe)
   setSessionUser(queryClient, user, null)
   setLocale(user.locale)
   await router.replace(next.value ?? homeRoute)
@@ -81,6 +92,30 @@ async function submitPassword() {
       await finish(data.user)
     }
   })
+}
+
+const passkeyPending = ref(false)
+
+async function signInWithPasskey() {
+  passkeyPending.value = true
+  login.formError.value = null
+  try {
+    const { data: challenge } = await call(api.POST('/api/v1/auth/passkeys/options'))
+    const credential = await getPasskey(challenge.options)
+    const { data } = await call(
+      api.POST('/api/v1/auth/passkeys/login', {
+        body: { credential, rememberMe: login.values.rememberMe },
+      }),
+    )
+    if (data.user) await finish(data.user)
+  } catch (error) {
+    if (error instanceof PasskeyCancelledError) return
+    login.formError.value = isApiError(error, 'invalid_credentials')
+      ? t('auth.login.passkeyRefused')
+      : errorMessage(t, error)
+  } finally {
+    passkeyPending.value = false
+  }
 }
 
 async function submitSecondFactor() {
@@ -152,7 +187,12 @@ function backToPassword() {
           data-testid="login-password"
         />
       </UiField>
-      <UiCheckbox v-model="login.values.rememberMe" :label="t('auth.login.rememberMe')" />
+      <UiCheckbox
+        v-model="login.values.rememberMe"
+        :label="t('auth.login.rememberMe')"
+        :description="t('auth.login.rememberMeHint')"
+        data-testid="login-remember"
+      />
       <UiButton
         type="submit"
         size="lg"
@@ -163,6 +203,26 @@ function backToPassword() {
         {{ t('auth.login.submit') }}
       </UiButton>
     </form>
+    <div v-if="passkeysSupported() || providers.length" class="mt-6 flex flex-col gap-4">
+      <OrDivider />
+      <ExternalLoginButtons
+        :providers="providers"
+        :next="next"
+        :remember="login.values.rememberMe"
+      />
+      <UiButton
+        v-if="passkeysSupported()"
+        variant="secondary"
+        size="lg"
+        block
+        :loading="passkeyPending"
+        data-testid="login-passkey"
+        @click="signInWithPasskey"
+      >
+        <KeyRound class="size-5" aria-hidden="true" />
+        {{ t('auth.login.passkey') }}
+      </UiButton>
+    </div>
     <p class="mt-6 text-center text-sm text-on-surface-muted">
       {{ t('auth.login.noAccount') }}
       <TextLink :to="registerLink">{{ t('auth.login.register') }}</TextLink>

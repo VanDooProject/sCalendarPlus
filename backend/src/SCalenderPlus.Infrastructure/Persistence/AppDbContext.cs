@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Core.Administration;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
@@ -17,13 +18,15 @@ namespace SCalenderPlus.Infrastructure.Persistence;
 /// <summary>
 /// The system of record (PostgreSQL). Tables use snake_case names; instants map to <c>timestamptz</c>
 /// via NodaTime. Includes the ASP.NET Core Identity user tables (<c>users</c>, <c>user_claims</c>,
-/// <c>user_logins</c>, <c>user_tokens</c>; no Identity roles: roles are per group). See docs/architecture/data-model.md.
+/// <c>user_logins</c>, <c>user_tokens</c>, <c>user_passkeys</c>, <c>user_sessions</c>; no Identity roles: roles are per group). See docs/architecture/data-model.md.
 /// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityUserContext<AppUser, Guid>(options), IDataProtectionKeyContext, IAppDbContext
 {
     /// <summary>ASP.NET Core Data Protection key ring shared by every api and worker replica (<c>data_protection_keys</c>).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
 
     public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
 
@@ -47,6 +50,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
 
+    public DbSet<EventReminder> EventReminders => Set<EventReminder>();
+
     public DbSet<EventAttendee> EventAttendees => Set<EventAttendee>();
 
     public DbSet<EventExceptionEntry> EventExceptions => Set<EventExceptionEntry>();
@@ -61,9 +66,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<FeedToken> FeedTokens => Set<FeedToken>();
 
+    public DbSet<AbuseReport> AbuseReports => Set<AbuseReport>();
+
+    public DbSet<FeatureFlag> FeatureFlags => Set<FeatureFlag>();
+
     public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
+
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+
+    public DbSet<DataExport> DataExports => Set<DataExport>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<NotificationPreferences> NotificationPreferences => Set<NotificationPreferences>();
 
     public DbSet<AppPassword> AppPasswords => Set<AppPassword>();
 

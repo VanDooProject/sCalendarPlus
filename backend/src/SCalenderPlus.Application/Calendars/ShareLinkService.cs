@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
+using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Configuration;
@@ -29,6 +30,7 @@ public sealed class ShareLinkService(
     AccessFence fence,
     AclVersions versions,
     IAuditLog audit,
+    FeatureFlagService features,
     IOptions<FeedOptions> options,
     IOptions<AppOptions> app,
     IClock clock)
@@ -54,6 +56,7 @@ public sealed class ShareLinkService(
         int? expiresInDays,
         CancellationToken cancellationToken = default)
     {
+        await features.RequireAsync(Features.ShareLinks, cancellationToken).ConfigureAwait(false);
         var trimmed = string.IsNullOrWhiteSpace(label) ? null : label.Trim();
         if (trimmed is { Length: > ShareLink.LabelMaxLength })
         {
@@ -146,4 +149,7 @@ public static class ShareLinkAuditActions
 {
     public const string Created = "calendar.share_link.created";
     public const string Revoked = "calendar.share_link.revoked";
+
+    /// <summary>Revoked by an admin of the instance after an abuse report.</summary>
+    public const string TakenDown = "calendar.share_link.taken_down";
 }
