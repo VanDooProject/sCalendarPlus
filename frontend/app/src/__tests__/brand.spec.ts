@@ -17,8 +17,8 @@ describe('runtime branding', () => {
     resetMockAuth({ signedIn: false })
     await mountApp('/login')
 
-    expect(byTestId('app-title').textContent?.trim()).toBe('sCalenderPlus')
-    expect(document.title).toBe('Sign in · sCalenderPlus')
+    expect(byTestId('app-title').textContent?.trim()).toBe('sCalendarPlus')
+    expect(document.title).toBe('Sign in · sCalendarPlus')
     expect(queryTestId('brand-logo')).toBeNull()
     // Without configured pages the legal links lead to the built-in templates.
     expect(byTestId('legal-imprint').getAttribute('href')).toBe('/legal/imprint')

@@ -81,8 +81,8 @@ describe('notification settings', () => {
     resetMockNotifications({
       telegram: linked,
       types: [
-        { type: 'group_invite', telegram: 'silent' },
-        { type: 'brand_new', telegram: 'on' },
+        { type: 'group_invite', telegram: 'silent', email: null, push: true },
+        { type: 'brand_new', telegram: 'on', email: true, push: true },
       ],
     })
     await mountApp('/settings/notifications')

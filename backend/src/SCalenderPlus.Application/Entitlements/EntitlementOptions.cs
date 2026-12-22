@@ -45,6 +45,10 @@ public sealed class PlanLimitOptions
 
     public int? IcsSubscriptions { get; set; }
 
+    public int? Webhooks { get; set; }
+
+    public int? EmbeddedCalendars { get; set; }
+
     /// <summary>Fields of a booking form besides the name.</summary>
     public int? BookingFormFields { get; set; }
 
@@ -60,6 +64,8 @@ public sealed class PlanLimitOptions
     public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent)
     {
         IcsSubscriptions = IcsSubscriptions,
+        Webhooks = Webhooks,
+        EmbeddedCalendars = EmbeddedCalendars,
         BookingFormFields = BookingFormFields,
         BookingFormFlows = BookingFormFlows,
         RemoteBookingPages = RemoteBookingPages,
@@ -88,11 +94,11 @@ public sealed class PlansOptions
     /// <summary>Upper bound of <see cref="TrialDays"/> (ten years): larger values overflow the trial's end and are surely typos.</summary>
     public const int MaxTrialDays = 3650;
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true, BookingFormFields = 3, BookingFormFlows = 0, RemoteBookingPages = 0 };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true, Webhooks = 0, EmbeddedCalendars = 1, BookingFormFields = 3, BookingFormFlows = 0, RemoteBookingPages = 0 };
 
-    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10 };
+    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10, Webhooks = 5 };
 
-    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, IcsSubscriptions = 100, ApiTokens = 100 };
+    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, IcsSubscriptions = 100, ApiTokens = 100, Webhooks = 50 };
 
     public PlanLimitOptions SelfHost { get; set; } = new();
 

@@ -160,7 +160,7 @@ public sealed class BookingPageService(
             var bookings = await db.Bookings.AsNoTracking().Where(b => b.PageId == pageId && b.EventId != null).ToDictionaryAsync(b => b.EventId!.Value, ct).ConfigureAwait(false);
             foreach (var ev in await events.WithExceptionsForLifecycleAsync(bookings.Keys, ct).ConfigureAwait(false))
             {
-                bookingEvents.RemoveGuest(ev, bookings[ev.Id]);
+                await bookingEvents.RemoveGuestAsync(ev, bookings[ev.Id], ct).ConfigureAwait(false);
             }
 
             db.BookingPages.Remove(page);

@@ -6,11 +6,12 @@ using SCalenderPlus.Core.Events;
 
 namespace SCalenderPlus.Infrastructure.Calendars;
 
-/// <summary><c>events</c>, <c>event_exceptions</c>, <c>event_overrides</c> and the sync log <c>calendar_changes</c> (docs/architecture/data-model.md §4).</summary>
+/// <summary><c>events</c>, <c>event_exceptions</c>, <c>event_overrides</c>, <c>event_revisions</c> and the sync log <c>calendar_changes</c> (docs/architecture/data-model.md §4).</summary>
 internal sealed class EventConfiguration :
     IEntityTypeConfiguration<Event>,
     IEntityTypeConfiguration<EventExceptionEntry>,
     IEntityTypeConfiguration<CalendarChange>,
+    IEntityTypeConfiguration<EventRevision>,
     IEntityTypeConfiguration<EventOverrideEntry>
 {
     /// <summary>
@@ -75,6 +76,7 @@ internal sealed class EventConfiguration :
             .HasFilter("deleted_at IS NULL");
 
         // UIDs are unique among a calendar's live events (a deleted event's UID may be used again, e.g. by CalDAV).
+        builder.HasIndex(e => new { e.CalendarId, e.UpdatedAt }); // digests
         builder.HasIndex(e => new { e.CalendarId, e.Uid }).IsUnique().HasFilter("deleted_at IS NULL");
 
         // Events go with their calendar (calendars are hard-deleted, permissions.md §4.6).
@@ -120,13 +122,29 @@ internal sealed class EventConfiguration :
         builder.HasKey(c => c.Seq);
         builder.Property(c => c.Seq).UseIdentityByDefaultColumn();
         builder.Property(c => c.Change).HasConversion<short>();
+        builder.Property(c => c.Xid).HasColumnType("xid8").HasDefaultValueSql("pg_current_xact_id()").ValueGeneratedOnAdd();
+        builder.Property(c => c.OverridesBefore).HasColumnType("jsonb");
         builder.HasIndex(c => new { c.CalendarId, c.Seq });
+        builder.HasIndex(c => new { c.CalendarId, c.Xid, c.Seq });
+        builder.HasIndex(c => new { c.EventId, c.Xid, c.Seq });
 
         // ETag of "Shared with me" feeds: the latest change of the events shared with a user (ical-caldav.md §1.4).
         builder.HasIndex(c => new { c.EventId, c.Seq });
 
         // The log of a deleted calendar goes with it; event ids stay without FK (events are soft-deleted, then purged).
         builder.HasOne<Calendar>().WithMany().HasForeignKey(c => c.CalendarId).OnDelete(DeleteBehavior.Cascade);
+    }
+
+    public void Configure(EntityTypeBuilder<EventRevision> builder)
+    {
+        builder.ToTable("event_revisions");
+        builder.Property(r => r.Id).UseIdentityByDefaultColumn();
+        builder.Property(r => r.Snapshot).HasColumnType("jsonb");
+        builder.Property(r => r.ActorKind).HasConversion<short>();
+        builder.HasIndex(r => new { r.EventId, r.Revision }).IsUnique();
+
+        // Revisions go with their event (purge, calendar deletion). The actor has no FK: a tombstone like the creator.
+        builder.HasOne<Event>().WithMany().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.Cascade);
     }
 
     public void Configure(EntityTypeBuilder<EventOverrideEntry> builder)

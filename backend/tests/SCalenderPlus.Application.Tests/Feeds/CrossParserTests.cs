@@ -67,7 +67,7 @@ public sealed class CrossParserTests
 
         var board = calendar!.Events.Single(e => e.Uid == "board-1@club.example");
         Assert.Equal("🔒 Board meeting", board.Summary);
-        Assert.StartsWith("Agenda:\n1. Budget; 2. Plans, misc \\ notes\n\n—\n🔒 Read-only for you · View in sCalenderPlus: https://app.example.test/e/", board.Description, StringComparison.Ordinal);
+        Assert.StartsWith("Agenda:\n1. Budget; 2. Plans, misc \\ notes\n\n—\n🔒 Read-only for you · View in sCalendarPlus: https://app.example.test/e/", board.Description, StringComparison.Ordinal);
         Assert.Equal("Club house, room 2", board.Location);
         Assert.Equal(["board", "finance"], board.Categories);
         var long_ = calendar.Events.Single(e => e.Summary!.Contains("Jahreshauptversammlung", StringComparison.Ordinal));

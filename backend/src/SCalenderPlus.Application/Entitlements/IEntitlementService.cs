@@ -63,6 +63,12 @@ public interface IEntitlementService
     /// <summary>Before a calendar of <paramref name="subject"/>, whose billing owner's calendars have <paramref name="subscriptions"/> now, subscribes to an external one: <see cref="PlanLimit.IcsSubscriptions"/>.</summary>
     Task EnsureCanAddIcsSubscriptionAsync(PlanSubject subject, int subscriptions, CancellationToken cancellationToken = default);
 
+    /// <summary>Before <paramref name="userId"/>, who has <paramref name="webhooks"/> now, adds a webhook: <see cref="PlanLimit.Webhooks"/>.</summary>
+    Task EnsureCanAddWebhookAsync(Guid userId, int webhooks, CancellationToken cancellationToken = default);
+
+    /// <summary>Before one more calendar of <paramref name="subject"/> gets a website link, <paramref name="embeddedCalendars"/> have one now: <see cref="PlanLimit.EmbeddedCalendars"/>.</summary>
+    Task EnsureCanEmbedCalendarAsync(PlanSubject subject, int embeddedCalendars, CancellationToken cancellationToken = default);
+
     /// <summary>Before a booking page of a calendar of <paramref name="subject"/> is created or changed: <see cref="PlanLimit.BookingFormFields"/>, <see cref="PlanLimit.BookingFormFlows"/> and <see cref="PlanLimit.RemoteBookingPages"/>.</summary>
     Task EnsureCanSaveBookingPageAsync(PlanSubject subject, BookingPageUsage usage, CancellationToken cancellationToken = default);
 }

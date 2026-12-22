@@ -1,5 +1,5 @@
 # check=skip=ConsistentInstructionCasing
-# sCalenderPlus api image (docs/deployment/coolify.md §2). Build context: repository root.
+# sCalendarPlus api image (docs/deployment/coolify.md §2). Build context: repository root.
 #   docker build -f deploy/docker/api.Dockerfile -t scalenderplus-api .
 # Framework-dependent, RID-neutral publish (no apphost): the build stage runs natively on the build
 # platform and the output runs on any target architecture of the runtime image (linux/amd64, linux/arm64).
@@ -39,8 +39,8 @@ from mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled as runtime
 ARG VERSION=0.0.0-dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="scalenderplus-api" \
-      org.opencontainers.image.description="sCalenderPlus REST API, iCal feeds and the one-shot migrate command" \
-      org.opencontainers.image.source="https://github.com/VanDooProject/sCalenderPlus" \
+      org.opencontainers.image.description="sCalendarPlus REST API, iCal feeds and the one-shot migrate command" \
+      org.opencontainers.image.source="https://github.com/VanDooProject/sCalendarPlus" \
       org.opencontainers.image.version="${VERSION:-0.0.0-dev}" \
       org.opencontainers.image.revision="${REVISION:-unknown}"
 WORKDIR /app

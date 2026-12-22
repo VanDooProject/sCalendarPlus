@@ -1,0 +1,14 @@
+# Overlay for load tests (docs/development/load-tests.md): the api with 2 CPUs on 127.0.0.1:8091 and without the
+# rate limits that a single load generator would hit. Never use it for a public instance.
+services:
+  api:
+    cpus: 2
+    ports:
+      - '127.0.0.1:${LOAD_API_PORT:-8091}:8080'
+    environment:
+      RateLimiting__Auth__PermitLimit: '100000'
+      RateLimiting__SignUp__PermitLimit: '100000'
+      RateLimiting__InviteCreate__PermitLimit: '100000'
+      RateLimiting__Session__PermitLimit: '1000000'
+      RateLimiting__Feed__TokenLimit: '1000000'
+      RateLimiting__FeedPerClient__PermitLimit: '10000000'

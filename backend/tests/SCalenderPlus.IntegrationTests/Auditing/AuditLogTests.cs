@@ -27,7 +27,7 @@ public sealed class AuditLogTests(PostgresFixture postgres)
     [Fact]
     public async Task Sample_mutation_produces_an_audit_row_with_before_and_after()
     {
-        await using var host = await JobTestHost.StartAsync(await postgres.CreateDatabaseAsync(), SystemClock.Instance);
+        await using var host = await JobTestHost.StartAsync(await postgres.CreateMigratedDatabaseAsync(), SystemClock.Instance);
         var groupId = Guid.CreateVersion7().ToString();
 
         await using (var scope = host.Services.CreateAsyncScope())
@@ -55,7 +55,7 @@ public sealed class AuditLogTests(PostgresFixture postgres)
     [Fact]
     public async Task Audit_event_is_not_written_when_the_mutation_fails()
     {
-        await using var host = await JobTestHost.StartAsync(await postgres.CreateDatabaseAsync(), SystemClock.Instance);
+        await using var host = await JobTestHost.StartAsync(await postgres.CreateMigratedDatabaseAsync(), SystemClock.Instance);
         var existing = await host.EnqueueAsync("test.job", new { });
 
         await using (var scope = host.Services.CreateAsyncScope())
@@ -92,14 +92,14 @@ public sealed class AuditLogTests(PostgresFixture postgres)
         request.Headers.Add(TestPipeline.RemoteIpHeader, "127.0.0.1");
         request.Headers.Add("X-Forwarded-For", "203.0.113.7");
         request.Headers.Add("traceparent", $"00-{traceId}-00f067aa0ba902b7-01");
-        request.Headers.UserAgent.ParseAdd("sCalenderPlusTest/1.0");
+        request.Headers.UserAgent.ParseAdd("sCalendarPlusTest/1.0");
         using var response = await client.SendAsync(request, Ct);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
 
         var row = await SingleAuditEventAsync(api.Services);
         Assert.Equal("anonymous", row.ActorKind);
         Assert.Null(row.Ip); // addresses of user actions are not stored
-        Assert.Equal("sCalenderPlusTest/1.0", row.UserAgent);
+        Assert.Equal("sCalendarPlusTest/1.0", row.UserAgent);
         Assert.Equal(traceId, row.CorrelationId);
         Assert.Null(row.Before);
         Assert.Equal("Lions", (string?)JsonNode.Parse(row.After!)!["name"]);

@@ -1,4 +1,4 @@
-# sCalenderPlus
+# sCalendarPlus
 
 A shared calendar SaaS whose core idea is **different permissions for different events in the same calendar**, usable from any native calendar app via personalised iCal feeds.
 
@@ -72,6 +72,7 @@ More in [docs/development/workflow.md §7](docs/development/workflow.md#7-local-
 - [Documentation index](docs/README.md)
 - [Architecture overview](docs/architecture/overview.md)
 - [Development workflow](docs/development/workflow.md) — conventional commits, branches, CI, testing
+- [Receiving webhooks](docs/development/webhooks.md) — messages, signature, samples
 - [Deployment on Coolify](docs/deployment/coolify.md)
 - [Roadmap](docs/roadmap.md)
 

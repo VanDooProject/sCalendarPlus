@@ -110,6 +110,17 @@ public sealed class RetentionTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Expired_sessions_are_deleted()
+    {
+        await using var host = await StartAsync();
+        await host.SqlAsync($"SET session_replication_role = replica; INSERT INTO user_sessions (id, user_id, created_at, last_seen_at, user_agent) SELECT gen_random_uuid(), gen_random_uuid(), now() - interval '40 days', now() + d * interval '1 day', 'd' || d FROM (VALUES (-15), (-13)) v(d)");
+
+        Assert.Equal(1, (await host.RunAsync()).Sessions);
+
+        Assert.Equal(["d-13"], await host.QueryAsync(db => db.UserSessions.Select(s => s.UserAgent).ToListAsync(Ct)));
+    }
+
+    [Fact]
     public async Task Periods_are_configurable_and_zero_keeps_the_data()
     {
         await using var host = await StartAsync(new() { ["Retention:AuditUserAgentDays"] = "7", ["Retention:AuditContentDays"] = "0" });
@@ -146,7 +157,7 @@ public sealed class RetentionTests(PostgresFixture postgres)
     }
 
     private async Task<Host> StartAsync(Dictionary<string, string?>? settings = null) =>
-        new(await JobTestHost.StartAsync(await postgres.CreateDatabaseAsync(), new MutableClock(), settings));
+        new(await JobTestHost.StartAsync(await postgres.CreateMigratedDatabaseAsync(), new MutableClock(), settings));
 
     private sealed class Host(JobTestHost jobs) : IAsyncDisposable
     {

@@ -29,6 +29,7 @@ public sealed class BookingGuestDataTests(PostgresFixture postgres) : IAsyncLife
     private HttpClient _olga = null!;
     private HttpClient _guest = null!;
     private Guid _calendar;
+    private string _email = null!;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -39,9 +40,9 @@ public sealed class BookingGuestDataTests(PostgresFixture postgres) : IAsyncLife
             s.AddSingleton<IClock>(_clock);
             s.AddSingleton<IStartupFilter, FixedAddress>();
         });
-        var email = ApiTestHost.UniqueEmail("olga");
-        await _host.CreateUserAsync(email);
-        _olga = await _host.SignedInClientAsync(email);
+        _email = ApiTestHost.UniqueEmail("olga");
+        await _host.CreateUserAsync(_email);
+        _olga = await _host.SignedInClientAsync(_email);
         _calendar = await _olga.CreateCalendarAsync();
         _guest = _host.CreateClient();
     }
@@ -78,6 +79,25 @@ public sealed class BookingGuestDataTests(PostgresFixture postgres) : IAsyncLife
         Assert.Equal(("First call", null, false), (ev.Title, ev.Description, ev.IsDeleted));
         using var lookup = await _guest.SendJsonAsync(HttpMethod.Post, "/api/v1/public/bookings/lookup", new { token });
         await ProblemResponse.AssertProblemAsync(lookup, HttpStatusCode.BadRequest, ErrorCodes.TokenInvalid);
+    }
+
+    [Fact]
+    public async Task Older_versions_of_the_event_go_too_even_when_the_event_no_longer_names_the_guest()
+    {
+        var page = await PageAsync(new { nameInEvent = true, detailsInEvent = true });
+        await BookAsync(page);
+        var id = (await EventAsync()).Id;
+        using (var renamed = await _olga.SendJsonAsync(HttpMethod.Patch, $"/api/v1/events/{id}", new { title = "Call", description = (string?)null }, "*"))
+        {
+            Assert.True(renamed.StatusCode == HttpStatusCode.OK, await renamed.Content.ReadAsStringAsync(Ct));
+        }
+
+        Assert.Contains(await RevisionsAsync(id), r => r.Snapshot.Contains("Mia Guest", StringComparison.Ordinal));
+        using var deleted = await _olga.SendJsonAsync(HttpMethod.Delete, $"/api/v1/booking-pages/{page.Id}/bookings/{(await BookingsAsync())[0].Id}");
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+
+        Assert.Empty(await RevisionsAsync(id));
+        Assert.Equal("Call", (await EventAsync()).Title);
     }
 
     [Fact]
@@ -130,6 +150,8 @@ public sealed class BookingGuestDataTests(PostgresFixture postgres) : IAsyncLife
         await BookAsync(page, email: "GUEST@example.com");
         Assert.All(await BookingsAsync(), b => Assert.True(b.Customer));
 
+        _olga.Dispose(); // the session has expired
+        _olga = await _host.SignedInClientAsync(_email);
         await CustomerAsync(page, id, false);
         _clock.Advance(Duration.FromDays(89));
         await CleanUpAsync();
@@ -272,6 +294,8 @@ public sealed class BookingGuestDataTests(PostgresFixture postgres) : IAsyncLife
     }
 
     private Task<List<Booking>> BookingsAsync() => _host.QueryAsync(db => db.Bookings.AsNoTracking().OrderBy(b => b.Id).ToListAsync(Ct));
+
+    private Task<List<EventRevision>> RevisionsAsync(Guid eventId) => _host.QueryAsync(db => db.EventRevisions.AsNoTracking().Where(r => r.EventId == eventId).ToListAsync(Ct));
 
     private Task<Event> EventAsync() => _host.QueryAsync(db => db.Events.AsNoTracking().SingleAsync(Ct));
 

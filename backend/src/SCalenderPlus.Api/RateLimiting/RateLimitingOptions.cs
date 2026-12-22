@@ -27,6 +27,10 @@ public sealed class RateLimitingOptions
     [Required]
     public WindowLimit InvitePreview { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) };
 
+    /// <summary>Per client IP: abuse reports (fixed window).</summary>
+    [Required]
+    public WindowLimit AbuseReport { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromHours(1) };
+
     /// <summary>Per client IP: public booking pages, free times, and viewing or cancelling an appointment (fixed window).</summary>
     [Required]
     public WindowLimit BookingRead { get; set; } = new() { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) };
@@ -70,6 +74,10 @@ public sealed class RateLimitingOptions
     /// </summary>
     [Required]
     public WindowLimit CalDav { get; set; } = new() { PermitLimit = 1200, Window = TimeSpan.FromMinutes(1) };
+
+    /// <summary>Per client IP: reading embedded calendars (fixed window; each month a visitor opens is one request).</summary>
+    [Required]
+    public WindowLimit EmbedRead { get; set; } = new() { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) };
 
     /// <summary>Per API token and minute, by plan (plans.md "API rate limit").</summary>
     [Required]

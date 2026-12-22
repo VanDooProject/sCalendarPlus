@@ -31,7 +31,7 @@ internal static class FeedFixtures
         bool accessProperties = true,
         string name = "FC Lions – Club",
         string timeZone = "Europe/Berlin") =>
-        new(name, timeZone, FeedTexts.For(locale), labelMode, nativeUids, accessProperties, "sCalenderPlus", AppBase, Now, items);
+        new(name, timeZone, FeedTexts.For(locale), labelMode, nativeUids, accessProperties, "sCalendarPlus", AppBase, Now, items);
 
     /// <summary>A timed event (wall clock in <paramref name="zone"/>, default Berlin).</summary>
     public static Event Timed(int id, string title, string start, string end, string zone = "Europe/Berlin", string? uid = null)
@@ -80,6 +80,7 @@ internal static class FeedFixtures
         string recurrenceId,
         bool cancelled = false,
         string? title = null,
+        string? coverTitle = null,
         string? description = null,
         EventTransparency? transparency = null,
         (string Start, string End)? moveTo = null)
@@ -91,6 +92,7 @@ internal static class FeedFixtures
             RecurrenceId = Local(recurrenceId),
             Cancelled = cancelled,
             Title = title,
+            CoverTitle = coverTitle,
             Description = description,
             Transparency = transparency,
             CreatedAt = Updated,

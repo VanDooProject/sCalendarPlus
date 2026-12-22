@@ -18,9 +18,9 @@ public sealed class EntitlementOptionsTests
 
         Assert.Equal(BillingProvider.None, provider.GetRequiredService<IOptions<BillingOptions>>().Value.Provider);
         var plans = provider.GetRequiredService<IOptions<PlansOptions>>().Value;
-        Assert.Equal(new PlanLimitValues(3, 1, 15, 10, 3) { IcsSubscriptions = 1, MinIcsSyncMinutes = 1440, ApiTokens = 1, ReadOnlyApiTokens = true, BookingFormFields = 3, BookingFormFlows = 0, RemoteBookingPages = 0 }, plans.For(Plan.Free).ToValues());
-        Assert.Equal(new PlanLimitValues(30, 10, 150, null, 25) { IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10 }, plans.For(Plan.Pro).ToValues());
-        Assert.Equal(new PlanLimitValues(300, null, 1000, null, 100) { IcsSubscriptions = 100, ApiTokens = 100 }, plans.For(Plan.Team).ToValues());
+        Assert.Equal(new PlanLimitValues(3, 1, 15, 10, 3) { IcsSubscriptions = 1, MinIcsSyncMinutes = 1440, ApiTokens = 1, ReadOnlyApiTokens = true, Webhooks = 0, EmbeddedCalendars = 1, BookingFormFields = 3, BookingFormFlows = 0, RemoteBookingPages = 0 }, plans.For(Plan.Free).ToValues());
+        Assert.Equal(new PlanLimitValues(30, 10, 150, null, 25) { IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10, Webhooks = 5 }, plans.For(Plan.Pro).ToValues());
+        Assert.Equal(new PlanLimitValues(300, null, 1000, null, 100) { IcsSubscriptions = 100, ApiTokens = 100, Webhooks = 50 }, plans.For(Plan.Team).ToValues());
         Assert.Equal(PlanLimitValues.Unlimited, plans.For(Plan.SelfHost).ToValues());
         Assert.Equal(90, plans.TrialDays);
         Assert.Throws<ArgumentOutOfRangeException>(() => plans.For((Plan)99));
@@ -74,7 +74,7 @@ public sealed class EntitlementOptionsTests
 
         Assert.Equal(BillingProvider.Stripe, provider.GetRequiredService<IOptions<BillingOptions>>().Value.Provider);
         var plans = provider.GetRequiredService<IOptions<PlansOptions>>().Value;
-        Assert.Equal(new PlanLimitValues(3, 1, 20, 10, 3) { IcsSubscriptions = 1, MinIcsSyncMinutes = 1440, ApiTokens = 1, ReadOnlyApiTokens = true, BookingFormFields = 3, BookingFormFlows = 0, RemoteBookingPages = 0 }, plans.Free.ToValues());
+        Assert.Equal(new PlanLimitValues(3, 1, 20, 10, 3) { IcsSubscriptions = 1, MinIcsSyncMinutes = 1440, ApiTokens = 1, ReadOnlyApiTokens = true, Webhooks = 0, EmbeddedCalendars = 1, BookingFormFields = 3, BookingFormFlows = 0, RemoteBookingPages = 0 }, plans.Free.ToValues());
         Assert.Equal(5, plans.SelfHost.OwnedGroups);
     }
 
@@ -104,6 +104,7 @@ public sealed class EntitlementOptionsTests
     [InlineData(PlanLimit.EventsWithOverrides)]
     [InlineData(PlanLimit.OverridesPerEvent)]
     [InlineData(PlanLimit.IcsSubscriptions)]
+    [InlineData(PlanLimit.Webhooks)]
     [InlineData(PlanLimit.BookingFormFields)]
     [InlineData(PlanLimit.BookingFormFlows)]
     [InlineData(PlanLimit.RemoteBookingPages)]

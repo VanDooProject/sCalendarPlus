@@ -2,10 +2,11 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryClient } from '@tanstack/vue-query'
-import { Globe, Plus, Trash2 } from '@lucide/vue'
+import { CodeXml, Globe, Plus, Trash2 } from '@lucide/vue'
 import {
   UiAlert,
   UiButton,
+  UiCheckbox,
   UiDialog,
   UiField,
   UiInput,
@@ -15,6 +16,7 @@ import {
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
+import EmbedCodeReveal from '@/components/feeds/EmbedCodeReveal.vue'
 import FeedAddressReveal from '@/components/feeds/FeedAddressReveal.vue'
 import {
   feedKeys,
@@ -32,7 +34,8 @@ import { isApiError } from '@/lib/errorMessages'
 /**
  * Anonymous share links of a calendar (`manage`, api.md "Share links"): anyone with the address
  * sees the calendar in a calendar app, busy times only or with details, until it expires or is
- * revoked. The address is shown once after creating.
+ * revoked; a link for a website also opens in the widget. Address or code are shown once after
+ * creating.
  */
 const props = defineProps<{ calendarId: string; frozen: boolean }>()
 
@@ -54,13 +57,18 @@ function linkTitle(link: ShareLink) {
 }
 
 const errorText = (error: unknown) =>
-  isApiError(error, 'conflict') ? t('shareLinks.errors.limit') : calendarErrorMessage(t, error)
+  isApiError(error, 'conflict')
+    ? t('shareLinks.errors.limit')
+    : isApiError(error, 'plan_limit_reached')
+      ? t('shareLinks.errors.embedLimit')
+      : calendarErrorMessage(t, error)
 
 // Creating.
 const createOpen = ref(false)
 const level = ref<string>('free_busy')
 const label = ref('')
 const expiry = ref('0')
+const embed = ref(false)
 const createError = ref<string | null>(null)
 const creating = ref(false)
 const issued = ref<IssuedShareLink | null>(null)
@@ -69,6 +77,7 @@ watch(createOpen, (open) => {
   level.value = 'free_busy'
   label.value = ''
   expiry.value = '0'
+  embed.value = false
   createError.value = null
   issued.value = null
 })
@@ -98,6 +107,7 @@ async function create() {
           level: level.value,
           ...(label.value.trim() ? { label: label.value.trim() } : {}),
           ...(days > 0 ? { expiresInDays: days } : {}),
+          ...(embed.value ? { embed: true } : {}),
         },
       }),
     )
@@ -168,12 +178,17 @@ async function revoke() {
           :data-testid="`share-link-${link.id}`"
         >
           <span class="flex min-w-0 flex-1 items-start gap-2 text-sm">
-            <Globe class="mt-0.5 size-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
+            <component
+              :is="link.embed ? CodeXml : Globe"
+              class="mt-0.5 size-4 shrink-0 text-on-surface-muted"
+              aria-hidden="true"
+            />
             <span class="flex min-w-0 flex-col gap-0.5">
               <span class="font-medium break-words">{{ linkTitle(link) }}</span>
               <span class="text-on-surface-muted">
                 {{ t(`shareLinks.levels.${link.level === 'read' ? 'read' : 'free_busy'}.label`) }}
                 ·
+                <template v-if="link.embed">{{ t('shareLinks.list.website') }} · </template>
                 {{
                   link.expiresAt
                     ? isExpired(link)
@@ -220,13 +235,20 @@ async function revoke() {
 
   <UiDialog
     v-model:open="createOpen"
-    :title="issued ? t('shareLinks.create.createdTitle') : t('shareLinks.create.title')"
+    :title="
+      issued
+        ? issued.shareLink.embed
+          ? t('shareLinks.embed.title')
+          : t('shareLinks.create.createdTitle')
+        : t('shareLinks.create.title')
+    "
     :description="issued ? undefined : t('shareLinks.create.description')"
     :close-label="t('common.close')"
     size="lg"
     testid="share-link-dialog"
   >
-    <FeedAddressReveal v-if="issued" :address="issued" testid="created-share-link" />
+    <EmbedCodeReveal v-if="issued?.shareLink.embed" :link="issued" />
+    <FeedAddressReveal v-else-if="issued" :address="issued" testid="created-share-link" />
     <form
       v-else
       id="share-link-form"
@@ -255,6 +277,12 @@ async function revoke() {
           <UiSelect v-model="expiry" :options="expiryOptions" testid="share-link-expiry" />
         </UiField>
       </div>
+      <UiCheckbox
+        v-model="embed"
+        :label="t('shareLinks.create.website')"
+        :description="t('shareLinks.create.websiteHint')"
+        data-testid="share-link-embed"
+      />
     </form>
     <template #footer>
       <UiButton v-if="issued" data-testid="share-link-done" @click="createOpen = false">
