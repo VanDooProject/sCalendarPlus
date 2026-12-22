@@ -107,7 +107,7 @@ jobs:
       - name: Lint workflows
         run: '"$RUNNER_TEMP/actionlint" -color'
       - name: Lint workflow scripts
-        run: shellcheck .github/scripts/*.sh deploy/docker/*.sh
+        run: shellcheck .github/scripts/*.sh deploy/docker/*.sh deploy/coolify/*.sh
 
   backend:
     name: backend
@@ -290,6 +290,11 @@ jobs:
             echo "::error::expected exit code 64 for a mismatched WEB_IMAGE, got $rc"
             exit 1
           fi
+      # Coolify passes every compose variable as a build arg, blank ones included, and by default adds them all
+      # to the Dockerfiles. Reuses the layers built above.
+      - name: Build like Coolify (blank variables, no secret in the image)
+        if: ${{ !matrix.edition }}
+        run: deploy/coolify/test-build.sh ${{ matrix.image }}
       # No iCal feed secret in the proxy's access or error log (ical-caldav.md §1.1).
       - name: Web image redacts feed secrets in its logs
         if: ${{ matrix.image == 'web' }}
