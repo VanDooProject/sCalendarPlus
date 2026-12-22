@@ -1,6 +1,8 @@
 using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Calendars;
+using SCalenderPlus.Api.Entitlements;
 using SCalenderPlus.Api.Events;
+using SCalenderPlus.Api.Feeds;
 using SCalenderPlus.Api.Groups;
 using SCalenderPlus.Api.Notifications;
 
@@ -10,7 +12,8 @@ namespace SCalenderPlus.Api.Hosting;
 /// The versioned public API (docs/architecture/api.md §1): every resource endpoint is mapped below
 /// <see cref="BasePath"/> through <see cref="MapApiV1"/>. Feature modules add their endpoints to the group,
 /// e.g. <c>group.MapGroupEndpoints()</c>; the group carries the conventions shared by all v1 operations:
-/// authentication is required unless an endpoint opts out with <c>AllowAnonymous()</c> (secure by default).
+/// authentication is required unless an endpoint opts out with <c>AllowAnonymous()</c>, and API tokens are refused
+/// unless it names their scope with <c>RequireScope()</c> (secure by default).
 /// </summary>
 internal static class ApiV1
 {
@@ -22,11 +25,14 @@ internal static class ApiV1
 
         group.MapAuthEndpoints();
         group.MapMeEndpoints();
+        group.MapApiTokenEndpoints();
         group.MapGroupEndpoints();
         group.MapInviteEndpoints();
         group.MapCalendarEndpoints();
         group.MapEventEndpoints();
         group.MapEventFilterEndpoints();
+        group.MapEntitlementEndpoints();
+        group.MapFeedTokenEndpoints();
         group.MapNotificationEndpoints();
 
         return group;

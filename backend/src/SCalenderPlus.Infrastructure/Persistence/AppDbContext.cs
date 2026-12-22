@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
+using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Users;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -20,6 +22,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     /// <summary>ASP.NET Core Data Protection key ring shared by every api and worker replica (<c>data_protection_keys</c>).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
+    public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
 
     public DbSet<Group> Groups => Set<Group>();
 
@@ -41,7 +45,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
 
+    public DbSet<EventAttendee> EventAttendees => Set<EventAttendee>();
+
     public DbSet<EventExceptionEntry> EventExceptions => Set<EventExceptionEntry>();
+
+    public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
+
+    public DbSet<FeedToken> FeedTokens => Set<FeedToken>();
+
+    public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
 

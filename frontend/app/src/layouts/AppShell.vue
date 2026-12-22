@@ -12,12 +12,15 @@ import EnvironmentBadge from '@/components/EnvironmentBadge.vue'
 import LocaleMenu from '@/components/LocaleMenu.vue'
 import SkipLink from '@/components/SkipLink.vue'
 import ThemeMenu from '@/components/ThemeMenu.vue'
+import TrialNotice from '@/components/TrialNotice.vue'
 import UserMenu from '@/components/UserMenu.vue'
 import { useEmailVerified, useSession } from '@/composables/session'
+import { useBrand } from '@/config'
 
 const { t } = useI18n()
 const { query, user } = useSession()
 const verified = useEmailVerified()
+const brand = useBrand()
 const drawerOpen = ref(false)
 </script>
 
@@ -57,11 +60,12 @@ const drawerOpen = ref(false)
         <RouterLink
           :to="{ name: 'calendar' }"
           class="rounded-lg focus-visible:outline-2 focus-visible:outline-focus lg:hidden"
-          :aria-label="t('app.name')"
+          :aria-label="brand.name"
         >
           <BrandMark :show-name="false" />
         </RouterLink>
-        <div class="ml-auto flex items-center gap-1 sm:gap-2">
+        <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
+          <TrialNotice v-if="user" />
           <EnvironmentBadge />
           <EventSearch v-if="user" />
           <LocaleMenu />
@@ -80,7 +84,7 @@ const drawerOpen = ref(false)
         <EmptyState
           v-else-if="query.isError.value"
           :title="t('errors.apiUnavailableTitle')"
-          :description="t('errors.apiUnavailable')"
+          :description="t('errors.apiUnavailable', { app: brand.name })"
           data-testid="api-unavailable"
         >
           <template #icon><CloudOff aria-hidden="true" /></template>
@@ -90,6 +94,15 @@ const drawerOpen = ref(false)
         </EmptyState>
         <RouterView v-else />
       </main>
+      <footer class="px-4 pb-4 text-center text-xs text-on-surface-muted sm:px-6 lg:px-8">
+        <RouterLink
+          :to="{ name: 'help-calendar-apps' }"
+          class="rounded underline-offset-2 hover:text-on-surface hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          data-testid="help-link"
+        >
+          {{ t('help.calendarApps.title') }}
+        </RouterLink>
+      </footer>
     </div>
   </div>
 </template>

@@ -5,6 +5,7 @@ using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Api.Calendars;
 
@@ -20,17 +21,17 @@ internal static class GrantEndpoints
 
     public static RouteGroupBuilder MapGrantEndpoints(this RouteGroupBuilder calendars)
     {
-        calendars.MapGet("/{id:guid}/grants", ListAsync).WithName("ListCalendarGrants")
+        calendars.MapGet("/{id:guid}/grants", ListAsync).WithName("ListCalendarGrants").RequireScope(ApiScopes.CalendarsRead)
             .WithSummary("The calendar's grants (manage; cursor-paginated)")
             .WithDescription("Ordered by creation. Below manage: 403; no level: 404.");
-        calendars.MapPost("/{id:guid}/grants", CreateAsync).WithName("CreateCalendarGrant")
+        calendars.MapPost("/{id:guid}/grants", CreateAsync).WithName("CreateCalendarGrant").RequireScope(ApiScopes.CalendarsWrite)
             .WithSummary("Share the calendar with a user or a group (manage)")
             .WithDescription("Levels free_busy … manage, never owner or above the caller's level (400 validation_failed). Principals: users who share a group with the caller or already see the calendar; the caller's groups or groups that already have a grant (else 400). One grant per principal (409 conflict). Frozen calendars: 409 calendar_frozen.");
-        calendars.MapPatch("/{id:guid}/grants/{grantId:guid}", UpdateAsync).WithName("UpdateCalendarGrant")
+        calendars.MapPatch("/{id:guid}/grants/{grantId:guid}", UpdateAsync).WithName("UpdateCalendarGrant").RequireScope(ApiScopes.CalendarsWrite)
             .Accepts<UpdateGrantRequest>(MeEndpoints.MergePatchJson, "application/json")
             .WithSummary("Change a grant's level (manage; requires If-Match)")
             .WithDescription("Old and new level at most the caller's own. A change that would take away the caller's own manage level is 409 permission_self_lockout. Lowering revokes the individual event shares (user overrides above the new level) of those who lose level, unless revokeEventShares=false. Frozen calendars: raising is 409 calendar_frozen, lowering is allowed. If-Match: the grant's etag (or *).");
-        calendars.MapDelete("/{id:guid}/grants/{grantId:guid}", DeleteAsync).WithName("DeleteCalendarGrant")
+        calendars.MapDelete("/{id:guid}/grants/{grantId:guid}", DeleteAsync).WithName("DeleteCalendarGrant").RequireScope(ApiScopes.CalendarsWrite)
             .WithSummary("Remove a grant (manage; requires If-Match)")
             .WithDescription("A removal that would take away the caller's own manage level is 409 permission_self_lockout. Revokes the individual event shares (user overrides above what the calendar still gives them) of those who lose level, unless revokeEventShares=false. Allowed in frozen calendars.");
 

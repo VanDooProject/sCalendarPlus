@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Application.Calendars;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Api.Events;
 
@@ -18,10 +19,10 @@ internal static class EventFilterEndpoints
 
     public static RouteGroupBuilder MapEventFilterEndpoints(this RouteGroupBuilder v1)
     {
-        v1.MapGet("/me/event-filter", GetAsync).WithTags(EventEndpoints.Tag).WithName("GetMyEventFilter")
+        v1.MapGet("/me/event-filter", GetAsync).WithTags(EventEndpoints.Tag).WithName("GetMyEventFilter").RequireScope(ApiScopes.EventsRead)
             .WithSummary("My category filter (with ETag)")
             .WithDescription("Clients show only events with one of these categories (ignoring case); empty: no filter. GET /events is not filtered.");
-        v1.MapPut("/me/event-filter", PutAsync).WithTags(EventEndpoints.Tag).WithName("PutMyEventFilter")
+        v1.MapPut("/me/event-filter", PutAsync).WithTags(EventEndpoints.Tag).WithName("PutMyEventFilter").RequireScope(ApiScopes.EventsWrite)
             .WithSummary("Replace my category filter (requires If-Match)")
             .WithDescription("At most 50 names of up to 50 characters; an empty list removes the filter. If-Match: the ETag of GET /me/event-filter (or *).");
         return v1;
