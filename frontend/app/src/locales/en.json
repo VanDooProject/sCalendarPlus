@@ -1185,7 +1185,7 @@
         "title": "Good to know",
         "delay": "Changes reach a calendar app only when it refreshes; {app} itself always shows the current state.",
         "recall": "Removing someone's access stops future updates, but copies a calendar app has already downloaded stay there until its next refresh. Nobody can recall them sooner.",
-        "busy": "Busy-only events appear as “Busy” in calendar apps too; hidden events don't appear at all.",
+        "busy": "Busy-only events appear as “Busy” (or with their cover title) in calendar apps too; hidden events don't appear at all.",
         "rate": "Links that are refreshed very often are slowed down; once every 15 minutes is enough."
       }
     }
