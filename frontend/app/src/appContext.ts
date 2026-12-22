@@ -3,6 +3,7 @@ import { useToast } from '@scalenderplus/ui'
 import { sessionQueryKey } from './composables/session'
 import { createAppI18n, type Locale } from './i18n'
 import { errorMessage } from './lib/errorMessages'
+import { forgetOfflineAgenda } from './lib/offlineAgenda'
 import { createAppQueryClient } from './queryClient'
 import { createAppRouter } from './router'
 
@@ -19,6 +20,7 @@ export function createAppContext(options: { locale: Locale; history?: RouterHist
   // The hooks close over the router, created right below (the router guard needs the client).
   const queryClient = createAppQueryClient({
     onUnauthenticated: () => {
+      forgetOfflineAgenda()
       queryClient.setQueryData(sessionQueryKey, null)
       const current = router.currentRoute.value
       if (current.meta.requiresAuth) {

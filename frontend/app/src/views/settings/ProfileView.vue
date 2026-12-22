@@ -6,6 +6,7 @@ import { BadgeCheck, MailWarning } from '@lucide/vue'
 import { UiButton, UiField, UiInput, UiSelect, useToast } from '@scalenderplus/ui'
 import type { MeResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
+import DataExportCard from '@/components/DataExportCard.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import TimeZonePicker from '@/components/TimeZonePicker.vue'
@@ -215,4 +216,5 @@ function discard() {
       </template>
     </SettingsCard>
   </form>
+  <DataExportCard />
 </template>

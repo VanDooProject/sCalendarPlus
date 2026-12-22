@@ -1,4 +1,4 @@
-# sCalenderPlus on Coolify (Docker Compose build pack), built from source on the Coolify server, see
+# sCalendarPlus on Coolify (Docker Compose build pack), built from source on the Coolify server, see
 # docs/deployment/coolify.md §11. docker-compose.images.yml next to it pulls ready-made images instead.
 # The services of both files must stay the same except for `image`/`build` (checked in ci.yml).
 # Differences to deploy/docker-compose.yml (self-hosting/CI):
@@ -17,12 +17,14 @@
 #   APP_ENVIRONMENT  staging | production (shown in the SPA via /config.json)
 #   EDITION, WEB_IMAGE  edition of the web app, set as a pair (web refuses to start otherwise):
 #                    standard + scalenderplus-web (default) or poly + scalenderplus-poly-web
-#   BRAND_PRODUCT_NAME, BRAND_SUPPORT_EMAIL  optional: product name (default sCalenderPlus, also the
+#   BRAND_PRODUCT_NAME, BRAND_SUPPORT_EMAIL  optional: product name (default sCalendarPlus, also the
 #                    email sender name) and support address in emails
 #   EMAIL_ENABLED    false (default: no mail, no SMTP settings needed, accounts count as verified,
 #                    invites by link only) | true (real delivery via SMTP_*)
 #   SMTP_HOST, SMTP_FROM, SMTP_PORT (587), SMTP_SECURITY (Auto), SMTP_USER, SMTP_PASSWORD
 #                    only with EMAIL_ENABLED=true (SMTP_HOST and SMTP_FROM then required by the worker)
+#   GOOGLE_CLIENT_ID/_SECRET, MICROSOFT_CLIENT_ID/_SECRET
+#                    optional: login with Google/Microsoft (docs/deployment/coolify.md §14)
 #   TELEGRAM_BOT_TOKEN  optional: token from @BotFather, turns on Telegram notifications (also without
 #                    email). One bot per instance: a bot has a single webhook
 
@@ -32,7 +34,7 @@ x-backend-env: &backend-env
   Logging__Console__FormatterName: json
   Email__Enabled: ${EMAIL_ENABLED:-false}
   # Product name and support address in emails and other server-rendered text (Brand__*).
-  Brand__ProductName: ${BRAND_PRODUCT_NAME:-sCalenderPlus}
+  Brand__ProductName: ${BRAND_PRODUCT_NAME:-sCalendarPlus}
   Brand__SupportEmail: ${BRAND_SUPPORT_EMAIL:-}
   Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
 
@@ -67,8 +69,15 @@ services:
     environment:
       <<: *backend-env
       Database__AutoMigrate: 'false'
+      # Gets an email when a shared calendar is reported (needs EMAIL_ENABLED=true); empty = nobody.
+      Abuse__NotifyEmail: ${ABUSE_NOTIFY_EMAIL:-}
       # Trust X-Forwarded-* only from private networks (web/Caddy and Traefik); the api has no public port.
       ReverseProxy__KnownNetworks: ${TRUSTED_PROXY_NETWORKS:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
+      # Login with Google/Microsoft: off unless both values of a provider are set (docs/deployment/coolify.md §14).
+      Auth__External__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Auth__External__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Auth__External__Microsoft__ClientId: ${MICROSOFT_CLIENT_ID:-}
+      Auth__External__Microsoft__ClientSecret: ${MICROSOFT_CLIENT_SECRET:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

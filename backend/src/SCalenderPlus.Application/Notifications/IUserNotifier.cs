@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Email;
+using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Notifications;
 
@@ -10,7 +12,7 @@ public sealed record NotificationSubject(Guid? CalendarId = null, Guid? EventId 
 /// <summary>
 /// Notifies accounts on every <see cref="INotificationChannel"/>. Stages the messages in the current unit of work, so
 /// nothing is sent unless the caller's <c>SaveChangesAsync</c> succeeds. The caller decides who may know: check
-/// access before calling.
+/// access before calling. Suspended accounts get nothing.
 /// </summary>
 public interface IUserNotifier
 {
@@ -50,7 +52,7 @@ internal sealed class UserNotifier(IUserDirectory users, IEnumerable<INotificati
     {
         ArgumentNullException.ThrowIfNull(render);
 
-        var recipients = (await users.GetAsync(userIds, cancellationToken).ConfigureAwait(false)).Values.ToList();
+        var recipients = (await users.GetAsync(userIds, cancellationToken).ConfigureAwait(false)).Values.Where(u => !u.Inactive).ToList();
         if (recipients.Count == 0)
         {
             return;
@@ -63,21 +65,34 @@ internal sealed class UserNotifier(IUserDirectory users, IEnumerable<INotificati
     }
 }
 
-/// <summary>Email to confirmed addresses; the outbox drops everything on instances without email.</summary>
-internal sealed class EmailNotificationChannel(IEmailOutbox outbox) : INotificationChannel
+/// <summary>
+/// Email to confirmed addresses, unless the user turned the type off; the outbox drops everything on instances
+/// without email.
+/// </summary>
+internal sealed class EmailNotificationChannel(IAppDbContext db, IEmailOutbox outbox) : INotificationChannel
 {
-    public Task QueueAsync(
+    /// <summary>Group invites have their own email, which also goes to addresses without an account (<c>GroupInviteService</c>).</summary>
+    public static bool Covers(NotificationType type) => type != NotificationType.GroupInvite;
+
+    public async Task QueueAsync(
         IReadOnlyCollection<UserSummary> users,
         NotificationType type,
         Func<UserSummary, EmailTemplate> render,
         NotificationSubject? subject,
         CancellationToken cancellationToken)
     {
-        foreach (var user in users.Where(u => u.EmailVerified))
+        if (!Covers(type))
+        {
+            return;
+        }
+
+        var ids = users.Where(u => u.EmailVerified).Select(u => u.Id).ToList();
+        var preferences = await db.NotificationPreferences.AsNoTracking()
+            .Where(p => ids.Contains(p.UserId))
+            .ToDictionaryAsync(p => p.UserId, cancellationToken).ConfigureAwait(false);
+        foreach (var user in users.Where(u => u.EmailVerified && (!preferences.TryGetValue(u.Id, out var p) || p.WantsEmail(type))))
         {
             outbox.Queue(render(user).Render(user.Email, user.DisplayName));
         }
-
-        return Task.CompletedTask;
     }
 }

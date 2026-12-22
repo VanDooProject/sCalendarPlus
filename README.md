@@ -1,4 +1,4 @@
-# sCalenderPlus
+# sCalendarPlus
 
 A shared calendar SaaS whose core idea is **different permissions for different events in the same calendar**, usable from any native calendar app via personalised iCal feeds.
 

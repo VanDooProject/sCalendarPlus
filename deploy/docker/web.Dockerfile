@@ -1,5 +1,5 @@
 # check=skip=ConsistentInstructionCasing
-# sCalenderPlus web image: Caddy serving the built Vue SPA and reverse-proxying the api (same origin).
+# sCalendarPlus web image: Caddy serving the built Vue SPA and reverse-proxying the api (same origin).
 # Build context: repository root. EDITION selects the build-time edition (frontend/app/src/editions):
 #   docker build -f deploy/docker/web.Dockerfile -t scalenderplus-web .
 #   docker build -f deploy/docker/web.Dockerfile --build-arg EDITION=poly -t scalenderplus-poly-web .
@@ -49,6 +49,7 @@ RUN apk add --no-cache libcap \
 
 COPY deploy/caddy/web.Caddyfile /etc/caddy/Caddyfile
 COPY deploy/caddy/config.json.tmpl /srv/config.json
+COPY deploy/caddy/manifest.webmanifest.tmpl /srv/manifest.webmanifest.tmpl
 COPY --chmod=0555 deploy/docker/web-start.sh /usr/local/bin/web-start
 
 # The image name per edition (docs/product/editions.md §2.3); only the selected stage is built.
@@ -63,8 +64,8 @@ ARG VERSION=0.0.0-dev
 ARG REVISION=unknown
 ARG EDITION
 LABEL org.opencontainers.image.title="${SCAL_WEB_IMAGE}" \
-      org.opencontainers.image.description="sCalenderPlus web app (Caddy: SPA + same-origin reverse proxy to the api)" \
-      org.opencontainers.image.source="https://github.com/VanDooProject/sCalenderPlus" \
+      org.opencontainers.image.description="sCalendarPlus web app (Caddy: SPA + same-origin reverse proxy to the api)" \
+      org.opencontainers.image.source="https://github.com/VanDooProject/sCalendarPlus" \
       org.opencontainers.image.version="${VERSION:-0.0.0-dev}" \
       org.opencontainers.image.revision="${REVISION:-unknown}" \
       org.vandooproject.scalenderplus.edition="${EDITION:-standard}"

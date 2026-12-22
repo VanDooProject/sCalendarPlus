@@ -19,6 +19,7 @@ import { UiButton, UiDialog } from '@scalenderplus/ui'
 import EventAccessExplain from '@/components/calendar/EventAccessExplain.vue'
 import EventAttendees from '@/components/calendar/EventAttendees.vue'
 import EventPermissions from '@/components/calendar/EventPermissions.vue'
+import EventReminders from '@/components/calendar/EventReminders.vue'
 import { useClock } from '@/composables/timeFormat'
 import { levelAtLeast } from '@/lib/calendarLevels'
 import { isEditable } from '@/lib/calendarView'
@@ -285,6 +286,7 @@ function onTabKey(event: KeyboardEvent) {
           <dd class="whitespace-pre-line text-on-surface">{{ event.description }}</dd>
         </div>
       </dl>
+      <EventReminders v-if="event.myLevel !== 'free_busy'" :event="event" />
       <EventAttendees v-if="event.myLevel !== 'free_busy'" :event="event" />
     </div>
     <template v-if="event && isEditable(event) && tab === 'details'" #footer>

@@ -5,12 +5,13 @@ using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Persistence;
 
 namespace SCalenderPlus.Infrastructure.Retention;
 
 /// <summary>What one run removed or reduced (rows).</summary>
-public sealed record RetentionResult(int AuditAddresses, int AuditUserAgents, int AuditContents, int DeletedEvents, int Invites, int FailedJobs);
+public sealed record RetentionResult(int AuditAddresses, int AuditUserAgents, int AuditContents, int DeletedEvents, int Invites, int FailedJobs, int Sessions);
 
 /// <summary>
 /// Removes data whose period in <see cref="RetentionOptions"/> is over (docs/architecture/data-model.md §11). Every
@@ -31,8 +32,9 @@ public sealed partial class RetentionService(AppDbContext db, IOptions<Retention
                 + await RunAsync(periods.AuditContentDays, ClearAuditInviteAddresses, cancellationToken).ConfigureAwait(false),
             await RunAsync(periods.DeletedEventDays, DeleteEvents, cancellationToken).ConfigureAwait(false),
             await RunAsync(periods.InviteDays, DeleteInvites, cancellationToken).ConfigureAwait(false),
-            await RunAsync(periods.FailedJobDays, DeleteFailedJobs, cancellationToken).ConfigureAwait(false));
-        LogDone(logger, result.AuditAddresses, result.AuditUserAgents, result.AuditContents, result.DeletedEvents, result.Invites, result.FailedJobs);
+            await RunAsync(periods.FailedJobDays, DeleteFailedJobs, cancellationToken).ConfigureAwait(false),
+            await RunAsync(DeleteExpiredSessions(clock.GetCurrentInstant() - UserSessions.Lifetime), cancellationToken).ConfigureAwait(false));
+        LogDone(logger, result.AuditAddresses, result.AuditUserAgents, result.AuditContents, result.DeletedEvents, result.Invites, result.FailedJobs, result.Sessions);
         return result;
     }
 
@@ -80,6 +82,10 @@ public sealed partial class RetentionService(AppDbContext db, IOptions<Retention
     private static FormattableString DeleteFailedJobs(Instant before) =>
         $"DELETE FROM jobs WHERE id IN (SELECT id FROM jobs WHERE dead_at < {before} LIMIT {BatchSize})";
 
+    /// <summary>Sign-ins whose cookie is no longer accepted; without a setting, since the period is the session's lifetime.</summary>
+    private static FormattableString DeleteExpiredSessions(Instant before) =>
+        $"DELETE FROM user_sessions WHERE id IN (SELECT id FROM user_sessions WHERE last_seen_at <= {before} LIMIT {BatchSize})";
+
     private Task<int> RunAsync(int days, Func<Instant, FormattableString> statement, CancellationToken cancellationToken) =>
         days == 0 ? Task.FromResult(0) : RunAsync(statement(clock.GetCurrentInstant() - Duration.FromDays(days)), cancellationToken);
 
@@ -99,8 +105,8 @@ public sealed partial class RetentionService(AppDbContext db, IOptions<Retention
 
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "Retention: {AuditAddresses} audit addresses, {AuditUserAgents} user agents and {AuditContents} audit contents cleared; {DeletedEvents} events, {Invites} invites and {FailedJobs} failed jobs deleted")]
-    private static partial void LogDone(ILogger logger, int auditAddresses, int auditUserAgents, int auditContents, int deletedEvents, int invites, int failedJobs);
+        Message = "Retention: {AuditAddresses} audit addresses, {AuditUserAgents} user agents and {AuditContents} audit contents cleared; {DeletedEvents} events, {Invites} invites, {FailedJobs} failed jobs and {Sessions} expired sessions deleted")]
+    private static partial void LogDone(ILogger logger, int auditAddresses, int auditUserAgents, int auditContents, int deletedEvents, int invites, int failedJobs, int sessions);
 }
 
 /// <summary>The daily run (<see cref="RecurringJob"/>); without payload.</summary>

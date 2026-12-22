@@ -1,3 +1,4 @@
+using SCalenderPlus.Api.Administration;
 using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.CalDav;
 using SCalenderPlus.Api.Calendars;
@@ -34,8 +35,10 @@ internal static class ApiV1
         group.MapEventFilterEndpoints();
         group.MapEntitlementEndpoints();
         group.MapFeedTokenEndpoints();
+        group.MapAdminEndpoints();
         group.MapNotificationEndpoints();
         group.MapAppPasswordEndpoints();
+        group.MapCalDavConnectionEndpoints();
 
         return group;
     }

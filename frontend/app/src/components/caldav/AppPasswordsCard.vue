@@ -11,6 +11,7 @@ import {
   UiSpinner,
   useToast,
 } from '@scalenderplus/ui'
+import { useBrand } from '@/config'
 import CopyField from '@/components/caldav/CopyField.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
@@ -31,7 +32,7 @@ import { errorMessage } from '@/lib/errorMessages'
  */
 const { t } = useI18n()
 const toast = useToast()
-const app = t('app.name')
+const app = useBrand().name
 const passwords = useAppPasswords()
 const { create, revoke } = useAppPasswordActions()
 const { formatDate, formatDateTime } = useFeedLabels()

@@ -15,7 +15,7 @@ public sealed class BrandOptionsTests
         provider.GetRequiredService<IStartupValidator>().Validate();
 
         var brand = provider.GetRequiredService<IOptions<BrandOptions>>().Value;
-        Assert.Equal("sCalenderPlus", brand.ProductName);
+        Assert.Equal("sCalendarPlus", brand.ProductName);
         Assert.Null(brand.SupportEmail);
     }
 

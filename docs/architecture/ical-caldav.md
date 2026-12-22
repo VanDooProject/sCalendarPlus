@@ -63,7 +63,7 @@ Defaults rationale: in most shared calendars the majority of events a member see
 
 ```text
 —
-🔒 Read-only for you · View in sCalenderPlus: https://app.example.com/e/0192f…
+🔒 Read-only for you · View in sCalendarPlus: https://app.example.com/e/0192f…
 ```
 
 or
@@ -73,7 +73,7 @@ or
 ✏️ You can edit this event: https://app.example.com/e/0192f…/edit
 ```
 
-(`sCalenderPlus` is the product name, the links start with `App__PublicBaseUrl`; the web app's `/e/{id}` routes are described in §1.6.)
+(`sCalendarPlus` is the product name, the links start with `App__PublicBaseUrl`; the web app's `/e/{id}` routes are described in §1.6.)
 
 Machine-readable: `X-SCALENDERPLUS-ACCESS:read|edit|manage` and `X-SCALENDERPLUS-EVENT-ID:<uuid>` on every non-busy VEVENT of personal feeds.
 
@@ -186,3 +186,48 @@ Some clients ignore privileges and let the user edit locally; our `403` makes th
 ### 3.4 Testing
 
 `CalDavServerTests` covers discovery, sign-in, writes, permissions and sync over HTTP. Checked by hand with the Python `caldav` library (3.7). **Not yet checked with Apple Calendar, Thunderbird and DAVx⁵ on real devices.**
+
+## 4. CalDAV client
+
+Users connect an account on another CalDAV server (Zoho, iCloud, Fastmail, Nextcloud, …) and link its calendars with calendars here ([api.md](api.md#connected-caldav-accounts), Settings → Calendar feeds). Google and Outlook are not covered: they don't offer CalDAV with a password.
+
+### 4.1 Connecting
+
+- `Application/CalDav/CalDavClient` finds the calendars from any address: server, principal, home or one calendar. It uses only what every server has: ctag, ETag listing, `calendar-multiget` with single `GET`s as fallback. No `sync-collection`.
+- `Infrastructure/Net/DavTransport`: https on ports 443 and 8443, public addresses only (as in §2), bounded answers. A redirect or a listed address gets the password only on the same host, below it, or within iCloud's domain. `Outbound__AllowPrivateNetworks` lifts the network limits, e.g. for a Nextcloud in the same network.
+- The password is encrypted with the shared Data Protection key ring and never returned, logged or audited. After three refused sign-ins in a row (`needsReconnect`) the account waits for a new password.
+
+| Mode | |
+|---|---|
+| `two_way` | Changes go both ways. Not on the Free plan of the calendar's owner (then as `pull_only`, with a notice) |
+| `pull_only` | Remote changes arrive, nothing is sent |
+| `live_only` | Never copied: `IRemoteCalendars` asks the server on demand, for booking pages. A database check keeps these links without a local calendar |
+
+### 4.2 When it runs
+
+The worker looks every `CalDavClient__TickInterval` (20 s) for links that are due (every `CalDavClient__Interval`, 10 min) or whose calendar changed here, at most every 30 s per link. A run lists the remote calendar only if its ctag changed, and every 6 hours regardless. Failures double the interval, up to a day. It acts as the user who connected the account and stops when they can no longer manage the calendar.
+
+### 4.3 Rules
+
+Per event, `caldav_linked_events.base` keeps the last common state as our own rendering. What differs from it was changed, so neither an echo nor a server that rewrites events causes writes.
+
+| Situation | Result |
+|---|---|
+| Changed on one side | taken over on the other |
+| Changed on both sides | merged by property; the same property: ours wins. Start, end and recurrence count as one property, changed occurrences are taken over together |
+| Changed on one side, deleted on the other | the change wins |
+| The first sync finds the same UID on both sides | joined, the remote version counts |
+| More than 10 events and more than half of the calendar disappear remotely | nothing is deleted until the user confirms |
+| Event with permissions of its own | not sent, and removed there if it got them later, unless `sendRestricted`. Events that came from there keep syncing |
+| Event the user who connected the account can't edit or see | left alone |
+| Event we can't represent (unsupported rule, no `VEVENT`) | skipped and counted, tried again when it changes |
+
+`IcsMerge` writes a change into the remote text and leaves everything we don't store as it was: attendees, alarms, conference links, `X-` properties. Writes use `If-Match`; a conflict is resolved in the next run. Reminders are not synced.
+
+**Permissions end at the border:** whoever sees the calendar on the other server sees every event sent to it. The dialog says so.
+
+Limits: 10,000 events per calendar, 200 writes per run (the rest follows a minute later), 10 accounts per user, 50 links per account.
+
+### 4.4 Testing
+
+`CalDavSyncTests`, `CalDavConnectionTests` and `RemoteCalendarsTests` run against our own server in a second host, `IcsMergeTests` covers the merge. Checked by hand with Radicale 3.9. **Not yet checked with a real Zoho, iCloud, Fastmail or Nextcloud account.**
