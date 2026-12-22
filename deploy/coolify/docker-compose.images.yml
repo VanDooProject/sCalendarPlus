@@ -27,6 +27,11 @@
 #                    invites by link only) | true (real delivery via SMTP_*)
 #   SMTP_HOST, SMTP_FROM, SMTP_PORT (587), SMTP_SECURITY (Auto), SMTP_USER, SMTP_PASSWORD
 #                    only with EMAIL_ENABLED=true (SMTP_HOST and SMTP_FROM then required by the worker)
+#   BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY, BACKUP_S3_SECRET_KEY, BACKUP_AGE_RECIPIENTS
+#                    encrypted backups (production): bucket and public age key(s), separated by spaces
+#   BACKUP_S3_REGION, BACKUP_S3_PREFIX (scalenderplus), BACKUP_INTERVAL_HOURS (6), BACKUP_KEEP_DAYS (180)
+#   GOOGLE_CLIENT_ID/_SECRET, MICROSOFT_CLIENT_ID/_SECRET
+#                    optional: login with Google/Microsoft (docs/deployment/coolify.md §14)
 #   TELEGRAM_BOT_TOKEN  optional: token from @BotFather, turns on Telegram notifications (also without
 #                    email). One bot per instance: a bot has a single webhook
 
@@ -67,10 +72,17 @@ services:
     environment:
       <<: *backend-env
       Database__AutoMigrate: 'false'
+      # Gets an email when a shared calendar is reported (needs EMAIL_ENABLED=true); empty = nobody.
+      Abuse__NotifyEmail: ${ABUSE_NOTIFY_EMAIL:-}
       # Trust X-Forwarded-* only from private networks (web/Caddy and Traefik); the api has no public port.
       ReverseProxy__KnownNetworks: ${TRUSTED_PROXY_NETWORKS:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
       # Explicit consent at sign-up (editions that ask for it): version of the text, empty = none.
       SignUp__ConsentVersion: ${SIGNUP_CONSENT_VERSION:-}
+      # Login with Google/Microsoft: off unless both values of a provider are set (docs/deployment/coolify.md §14).
+      Auth__External__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Auth__External__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Auth__External__Microsoft__ClientId: ${MICROSOFT_CLIENT_ID:-}
+      Auth__External__Microsoft__ClientSecret: ${MICROSOFT_CLIENT_SECRET:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -161,6 +173,29 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+
+  # Encrypted off-site backups (docs/deployment/coolify.md §8); idle until BACKUP_S3_BUCKET is set.
+  backup:
+    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-backup:${IMAGE_TAG:-main}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?}
+      BACKUP_AGE_RECIPIENTS: ${BACKUP_AGE_RECIPIENTS:-}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-scalenderplus}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-6}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-180}
+    init: true
+    volumes:
+      - backup-work:/backup # the encrypted dump during an upload, and when the last one succeeded
+    restart: unless-stopped
+    <<: *hardening
+
+volumes:
+  backup-work:
 
 networks:
   # Private to this stack: web → api.

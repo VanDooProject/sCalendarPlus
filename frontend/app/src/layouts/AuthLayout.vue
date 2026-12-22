@@ -47,6 +47,13 @@ const route = useRoute()
     <footer class="space-y-2 px-4 pb-6 text-center text-xs text-on-surface-muted">
       <p>{{ t('app.tagline') }}</p>
       <LegalLinks />
+      <RouterLink
+        :to="{ name: 'report-abuse' }"
+        class="mt-1 inline-block rounded underline-offset-2 hover:text-on-surface hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        data-testid="report-abuse-link"
+      >
+        {{ t('abuse.title') }}
+      </RouterLink>
     </footer>
   </div>
 </template>

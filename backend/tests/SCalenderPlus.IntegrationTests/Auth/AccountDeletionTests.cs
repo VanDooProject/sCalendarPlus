@@ -36,6 +36,7 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
     private Guid _olgaId;
     private Guid _miaId;
     private Guid _vicId;
+    private string _olgaEmail = null!;
     private string _miaEmail = null!;
     private Guid _lions;
     private Guid _club;
@@ -46,7 +47,7 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
     public async ValueTask InitializeAsync()
     {
         _host = await ApiTestHost.StartAsync(postgres, services: s => s.AddSingleton<IClock>(_clock));
-        (_olgaId, _olga, _) = await PersonAsync("olga");
+        (_olgaId, _olga, _olgaEmail) = await PersonAsync("olga");
         _lions = await _olga.CreateGroupAsync();
         (_miaId, _mia, _miaEmail) = await PersonAsync("mia");
         await _host.AddMemberAsync(_lions, _miaId, GroupRole.Member);
@@ -109,7 +110,13 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         var (token, appPassword) = await CredentialsAsync(_mia);
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.MultiStatus), await SignInsAsync(token, appPassword));
 
+        using var elsewhere = await _host.SignedInClientAsync(_miaEmail);
         var scheduled = await RequestDeletionAsync(_mia);
+        using (var ended = await elsewhere.GetAsync(new Uri("/api/v1/me", UriKind.Relative), Ct))
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, ended.StatusCode);
+        }
+
         Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), await SignInsAsync(token, appPassword));
         var purgeAt = (DateTimeOffset)scheduled["scheduled"]!["purgeAt"]!;
         Assert.Equal(TimeSpan.FromDays(14), purgeAt - (DateTimeOffset)scheduled["scheduled"]!["requestedAt"]!);
@@ -192,6 +199,7 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         Assert.False(await _host.QueryAsync(db => db.GroupMembers.AnyAsync(m => m.UserId == _miaId, Ct)));
         Assert.False(await _host.QueryAsync(db => db.TelegramLinks.AnyAsync(l => l.UserId == _miaId, Ct)));
         Assert.False(await _host.QueryAsync(db => db.ApiTokens.AnyAsync(t => t.UserId == _miaId, Ct)));
+        Assert.False(await _host.QueryAsync(db => db.UserSessions.AnyAsync(x => x.UserId == _miaId, Ct)));
         Assert.False(await _host.QueryAsync(db => db.AppPasswords.AnyAsync(p => p.UserId == _miaId, Ct)));
         Assert.False(await _host.QueryAsync(db => db.CalDavConnections.AnyAsync(c => c.UserId == _miaId, Ct)));
         Assert.Equal(HttpStatusCode.NotFound, (await _host.GetFeedAsync(feed)).StatusCode); // the token went with the account
@@ -204,7 +212,8 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         Assert.Contains(await _host.AuditEventsAsync("event", shared), a => a.Action == "event.overrides.removed_with_user");
         var tombstone = await _host.StoredEventAsync(clubEvent);
         Assert.Equal(_miaId, tombstone!.CreatorUserId); // tombstone: no account behind it, no floor
-        var (seen, _) = await _olga.GetEventAsync(clubEvent);
+        using var olga = await _host.SignedInClientAsync(_olgaEmail); // her session ended after 14 days without a request
+        var (seen, _) = await olga.GetEventAsync(clubEvent);
         Assert.Null(seen["createdBy"]?["displayName"]);
 
         // Groups: the last owner's group was handed over, billing went to the co-owner.

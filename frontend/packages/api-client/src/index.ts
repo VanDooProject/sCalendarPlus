@@ -55,9 +55,24 @@ export const API_BASE_PATH = '/api/v1'
 
 /** Status of two-factor authentication (`GET /api/v1/me/two-factor`). */
 export type TwoFactorStatus = components['schemas']['TwoFactorStatusResponse']
+export type DataExportResponse = components['schemas']['DataExportResponse']
+
+/** An entry of the notification list (`GET /api/v1/notifications`). */
+export type NotificationResponse = components['schemas']['NotificationResponse']
+
+/** Body of `PATCH /api/v1/me/notifications`; members left out stay unchanged. */
+export type UpdateNotificationSettingsRequest =
+  components['schemas']['UpdateNotificationSettingsRequest']
+
+/** A signed-in browser of the user (`GET /api/v1/auth/sessions`). */
+export type SessionResponse = components['schemas']['SessionResponse']
+
+/** A passkey of the user (`GET /api/v1/me/passkeys`). */
+export type PasskeyResponse = components['schemas']['PasskeyResponse']
 
 /** A personal API token (`GET /api/v1/api-tokens`); never contains the secret. */
 export type ApiTokenResponse = components['schemas']['ApiTokenResponse']
+
 /** Notification settings and the linked Telegram chat (`GET /api/v1/me/notifications`, with `ETag`). */
 export type NotificationSettingsResponse = components['schemas']['NotificationSettingsResponse']
 
