@@ -15,6 +15,7 @@ import {
   useToast,
 } from '@scalenderplus/ui'
 import { api } from '@/api'
+import CategoryInput from '@/components/calendar/CategoryInput.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import RecurrenceEditor from '@/components/calendar/RecurrenceEditor.vue'
 import TimeZonePicker from '@/components/TimeZonePicker.vue'
@@ -24,6 +25,7 @@ import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { endBefore, noRecurrence, recurrenceErrors, ruleChanged } from '@/lib/recurrence'
 import { formatDate } from '@/lib/recurrenceText'
 import {
+  categoriesChanged,
   endBeforeStart,
   eventValues,
   isFirstOccurrence,
@@ -77,6 +79,7 @@ const empty: EventFormValues = {
   timeZone: 'UTC',
   location: '',
   description: '',
+  categories: [],
   recurrence: noRecurrence(''),
 }
 
@@ -158,8 +161,12 @@ watch(open, (isOpen) => {
   )
 })
 
+/** Categories belong to the whole series: one occurrence cannot have its own. */
+const seriesOnly = computed(() => categoriesChanged(base.value.categories, form.values.categories))
 const scopeOptions = computed(() => [
-  ...(newRule.value ? [] : [{ value: 'this' as const, label: t('event.scope.this') }]),
+  ...(seriesOnly.value || newRule.value
+    ? []
+    : [{ value: 'this' as const, label: t('event.scope.this') }]),
   ...(canSplit.value ? [{ value: 'following' as const, label: t('event.scope.following') }] : []),
   { value: 'all' as const, label: t('event.scope.all') },
 ])
@@ -434,6 +441,9 @@ const textareaClass =
           />
           {{ o.label }}
         </label>
+        <p v-if="seriesOnly" class="text-sm text-on-surface-muted">
+          {{ t('event.scope.categoriesHint') }}
+        </p>
         <p v-if="newRule" class="text-sm text-on-surface-muted">{{ t('event.scope.ruleHint') }}</p>
         <p
           v-if="splitCount !== null"
@@ -509,6 +519,13 @@ const textareaClass =
             autocomplete="off"
             data-testid="event-location"
           />
+        </UiField>
+        <UiField
+          :label="t('event.form.categories')"
+          :hint="t('event.form.categoriesHint')"
+          :errors="form.errors('categories')"
+        >
+          <CategoryInput v-model="form.values.categories" />
         </UiField>
         <UiField id="event-description" :label="t('event.form.description')">
           <textarea

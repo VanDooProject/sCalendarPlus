@@ -34,6 +34,17 @@ Feeds are polled by the calendar app, we only send hints (`REFRESH-INTERVAL`, `X
 - Calendar → New Calendar → On the Network, paste the link as the location, finish the wizard; keep it read-only.
 - **Refresh:** as set by the user under "Refresh calendar" in the calendar's properties (15 or 30 minutes is plenty).
 
+## Two-way sync with CalDAV
+
+To change events in a calendar app as well, connect it with an app password instead of a feed link: Settings → Calendar feeds → New app password shows the server address, the user name (the account's email address) and the password.
+
+- **Mac:** Calendar → Settings → Accounts → + → Other CalDAV Account, account type Manual.
+- **iPhone, iPad:** Settings → Calendar (iOS 18: Settings → Apps → Calendar) → Calendar Accounts → Add Account → Other → Add CalDAV Account.
+- **Thunderbird:** new calendar → On the Network, enter user name and server address, Find Calendars.
+- **Android:** needs an app such as DAVx⁵: add an account with server address and user name, select the calendars.
+- **Google Calendar and Outlook** can't connect this way; use a feed link.
+- Permissions are the same as in the web app: hidden events are missing, busy-only events show as "Busy", changes to events the user may not edit are refused. Invitations, colors and new calendars are managed in the web app only.
+
 ## Good to know
 
 - Changes reach a calendar app only when it refreshes; our own web app is always current.

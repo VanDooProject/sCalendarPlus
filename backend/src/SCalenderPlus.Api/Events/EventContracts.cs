@@ -312,6 +312,13 @@ public sealed record EventResponse(
 /// <param name="Truncated">More than 5,000 events matched: only the first are returned; query a smaller window.</param>
 public sealed record EventWindowResponse(IReadOnlyList<EventResponse> Items, bool Truncated);
 
+/// <summary>Search hits: upcoming events first (by start), then past ones (latest first); each only with level read or above.</summary>
+/// <param name="Truncated">More events match than <c>limit</c>: refine the search.</param>
+public sealed record EventSearchResponse(IReadOnlyList<EventResponse> Items, bool Truncated);
+
+/// <summary>Category names of the events I may read, by name.</summary>
+public sealed record EventCategoriesResponse(IReadOnlyList<string> Items);
+
 /// <summary>A time value: <c>{ dateTime, timeZone? }</c> (timed; zone default: the calendar's, or the start's for <c>end</c>) or <c>{ date }</c> (all-day).</summary>
 public sealed class EventTimeRequest
 {

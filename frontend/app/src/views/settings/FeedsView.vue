@@ -7,6 +7,8 @@ import EmptyState from '@/components/EmptyState.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import TextLink from '@/components/TextLink.vue'
+import AppPasswordsCard from '@/components/caldav/AppPasswordsCard.vue'
+import ConnectedAccountsCard from '@/components/caldav/ConnectedAccountsCard.vue'
 import CreateFeedDialog from '@/components/feeds/CreateFeedDialog.vue'
 import FeedRevealDialog from '@/components/feeds/FeedRevealDialog.vue'
 import { useCalendars } from '@/composables/calendars'
@@ -247,6 +249,9 @@ const confirmText = computed(() => {
         <CalendarSync class="size-4" aria-hidden="true" />{{ t('feeds.rotateAll.action') }}
       </UiButton>
     </SettingsCard>
+
+    <AppPasswordsCard />
+    <ConnectedAccountsCard />
 
     <CreateFeedDialog v-model:open="createOpen" />
     <FeedRevealDialog v-model:open="revealOpen" :title="revealTitle" :items="revealed" />
