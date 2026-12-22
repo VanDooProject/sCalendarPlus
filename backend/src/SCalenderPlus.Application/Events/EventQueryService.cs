@@ -135,6 +135,13 @@ public sealed partial class EventQueryService(
         return await events.ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Like <see cref="ForLifecycleAsync"/>, for removing a guest's data: with the exceptions of series.</summary>
+    public async Task<IReadOnlyList<Event>> WithExceptionsForLifecycleAsync(IReadOnlyCollection<Guid> eventIds, CancellationToken cancellationToken = default)
+    {
+        var ids = eventIds.ToList();
+        return ids.Count == 0 ? [] : await db.Events.Include(e => e.Exceptions).Where(e => ids.Contains(e.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Live events by id as <paramref name="principal"/> sees them, for the change feed; events they don't see are
     /// missing. <paramref name="calendarIds"/> limits them to events that are in these calendars now.

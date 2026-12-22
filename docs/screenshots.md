@@ -72,6 +72,8 @@ A time is offered only if the calendar is free, including the time set before an
 
 The form is put together from typed fields.
 
+![Settings for guests' data: period until deletion, who is responsible, privacy policy](screenshots/booking-privacy.png)
+
 ![Booking form with validation messages](screenshots/booking-form.png)
 
 Answers are checked by type before the appointment is booked.

@@ -221,9 +221,9 @@ FK `event_id → events` (cascade; events are soft-deleted, their overrides stay
 
 See [booking.md](booking.md).
 
-- `booking_pages`: `id, calendar_id FK → calendars (cascade), slug unique (≤ 60), title, description, location, language, translations jsonb, active, time_zone, duration_minutes, slot_interval_minutes, buffer_before_minutes, buffer_after_minutes, min_notice_minutes, max_days_ahead, max_per_day null, all_day_events_block, details_in_event, default_country null, hours jsonb (weekly ranges by ISO weekday, ranges by date), form jsonb (fields), created_by (no FK, tombstone), created_at, updated_at, xmin` — index `(calendar_id)`.
+- `booking_pages`: `id, calendar_id FK → calendars (cascade), slug unique (≤ 60), title, description, location, language, translations jsonb, active, time_zone, duration_minutes, slot_interval_minutes, buffer_before_minutes, buffer_after_minutes, min_notice_minutes, max_days_ahead, max_per_day null, all_day_events_block, details_in_event, name_in_event, guest_data_days, controller null, privacy_url null, default_country null, hours jsonb (weekly ranges by ISO weekday, ranges by date), form jsonb (fields), created_by (no FK, tombstone), created_at, updated_at, xmin` — index `(calendar_id)`.
 - `booking_page_busy_calendars`: `page_id FK (cascade), calendar_id FK (cascade), added_by` — PK `(page_id, calendar_id)`; read with the permissions of `added_by`.
-- `bookings`: `id, page_id FK (cascade), event_id null unique FK → events (set null), start_utc, end_utc, buffer_before_minutes, buffer_after_minutes, name, email null, answers jsonb (with label and type), locale, time_zone, token_hash bytea unique, created_at, cancelled_at null, cancelled_by smallint null (guest, host), xmin` — index `(page_id, id)`. The event is authoritative for time and existence. Deleting a page deletes its bookings with the answers, the events stay.
+- `bookings`: `id, page_id FK (cascade), event_id null unique FK → events (set null), start_utc, end_utc, buffer_before_minutes, buffer_after_minutes, name, email null, answers jsonb (with label and type), locale, time_zone, token_hash bytea unique, customer, customer_ended_at null, client_ip null, created_at, cancelled_at null, cancelled_by smallint null (guest, host), xmin` — indexes `(page_id, id)`, `(end_utc)` without customers, `(client_ip, created_at)`. The event is authoritative for time and existence. Deleting a page deletes its bookings with the answers, the events stay without the guests' data. Deletion by age: booking.md §5.
 
 ### `event_attendees`
 
@@ -231,7 +231,7 @@ See [booking.md](booking.md).
 
 ### `event_revisions`
 
-`id bigint identity, event_id FK → events (cascade), revision int, snapshot jsonb, actor_user_id (no FK), actor_kind smallint (0 user, 1 system), restored_from int null, created_at` — unique `(event_id, revision)`. The content (details with the cover title, times, recurrence, exceptions; not permissions or calendar) after each change, written by `EventWriter`. Revision 1 is the state before the first change and is written together with revision 2, so events that never change have no rows. Changes by the sync of an ICS subscription and changes of reminders alone add none. At most 100 per event; trimming per plan retention comes with the retention job (M5).
+`id bigint identity, event_id FK → events (cascade), revision int, snapshot jsonb, actor_user_id (no FK), actor_kind smallint (0 user, 1 system), restored_from int null, created_at` — unique `(event_id, revision)`. The content (details with the cover title, times, recurrence, exceptions; not permissions or calendar) after each change, written by `EventWriter`. Revision 1 is the state before the first change and is written together with revision 2, so events that never change have no rows. Changes by the sync of an ICS subscription and changes of reminders alone add none. Removing a booking guest's data deletes all rows of the event. At most 100 per event; trimming per plan retention comes with the retention job (M5).
 
 ### `event_reminders`
 

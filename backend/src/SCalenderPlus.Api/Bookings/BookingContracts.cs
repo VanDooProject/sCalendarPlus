@@ -107,6 +107,10 @@ public sealed record BookingPageResponse(
     int? MaxPerDay,
     bool AllDayEventsBlock,
     bool DetailsInEvent,
+    bool NameInEvent,
+    int GuestDataDays,
+    string? Controller,
+    string? PrivacyUrl,
     string? DefaultCountry,
     IReadOnlyList<Guid> BusyCalendarIds,
     IReadOnlyList<WeeklyHoursEntry> WeeklyHours,
@@ -143,6 +147,10 @@ public sealed record BookingPageResponse(
             p.MaxPerDay,
             p.AllDayEventsBlock,
             p.DetailsInEvent,
+            p.NameInEvent,
+            p.GuestDataDays,
+            p.Controller,
+            p.PrivacyUrl,
             p.DefaultCountry,
             view.BusyCalendarIds,
             [.. p.Hours.Weekly.OrderBy(d => d.Key).SelectMany(d => d.Value.Select(r => new WeeklyHoursEntry(BookingInput.DayName(d.Key), MinuteRange.Format(r.Start), MinuteRange.Format(r.End))))],
@@ -210,6 +218,18 @@ public class SaveBookingPageRequest
     /// <summary>Copy the answers into the event's description, visible to everyone who may read the event; default false.</summary>
     public bool? DetailsInEvent { get; init; }
 
+    /// <summary>Write the guest's name into the event's title, visible to everyone who may read the event, also in feeds and share links; default false.</summary>
+    public bool? NameInEvent { get; init; }
+
+    /// <summary>Days after the appointment until the guest's data is deleted (1–1095); default: the instance's, usually 90. Not for current customers.</summary>
+    public int? GuestDataDays { get; init; }
+
+    /// <summary>Privacy notice: who is responsible for the guests' data, with contact details (up to 300 characters).</summary>
+    public string? Controller { get; init; }
+
+    /// <summary>Privacy notice: link to the host's privacy policy.</summary>
+    public string? PrivacyUrl { get; init; }
+
     /// <summary>ISO 3166-1 alpha-2; for phone numbers without country code and preselected in addresses.</summary>
     public string? DefaultCountry { get; init; }
 
@@ -243,7 +263,11 @@ public class SaveBookingPageRequest
         DefaultCountry,
         BusyCalendarIds,
         Language ?? "en",
-        Translations?.ToDictionary(t => t.Key, t => new BookingPageTexts(t.Value?.Title, t.Value?.Description, t.Value?.Location)));
+        Translations?.ToDictionary(t => t.Key, t => new BookingPageTexts(t.Value?.Title, t.Value?.Description, t.Value?.Location)),
+        NameInEvent ?? false,
+        GuestDataDays,
+        Controller,
+        PrivacyUrl);
 }
 
 public sealed class CreateBookingPageRequest : SaveBookingPageRequest
@@ -252,6 +276,14 @@ public sealed class CreateBookingPageRequest : SaveBookingPageRequest
     [Required]
     public Guid CalendarId { get; init; }
 }
+
+/// <summary>What the privacy notice tells guests.</summary>
+/// <param name="Controller">Who is responsible, with contact details; null when the host did not say.</param>
+/// <param name="GuestDataDays">Days after the appointment until the data is deleted.</param>
+/// <param name="IpDays">Days the network address is kept; 0 = not stored.</param>
+/// <param name="NameInEvent">The name is visible to everyone who may read the host's calendar.</param>
+/// <param name="DetailsInEvent">The answers are visible to everyone who may read the host's calendar.</param>
+public sealed record BookingPrivacyResponse(string? Controller, string? PolicyUrl, int GuestDataDays, int IpDays, bool NameInEvent, bool DetailsInEvent);
 
 /// <summary>A booking page as guests see it.</summary>
 /// <param name="Language">Language of the texts; <paramref name="Translations"/> and the fields' have the others.</param>
@@ -269,9 +301,10 @@ public sealed record PublicBookingPageResponse(
     string FirstDate,
     string LastDate,
     string? DefaultCountry,
+    BookingPrivacyResponse Privacy,
     IReadOnlyList<BookingFieldEntry> Fields)
 {
-    public static PublicBookingPageResponse From(BookingPage page, Instant now)
+    public static PublicBookingPageResponse From(BookingPage page, int ipDays, Instant now)
     {
         ArgumentNullException.ThrowIfNull(page);
         var zone = DateTimeZoneProviders.Tzdb[page.TimeZone];
@@ -287,6 +320,7 @@ public sealed record PublicBookingPageResponse(
             LocalDatePattern.Iso.Format((now + Duration.FromMinutes(page.MinNoticeMinutes)).InZone(zone).Date),
             LocalDatePattern.Iso.Format(now.InZone(zone).Date.PlusDays(page.MaxDaysAhead)),
             page.DefaultCountry,
+            new BookingPrivacyResponse(page.Controller, page.PrivacyUrl, page.GuestDataDays, ipDays, page.NameInEvent, page.DetailsInEvent),
             [.. page.Form.Visible().Fields.Select(BookingFieldEntry.From)]);
     }
 }
@@ -317,6 +351,12 @@ public sealed class CreateBookingRequest
 
     /// <summary>The guest's IANA zone, for times in mails; default: the page's.</summary>
     public string? TimeZone { get; init; }
+}
+
+public sealed class SetBookingCustomerRequest
+{
+    [Required]
+    public bool Customer { get; init; }
 }
 
 public sealed class BookingTokenRequest
@@ -373,6 +413,8 @@ public sealed record BookingAnswerResponse(string Key, string Type, string Label
 /// <param name="EventId">The event in the calendar; null once it is gone for good.</param>
 /// <param name="Status"><c>confirmed</c> or <c>cancelled</c>.</param>
 /// <param name="CancelledBy"><c>guest</c> or <c>host</c>; null also when the event was deleted in the calendar.</param>
+/// <param name="Customer">Marked as a current customer: not deleted by age.</param>
+/// <param name="DeleteAfter">When the guest's data is deleted; null for current customers.</param>
 public sealed record BookingResponse(
     Guid Id,
     Guid? EventId,
@@ -383,6 +425,8 @@ public sealed record BookingResponse(
     IReadOnlyList<BookingAnswerResponse> Answers,
     string Status,
     string? CancelledBy,
+    bool Customer,
+    DateTimeOffset? DeleteAfter,
     DateTimeOffset CreatedAt)
 {
     public static BookingResponse From(BookingView view)
@@ -404,6 +448,8 @@ public sealed record BookingResponse(
                 a.Address is { } x ? new BookingAddressResponse(x.Street, x.Line2, x.PostalCode, x.City, x.Region, x.Country, x.Name, x.Company, x.VatId) : null))],
             BookingInput.Status(view),
             b.CancelledBy?.ToString().ToLowerInvariant(),
+            b.Customer,
+            b.Customer ? null : (Instant.Max(view.End, b.CustomerEndedAt ?? view.End) + Duration.FromDays(view.Page.GuestDataDays)).ToDateTimeOffset(),
             b.CreatedAt.ToDateTimeOffset());
     }
 }

@@ -60,6 +60,18 @@ public sealed class EventWriter(IAppDbContext db, IActorContext actor, IJobSched
     }
 
     /// <summary>
+    /// Deletes all revisions of the (tracked) event, for personal data that must not come back with a restore. The
+    /// next change starts a new history. A change of the event itself is logged with <see cref="Synced"/>. Call it in
+    /// the transaction of the change.
+    /// </summary>
+    public async Task ForgetHistoryAsync(Event ev, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ev);
+        await db.LockRowsAsync(LockedTable.Events, [ev.Id], exclusive: true, cancellationToken).ConfigureAwait(false);
+        await db.EventRevisions.Where(r => r.EventId == ev.Id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Logs a change of the (tracked) event's permissions — overrides or <c>has_overrides</c> — as <c>acl</c>: sync
     /// clients re-resolve the event; for viewers whose level dropped to <c>none</c> it is a delete.
     /// </summary>

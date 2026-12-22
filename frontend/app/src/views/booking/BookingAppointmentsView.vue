@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryClient } from '@tanstack/vue-query'
-import { CalendarClock } from '@lucide/vue'
+import { CalendarClock, Trash2 } from '@lucide/vue'
 import type { BookingAnswerResponse, BookingResponse } from '@scalenderplus/api-client'
-import { UiButton, UiDialog, useToast } from '@scalenderplus/ui'
+import { UiButton, UiCheckbox, UiDialog, useToast } from '@scalenderplus/ui'
 import { api } from '@/api'
 import EmptyState from '@/components/EmptyState.vue'
 import FormAlert from '@/components/FormAlert.vue'
@@ -111,6 +111,66 @@ async function cancel() {
     pending.value = false
   }
 }
+
+const refresh = () =>
+  queryClient.invalidateQueries({ queryKey: bookingKeys.bookings(page.value.id) })
+
+const marking = ref<string | null>(null)
+/** Of all appointments with the same email address, so the whole list is loaded again. */
+async function setCustomer(booking: BookingResponse, customer: boolean) {
+  marking.value = booking.id
+  try {
+    await call(
+      api.PUT('/api/v1/booking-pages/{id}/bookings/{bookingId}/customer', {
+        params: { path: { id: page.value.id, bookingId: booking.id } },
+        body: { customer },
+      }),
+    )
+    await refresh()
+  } catch (error) {
+    toast.error(errorMessage(t, error))
+  } finally {
+    marking.value = null
+  }
+}
+
+const deleting = ref<BookingResponse | null>(null)
+const deleteOpen = computed({
+  get: () => deleting.value !== null,
+  set: (value) => {
+    if (!value) deleting.value = null
+  },
+})
+const allOfGuest = ref(false)
+const deletePending = ref(false)
+const deleteError = ref<string | null>(null)
+function askDelete(booking: BookingResponse) {
+  deleteError.value = null
+  allOfGuest.value = false
+  deleting.value = booking
+}
+async function removeGuest() {
+  const booking = deleting.value
+  if (!booking) return
+  deletePending.value = true
+  try {
+    await call(
+      api.DELETE('/api/v1/booking-pages/{id}/bookings/{bookingId}', {
+        params: {
+          path: { id: page.value.id, bookingId: booking.id },
+          query: { allOfGuest: allOfGuest.value },
+        },
+      }),
+    )
+    deleting.value = null
+    toast.success(t('bookingPages.guest.deleted'))
+    await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['events'] })])
+  } catch (error) {
+    deleteError.value = errorMessage(t, error)
+  } finally {
+    deletePending.value = false
+  }
+}
 </script>
 
 <template>
@@ -184,6 +244,33 @@ async function cancel() {
             </dd>
           </div>
         </dl>
+        <div
+          class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border pt-4"
+        >
+          <UiCheckbox
+            :model-value="booking.customer"
+            :disabled="marking === booking.id"
+            :label="t('bookingPages.guest.customer')"
+            :description="
+              booking.deleteAfter
+                ? t('bookingPages.guest.deletedOn', {
+                    date: day.format(new Date(booking.deleteAfter)),
+                  })
+                : t('bookingPages.guest.kept')
+            "
+            data-testid="booking-customer"
+            @update:model-value="setCustomer(booking, $event === true)"
+          />
+          <UiButton
+            variant="ghost"
+            size="sm"
+            :aria-label="`${t('bookingPages.guest.delete')}: ${booking.name}`"
+            data-testid="booking-delete"
+            @click="askDelete(booking)"
+          >
+            <Trash2 class="size-4" aria-hidden="true" />{{ t('bookingPages.guest.delete') }}
+          </UiButton>
+        </div>
       </li>
     </ul>
     <UiButton
@@ -216,6 +303,39 @@ async function cancel() {
           @click="cancel"
         >
           {{ t('booking.appointment.cancel') }}
+        </UiButton>
+      </template>
+    </UiDialog>
+
+    <UiDialog
+      v-model:open="deleteOpen"
+      :title="t('bookingPages.guest.confirmTitle', { name: deleting?.name ?? '' })"
+      :description="t('bookingPages.guest.confirmText')"
+      :close-label="t('common.close')"
+      size="sm"
+      testid="booking-delete-dialog"
+    >
+      <div class="flex flex-col gap-4">
+        <p v-if="deleting && canCancel(deleting)" class="text-sm">
+          {{ t('bookingPages.guest.upcoming') }}
+        </p>
+        <UiCheckbox
+          v-if="deleting?.email"
+          v-model="allOfGuest"
+          :label="t('bookingPages.guest.all', { email: deleting.email })"
+          data-testid="booking-delete-all"
+        />
+        <FormAlert :message="deleteError" />
+      </div>
+      <template #footer>
+        <UiButton variant="ghost" @click="deleteOpen = false">{{ t('common.cancel') }}</UiButton>
+        <UiButton
+          variant="danger"
+          :loading="deletePending"
+          data-testid="booking-delete-confirm"
+          @click="removeGuest"
+        >
+          {{ t('bookingPages.guest.delete') }}
         </UiButton>
       </template>
     </UiDialog>

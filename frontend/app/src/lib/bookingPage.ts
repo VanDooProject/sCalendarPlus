@@ -50,6 +50,11 @@ export interface PageDraft {
   maxPerDay: string
   allDayEventsBlock: boolean
   busyCalendarIds: string[]
+  /** Empty: the instance's default. */
+  guestDataDays: string
+  nameInEvent: boolean
+  controller: string
+  privacyUrl: string
   weekly: Record<Weekday, TimeRange[]>
   dates: DateHours[]
 }
@@ -75,6 +80,10 @@ export function newPage(calendarId: string, timeZone: string, language: Locale):
     maxPerDay: '',
     allDayEventsBlock: true,
     busyCalendarIds: [],
+    guestDataDays: '',
+    nameInEvent: false,
+    controller: '',
+    privacyUrl: '',
     weekly: {
       monday: office(),
       tuesday: office(),
@@ -116,6 +125,10 @@ export function fromResponse(page: BookingPageResponse): PageDraft {
     maxPerDay: text(page.maxPerDay),
     allDayEventsBlock: page.allDayEventsBlock,
     busyCalendarIds: [...page.busyCalendarIds],
+    guestDataDays: String(page.guestDataDays),
+    nameInEvent: page.nameInEvent,
+    controller: page.controller ?? '',
+    privacyUrl: page.privacyUrl ?? '',
     weekly: Object.fromEntries(
       weekdays.map((day) => [
         day,
@@ -155,6 +168,10 @@ export function toRequest(draft: PageDraft, form: FormPart): SaveBookingPageRequ
     maxPerDay: number(draft.maxPerDay),
     allDayEventsBlock: draft.allDayEventsBlock,
     busyCalendarIds: draft.busyCalendarIds.filter((id) => id !== draft.calendarId),
+    guestDataDays: number(draft.guestDataDays),
+    nameInEvent: draft.nameInEvent,
+    controller: draft.controller.trim() || null,
+    privacyUrl: draft.privacyUrl.trim() || null,
     weeklyHours: weekdays.flatMap((day) => draft.weekly[day].map((range) => ({ day, ...range }))),
     dateHours: draft.dates.map((d) => ({ date: d.date, ranges: d.ranges })),
     ...form,
@@ -175,6 +192,7 @@ export interface PageError {
     | 'conditionGone'
     | 'conditionOrder'
     | 'conditionOptions'
+    | 'url'
   params?: Record<string, number>
 }
 
@@ -194,6 +212,8 @@ export function rangeError(
     : NaN
   return parsed >= min && parsed <= max ? null : { key: 'range', params: { min, max } }
 }
+
+const isWebAddress = (value: string) => /^https?:\/\//i.test(value) && URL.canParse(value)
 
 /** Errors by control: a member of the draft, `weekly.{day}` or `dates.{i}`. */
 export function validatePage(draft: PageDraft): Record<string, PageError> {
@@ -218,6 +238,9 @@ export function validatePage(draft: PageDraft): Record<string, PageError> {
   range('noticeHours', draft.noticeHours, 0, 2160, { decimals: true })
   range('maxDaysAhead', draft.maxDaysAhead, 1, 365)
   range('maxPerDay', draft.maxPerDay, 1, 1000, { optional: true })
+  range('guestDataDays', draft.guestDataDays, 1, 1095, { optional: true })
+  if (draft.privacyUrl.trim() && !isWebAddress(draft.privacyUrl.trim()))
+    errors.privacyUrl = { key: 'url' }
   for (const day of weekdays) hours(`weekly.${day}`, draft.weekly[day])
   draft.dates.forEach((d, i) => {
     if (!d.date) errors[`dates.${i}`] = { key: 'date' }

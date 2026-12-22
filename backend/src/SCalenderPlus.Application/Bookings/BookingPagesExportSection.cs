@@ -9,7 +9,7 @@ namespace SCalenderPlus.Application.Bookings;
 
 /// <summary>
 /// <c>bookingPages</c>: the pages the user created and still manages, with their appointments as in the app; never
-/// the guests' links (only their hash is stored).
+/// the guests' links (only their hash is stored) and IP addresses (only against spam).
 /// </summary>
 internal sealed class BookingPagesExportSection(BookingPageService pages, BookingService bookings) : IDataExportSection
 {
@@ -42,6 +42,10 @@ internal sealed class BookingPagesExportSection(BookingPageService pages, Bookin
                 page.MaxPerDay,
                 page.AllDayEventsBlock,
                 page.DetailsInEvent,
+                page.NameInEvent,
+                page.GuestDataDays,
+                page.Controller,
+                page.PrivacyUrl,
                 page.DefaultCountry,
                 BusyCalendarIds = busyCalendarIds,
                 WeeklyHours = page.Hours.Weekly.OrderBy(d => d.Key).Select(d => new { Day = d.Key.ToString().ToLowerInvariant(), Ranges = Ranges(d.Value) }),
@@ -93,6 +97,7 @@ internal sealed class BookingPagesExportSection(BookingPageService pages, Bookin
                     End = view.End.ToDateTimeOffset(),
                     b.Name,
                     b.Email,
+                    b.Customer,
                     Answers = b.Answers.Items.Select(a => new { a.Key, Type = BookingFieldTypes.Format(a.Type), a.Label, a.Text, a.Address }),
                     Status = view.Cancelled ? "cancelled" : "confirmed",
                     CancelledBy = b.CancelledBy?.ToString().ToLowerInvariant(),

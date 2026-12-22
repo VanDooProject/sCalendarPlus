@@ -16,6 +16,9 @@ public static class BookingErrors
 
     public static AppException AlreadyStarted() => new(ErrorCodes.Conflict, "The appointment has already started and can no longer be cancelled.");
 
+    /// <summary><c>429 rate_limited</c>: <see cref="BookingPrivacyOptions.MaxPerIpPerDay"/>.</summary>
+    public static AppException TooManyBookings() => new(ErrorCodes.RateLimited, "Too many appointments were booked from this connection today. Try again tomorrow or contact the host.");
+
     public static AppException TooManyPages() =>
         new(ErrorCodes.Conflict, $"A calendar can have at most {Core.Bookings.BookingPage.MaxPagesPerCalendar} booking pages.");
 
@@ -43,4 +46,7 @@ public static class BookingAuditActions
     public const string PageDeleted = "booking_page.deleted";
     public const string Booked = "booking.created";
     public const string Cancelled = "booking.cancelled";
+    public const string CustomerMarked = "booking.customer_marked";
+    public const string CustomerEnded = "booking.customer_ended";
+    public const string GuestDataDeleted = "booking.guest_data_deleted";
 }

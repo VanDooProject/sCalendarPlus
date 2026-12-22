@@ -340,10 +340,12 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
 
         var page = Assert.Single(JsonNode.Parse(json)!["bookingPages"]!.AsArray())!;
         Assert.Equal("First call", (string?)page["title"]);
+        Assert.Equal(90, (int)page["guestDataDays"]!);
         var booking = Assert.Single(page["bookings"]!.AsArray())!;
         Assert.Equal("Gina Guest", (string?)booking["name"]);
         Assert.Equal("Roof", (string?)Assert.Single(booking["answers"]!.AsArray())!["text"]);
         Assert.Equal("confirmed", (string?)booking["status"]);
+        Assert.False((bool)booking["customer"]!);
         Assert.DoesNotContain(token, json, StringComparison.Ordinal);
         Assert.Empty(JsonNode.Parse((await ExportAsync(_olga))["data.json"])!["bookingPages"]!.AsArray());
     }
