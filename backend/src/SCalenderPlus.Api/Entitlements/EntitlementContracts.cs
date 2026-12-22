@@ -11,12 +11,14 @@ namespace SCalenderPlus.Api.Entitlements;
 /// <param name="EventsWithOverrides">Upcoming events with their own permissions, in calendars the user's plan governs.</param>
 /// <param name="OverridesPerEvent">Permission entries on one event.</param>
 /// <param name="HistoryDays">How many days back the history of calendars, events and groups goes.</param>
-public sealed record PlanLimitsResponse(int? OwnedCalendars, int? OwnedGroups, int? MembersPerGroup, int? EventsWithOverrides, int? OverridesPerEvent, int? HistoryDays)
+/// <param name="IcsSubscriptions">External calendars that calendars the user's plan governs are subscribed to.</param>
+/// <param name="MinIcsSyncMinutes">Shortest interval at which subscribed calendars sync, in minutes.</param>
+public sealed record PlanLimitsResponse(int? OwnedCalendars, int? OwnedGroups, int? MembersPerGroup, int? EventsWithOverrides, int? OverridesPerEvent, int? IcsSubscriptions, int MinIcsSyncMinutes, int? HistoryDays)
 {
     public static PlanLimitsResponse From(PlanLimitValues limits)
     {
         ArgumentNullException.ThrowIfNull(limits);
-        return new(limits.OwnedCalendars, limits.OwnedGroups, limits.MembersPerGroup, limits.EventsWithOverrides, limits.OverridesPerEvent, limits.HistoryDays);
+        return new(limits.OwnedCalendars, limits.OwnedGroups, limits.MembersPerGroup, limits.EventsWithOverrides, limits.OverridesPerEvent, limits.IcsSubscriptions, limits.MinIcsSyncMinutes, limits.HistoryDays);
     }
 }
 

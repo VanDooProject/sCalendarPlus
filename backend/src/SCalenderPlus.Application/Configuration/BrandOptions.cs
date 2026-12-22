@@ -10,7 +10,7 @@ namespace SCalenderPlus.Application.Configuration;
 public sealed class BrandOptions
 {
     public const string SectionName = "Brand";
-    public const string DefaultProductName = "sCalenderPlus";
+    public const string DefaultProductName = "sCalendarPlus";
     public const int ProductNameMaxLength = 100;
 
     /// <summary>The product name users see (<c>Brand__ProductName</c>); default <see cref="DefaultProductName"/>.</summary>
@@ -21,6 +21,22 @@ public sealed class BrandOptions
     /// <summary>Optional support address (<c>Brand__SupportEmail</c>), shown in email footers; empty = none.</summary>
     [EmailAddress(ErrorMessage = "Brand:SupportEmail must be an email address.")]
     public string? SupportEmail { get; set; }
+
+    /// <summary>
+    /// Discreet messages (<c>Brand__DiscreetMessages</c>, default off): emails and notifications name no event, group or
+    /// person, because they show up on lock screens and in shared inboxes (docs/product/editions.md §6.1).
+    /// Everything that writes such texts has to respect it.
+    /// </summary>
+    public bool DiscreetMessages { get; set; }
+
+    /// <summary>The first line of an email; without the name when messages are discreet.</summary>
+    public string Greeting(string displayName, bool german) => (DiscreetMessages, german) switch
+    {
+        (true, true) => "Hallo,",
+        (true, false) => "Hi,",
+        (false, true) => $"Hallo {displayName},",
+        (false, false) => $"Hi {displayName},",
+    };
 
     /// <summary>Trims the values; an empty support address means none.</summary>
     internal void Normalize()

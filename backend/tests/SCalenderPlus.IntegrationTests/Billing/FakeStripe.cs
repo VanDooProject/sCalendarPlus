@@ -77,6 +77,13 @@ internal sealed class FakeStripe : HttpMessageHandler
         var form = QueryHelpers.ParseQuery(body).ToDictionary(p => p.Key, p => p.Value.ToString(), StringComparer.Ordinal);
         var operation = $"{request.Method} {request.RequestUri!.AbsolutePath}";
         Requests.Enqueue((operation, form));
+        if (request.Method == HttpMethod.Delete && Subscriptions.TryGetValue(request.RequestUri.Segments[^1], out var cancelled) && cancelled.Status != "canceled")
+        {
+            cancelled = cancelled with { Status = "canceled", EndedAt = SystemClock.Instance.GetCurrentInstant() };
+            Subscriptions[cancelled.Id] = cancelled;
+            return Json(cancelled.ToJson());
+        }
+
         return operation switch
         {
             "POST /v1/customers" => Json(new { id = $"cus_{Interlocked.Increment(ref _customers)}", @object = "customer" }),
