@@ -28,6 +28,12 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<BrandOptions>()
+            .Bind(configuration.GetSection(BrandOptions.SectionName))
+            .PostConfigure(o => o.Normalize())
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddOptions<SignUpOptions>()
             .Bind(configuration.GetSection(SignUpOptions.SectionName))
             .ValidateOnStart();
@@ -71,6 +77,7 @@ public static class DependencyInjection
         services.AddScoped<AccessFence>();
         services.AddScoped<CalendarService>();
         services.AddScoped<CalendarGrantService>();
+        services.AddScoped<CalendarTransferService>();
         services.AddScoped<CalendarPrefsService>();
         services.AddScoped<CalendarGroupLifecycle>();
         services.AddScoped<ShareLinkService>();

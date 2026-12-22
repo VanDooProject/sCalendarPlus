@@ -6,8 +6,9 @@ on:
   pull_request:
     # labeled/unlabeled: re-evaluate the OpenAPI breaking-change gate (label `api-breaking-approved`).
     types: [opened, synchronize, reopened, labeled, unlabeled]
+  # Branches are covered by their pull request; running both would do everything twice.
   push:
-    branches: ['**']
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
@@ -175,7 +176,16 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # Builds the standard edition (frontend/app/src/editions): the default and the white-label build.
       - run: pnpm build
+      - name: Edition leak check (standard build has no poly code or wording)
+        run: pnpm --filter app check:edition-leak
+      - name: Build the poly edition and check it
+        env:
+          VITE_EDITION: poly
+        run: |
+          pnpm --filter app build
+          pnpm --filter app check:edition-leak --edition poly
 
   openapi-breaking:
     name: openapi breaking changes
@@ -234,7 +244,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [api, worker, web]
+        image: [api, worker, web, poly-web]
+        # poly-web: the web image of the poly edition (web.Dockerfile with EDITION=poly).
+        include:
+          - image: poly-web
+            dockerfile: web
+            edition: poly
     env:
       IMAGE: ghcr.io/vandooproject/scalenderplus-${{ matrix.image }}:ci
       TRIVY_VERSION: v0.75.0
@@ -246,14 +261,35 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: deploy/docker/${{ matrix.image }}.Dockerfile
+          file: deploy/docker/${{ matrix.dockerfile || matrix.image }}.Dockerfile
           tags: ${{ env.IMAGE }}
           load: true
           push: false
           build-args: |
             REVISION=${{ github.sha }}
+            ${{ matrix.edition && format('EDITION={0}', matrix.edition) || '' }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      # The OCI title is the image's published name (web: chosen by EDITION in web.Dockerfile).
+      - name: Check image title
+        env:
+          EXPECTED_TITLE: scalenderplus-${{ matrix.image }}
+        run: |
+          title=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.title" }}' "$IMAGE")
+          if [ "$title" != "$EXPECTED_TITLE" ]; then
+            echo "::error::$IMAGE has the title '$title', expected '$EXPECTED_TITLE'"
+            exit 1
+          fi
+      # A web image started as another edition's WEB_IMAGE must exit (deploy/docker/web-start.sh).
+      - name: Web image refuses a mismatched WEB_IMAGE
+        if: ${{ matrix.image == 'web' || matrix.dockerfile == 'web' }}
+        run: |
+          rc=0
+          docker run --rm -e EXPECTED_WEB_IMAGE=scalenderplus-other-web "$IMAGE" || rc=$?
+          if [ "$rc" -ne 64 ]; then
+            echo "::error::expected exit code 64 for a mismatched WEB_IMAGE, got $rc"
+            exit 1
+          fi
       # No iCal feed secret in the proxy's access or error log (ical-caldav.md §1.1).
       - name: Web image redacts feed secrets in its logs
         if: ${{ matrix.image == 'web' }}
@@ -286,9 +322,12 @@ jobs:
           if [ -f "trivy-${{ matrix.image }}.txt" ]; then
             { echo "### Trivy: ${{ matrix.image }} (HIGH/CRITICAL)"; echo '```'; cat "trivy-${{ matrix.image }}.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
+      # The fullstack suite runs the standard edition.
       - name: Save image for e2e-fullstack
+        if: ${{ !matrix.edition }}
         run: docker save "$IMAGE" | gzip -1 > "image-${{ matrix.image }}.tar.gz"
       - uses: actions/upload-artifact@v7
+        if: ${{ !matrix.edition }}
         with:
           name: image-${{ matrix.image }}
           path: image-${{ matrix.image }}.tar.gz

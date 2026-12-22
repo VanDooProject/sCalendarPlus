@@ -14,6 +14,7 @@ import {
   resetMockAuth,
 } from '@scalenderplus/api-client/mocks'
 import type { EventResponse } from '@scalenderplus/api-client'
+import { defaultConfig } from '@/config'
 import { eventLinkDate } from '@/composables/eventLink'
 import {
   byTestId,
@@ -266,7 +267,7 @@ describe('share links', () => {
   it('needs no confirmed email on instances without email', async () => {
     resetMockAuth({ user: { emailVerified: false } })
     await mountApp(`/calendars/${mockShareLink.calendarId}/settings`, {
-      config: { environment: 'test', emailEnabled: false },
+      config: { ...defaultConfig, environment: 'test', emailEnabled: false },
     })
     await until(() => queryTestId('share-links') !== null)
     expect(queryTestId('share-links-verify')).toBeNull()
