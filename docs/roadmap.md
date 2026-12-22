@@ -119,6 +119,7 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 - [ ] **feat(api): reminders** — Per-user reminders (email), `reminder.dispatch` job, only `Le ≥ read`. *AC:* reminder fires within 1 min of due time in fullstack test.
 - [ ] **feat(web): web push for reminders** — VAPID, push subscriptions. *AC:* push delivered in Chromium e2e with mocked push service.
 - [ ] **feat(api): in-app notifications and email digests** — Permission evaluated at send time. *AC:* user who lost access gets no digest entry for that event.
+- [x] **feat(api): Telegram notifications** — Linked chat per user (private or group), per-type setting, shared `IUserNotifier` for all channels. *AC:* invitation arrives in the linked chat; without a bot token nothing changes.
 - [ ] **feat(api): attendees and RSVP (internal)** — Invite users, RSVP, implicit read override under override rights. *AC:* `edit` user inviting an outsider → 403; manager invite → outsider sees event in Shared with me.
 - [ ] **feat(web): full-text search** — Within permissions, `Le ≥ read` only. *AC:* search never matches `none` or `free_busy` events (authz test).
 - [ ] **feat(web): categories and filters** — *AC:* category filter persists per user and appears in feeds as CATEGORIES.
@@ -157,7 +158,7 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 ## Open questions for the owner
 
 1. **Name**: keep "sCalenderPlus" (note: "Calender" spelling) or rename before the landing page/domains (M7)? Namespaces use `SCalenderPlus` until decided.
-2. **License / self-host**: AGPL-3.0 open source (proposed), source-available, or closed with self-host only for paying customers? Needed for the `LICENSE` file in M0.
+2. **License / self-host**: decided 2026-12-22: proprietary, all rights reserved (`LICENSE`); self-hosting later with a paid license. Still open: its price and terms.
 3. **Pricing**: confirm Pro €12/month and Team €8/seat with free read-only people; non-profit discount yes/no.
 4. **Free override limit**: 10 active events with overrides — generous enough to hook, strict enough to convert? A family using "private" entries may hit it within weeks (Fiona persona). Validate in beta.
 5. **Primary market/language**: DACH + EN at launch as assumed?
