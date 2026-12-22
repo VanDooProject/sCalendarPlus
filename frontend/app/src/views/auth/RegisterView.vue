@@ -7,6 +7,7 @@ import { UiButton, UiField, UiInput } from '@scalenderplus/ui'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
 import FormAlert from '@/components/FormAlert.vue'
+import LegalLink from '@/components/LegalLink.vue'
 import PasswordInput from '@/components/PasswordInput.vue'
 import TextLink from '@/components/TextLink.vue'
 import { useForm, useValidators } from '@/composables/form'
@@ -30,13 +31,19 @@ const fromInvite = computed(() => next.value?.startsWith('/invite') ?? false)
 const loginLink = computed(() => ({ name: 'login', query: next.value ? { next: next.value } : {} }))
 
 const form = useForm(
-  { displayName: '', email: '', password: '' },
+  { displayName: '', email: '', password: '', confirm: '' },
   {
     formRef,
     validate: (v) => ({
       displayName: rules.required(v.displayName),
       email: rules.email(v.email),
       password: rules.password(v.password),
+      confirm:
+        v.confirm === ''
+          ? t('validation.required')
+          : v.confirm !== v.password
+            ? t('validation.passwordMismatch')
+            : undefined,
     }),
   },
 )
@@ -131,6 +138,35 @@ async function submit() {
           data-testid="register-password"
         />
       </UiField>
+      <UiField :label="t('auth.repeatPassword')" :errors="form.errors('confirm')" required>
+        <PasswordInput
+          v-model="form.values.confirm"
+          name="confirm"
+          autocomplete="new-password"
+          data-testid="register-confirm"
+        />
+      </UiField>
+      <i18n-t
+        keypath="legal.agreement"
+        tag="p"
+        scope="global"
+        class="text-xs leading-relaxed text-on-surface-muted"
+        data-testid="register-legal"
+      >
+        <template #terms>
+          <LegalLink doc="terms" class="font-medium text-primary" data-testid="register-terms">{{
+            t('legal.termsLink')
+          }}</LegalLink>
+        </template>
+        <template #privacy>
+          <LegalLink
+            doc="privacy"
+            class="font-medium text-primary"
+            data-testid="register-privacy"
+            >{{ t('legal.privacyLink') }}</LegalLink
+          >
+        </template>
+      </i18n-t>
       <UiButton
         type="submit"
         size="lg"
