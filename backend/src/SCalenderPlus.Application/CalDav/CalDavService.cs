@@ -259,7 +259,7 @@ public sealed class CalDavService(
                         throw EventErrors.UidConflict(); // another event must not take this one's place
                     }
                 },
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
             return false;
         }
 

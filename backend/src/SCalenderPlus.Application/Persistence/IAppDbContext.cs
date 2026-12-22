@@ -75,6 +75,12 @@ public interface IAppDbContext
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Stops tracking everything loaded or staged so far, for long jobs that save item by item: otherwise every save
+    /// looks through all earlier items, and a failed one is tried again with the next.
+    /// </summary>
+    void StopTracking();
+
+    /// <summary>
     /// Runs <paramref name="operation"/> in one database transaction, for use cases whose collaborators save on
     /// their own (e.g. ASP.NET Core Identity's user manager): every <see cref="SaveChangesAsync"/> inside commits
     /// only when the operation completes; an exception rolls all of them back.

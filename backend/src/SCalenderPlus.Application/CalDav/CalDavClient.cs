@@ -98,7 +98,7 @@ public sealed class CalDavClient(IDavTransport transport)
         {
             found.AddRange(Objects(response));
         }
-        else if (response.Status is 401 or 402 or 403)
+        else if (response.Status == 401)
         {
             throw new RemoteCalendarAccessDeniedException();
         }
@@ -260,7 +260,8 @@ public sealed class CalDavClient(IDavTransport transport)
 
         throw response.Status switch
         {
-            401 or 402 or 403 => new RemoteCalendarAccessDeniedException(),
+            401 => new RemoteCalendarAccessDeniedException(),
+            402 or 403 => new RemoteCalendarAccessDeniedException(CalDavErrors.Forbidden),
             404 or 410 => new RemoteCalendarUnreachableException(CalDavErrors.CalendarGone),
             405 or (>= 200 and < 300) => new RemoteCalendarUnreachableException(CalDavErrors.NotCalDav),
             _ => new RemoteCalendarUnreachableException(CalDavErrors.HttpError),

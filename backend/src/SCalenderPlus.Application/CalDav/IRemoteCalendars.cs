@@ -86,6 +86,9 @@ public static class CalDavErrors
     public const string Redirect = "redirect";
     public const string AccessDenied = "access_denied";
 
+    /// <summary>The sign-in works, but not for this calendar.</summary>
+    public const string Forbidden = "forbidden";
+
     /// <summary>The server answered, but not like a CalDAV server, or it reports an error.</summary>
     public const string HttpError = "http_error";
     public const string TooLarge = "too_large";
@@ -99,6 +102,9 @@ public static class CalDavErrors
 
     /// <summary>The user can no longer manage the local calendar.</summary>
     public const string LostAccess = "lost_access";
+
+    /// <summary>Two-way sync is not part of the plan of the local calendar's owner: remote changes still arrive.</summary>
+    public const string PlanReadOnly = "plan_read_only";
 
     /// <summary>Suspiciously many events disappeared remotely; the user must confirm.</summary>
     public const string ManyDeletions = "many_deletions";
