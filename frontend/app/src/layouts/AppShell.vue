@@ -17,6 +17,7 @@ import NotificationMenu from '@/components/NotificationMenu.vue'
 import OnboardingChecklist from '@/components/onboarding/OnboardingChecklist.vue'
 import SkipLink from '@/components/SkipLink.vue'
 import ThemeMenu from '@/components/ThemeMenu.vue'
+import TrialEndingBanner from '@/components/TrialEndingBanner.vue'
 import TrialNotice from '@/components/TrialNotice.vue'
 import UserMenu from '@/components/UserMenu.vue'
 import { useLoadState } from '@/composables/loadState'
@@ -123,6 +124,7 @@ onBeforeUnmount(() => window.removeEventListener('online', onOnline))
         v-if="user?.deletionScheduledFor"
         :purge-at="user.deletionScheduledFor"
       />
+      <TrialEndingBanner v-if="user" />
 
       <main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div v-if="sessionState.loading.value" class="flex justify-center py-24">

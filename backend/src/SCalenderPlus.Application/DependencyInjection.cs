@@ -90,6 +90,7 @@ public static class DependencyInjection
         services.AddSingleton<AccountEmails>();
         services.AddScoped<AccountDeletionService>();
         services.AddScoped<AccountPurgeService>();
+        services.AddSingleton<TrialEmails>();
         services.AddSingleton<EmailDomainPolicy>();
         services.AddScoped<ApiTokenService>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
@@ -265,6 +266,8 @@ public static class DependencyInjection
         services.AddSingleton(new RecurringJob(HistoryTrimJobHandler.JobType, new LocalTime(3, 30)));
         services.AddScoped<IJobHandler, PlanEnforcementJobHandler>();
         services.AddSingleton(new RecurringJob(PlanEnforcementJobHandler.JobType, new LocalTime(2, 30)));
+        services.AddScoped<IJobHandler, TrialReminderJobHandler>();
+        services.AddSingleton(new RecurringJob(TrialReminderJobHandler.JobType, new LocalTime(8, 0)));
 
         return services;
     }
