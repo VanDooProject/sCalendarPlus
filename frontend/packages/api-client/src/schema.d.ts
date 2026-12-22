@@ -1566,6 +1566,138 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/caldav-connections': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My accounts on external calendar servers, with their linked calendars
+     * @description Passwords are never returned.
+     */
+    get: operations['ListCalDavConnections']
+    put?: never
+    /**
+     * Connect an account on an external calendar server
+     * @description Signs in first; when that fails: 422 caldav_failed with reason (access_denied, not_caldav, unreachable, timeout, blocked_address, redirect, http_error, too_large). The password is stored encrypted. The same account again or more than 10: 409 conflict. Needs a verified email.
+     */
+    post: operations['CreateCalDavConnection']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/caldav-connections/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Disconnect an account
+     * @description Deletes the stored password and ends all syncs with it. Events stay where they are, on both sides.
+     */
+    delete: operations['DeleteCalDavConnection']
+    options?: never
+    head?: never
+    /**
+     * Rename an account or enter its new password (JSON Merge Patch)
+     * @description Absent or null members stay unchanged. A new password is tried first (422 caldav_failed) and resumes the sync.
+     */
+    patch: operations['UpdateCalDavConnection']
+    trace?: never
+  }
+  '/api/v1/caldav-connections/{id}/calendars': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The calendars the account has now (asks the server)
+     * @description Failures: 422 caldav_failed with reason, as when connecting.
+     */
+    get: operations['ListRemoteCalendars']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/caldav-connections/{id}/links': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Link one of the account's calendars
+     * @description two_way and pull_only sync it with a calendar I manage (calendarId) and queue the first sync; live_only is for booking pages and never copies its events. Events with permissions of their own are not sent unless sendRestricted. two_way on the Free plan: 402 plan_limit_reached; either calendar linked already: 409 conflict; frozen: 409 calendar_frozen.
+     */
+    post: operations['CreateCalDavLink']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/caldav-links/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Unlink a calendar
+     * @description Ends the sync. Events stay where they are, on both sides.
+     */
+    delete: operations['DeleteCalDavLink']
+    options?: never
+    head?: never
+    /**
+     * Change the direction of a synced calendar (JSON Merge Patch)
+     * @description Absent or null members stay unchanged. live_only cannot be changed to or from.
+     */
+    patch: operations['UpdateCalDavLink']
+    trace?: never
+  }
+  '/api/v1/caldav-links/{id}/sync': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sync now
+     * @description Queues a sync and answers 202; lastRunAt changes when it is done. confirmDeletions=true also deletes the pendingDeletions events that disappeared on the other server. live_only or needsReconnect: 409 conflict.
+     */
+    post: operations['SyncCalDavLink']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/ical/v1/{token}.ics': {
     parameters: {
       query?: never
@@ -1824,6 +1956,43 @@ export interface components {
     BookingTokenRequest: {
       token: string
     }
+    CalDavConnectionListResponse: {
+      items: components['schemas']['CalDavConnectionResponse'][]
+    }
+    CalDavConnectionResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      /** Format: uri */
+      serverUrl: string
+      username: string
+      needsReconnect: boolean
+      links: components['schemas']['CalDavLinkResponse'][]
+      /** Format: date-time */
+      createdAt: string
+    }
+    CalDavLinkResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uri */
+      url: string
+      name: string
+      mode: string
+      /** Format: uuid */
+      calendarId: null | string
+      sendRestricted: boolean
+      /** Format: date-time */
+      lastRunAt: null | string
+      /** Format: date-time */
+      lastSuccessAt: null | string
+      lastError: null | string
+      /** Format: int32 */
+      pendingDeletions: number
+      /** Format: int32 */
+      eventCount: number
+      /** Format: int32 */
+      skippedCount: number
+    }
     CalendarListResponse: {
       items: components['schemas']['CalendarResponse'][]
       nextCursor: null | string
@@ -1930,6 +2099,19 @@ export interface components {
       locale?: null | string
       timeZone?: null | string
     }
+    CreateCalDavConnectionRequest: {
+      name?: null | string
+      serverUrl: string
+      username: string
+      password: string
+    }
+    CreateCalDavLinkRequest: {
+      url: string
+      mode: string
+      /** Format: uuid */
+      calendarId?: null | string
+      sendRestricted?: boolean
+    }
     CreateCalendarRequest: {
       name: string
       description?: null | string
@@ -2027,6 +2209,7 @@ export interface components {
       | 'bad_request'
       | 'billing_owner_must_be_owner'
       | 'billing_owner_transfer_required'
+      | 'caldav_failed'
       | 'calendar_frozen'
       | 'conflict'
       | 'csrf_header_missing'
@@ -2601,6 +2784,15 @@ export interface components {
       locale?: null | string
       timeZone?: null | string
     }
+    RemoteCalendarListResponse: {
+      items: components['schemas']['RemoteCalendarResponse'][]
+    }
+    RemoteCalendarResponse: {
+      /** Format: uri */
+      url: string
+      name: string
+      readOnly: boolean
+    }
     ReplaceOverridesRequest: {
       overrides: null | components['schemas']['OverrideRequest'][]
     }
@@ -2733,6 +2925,14 @@ export interface components {
       enabled: boolean
       /** Format: int32 */
       recoveryCodesLeft: number
+    }
+    UpdateCalDavConnectionRequest: {
+      name?: null | string
+      password?: null | string
+    }
+    UpdateCalDavLinkRequest: {
+      mode?: null | string
+      sendRestricted?: null | boolean
     }
     UpdateCalendarRequest: {
       name?: null | string
@@ -6316,6 +6516,295 @@ export interface operations {
     responses: {
       /** @description No Content */
       204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListCalDavConnections: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CalDavConnectionListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateCalDavConnection: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateCalDavConnectionRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CalDavConnectionResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteCalDavConnection: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateCalDavConnection: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['UpdateCalDavConnectionRequest']
+        'application/json': components['schemas']['UpdateCalDavConnectionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CalDavConnectionResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListRemoteCalendars: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RemoteCalendarListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateCalDavLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateCalDavLinkRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CalDavLinkResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteCalDavLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateCalDavLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['UpdateCalDavLinkRequest']
+        'application/json': components['schemas']['UpdateCalDavLinkRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CalDavLinkResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SyncCalDavLink: {
+    parameters: {
+      query?: {
+        confirmDeletions?: boolean
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
         headers: {
           [name: string]: unknown
         }

@@ -116,7 +116,8 @@ public sealed class EventIcsService(
     /// Makes the event equal to <paramref name="source"/> (level ≥ <c>edit</c>); its UID, creator and overrides stay.
     /// Returns whether anything changed: an equal object writes nothing.
     /// </summary>
-    public Task<bool> ReplaceAsync(Guid actorId, Guid eventId, EventObject source, Action<EventView>? precondition = null, CancellationToken cancellationToken = default)
+    /// <param name="keepAlarms">Leave the actor's reminders alone (<see cref="EventObject.Alarms"/> is ignored).</param>
+    public Task<bool> ReplaceAsync(Guid actorId, Guid eventId, EventObject source, Action<EventView>? precondition = null, bool keepAlarms = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
         return db.InTransactionAsync(async ct =>
@@ -129,8 +130,8 @@ public sealed class EventIcsService(
             Overwrite(ev, source.Event, now);
             var after = EventAudit.State(ev);
             var changed = after != before || Exceptions(ev) != beforeExceptions;
-            var alarms = await db.EventAlarms.SingleOrDefaultAsync(a => a.EventId == eventId && a.UserId == actorId, ct).ConfigureAwait(false);
-            var alarmsChanged = SetAlarms(eventId, actorId, alarms, source.Alarms);
+            var alarms = keepAlarms ? null : await db.EventAlarms.SingleOrDefaultAsync(a => a.EventId == eventId && a.UserId == actorId, ct).ConfigureAwait(false);
+            var alarmsChanged = !keepAlarms && SetAlarms(eventId, actorId, alarms, source.Alarms);
             if (!changed && !alarmsChanged)
             {
                 return false;

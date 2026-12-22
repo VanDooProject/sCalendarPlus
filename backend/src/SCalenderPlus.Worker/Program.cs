@@ -35,6 +35,7 @@ public sealed class Program
         builder.Services.AddHostedService<BookingRetentionService>();
         builder.Services.AddHostedService<SubscriptionTickService>();
         builder.Services.AddHostedService<RecurringJobService>();
+        builder.Services.AddHostedService<CalDavSyncTickService>();
         builder.Services.AddPlatformHealthChecks()
             .AddCheck<JobLoopHealthCheck>("job-loop", tags: [HealthEndpoints.ReadyTag]);
 

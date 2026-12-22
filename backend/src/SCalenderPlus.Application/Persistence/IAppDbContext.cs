@@ -87,7 +87,22 @@ public interface IAppDbContext
     /// <summary>Personal reminders set in CalDAV clients (<c>event_alarms</c>).</summary>
     DbSet<EventAlarms> EventAlarms { get; }
 
+    /// <summary>Accounts on external CalDAV servers (<c>caldav_connections</c>), with encrypted passwords.</summary>
+    DbSet<CalDavConnection> CalDavConnections { get; }
+
+    /// <summary>Remote calendars that are synced or used live (<c>caldav_links</c>).</summary>
+    DbSet<CalDavLink> CalDavLinks { get; }
+
+    /// <summary>Remote events of synced links (<c>caldav_linked_events</c>).</summary>
+    DbSet<CalDavLinkedEvent> CalDavLinkedEvents { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stops tracking everything loaded or staged so far, for long jobs that save item by item: otherwise every save
+    /// looks through all earlier items, and a failed one is tried again with the next.
+    /// </summary>
+    void StopTracking();
 
     /// <summary>
     /// Runs <paramref name="operation"/> in one database transaction, for use cases whose collaborators save on

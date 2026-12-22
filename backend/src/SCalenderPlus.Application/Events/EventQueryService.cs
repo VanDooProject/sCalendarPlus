@@ -169,6 +169,16 @@ public sealed partial class EventQueryService(
             .ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>The ids of all live events of a calendar (no permission check: callers resolve them with <see cref="ByIdsAsync"/>).</summary>
+    public async Task<IReadOnlyList<Guid>> LiveIdsAsync(Guid calendarId, CancellationToken cancellationToken = default) =>
+        await db.Events.Where(e => e.CalendarId == calendarId && e.DeletedAt == null).OrderBy(e => e.Id).Select(e => e.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    /// <summary>The live event with this UID (no permission check, like <see cref="LiveIdsAsync"/>).</summary>
+    public Task<Guid?> IdByUidAsync(Guid calendarId, string uid, CancellationToken cancellationToken = default) =>
+        db.Events.Where(e => e.CalendarId == calendarId && e.Uid == uid && e.DeletedAt == null).Select(e => (Guid?)e.Id)
+            .SingleOrDefaultAsync(cancellationToken);
+
     /// <summary>Whether a live event of <paramref name="calendarId"/> has <paramref name="uid"/> (no permission check: UIDs are per calendar).</summary>
     public Task<bool> UidTakenAsync(Guid calendarId, string uid, CancellationToken cancellationToken = default) =>
         db.Events.AnyAsync(e => e.CalendarId == calendarId && e.Uid == uid && e.DeletedAt == null, cancellationToken);
