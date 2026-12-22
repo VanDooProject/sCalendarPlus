@@ -24,7 +24,7 @@ sCalendarPlus is a shared calendar SaaS whose core idea is **different permissio
 | [architecture/data-model.md](architecture/data-model.md) | Tables, keys, indexes, recurrence storage, time zone handling |
 | [architecture/ical-caldav.md](architecture/ical-caldav.md) | Personalised iCal feeds, access labels, caching; CalDAV plan with per-event ACL enforcement |
 | [architecture/sync.md](architecture/sync.md) | Client matrix, honest real-time story, Google Calendar API / Microsoft Graph sync and import |
-| [architecture/privacy-levels.md](architecture/privacy-levels.md) | Privacy levels C/B/A (end-to-end encryption), key management, cover titles |
+| [architecture/privacy-levels.md](architecture/privacy-levels.md) | Privacy levels 0–3 (opt-in end-to-end encryption), key management, cover titles |
 | [architecture/llm-import.md](architecture/llm-import.md) | Scheduled import pipeline, LLM extraction, dedupe, review queue, cost and safety controls |
 | [architecture/api.md](architecture/api.md) | REST v1 conventions, auth, RFC 9457 errors, resources, OpenAPI and typed client generation |
 
@@ -55,5 +55,5 @@ sCalendarPlus is a shared calendar SaaS whose core idea is **different permissio
 - **Plans**: Free (forever, power features limited — e.g. 10 active events with overrides, 1 import source weekly with review), Pro €12/month, Team €8/seat/month with free viewers; billing via pluggable `IBillingProvider` (Stripe or none).
 - **Reverse trial**: every new account gets Pro limits for 90 days (`Plans__TrialDays`, billing on only), then falls back to Free under the graceful downgrade rules; `GET /me/entitlements` reports plan, `trialEndsAt` and limits.
 - **Editions**: one codebase, two editions (`standard`, white-labelable; `poly`), each a fully independent deployment with its own database; edition chosen at build time (`VITE_EDITION`, CI leak check), branding at runtime (`PUBLIC_BRAND_*`, `Brand__*`).
-- **Privacy**: per-calendar privacy levels C (server sees everything, built) → B (content end-to-end encrypted) → A (everything encrypted), raise-only; cover titles show `free_busy` viewers a chosen text instead of "Busy".
+- **Privacy**: per-calendar privacy levels 0 (server sees everything, built), 1 (details end-to-end encrypted), 2 (title too) and 3 (everything in opaque month blobs, own apps only), opt-in and free; levels 1 and 2 keep times readable so feeds and sync keep working; cover titles show `free_busy` viewers a chosen text instead of "Busy".
 - **Sync**: feeds are polling; real-time only in our own clients and via Google/Microsoft API write-through (later); we only control data whose source is us.
