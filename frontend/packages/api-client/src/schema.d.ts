@@ -210,6 +210,47 @@ export interface paths {
     patch: operations['UpdateMe']
     trace?: never
   }
+  '/api/v1/me/export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** State of my personal data export */
+    get: operations['GetDataExport']
+    put?: never
+    /**
+     * Request a personal data export (built in the background)
+     * @description Replaces a finished export; while one is pending, answers with that one. The zip holds data.json and one .ics file per calendar and can be downloaded for 7 days.
+     */
+    post: operations['RequestDataExport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/export/download': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Download my finished export (zip)
+     * @description 404 unless the export is ready and not expired.
+     */
+    get: operations['DownloadDataExport']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/me/two-factor': {
     parameters: {
       query?: never
@@ -290,6 +331,47 @@ export interface paths {
     /** Replace all recovery codes (confirm with password or code); returns the new codes once */
     post: operations['RegenerateRecoveryCodes']
     delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/api-tokens': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My usable API tokens (never the secret)
+     * @description Oldest first, without expired and revoked ones. disabled: over the plan's limit after a downgrade; requests with it get 402 plan_limit_reached.
+     */
+    get: operations['ListApiTokens']
+    put?: never
+    /**
+     * Create an API token (the secret is shown once)
+     * @description scopes: account:read, calendars:read, calendars:write, events:read, events:write, groups:read, groups:write, webhooks:write; a write scope does not include read. Scopes only narrow what I may do. expiresInDays: 1–366, or absent for no expiry. Over the plan's limit: 402 plan_limit_reached; write scopes on a read-only plan: 402 feature_not_in_plan.
+     */
+    post: operations['CreateApiToken']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/api-tokens/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Revoke an API token (idempotent) */
+    delete: operations['RevokeApiToken']
     options?: never
     head?: never
     patch?: never
@@ -535,6 +617,26 @@ export interface paths {
     patch: operations['UpdateCalendar']
     trace?: never
   }
+  '/api/v1/calendars/{id}/transfer': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Hand the calendar to a group I administer, or take a group's calendar over (owners only, requires If-Match)
+     * @description groupId: a group where the caller is admin or owner (below: 403, not a member: 404); null or absent: the caller becomes the owner. Events, their permission overrides and the grants stay. keepGroupAccess (default true) turns the former group's role defaults into grants; false takes its members' access and their individual event shares away. The new owner's plan applies at once: without a free calendar slot 409 transfer_would_freeze (limit, plan) unless acceptFreeze is true, then the calendar is frozen; a frozen calendar thaws when there is room. The current owner again: 400.
+     */
+    post: operations['TransferCalendar']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/calendars/{id}/grants': {
     parameters: {
       query?: never
@@ -651,6 +753,50 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/calendars/{id}/ics-subscriptions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * External calendars this calendar subscribes to (manage)
+     * @description Ordered by creation, with the state of the last sync. Only the host of each URL is returned (the URL is often a secret). Below manage: 403; no level: 404.
+     */
+    get: operations['ListIcsSubscriptions']
+    put?: never
+    /**
+     * Subscribe the calendar to an external .ics URL (manage)
+     * @description url: http(s) or webcal, without credentials. The first sync is queued at once, later ones every intervalMinutes (at least minIntervalMinutes of the list). Counts against ics_subscriptions of the owner's plan (402 plan_limit_reached). Frozen calendars: 409 calendar_frozen; the same URL again: 409 conflict. Needs a verified email.
+     */
+    post: operations['CreateIcsSubscription']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/calendars/{id}/ics-subscriptions/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Load an external calendar and report what subscribing would import (manage; stores nothing)
+     * @description Same report as ics-upload with dryRun=true. The URL cannot be loaded: 422 ics_fetch_failed with reason (unreachable, timeout, blocked_address, redirect, access_denied, not_found, http_error, too_large); its content: 422 ics_invalid, ics_too_many_events or ics_too_complex. Needs a verified email.
+     */
+    post: operations['PreviewIcsSubscription']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/me/calendar-prefs': {
     parameters: {
       query?: never
@@ -691,6 +837,114 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/me/event-filter': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My category filter (with ETag)
+     * @description Clients show only events with one of these categories (ignoring case); empty: no filter. GET /events is not filtered.
+     */
+    get: operations['GetMyEventFilter']
+    /**
+     * Replace my category filter (requires If-Match)
+     * @description At most 50 names of up to 50 characters; an empty list removes the filter. If-Match: the ETag of GET /me/event-filter (or *).
+     */
+    put: operations['PutMyEventFilter']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/entitlements': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My plan and its limits
+     * @description plan: free, pro, team or selfhost. trialEndsAt: end of the reverse trial while it runs (plan pro, then free), else null. limits: null = unlimited. The plan of a resource's owner governs it (a group's billing owner, a calendar's owner), so limits of shared resources may differ from mine.
+     */
+    get: operations['GetMyEntitlements']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/abuse-reports': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Report a publicly shared calendar
+     * @description url: the address of the share link. 404 when no active link has it. Stored without the address and without the sender's IP; details and email are deleted when an admin resolves the report.
+     */
+    post: operations['CreateAbuseReport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/ics-subscriptions/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Unsubscribe (manage)
+     * @description Deletes the imported events too, except those edited or moved here; keepEvents=true keeps all of them.
+     */
+    delete: operations['DeleteIcsSubscription']
+    options?: never
+    head?: never
+    /**
+     * Rename, reschedule, pause or resume a subscription (manage; JSON Merge Patch)
+     * @description Absent or null members stay unchanged. Resuming (enabled: true) syncs at once and makes the caller the creator of events imported from then on.
+     */
+    patch: operations['UpdateIcsSubscription']
+    trace?: never
+  }
+  '/api/v1/ics-subscriptions/{id}/sync': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sync now (manage)
+     * @description Queues a sync and answers 202; lastRunAt changes when it is done. Paused: 409 conflict.
+     */
+    post: operations['SyncIcsSubscription']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/events': {
     parameters: {
       query?: never
@@ -700,7 +954,7 @@ export interface paths {
     }
     /**
      * Events in a time window, as I see them (not paged)
-     * @description Events of every calendar I see (or only calendarIds; unknown or invisible ids are ignored) plus events shared with me, overlapping [from, to) (RFC 3339 instants; at most 13 months), ordered by start; each with myLevel. free_busy events come as the busy projection (title null, times only); transparent events are left out for free_busy, and none-level events never appear. All-day events are dates: with timeZone (IANA) they are placed by their dates in that zone, without it every all-day event whose dates overlap the window in some zone (UTC−12 … UTC+14) is returned. Series: without expand their master (with recurrence and exceptions) when an occurrence overlaps the window (sync clients); with expand=occurrences each occurrence in the window (occurrenceId, recurrenceId, exceptions applied, cancelled ones left out; etag = the series' ETag) for calendar views. At most 5,000 items (truncated: true when more matched; at most 1,000 occurrences per series).
+     * @description Events of every calendar I see (or only calendarIds; unknown or invisible ids are ignored) plus events shared with me, overlapping [from, to) (RFC 3339 instants; at most 13 months), ordered by start; each with myLevel. free_busy events come as the busy projection (title null, times and coverTitle only); transparent events are left out for free_busy, and none-level events never appear. All-day events are dates: with timeZone (IANA) they are placed by their dates in that zone, without it every all-day event whose dates overlap the window in some zone (UTC−12 … UTC+14) is returned. Series: without expand their master (with recurrence and exceptions) when an occurrence overlaps the window (sync clients); with expand=occurrences each occurrence in the window (occurrenceId, recurrenceId, exceptions applied, cancelled ones left out; etag = the series' ETag) for calendar views. At most 5,000 items (truncated: true when more matched; at most 1,000 occurrences per series).
      */
     get: operations['ListEvents']
     put?: never
@@ -709,6 +963,46 @@ export interface paths {
      * @description Timed ({ dateTime, timeZone }, zone default: the calendar's) or all-day ({ date }, end exclusive). A local time in a DST gap is shifted forward and reported in warnings (time_shifted_dst_gap); an ambiguous one takes the earlier offset (time_ambiguous_earlier_offset). With recurrence ({ rrule, rdates?, exdates? }) a series whose first occurrence is start/end; unsupported RRULE parts: 422 recurrence_not_supported, malformed: 422 recurrence_invalid. Below contribute: 403; no level: 404. Frozen calendars: 409 calendar_frozen. Duplicate uid: 409 uid_conflict.
      */
     post: operations['CreateEvent']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/events/search': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Full-text search in the events I may read
+     * @description q (2–200 characters, at most 10 words): every word must occur in title, description or location as a word prefix; case and accents are ignored. Upcoming events first (by start), then past ones (latest first). A series appears once, as its next occurrence (its last one when it is over) or as the one modified occurrence that matches. Events seen only as busy never match. limit: 1–100 (default 25); truncated: true when more match.
+     */
+    get: operations['SearchEvents']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/events/categories': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Categories of the events I may read
+     * @description Distinct names ignoring case, sorted, at most 500; categories of events seen only as busy are left out.
+     */
+    get: operations['ListEventCategories']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -724,7 +1018,7 @@ export interface paths {
     }
     /**
      * An event I see (with ETag)
-     * @description free_busy callers get the busy projection (times only, title null). 404 for events the caller has no level on, and for transparent events at free_busy (no existence leaks).
+     * @description free_busy callers get the busy projection (times and coverTitle only, title null). 404 for events the caller has no level on, and for transparent events at free_busy (no existence leaks).
      */
     get: operations['GetEvent']
     put?: never
@@ -738,7 +1032,7 @@ export interface paths {
     head?: never
     /**
      * Change an event, or all occurrences of a series (edit; JSON Merge Patch, requires If-Match)
-     * @description Absent or null members stay unchanged; an empty description, location, url or color, or empty categories, remove the value. recurrence: a new rule (or null to stop recurring). Series: when the first occurrence moves, the exceptions (and rdates/exdates unless recurrence is given) shift with it; exceptions that no longer match an occurrence are dropped and listed in droppedExceptions. Below edit: 403. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /events/{id} (or *); stale: 412.
+     * @description Absent or null members stay unchanged (except coverTitle: null removes it); an empty coverTitle, description, location, url or color, or empty categories, remove the value. recurrence: a new rule (or null to stop recurring). Series: when the first occurrence moves, the exceptions (and rdates/exdates unless recurrence is given) shift with it; exceptions that no longer match an occurrence are dropped and listed in droppedExceptions. Below edit: 403. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /events/{id} (or *); stale: 412.
      */
     patch: operations['UpdateEvent']
     trace?: never
@@ -762,7 +1056,7 @@ export interface paths {
     head?: never
     /**
      * Change one occurrence of a series (edit; JSON Merge Patch, requires If-Match of the series)
-     * @description This occurrence only: title, description, location, status, transparency and its times (same kind and zone as the series) — stored as an exception keyed by recurrenceId (the occurrence's original start: UTC instant, or date for all-day series). Values equal to the series' follow the series again. 404: not a series, or no such occurrence (cancelled ones included). Below edit on the series: 403. Frozen calendars: 409. If-Match: the ETag of GET /events/{id} (or *); stale: 412. The response is the occurrence; its ETag header the series' new ETag.
+     * @description This occurrence only: title, coverTitle (null or empty: none for this occurrence), description, location, status, transparency and its times (same kind and zone as the series) — stored as an exception keyed by recurrenceId (the occurrence's original start: UTC instant, or date for all-day series). Values equal to the series' follow the series again. 404: not a series, or no such occurrence (cancelled ones included). Below edit on the series: 403. Frozen calendars: 409. If-Match: the ETag of GET /events/{id} (or *); stale: 412. The response is the occurrence; its ETag header the series' new ETag.
      */
     patch: operations['UpdateOccurrence']
     trace?: never
@@ -845,6 +1139,173 @@ export interface paths {
     get: operations['ExplainEventAccess']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/events/{id}/reminders': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** My reminders of the event (event level read) */
+    get: operations['GetEventReminders']
+    /**
+     * Replace my reminders of the event (event level read)
+     * @description Only for me, for every occurrence of a series. My notification settings decide where reminders arrive. Nothing is sent once I can no longer read the event.
+     */
+    put: operations['ReplaceEventReminders']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/events/{id}/attendees': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Who is invited and how they answered (event level read) */
+    get: operations['ListEventAttendees']
+    put?: never
+    /**
+     * Invite users to the event (event level edit)
+     * @description For the whole event (a series: all occurrences). People who cannot read the event get a user → read override with the invitation, which needs event level manage (else 403 insufficient_permission, also for unknown ids) and follows the rules of PUT /events/{id}/overrides: 422 override_invalid (not selectable), 403 external_sharing_not_allowed, 402 plan_limit_reached. Frozen calendars: 409 calendar_frozen. Needs a verified email.
+     */
+    post: operations['InviteEventAttendees']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/events/{id}/attendees/{userId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Withdraw an invitation (event level edit), or remove myself
+     * @description Read access that came with the invitation ends when the caller has event level manage; otherwise it stays until someone who may change the event's permissions removes it.
+     */
+    delete: operations['RemoveEventAttendee']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/events/{id}/rsvp': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Answer my invitation: accepted, declined or tentative
+     * @description For the whole event (a series: all occurrences); can be changed any time. Not invited: 404.
+     */
+    post: operations['RespondToEvent']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/webhooks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Your webhooks
+     * @description Ordered by creation. The signing secret is never returned again.
+     */
+    get: operations['ListWebhooks']
+    put?: never
+    /**
+     * Add a webhook
+     * @description Returns the signing secret once. calendarIds: 1 to 50 calendars you can see; events: event.created, event.updated, event.deleted, calendar.updated. url: https, default port, public host. Counts against webhooks of your plan (402 plan_limit_reached). Needs a verified email.
+     */
+    post: operations['CreateWebhook']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/webhooks/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Remove a webhook and its delivery log */
+    delete: operations['DeleteWebhook']
+    options?: never
+    head?: never
+    /**
+     * Change a webhook or switch it on or off (JSON Merge Patch)
+     * @description Absent or null members stay unchanged. enabled: false drops what waits to be sent; enabled: true also resets the failures.
+     */
+    patch: operations['UpdateWebhook']
+    trace?: never
+  }
+  '/api/v1/webhooks/{id}/deliveries': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The latest 100 deliveries, newest first
+     * @description Kept for 30 days. Pending ones are retried for 24 hours.
+     */
+    get: operations['ListWebhookDeliveries']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/webhooks/{id}/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a ping
+     * @description Queues a message of type ping and answers 202 with its log entry; look at the deliveries for the result. Switched off or over the plan's limit: 409 conflict.
+     */
+    post: operations['TestWebhook']
     delete?: never
     options?: never
     head?: never
@@ -980,6 +1441,415 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/overview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Numbers of the instance
+     * @description All /admin operations need a session of an admin (404 for everybody else) with two-factor authentication (403 two_factor_required).
+     */
+    get: operations['GetAdminOverview']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/users': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Accounts, newest first (cursor-paginated)
+     * @description search matches parts of email address and name.
+     */
+    get: operations['AdminListUsers']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/users/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** An account with its plan and the numbers of what it owns */
+    get: operations['AdminGetUser']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/users/{id}/suspend': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Suspend an account (idempotent)
+     * @description No sign-in, sessions end within a minute, feeds and share links of the account answer 404. Nothing is deleted. Admins: 409.
+     */
+    post: operations['AdminSuspendUser']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/users/{id}/unsuspend': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Lift a suspension (idempotent)
+     * @description Feeds and share links work again.
+     */
+    post: operations['AdminUnsuspendUser']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/abuse-reports': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Open reports, oldest first; with resolved=true the resolved ones, newest first */
+    get: operations['AdminListAbuseReports']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/abuse-reports/{id}/resolve': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Dismiss a report or take the share link down
+     * @description taken_down revokes the link and closes all open reports about it. Already resolved: 409.
+     */
+    post: operations['AdminResolveAbuseReport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/features': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Feature switches */
+    get: operations['AdminListFeatures']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/features/{key}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Switch a feature on or off
+     * @description Applies at once. Switched-off features answer 403 feature_disabled. Features set by the deployment: 409.
+     */
+    put: operations['AdminSetFeature']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/notifications': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My notification settings and linked Telegram chat (with ETag)
+     * @description telegram.available: the instance has a Telegram bot. The ETag covers the types only, not the chat.
+     */
+    get: operations['GetNotificationSettings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Change how notification types arrive in Telegram (requires If-Match)
+     * @description Only the listed types change. telegram: on, silent (no sound) or off. Emails are not affected.
+     */
+    patch: operations['UpdateNotificationSettings']
+    trace?: never
+  }
+  '/api/v1/me/telegram/link': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * One-time links that connect a Telegram chat
+     * @description Valid for 15 minutes; a new one replaces the previous one. Opening a link in Telegram links the chat (GET /me/notifications then says linked) and replaces the chat linked before. No bot on the instance: 409 conflict; Telegram unreachable: 503 service_unavailable.
+     */
+    post: operations['CreateTelegramLink']
+    /** Unlink the Telegram chat (idempotent) */
+    delete: operations['DeleteTelegramLink']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/telegram/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a test message to the linked chat
+     * @description Queued, so it arrives a moment later. No linked chat: 409 conflict.
+     */
+    post: operations['SendTelegramTest']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/app-passwords': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** My app passwords for calendar apps (without secrets), and the CalDAV server address */
+    get: operations['ListAppPasswords']
+    put?: never
+    /**
+     * Create an app password for a calendar app (shown once)
+     * @description For CalDAV only: sign in to the app with the account's email address and this password. It does not work for the web app or this api. At most 25 active ones (409 conflict). A password reset revokes all of them.
+     */
+    post: operations['CreateAppPassword']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/app-passwords/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Revoke an app password
+     * @description The app using it can no longer sign in; what it already synced stays on the device.
+     */
+    delete: operations['RevokeAppPassword']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/caldav-connections': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My accounts on external calendar servers, with their linked calendars
+     * @description Passwords are never returned.
+     */
+    get: operations['ListCalDavConnections']
+    put?: never
+    /**
+     * Connect an account on an external calendar server
+     * @description Signs in first; when that fails: 422 caldav_failed with reason (access_denied, not_caldav, unreachable, timeout, blocked_address, redirect, http_error, too_large). The password is stored encrypted. The same account again or more than 10: 409 conflict. Needs a verified email.
+     */
+    post: operations['CreateCalDavConnection']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/caldav-connections/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Disconnect an account
+     * @description Deletes the stored password and ends all syncs with it. Events stay where they are, on both sides.
+     */
+    delete: operations['DeleteCalDavConnection']
+    options?: never
+    head?: never
+    /**
+     * Rename an account or enter its new password (JSON Merge Patch)
+     * @description Absent or null members stay unchanged. A new password is tried first (422 caldav_failed) and resumes the sync.
+     */
+    patch: operations['UpdateCalDavConnection']
+    trace?: never
+  }
+  '/api/v1/caldav-connections/{id}/calendars': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The calendars the account has now (asks the server)
+     * @description Failures: 422 caldav_failed with reason, as when connecting.
+     */
+    get: operations['ListRemoteCalendars']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/caldav-connections/{id}/links': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Link one of the account's calendars
+     * @description two_way and pull_only sync it with a calendar I manage (calendarId) and queue the first sync; live_only is for booking pages and never copies its events. Events with permissions of their own are not sent unless sendRestricted. two_way on the Free plan: 402 plan_limit_reached; either calendar linked already: 409 conflict; frozen: 409 calendar_frozen.
+     */
+    post: operations['CreateCalDavLink']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/caldav-links/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Unlink a calendar
+     * @description Ends the sync. Events stay where they are, on both sides.
+     */
+    delete: operations['DeleteCalDavLink']
+    options?: never
+    head?: never
+    /**
+     * Change the direction of a synced calendar (JSON Merge Patch)
+     * @description Absent or null members stay unchanged. live_only cannot be changed to or from.
+     */
+    patch: operations['UpdateCalDavLink']
+    trace?: never
+  }
+  '/api/v1/caldav-links/{id}/sync': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sync now
+     * @description Queues a sync and answers 202; lastRunAt changes when it is done. confirmDeletions=true also deletes the pendingDeletions events that disappeared on the other server. live_only or needsReconnect: 409 conflict.
+     */
+    post: operations['SyncCalDavLink']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/ical/v1/{token}.ics': {
     parameters: {
       query?: never
@@ -1024,6 +1894,33 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    AbuseReportCreator: {
+      /** Format: uuid */
+      id: string
+      email: string
+      displayName: string
+    }
+    AbuseReportListResponse: {
+      items: components['schemas']['AbuseReportResponse'][]
+      nextCursor: null | string
+    }
+    AbuseReportResponse: {
+      /** Format: uuid */
+      id: string
+      reason: string
+      details: null | string
+      reporterEmail: null | string
+      /** Format: date-time */
+      createdAt: string
+      calendarName: string
+      linkLabel: null | string
+      linkActive: boolean
+      creator: null | components['schemas']['AbuseReportCreator']
+      /** Format: date-time */
+      resolvedAt: null | string
+      resolution: null | string
+      note: null | string
+    }
     AcceptInviteRequest: {
       token: string
     }
@@ -1037,6 +1934,123 @@ export interface components {
       level: string
       hiddenAsTransparent?: null | boolean
       steps: components['schemas']['ExplainStepResponse'][]
+    }
+    AdminOverviewResponse: {
+      /** Format: int32 */
+      users: number
+      /** Format: int32 */
+      newUsers: number
+      /** Format: int32 */
+      suspendedUsers: number
+      /** Format: int32 */
+      openAbuseReports: number
+    }
+    AdminUserDetailsResponse: {
+      user: components['schemas']['AdminUserResponse']
+      plan: string
+      /** Format: int32 */
+      calendars: number
+      /** Format: int32 */
+      ownedGroups: number
+      /** Format: int32 */
+      memberships: number
+      /** Format: int32 */
+      activeShareLinks: number
+    }
+    AdminUserListResponse: {
+      items: components['schemas']['AdminUserResponse'][]
+      nextCursor: null | string
+    }
+    AdminUserResponse: {
+      /** Format: uuid */
+      id: string
+      email: string
+      emailVerified: boolean
+      displayName: string
+      twoFactorEnabled: boolean
+      isAdmin: boolean
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      suspendedAt: null | string
+      suspensionReason: null | string
+    }
+    ApiTokenListResponse: {
+      items: components['schemas']['ApiTokenResponse'][]
+    }
+    ApiTokenResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      prefix: string
+      scopes: string[]
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      expiresAt: null | string
+      /** Format: date-time */
+      lastUsedAt: null | string
+      disabled: boolean
+    }
+    AppPasswordListResponse: {
+      items: components['schemas']['AppPasswordResponse'][]
+      /** Format: uri */
+      serverUrl: string
+    }
+    AppPasswordResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      /** Format: date-time */
+      lastUsedAt: null | string
+      /** Format: date-time */
+      createdAt: string
+    }
+    AttendeeResponse: {
+      /** Format: uuid */
+      userId: string
+      displayName: string
+      optional: boolean
+      status: string
+      /** Format: date-time */
+      respondedAt?: null | string
+    }
+    CalDavConnectionListResponse: {
+      items: components['schemas']['CalDavConnectionResponse'][]
+    }
+    CalDavConnectionResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      /** Format: uri */
+      serverUrl: string
+      username: string
+      needsReconnect: boolean
+      links: components['schemas']['CalDavLinkResponse'][]
+      /** Format: date-time */
+      createdAt: string
+    }
+    CalDavLinkResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uri */
+      url: string
+      name: string
+      mode: string
+      /** Format: uuid */
+      calendarId: null | string
+      sendRestricted: boolean
+      /** Format: date-time */
+      lastRunAt: null | string
+      /** Format: date-time */
+      lastSuccessAt: null | string
+      lastError: null | string
+      /** Format: int32 */
+      pendingDeletions: number
+      /** Format: int32 */
+      eventCount: number
+      /** Format: int32 */
+      skippedCount: number
     }
     CalendarListResponse: {
       items: components['schemas']['CalendarResponse'][]
@@ -1083,6 +2097,38 @@ export interface components {
       userId: string
       token: string
     }
+    CreateAbuseReportRequest: {
+      url: string
+      reason: string
+      details?: null | string
+      email?: null | string
+    }
+    CreateApiTokenRequest: {
+      name: null | string
+      scopes: null | string[]
+      /** Format: int32 */
+      expiresInDays?: null | number
+    }
+    CreateApiTokenResponse: {
+      apiToken: components['schemas']['ApiTokenResponse']
+      token: string
+    }
+    CreateAppPasswordRequest: {
+      name: string
+    }
+    CreateCalDavConnectionRequest: {
+      name?: null | string
+      serverUrl: string
+      username: string
+      password: string
+    }
+    CreateCalDavLinkRequest: {
+      url: string
+      mode: string
+      /** Format: uuid */
+      calendarId?: null | string
+      sendRestricted?: boolean
+    }
     CreateCalendarRequest: {
       name: string
       description?: null | string
@@ -1094,6 +2140,10 @@ export interface components {
       creatorsManageOwnEvents?: null | boolean
       creatorsMayShareExternally?: null | boolean
     }
+    CreatedWebhookResponse: {
+      webhook: components['schemas']['WebhookResponse']
+      secret: string
+    }
     CreateEventRequest: {
       /** Format: uuid */
       calendarId: null | string
@@ -1101,6 +2151,7 @@ export interface components {
       end: null | components['schemas']['EventTimeRequest']
       uid?: null | string
       title?: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       url?: null | string
@@ -1127,6 +2178,12 @@ export interface components {
       name: string
       description?: null | string
     }
+    CreateIcsSubscriptionRequest: {
+      url: string
+      name?: null | string
+      /** Format: int32 */
+      intervalMinutes?: null | number
+    }
     CreateInviteRequest: {
       email?: null | string
       role: string
@@ -1145,6 +2202,23 @@ export interface components {
       embed?: boolean
       /** Format: int32 */
       expiresInDays?: null | number
+    }
+    CreateWebhookRequest: {
+      name?: null | string
+      url: string
+      calendarIds: string[]
+      events: string[]
+    }
+    DataExportResponse: {
+      status: string
+      /** Format: date-time */
+      requestedAt: null | string
+      /** Format: date-time */
+      completedAt: null | string
+      /** Format: date-time */
+      expiresAt: null | string
+      /** Format: int64 */
+      size: null | number
     }
     EmbeddedCalendarResponse: {
       name: string
@@ -1173,14 +2247,22 @@ export interface components {
       code: string
       password: string
     }
+    EntitlementsResponse: {
+      plan: string
+      /** Format: date-time */
+      trialEndsAt: null | string
+      limits: components['schemas']['PlanLimitsResponse']
+    }
     /**
      * @description Stable machine-readable error code (part of the contract; never renamed).
      * @enum {string}
      */
     ErrorCode:
+      | 'account_suspended'
       | 'bad_request'
       | 'billing_owner_must_be_owner'
       | 'billing_owner_transfer_required'
+      | 'caldav_failed'
       | 'calendar_frozen'
       | 'conflict'
       | 'csrf_header_missing'
@@ -1188,9 +2270,11 @@ export interface components {
       | 'email_domain_not_allowed'
       | 'email_not_verified'
       | 'external_sharing_not_allowed'
+      | 'feature_disabled'
       | 'feature_not_in_plan'
       | 'group_frozen'
       | 'group_has_calendars'
+      | 'ics_fetch_failed'
       | 'ics_invalid'
       | 'ics_too_complex'
       | 'ics_too_many_events'
@@ -1216,11 +2300,20 @@ export interface components {
       | 'time_zone_invalid'
       | 'token_expired'
       | 'token_invalid'
+      | 'transfer_would_freeze'
       | 'two_factor_required'
       | 'uid_conflict'
       | 'unauthenticated'
       | 'unsupported_media_type'
       | 'validation_failed'
+    EventAttendeesResponse: {
+      /** Format: uuid */
+      eventId: string
+      items: components['schemas']['AttendeeResponse'][]
+    }
+    EventCategoriesResponse: {
+      items: string[]
+    }
     EventCreatorResponse: {
       /** Format: uuid */
       id: string
@@ -1230,12 +2323,18 @@ export interface components {
       recurrenceId: string
       cancelled?: null | boolean
       title?: null | string
+      /** @description The occurrence's own cover title. "" (empty): explicitly no cover title for this occurrence (overrides the series; busy viewers see "Busy"). Absent or null: inherits the series' coverTitle. */
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       status?: null | string
       transparency?: null | string
       start?: null | components['schemas']['EventTimeResponse']
       end?: null | components['schemas']['EventTimeResponse']
+    }
+    EventFilterResponse: {
+      categories: string[]
+      etag: string
     }
     EventOverridesResponse: {
       /** Format: uuid */
@@ -1253,6 +2352,11 @@ export interface components {
       rdates?: null | string[]
       exdates?: null | string[]
     }
+    EventRemindersResponse: {
+      /** Format: uuid */
+      eventId: string
+      minutesBefore: number[]
+    }
     EventResponse: {
       /** Format: uuid */
       id: string
@@ -1260,6 +2364,7 @@ export interface components {
       calendarId: string
       uid?: null | string
       title: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       url?: null | string
@@ -1289,6 +2394,10 @@ export interface components {
       recurrenceId?: null | string
       modified?: null | boolean
       droppedExceptions?: null | string[]
+    }
+    EventSearchResponse: {
+      items: components['schemas']['EventResponse'][]
+      truncated: boolean
     }
     EventTimeRequest: {
       dateTime?: null | string
@@ -1333,6 +2442,16 @@ export interface components {
       /** Format: uuid */
       id: string
       displayName?: null | string
+    }
+    FeatureFlagListResponse: {
+      items: components['schemas']['FeatureFlagResponse'][]
+    }
+    FeatureFlagResponse: {
+      key: string
+      enabled: boolean
+      locked: boolean
+      /** Format: date-time */
+      updatedAt: null | string
     }
     FeedTokenListResponse: {
       items: components['schemas']['FeedTokenResponse'][]
@@ -1431,6 +2550,35 @@ export interface components {
         [key: string]: string[]
       }
     }
+    IcsSubscriptionListResponse: {
+      items: components['schemas']['IcsSubscriptionResponse'][]
+      /** Format: int32 */
+      minIntervalMinutes: number
+    }
+    IcsSubscriptionResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      calendarId: string
+      name: string
+      host: string
+      /** Format: int32 */
+      intervalMinutes: number
+      enabled: boolean
+      /** Format: date-time */
+      lastRunAt: null | string
+      /** Format: date-time */
+      lastSuccessAt: null | string
+      lastError: null | string
+      /** Format: date-time */
+      nextRunAt: null | string
+      /** Format: int32 */
+      eventCount: number
+      /** Format: uuid */
+      createdBy: string
+      /** Format: date-time */
+      createdAt: string
+    }
     IcsUploadCounts: {
       /** Format: int32 */
       total: number
@@ -1475,6 +2623,10 @@ export interface components {
       /** Format: int32 */
       count: number
     }
+    InviteAttendeesRequest: {
+      userIds: null | string[]
+      optional?: boolean
+    }
     InviteListResponse: {
       items: components['schemas']['InviteResponse'][]
       nextCursor: null | string
@@ -1504,6 +2656,10 @@ export interface components {
       createdBy: string
       /** Format: date-time */
       createdAt: string
+    }
+    IssuedAppPasswordResponse: {
+      appPassword: components['schemas']['AppPasswordResponse']
+      password: string
     }
     IssuedFeedTokenListResponse: {
       items: components['schemas']['IssuedFeedTokenResponse'][]
@@ -1563,12 +2719,21 @@ export interface components {
       timeZone: string
       weekStart: string
       twoFactorEnabled: boolean
+      isAdmin: boolean
       /** Format: date-time */
       createdAt: string
     }
     MoveEventRequest: {
       /** Format: uuid */
       targetCalendarId: null | string
+    }
+    NotificationSettingsResponse: {
+      telegram: components['schemas']['TelegramStatusResponse']
+      types: components['schemas']['NotificationTypeResponse'][]
+    }
+    NotificationTypeResponse: {
+      type: string
+      telegram: string
     }
     OverrideRequest: {
       principal: components['schemas']['PrincipalRequest']
@@ -1582,6 +2747,25 @@ export interface components {
       createdBy: string
       /** Format: date-time */
       createdAt: string
+    }
+    PlanLimitsResponse: {
+      /** Format: int32 */
+      ownedCalendars: null | number
+      /** Format: int32 */
+      ownedGroups: null | number
+      /** Format: int32 */
+      membersPerGroup: null | number
+      /** Format: int32 */
+      eventsWithOverrides: null | number
+      /** Format: int32 */
+      overridesPerEvent: null | number
+      /** Format: int32 */
+      icsSubscriptions: null | number
+      /** Format: int32 */
+      minIcsSyncMinutes: number
+    }
+    PreviewIcsSubscriptionRequest: {
+      url: string
     }
     PreviewInviteRequest: {
       token: string
@@ -1598,7 +2782,7 @@ export interface components {
       id?: null | string
       minRole?: null | string
     }
-    /** @description RFC 9457 problem details. Further members depend on the code (e.g. `limit`, `required`, `actual`). */
+    /** @description RFC 9457 problem details. Further members depend on the code (e.g. `limit`, `plan` and `trialEndsAt` for `plan_limit_reached`; `required`, `actual`). */
     ProblemDetails: {
       /** Format: uri */
       type: string
@@ -1618,6 +2802,9 @@ export interface components {
       hidden: null | boolean
       color?: null | string
     }
+    PutEventFilterRequest: {
+      categories: null | string[]
+    }
     ReauthenticationRequest: {
       password?: null | string
       code?: null | string
@@ -1632,8 +2819,20 @@ export interface components {
       locale?: null | string
       timeZone?: null | string
     }
+    RemoteCalendarListResponse: {
+      items: components['schemas']['RemoteCalendarResponse'][]
+    }
+    RemoteCalendarResponse: {
+      /** Format: uri */
+      url: string
+      name: string
+      readOnly: boolean
+    }
     ReplaceOverridesRequest: {
       overrides: null | components['schemas']['OverrideRequest'][]
+    }
+    ReplaceRemindersRequest: {
+      minutesBefore: number[]
     }
     ResetPasswordRequest: {
       /** Format: uuid */
@@ -1641,6 +2840,10 @@ export interface components {
       token: string
       newPassword: string
       rotateFeedTokens?: null | boolean
+    }
+    ResolveAbuseReportRequest: {
+      resolution: string
+      note?: null | string
     }
     RoleDefaultsRequest: {
       admin?: null | string
@@ -1651,6 +2854,12 @@ export interface components {
       admin: string
       member: string
       viewer: string
+    }
+    RsvpRequest: {
+      response: string
+    }
+    SetFeatureFlagRequest: {
+      enabled: null | boolean
     }
     ShareLinkListResponse: {
       items: components['schemas']['ShareLinkResponse'][]
@@ -1677,6 +2886,7 @@ export interface components {
       start?: null | components['schemas']['EventTimeRequest']
       end?: null | components['schemas']['EventTimeRequest']
       title?: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       url?: null | string
@@ -1686,9 +2896,34 @@ export interface components {
       categories?: null | string[]
       recurrence?: null | components['schemas']['EventRecurrenceRequest']
     }
+    SuspendUserRequest: {
+      reason: string
+    }
+    TelegramLinkResponse: {
+      url: string
+      groupUrl: string
+      command: string
+      botUsername: string
+      /** Format: date-time */
+      expiresAt: string
+    }
+    TelegramStatusResponse: {
+      available: boolean
+      linked: boolean
+      chatName: null | string
+      /** Format: date-time */
+      linkedAt: null | string
+    }
     TransferBillingRequest: {
       /** Format: uuid */
       userId: string
+    }
+    TransferCalendarRequest: {
+      /** Format: uuid */
+      groupId?: null | string
+      groupRoleDefaults?: null | components['schemas']['RoleDefaultsRequest']
+      keepGroupAccess?: null | boolean
+      acceptFreeze?: null | boolean
     }
     TwoFactorSetupResponse: {
       sharedKey: string
@@ -1698,6 +2933,14 @@ export interface components {
       enabled: boolean
       /** Format: int32 */
       recoveryCodesLeft: number
+    }
+    UpdateCalDavConnectionRequest: {
+      name?: null | string
+      password?: null | string
+    }
+    UpdateCalDavLinkRequest: {
+      mode?: null | string
+      sendRestricted?: null | boolean
     }
     UpdateCalendarRequest: {
       name?: null | string
@@ -1712,6 +2955,7 @@ export interface components {
       start?: null | components['schemas']['EventTimeRequest']
       end?: null | components['schemas']['EventTimeRequest']
       title?: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       url?: null | string
@@ -1735,8 +2979,18 @@ export interface components {
       description?: null | string
       memberListVisibility?: null | string
     }
+    UpdateIcsSubscriptionRequest: {
+      name?: null | string
+      /** Format: int32 */
+      intervalMinutes?: null | number
+      enabled?: null | boolean
+    }
+    UpdateNotificationSettingsRequest: {
+      types: null | components['schemas']['NotificationTypeResponse'][]
+    }
     UpdateOccurrenceRequest: {
       title?: null | string
+      coverTitle?: null | string
       description?: null | string
       location?: null | string
       status?: null | string
@@ -1749,6 +3003,57 @@ export interface components {
       locale?: null | string
       timeZone?: null | string
       weekStart?: null | string
+    }
+    UpdateWebhookRequest: {
+      name?: null | string
+      url?: null | string
+      calendarIds?: null | string[]
+      events?: null | string[]
+      enabled?: null | boolean
+    }
+    WebhookDeliveryListResponse: {
+      items: components['schemas']['WebhookDeliveryResponse'][]
+    }
+    WebhookDeliveryResponse: {
+      /** Format: uuid */
+      id: string
+      type: string
+      /** Format: uuid */
+      calendarId: null | string
+      /** Format: uuid */
+      eventId: null | string
+      status: string
+      /** Format: int32 */
+      attempts: number
+      /** Format: int32 */
+      responseCode: null | number
+      error: null | string
+      /** Format: date-time */
+      occurredAt: string
+      /** Format: date-time */
+      lastAttemptAt: null | string
+    }
+    WebhookListResponse: {
+      items: components['schemas']['WebhookResponse'][]
+      /** Format: int32 */
+      max: null | number
+    }
+    WebhookResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      url: string
+      calendarIds: string[]
+      events: string[]
+      enabled: boolean
+      disabledByFailures: boolean
+      overLimit: boolean
+      /** Format: int32 */
+      failureCount: number
+      /** Format: date-time */
+      nextAttemptAt: null | string
+      /** Format: date-time */
+      createdAt: string
     }
   }
   responses: never
@@ -2162,6 +3467,91 @@ export interface operations {
       }
     }
   }
+  GetDataExport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataExportResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RequestDataExport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataExportResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DownloadDataExport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   GetTwoFactorStatus: {
     parameters: {
       query?: never
@@ -2314,6 +3704,97 @@ export interface operations {
         content: {
           'application/json': components['schemas']['RecoveryCodesResponse']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListApiTokens: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApiTokenListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateApiToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateApiTokenRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreateApiTokenResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RevokeApiToken: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {
@@ -2965,6 +4446,43 @@ export interface operations {
       }
     }
   }
+  TransferCalendar: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TransferCalendarRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CalendarResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   ListCalendarGrants: {
     parameters: {
       query?: {
@@ -3280,6 +4798,107 @@ export interface operations {
       }
     }
   }
+  ListIcsSubscriptions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IcsSubscriptionListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateIcsSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateIcsSubscriptionRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IcsSubscriptionResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  PreviewIcsSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PreviewIcsSubscriptionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IcsUploadResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   ListMyCalendarPrefs: {
     parameters: {
       query?: never
@@ -3322,6 +4941,226 @@ export interface operations {
     responses: {
       /** @description No Content */
       204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetMyEventFilter: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventFilterResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  PutMyEventFilter: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PutEventFilterRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventFilterResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetMyEntitlements: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EntitlementsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateAbuseReport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateAbuseReportRequest']
+      }
+    }
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteIcsSubscription: {
+    parameters: {
+      query?: {
+        keepEvents?: boolean
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateIcsSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['UpdateIcsSubscriptionRequest']
+        'application/json': components['schemas']['UpdateIcsSubscriptionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IcsSubscriptionResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SyncIcsSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
         headers: {
           [name: string]: unknown
         }
@@ -3393,6 +5232,67 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['EventResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SearchEvents: {
+    parameters: {
+      query?: {
+        q?: string
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventSearchResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListEventCategories: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventCategoriesResponse']
         }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
@@ -3752,6 +5652,392 @@ export interface operations {
       }
     }
   }
+  GetEventReminders: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventRemindersResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ReplaceEventReminders: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReplaceRemindersRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventRemindersResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListEventAttendees: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventAttendeesResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  InviteEventAttendees: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InviteAttendeesRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventAttendeesResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RemoveEventAttendee: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        userId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RespondToEvent: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RsvpRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventAttendeesResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListWebhooks: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebhookListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateWebhook: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateWebhookRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatedWebhookResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteWebhook: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateWebhook: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['UpdateWebhookRequest']
+        'application/json': components['schemas']['UpdateWebhookRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebhookResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListWebhookDeliveries: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebhookDeliveryListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  TestWebhook: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebhookDeliveryResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   GetEmbeddedCalendar: {
     parameters: {
       query?: never
@@ -4026,6 +6312,825 @@ export interface operations {
         content: {
           'application/json': components['schemas']['IssuedFeedTokenResponse']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetAdminOverview: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminOverviewResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminListUsers: {
+    parameters: {
+      query?: {
+        search?: string
+        suspended?: boolean
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminUserListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminGetUser: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminUserDetailsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminSuspendUser: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SuspendUserRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminUserResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminUnsuspendUser: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminUserResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminListAbuseReports: {
+    parameters: {
+      query?: {
+        resolved?: boolean
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AbuseReportListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminResolveAbuseReport: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResolveAbuseReportRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AbuseReportResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminListFeatures: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['FeatureFlagListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminSetFeature: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        key: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SetFeatureFlagRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['FeatureFlagResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetNotificationSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NotificationSettingsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateNotificationSettings: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateNotificationSettingsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NotificationSettingsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateTelegramLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TelegramLinkResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteTelegramLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SendTelegramTest: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListAppPasswords: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AppPasswordListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateAppPassword: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateAppPasswordRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IssuedAppPasswordResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RevokeAppPassword: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListCalDavConnections: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CalDavConnectionListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateCalDavConnection: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateCalDavConnectionRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CalDavConnectionResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteCalDavConnection: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateCalDavConnection: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['UpdateCalDavConnectionRequest']
+        'application/json': components['schemas']['UpdateCalDavConnectionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CalDavConnectionResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListRemoteCalendars: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RemoteCalendarListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateCalDavLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateCalDavLinkRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CalDavLinkResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteCalDavLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateCalDavLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['UpdateCalDavLinkRequest']
+        'application/json': components['schemas']['UpdateCalDavLinkRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CalDavLinkResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SyncCalDavLink: {
+    parameters: {
+      query?: {
+        confirmDeletions?: boolean
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {

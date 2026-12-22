@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
+using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Configuration;
@@ -21,14 +22,17 @@ public sealed record IssuedShareLink(ShareLink Link, string Secret, Uri Url, Uri
 /// level <c>free_busy</c> or <c>read</c> (<see cref="AccessPolicy.CanCreateShareLink"/>), which act as a ceiling for
 /// their holders in the feed <c>/ical/v1/s/{token}.ics</c>. The secret is shown once and stored as SHA-256 only;
 /// links made for websites (<see cref="ShareLink.Embed"/>) also open the widget and count against the plan;
-/// revoking keeps the row and the feed answers 404 at once. Every change bumps the calendar's <c>acl_version</c>
+/// revoking keeps the row and the feed answers 404 at once. Changes of links are changes of access: they take
+/// <see cref="AccessFence"/> before the caller's level is read. Every change bumps the calendar's <c>acl_version</c>
 /// and is audited on the calendar.
 /// </summary>
 public sealed class ShareLinkService(
     IAppDbContext db,
     CalendarAccessLoader access,
+    AccessFence fence,
     AclVersions versions,
     IAuditLog audit,
+    FeatureFlagService features,
     IEntitlementService entitlements,
     IOptions<FeedOptions> options,
     IOptions<AppOptions> app,
@@ -60,6 +64,7 @@ public sealed class ShareLinkService(
         bool embed = false,
         CancellationToken cancellationToken = default)
     {
+        await features.RequireAsync(Features.ShareLinks, cancellationToken).ConfigureAwait(false);
         var trimmed = string.IsNullOrWhiteSpace(label) ? null : label.Trim();
         if (trimmed is { Length: > ShareLink.LabelMaxLength })
         {
@@ -73,6 +78,7 @@ public sealed class ShareLinkService(
 
         return await db.InTransactionAsync(async ct =>
         {
+            await fence.ForChangeAsync([calendarId], [], [actorId], ct).ConfigureAwait(false);
             var loaded = await access.RequireAsync(actorId, calendarId, CalendarAction.ManageSharing, cancellationToken: ct).ConfigureAwait(false);
             if (!AccessPolicy.CanCreateShareLink(loaded.Level, level))
             {
@@ -85,10 +91,10 @@ public sealed class ShareLinkService(
             }
 
             // Always subject before calendar: concurrent creations for two calendars of one subject cannot deadlock.
-            var subject = await CalendarAudit.BillingSubjectAsync(db, loaded.Calendar, ct).ConfigureAwait(false);
+            var subject = await CalendarAudit.PlanSubjectAsync(db, loaded.Calendar, ct).ConfigureAwait(false);
             if (embed)
             {
-                await db.LockAsync(subject, ct).ConfigureAwait(false);
+                await db.LockAsync(subject.BillingOwnerId, ct).ConfigureAwait(false);
             }
 
             await db.LockAsync(calendarId, ct).ConfigureAwait(false);
@@ -101,7 +107,7 @@ public sealed class ShareLinkService(
             var now = clock.Now();
             if (embed)
             {
-                var embedded = await EmbeddedCalendarsAsync(subject, now, ct).ConfigureAwait(false);
+                var embedded = await EmbeddedCalendarsAsync(subject.BillingOwnerId, now, ct).ConfigureAwait(false);
                 if (!embedded.Contains(calendarId))
                 {
                     await entitlements.EnsureCanEmbedCalendarAsync(subject, embedded.Count, ct).ConfigureAwait(false);
@@ -123,7 +129,7 @@ public sealed class ShareLinkService(
             };
             db.ShareLinks.Add(link);
             await versions.BumpCalendarAsync(calendarId, ct).ConfigureAwait(false);
-            audit.Record(ShareLinkAuditActions.Created, CalendarAuditActions.ResourceType, calendarId.ToString(), null, State(link), subject);
+            audit.Record(ShareLinkAuditActions.Created, CalendarAuditActions.ResourceType, calendarId.ToString(), null, State(link), subject.BillingOwnerId);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             var url = FeedUrls.ShareLink(app.Value.PublicBaseUrl, secret);
             return new IssuedShareLink(link, secret, url, FeedUrls.Webcal(url));
@@ -137,8 +143,11 @@ public sealed class ShareLinkService(
     public async Task RevokeAsync(Guid actorId, Guid linkId, CancellationToken cancellationToken = default) =>
         await db.InTransactionAsync(async ct =>
         {
-            var link = await db.ShareLinks.SingleOrDefaultAsync(l => l.Id == linkId, ct).ConfigureAwait(false)
+            // A link's calendar never changes, so it can be read before the locks; the link itself is read after them.
+            var calendarId = await db.ShareLinks.Where(l => l.Id == linkId).Select(l => (Guid?)l.CalendarId).SingleOrDefaultAsync(ct).ConfigureAwait(false)
                 ?? throw new AppException(ErrorCodes.NotFound, "Share link not found.");
+            await fence.ForChangeAsync([calendarId], [], [actorId], ct).ConfigureAwait(false);
+            var link = await db.ShareLinks.SingleAsync(l => l.Id == linkId, ct).ConfigureAwait(false);
             var loaded = await access.RequireAsync(actorId, link.CalendarId, CalendarAction.ManageSharing, cancellationToken: ct).ConfigureAwait(false);
             if (link.RevokedAt is not null)
             {
@@ -175,4 +184,7 @@ public static class ShareLinkAuditActions
 {
     public const string Created = "calendar.share_link.created";
     public const string Revoked = "calendar.share_link.revoked";
+
+    /// <summary>Revoked by an admin of the instance after an abuse report.</summary>
+    public const string TakenDown = "calendar.share_link.taken_down";
 }

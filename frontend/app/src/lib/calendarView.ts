@@ -159,6 +159,16 @@ export function visibleEvents(items: EventResponse[], window: EventsWindow): Eve
   return items.filter((e) => (e.sharedWithMe ? window.sharedWithMe : shown.has(e.calendarId)))
 }
 
+/**
+ * The personal category filter: with categories chosen, only events with one of them are shown
+ * (ignoring case). Busy items carry no categories, so they are hidden while a filter is active.
+ */
+export function matchesCategories(event: EventResponse, filter: readonly string[]): boolean {
+  if (filter.length === 0) return true
+  const wanted = new Set(filter.map((c) => c.toLowerCase()))
+  return (event.categories ?? []).some((c) => wanted.has(c.toLowerCase()))
+}
+
 /** Event levels that may change an event (permissions.md: `edit`, `manage`). */
 const editableLevels = new Set(['edit', 'manage', 'owner'])
 
@@ -200,7 +210,8 @@ export interface MappedEvent {
 /**
  * An api event as a FullCalendar event, or null when there is nothing to draw: a busy item without
  * times (a "free" exception of the busy projection) and transparent busy items are free time.
- * Busy items never carry a title (the projection has none; the UI renders the localized "Busy").
+ * Busy items never carry the real title (the projection has none): their title is the event's
+ * cover title when set (an occurrence's `""`: none), else empty and the UI renders "Busy".
  */
 export function toCalendarEvent(
   event: EventResponse,
@@ -215,7 +226,7 @@ export function toCalendarEvent(
   const color = event.sharedWithMe ? sharedColor : colorOf(event.calendarId)
   return {
     id: event.occurrenceId ?? event.id,
-    title: busy ? '' : (event.title ?? ''),
+    title: busy ? event.coverTitle || '' : (event.title ?? ''),
     start,
     end,
     allDay: event.allDay,

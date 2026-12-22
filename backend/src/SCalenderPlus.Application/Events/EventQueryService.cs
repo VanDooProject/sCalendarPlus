@@ -27,6 +27,9 @@ public sealed record EventView(Event Event, Calendar Calendar, CalendarAcl Acl, 
 /// <param name="ExpandOccurrences">Series as their occurrences in the window (calendar views) instead of their masters (sync clients).</param>
 public sealed record EventWindowQuery(Instant From, Instant To, IReadOnlyCollection<Guid>? CalendarIds = null, DateTimeZone? ViewerZone = null, bool ExpandOccurrences = false);
 
+/// <summary>An event (exceptions loaded) with the levels of several users (<c>none</c> included).</summary>
+public sealed record EventAudience(Event Event, IReadOnlyDictionary<Guid, EventLevel> Levels);
+
 /// <summary>The events (or occurrences) of a window, ordered by start; <see cref="Truncated"/> when more than <see cref="EventQueryService.MaxWindowEvents"/> matched.</summary>
 public sealed record EventWindow(IReadOnlyList<EventView> Items, bool Truncated);
 
@@ -37,7 +40,7 @@ public sealed record EventWindow(IReadOnlyList<EventView> Items, bool Truncated)
 /// Engine inputs come from <see cref="CalendarAccessLoader"/> (principal, calendar ACLs) and
 /// <see cref="IEventOverrideSource"/> (overrides, loaded only for events with <c>has_overrides</c>).
 /// </summary>
-public sealed class EventQueryService(
+public sealed partial class EventQueryService(
     IAppDbContext db,
     CalendarAccessLoader calendars,
     IEventOverrideSource overrides,
@@ -62,6 +65,40 @@ public sealed class EventQueryService(
         var view = await ResolveAsync(principal, ev, calendar.Calendar, calendar.Acl, cancellationToken).ConfigureAwait(false)
             ?? throw EventErrors.NotFound();
         return (await WithCreatorNamesAsync([view], cancellationToken).ConfigureAwait(false))[0];
+    }
+
+    /// <summary>
+    /// The calendar an event is in, for the locks that writes take before they load and check it
+    /// (<see cref="AccessFence"/>); <c>404</c> for unknown and deleted events. No level check: never return it to anyone.
+    /// </summary>
+    internal async Task<Guid> CalendarOfAsync(Guid eventId, CancellationToken cancellationToken = default) =>
+        await db.Events.Where(e => e.Id == eventId && e.DeletedAt == null).Select(e => (Guid?)e.CalendarId)
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+        ?? throw EventErrors.NotFound();
+
+    /// <summary>The calendars of the events whose overrides name <paramref name="groupId"/> (deleted events included), for the same locks.</summary>
+    internal async Task<IReadOnlyList<Guid>> CalendarsWithOverridesForAsync(Guid groupId, CancellationToken cancellationToken = default) =>
+        await db.Events
+            .Where(e => db.EventOverrides.Any(o => o.EventId == e.Id && o.PrincipalType == PrincipalType.Group && o.PrincipalId == groupId))
+            .Select(e => e.CalendarId).Distinct()
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    /// <summary>
+    /// The event as the user sees it in <paramref name="calendarId"/>, or would see it there had it not been deleted or
+    /// moved away (<c>Gone</c>); null for level <c>none</c>. For webhooks, which report such changes.
+    /// </summary>
+    public async Task<(EventView View, bool Gone)?> FindIncludingGoneAsync(Guid userId, Guid eventId, Guid calendarId, CancellationToken cancellationToken = default)
+    {
+        var ev = await db.Events.Include(e => e.Exceptions).AsNoTracking().SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken).ConfigureAwait(false);
+        if (ev is null || await calendars.FindAclAsync(calendarId, cancellationToken).ConfigureAwait(false) is not { } calendar)
+        {
+            return null;
+        }
+
+        var gone = ev.IsDeleted || ev.CalendarId != calendarId;
+        ev.CalendarId = calendarId; // untracked: the engine only resolves an event with the ACL of its own calendar
+        var principal = await calendars.PrincipalAsync(userId, cancellationToken).ConfigureAwait(false);
+        return await ResolveAsync(principal, ev, calendar.Calendar, calendar.Acl, cancellationToken).ConfigureAwait(false) is { } view ? (view, gone) : null;
     }
 
     /// <summary>The view of an event the actor just created or changed (resolved anew).</summary>
@@ -100,6 +137,24 @@ public sealed class EventQueryService(
     }
 
     /// <summary>
+    /// The event and the current level of each of <paramref name="userIds"/>, for messages sent by the worker (no actor);
+    /// null when it is deleted. Callers check the recipient's level before they tell them anything about the event.
+    /// </summary>
+    public async Task<EventAudience?> AudienceAsync(Guid eventId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default)
+    {
+        var ev = await db.Events.Include(e => e.Exceptions).AsNoTracking()
+            .SingleOrDefaultAsync(e => e.Id == eventId && e.DeletedAt == null, cancellationToken).ConfigureAwait(false);
+        if (ev is null || await calendars.FindAclAsync(ev.CalendarId, cancellationToken).ConfigureAwait(false) is not { } calendar)
+        {
+            return null;
+        }
+
+        var principals = await calendars.PrincipalsAsync(userIds, cancellationToken).ConfigureAwait(false);
+        var acl = ev.ToAcl((await OverridesAsync([ev], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(ev.Id));
+        return new EventAudience(ev, principals.ToDictionary(p => p.Key, p => PermissionEngine.ResolveLevel(p.Value, calendar.Acl, acl)));
+    }
+
+    /// <summary>
     /// Plan limit <c>events_with_overrides</c> (plans.md): live events with overrides that are still active at
     /// <paramref name="now"/> (<see cref="Core.Entitlements.PlanLimits.IsActive"/> of <see cref="Event.OccursUntil"/>)
     /// in calendars whose plan subject is <paramref name="billingOwnerId"/> — owned by them or by a group they are
@@ -129,9 +184,40 @@ public sealed class EventQueryService(
         return [.. rows.Select(r => r.PrincipalType == PrincipalType.User ? Principal.User(r.PrincipalId!.Value) : Principal.Group(r.PrincipalId!.Value))];
     }
 
+    /// <summary>
+    /// Every event a subscription imported, with exceptions, tracked for update: deleted ones and those moved to other
+    /// calendars included. No permission check: for its sync and removal, which never return the rows to anyone.
+    /// </summary>
+    public async Task<IReadOnlyList<Event>> OfSubscriptionAsync(Guid subscriptionId, CancellationToken cancellationToken = default) =>
+        await db.Events.Include(e => e.Exceptions).Where(e => e.IcsSubscriptionId == subscriptionId).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Live events per subscription (no permission check: callers show them to calendar managers only).</summary>
+    public async Task<IReadOnlyDictionary<Guid, int>> SubscriptionEventCountsAsync(IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken = default)
+    {
+        var ids = subscriptionIds.Select(id => (Guid?)id).ToList();
+        return await db.Events.Where(e => ids.Contains(e.IcsSubscriptionId) && e.DeletedAt == null)
+            .GroupBy(e => e.IcsSubscriptionId!.Value)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The ids of all live events of a calendar (no permission check: callers resolve them with <see cref="ByIdsAsync"/>).</summary>
+    public async Task<IReadOnlyList<Guid>> LiveIdsAsync(Guid calendarId, CancellationToken cancellationToken = default) =>
+        await db.Events.Where(e => e.CalendarId == calendarId && e.DeletedAt == null).OrderBy(e => e.Id).Select(e => e.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    /// <summary>The live event with this UID (no permission check, like <see cref="LiveIdsAsync"/>).</summary>
+    public Task<Guid?> IdByUidAsync(Guid calendarId, string uid, CancellationToken cancellationToken = default) =>
+        db.Events.Where(e => e.CalendarId == calendarId && e.Uid == uid && e.DeletedAt == null).Select(e => (Guid?)e.Id)
+            .SingleOrDefaultAsync(cancellationToken);
+
     /// <summary>Whether a live event of <paramref name="calendarId"/> has <paramref name="uid"/> (no permission check: UIDs are per calendar).</summary>
     public Task<bool> UidTakenAsync(Guid calendarId, string uid, CancellationToken cancellationToken = default) =>
         db.Events.AnyAsync(e => e.CalendarId == calendarId && e.Uid == uid && e.DeletedAt == null, cancellationToken);
+
+    /// <summary>Whether the event is live and in <paramref name="calendarId"/> (no permission check: only to keep its resource name).</summary>
+    public Task<bool> IsLiveInAsync(Guid eventId, Guid calendarId, CancellationToken cancellationToken = default) =>
+        db.Events.AnyAsync(e => e.Id == eventId && e.CalendarId == calendarId && e.DeletedAt == null, cancellationToken);
 
     /// <summary>
     /// Which of <paramref name="uids"/> live events of <paramref name="calendarId"/> already have (ICS upload dedupe; no
@@ -370,6 +456,54 @@ public sealed class EventQueryService(
         }
 
         return views;
+    }
+
+    /// <summary>Id and creation time of every live event the user created, whether or not they can still see it (personal data export).</summary>
+    public async Task<IReadOnlyList<(Guid Id, Instant CreatedAt)>> CreatedByAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var rows = await db.Events.AsNoTracking().Where(e => e.CreatorUserId == userId && e.DeletedAt == null)
+            .OrderBy(e => e.Id).Select(e => new { e.Id, e.CreatedAt })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(e => (e.Id, e.CreatedAt))];
+    }
+
+    /// <summary>
+    /// The live events among <paramref name="ids"/> as the principal sees them (CalDAV reports; any calendar), plus the
+    /// ids of transparent events they would see if they blocked time: a busy-only viewer loses an event that turns
+    /// "free", which sync must report as gone.
+    /// </summary>
+    public async Task<(IReadOnlyList<EventView> Visible, IReadOnlySet<Guid> HiddenAsFree)> ByIdsAsync(PrincipalContext principal, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        ArgumentNullException.ThrowIfNull(ids);
+        var rows = new List<Event>(ids.Count);
+        foreach (var chunk in ids.Distinct().Chunk(1000))
+        {
+            rows.AddRange(await db.Events.AsNoTracking().Where(e => chunk.Contains(e.Id) && e.DeletedAt == null).ToListAsync(cancellationToken).ConfigureAwait(false));
+        }
+
+        var calendarIds = rows.Select(r => r.CalendarId).Distinct().ToList();
+        var byId = await db.Calendars.AsNoTracking().Where(c => calendarIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken).ConfigureAwait(false);
+        var acls = await calendars.AclsAsync(byId.Values, cancellationToken).ConfigureAwait(false);
+        await LoadExceptionsAsync(rows, cancellationToken).ConfigureAwait(false);
+        var eventOverrides = await OverridesAsync(rows, cancellationToken).ConfigureAwait(false);
+        var views = new List<EventView>(rows.Count);
+        var free = new HashSet<Guid>();
+        foreach (var ev in rows.Where(r => byId.ContainsKey(r.CalendarId)))
+        {
+            var acl = acls[ev.CalendarId];
+            var level = PermissionEngine.ResolveLevel(principal, acl, ev.ToAcl(eventOverrides.GetValueOrDefault(ev.Id)));
+            if (EventVisibility.Effective(level, ev.Transparency) is var effective and not EventLevel.None)
+            {
+                views.Add(new EventView(ev, byId[ev.CalendarId], acl, effective, PermissionEngine.ResolveCalendarLevel(principal, acl) == CalendarLevel.None, null));
+            }
+            else if (level != EventLevel.None)
+            {
+                free.Add(ev.Id);
+            }
+        }
+
+        return (views, free);
     }
 
     /// <summary>

@@ -1,8 +1,13 @@
 using Microsoft.EntityFrameworkCore;
+using SCalenderPlus.Core.Administration;
+using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Users;
+using SCalenderPlus.Core.Webhooks;
 
 namespace SCalenderPlus.Application.Persistence;
 
@@ -13,6 +18,9 @@ namespace SCalenderPlus.Application.Persistence;
 /// </summary>
 public interface IAppDbContext
 {
+    /// <summary>Personal access tokens (<c>api_tokens</c>); used only by <c>Accounts.ApiTokenService</c>.</summary>
+    DbSet<ApiToken> ApiTokens { get; }
+
     DbSet<Group> Groups { get; }
 
     DbSet<GroupMember> GroupMembers { get; }
@@ -25,6 +33,9 @@ public interface IAppDbContext
 
     /// <summary>Personal overlays of calendars (<c>user_calendar_prefs</c>): hidden, color.</summary>
     DbSet<CalendarPrefs> CalendarPrefs { get; }
+
+    /// <summary>Personal category filters (<c>user_event_filters</c>).</summary>
+    DbSet<EventFilter> EventFilters { get; }
 
     /// <summary>
     /// Events: read only through <c>Events.EventQueryService</c> (permission-aware) and added only through
@@ -44,6 +55,9 @@ public interface IAppDbContext
     /// <summary>Event permission overrides (<c>event_overrides</c>), changed only by the override use cases and the membership lifecycle.</summary>
     DbSet<EventOverrideEntry> EventOverrides { get; }
 
+    /// <summary>Personal reminders (<c>event_reminders</c>).</summary>
+    DbSet<EventReminder> EventReminders { get; }
+
     /// <summary>Anonymous share links of calendars (<c>share_links</c>): only the hash of the secret is stored.</summary>
     DbSet<ShareLink> ShareLinks { get; }
 
@@ -51,7 +65,55 @@ public interface IAppDbContext
     /// <summary>Personal iCal feed tokens (<c>feed_tokens</c>): only the hash of the secret is stored.</summary>
     DbSet<FeedToken> FeedTokens { get; }
 
+    /// <summary>Reports about public share links (<c>abuse_reports</c>).</summary>
+    DbSet<AbuseReport> AbuseReports { get; }
+
+    /// <summary>Switches set by admins (<c>feature_flags</c>); read through <c>FeatureFlagService</c>.</summary>
+    DbSet<FeatureFlag> FeatureFlags { get; }
+
+    /// <summary>External calendars that calendars subscribe to (<c>ics_subscriptions</c>).</summary>
+    DbSet<IcsSubscription> IcsSubscriptions { get; }
+
+    /// <summary>Invited users and their answers (<c>event_attendees</c>).</summary>
+    DbSet<EventAttendee> EventAttendees { get; }
+
+    /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
+    DbSet<TelegramLink> TelegramLinks { get; }
+
+    /// <summary>Per-device credentials of CalDAV clients (<c>app_passwords</c>).</summary>
+    DbSet<AppPassword> AppPasswords { get; }
+
+    /// <summary>Resource names chosen by CalDAV clients (<c>caldav_resources</c>).</summary>
+    DbSet<CalDavResource> CalDavResources { get; }
+
+    /// <summary>Personal reminders set in CalDAV clients (<c>event_alarms</c>).</summary>
+    DbSet<EventAlarms> EventAlarms { get; }
+
+    /// <summary>Accounts on external CalDAV servers (<c>caldav_connections</c>), with encrypted passwords.</summary>
+    DbSet<CalDavConnection> CalDavConnections { get; }
+
+    /// <summary>Remote calendars that are synced or used live (<c>caldav_links</c>).</summary>
+    DbSet<CalDavLink> CalDavLinks { get; }
+
+    /// <summary>Remote events of synced links (<c>caldav_linked_events</c>).</summary>
+    DbSet<CalDavLinkedEvent> CalDavLinkedEvents { get; }
+
+    /// <summary>Personal data exports (<c>data_exports</c>), one per user.</summary>
+    DbSet<DataExport> DataExports { get; }
+
+    /// <summary>Users' webhooks (<c>webhooks</c>).</summary>
+    DbSet<Webhook> Webhooks { get; }
+
+    /// <summary>Messages to webhooks, waiting or done (the delivery log).</summary>
+    DbSet<WebhookDelivery> WebhookDeliveries { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stops tracking everything loaded or staged so far, for long jobs that save item by item: otherwise every save
+    /// looks through all earlier items, and a failed one is tried again with the next.
+    /// </summary>
+    void StopTracking();
 
     /// <summary>
     /// Runs <paramref name="operation"/> in one database transaction, for use cases whose collaborators save on
@@ -66,4 +128,20 @@ public interface IAppDbContext
     /// <see cref="InTransactionAsync"/>.
     /// </summary>
     Task LockAsync(Guid key, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Locks the existing rows <paramref name="ids"/> of <paramref name="table"/> until the commit or rollback, in id
+    /// order: exclusively (<c>FOR NO KEY UPDATE</c>, the lock of an <c>UPDATE</c>) or shared (<c>FOR SHARE</c>). Call it
+    /// inside <see cref="InTransactionAsync"/>, before reading what the lock protects; use cases go through
+    /// <c>Calendars.AccessFence</c>, which keeps the lock order.
+    /// </summary>
+    Task LockRowsAsync(LockedTable table, IReadOnlyCollection<Guid> ids, bool exclusive, CancellationToken cancellationToken = default);
+}
+
+/// <summary>The tables whose rows fence access (<see cref="IAppDbContext.LockRowsAsync"/>).</summary>
+public enum LockedTable
+{
+    Calendars,
+    Groups,
+    Users,
 }

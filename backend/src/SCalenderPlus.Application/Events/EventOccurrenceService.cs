@@ -4,7 +4,9 @@ using NodaTime.Text;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Permissions;
@@ -15,6 +17,7 @@ namespace SCalenderPlus.Application.Events;
 /// <summary>Merge-patch of one occurrence: <c>null</c> members stay unchanged; only these fields can differ per occurrence.</summary>
 /// <param name="Description">Empty removes it for this occurrence.</param>
 /// <param name="Location">Empty removes it for this occurrence.</param>
+/// <param name="CoverTitle">Empty removes it for this occurrence (busy viewers see "Busy" there).</param>
 public sealed record OccurrenceChanges(
     string? Title = null,
     string? Description = null,
@@ -22,7 +25,8 @@ public sealed record OccurrenceChanges(
     EventStatus? Status = null,
     EventTransparency? Transparency = null,
     EventTimeInput? Start = null,
-    EventTimeInput? End = null);
+    EventTimeInput? End = null,
+    string? CoverTitle = null);
 
 /// <summary>The changed occurrence as the actor sees it (<see cref="EventView.Occurrence"/> set) and how requested times were resolved.</summary>
 public sealed record OccurrenceResult(EventView View, IReadOnlyList<TimeAdjustment> Adjustments);
@@ -42,8 +46,10 @@ public sealed class EventOccurrenceService(
     EventQueryService queries,
     EventService events,
     EventWriter writer,
+    AccessFence fence,
     AclVersions aclVersions,
     IAuditLog audit,
+    IJobScheduler jobs,
     IClock clock)
 {
     /// <summary>
@@ -54,90 +60,98 @@ public sealed class EventOccurrenceService(
     public async Task<OccurrenceResult> UpdateAsync(Guid actorId, Guid eventId, string recurrenceId, OccurrenceChanges changes, Action<EventView>? precondition = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(changes);
-        var view = await events.RequireAsync(actorId, eventId, EventAction.Edit, precondition, cancellationToken).ConfigureAwait(false);
-        var series = view.Event;
-        var occurrence = EventRecurrences.Find(series, recurrenceId);
-        var now = clock.Now();
-        var exception = occurrence.Exception ?? new EventExceptionEntry { Id = Guid.CreateVersion7(), RecurrenceId = occurrence.RecurrenceId, CreatedAt = now };
-        var before = OccurrenceAudit.State(occurrence.Exception);
-
-        // Values equal to the series' inherit (null), so later changes of the series reach the occurrence.
-        if (changes.Title is not null)
+        return await db.InTransactionAsync(async ct =>
         {
-            var title = EventService.ValidTitle(changes.Title);
-            exception.Title = title == series.Title ? null : title;
-        }
+            var view = await events.RequireAsync(actorId, eventId, EventAction.Edit, precondition, ct).ConfigureAwait(false);
+            var series = view.Event;
+            var occurrence = EventRecurrences.Find(series, recurrenceId);
+            var now = clock.Now();
+            var exception = occurrence.Exception ?? new EventExceptionEntry { Id = Guid.CreateVersion7(), RecurrenceId = occurrence.RecurrenceId, CreatedAt = now };
+            var before = OccurrenceAudit.State(occurrence.Exception);
 
-        exception.Description = Text(changes.Description, exception.Description, series.Description, Event.DescriptionMaxLength, "description");
-        exception.Location = Text(changes.Location, exception.Location, series.Location, Event.LocationMaxLength, "location");
-        if (changes.Status is { } status)
-        {
-            exception.Status = status == series.Status ? null : status;
-        }
+            // Values equal to the series' inherit (null), so later changes of the series reach the occurrence.
+            if (changes.Title is not null)
+            {
+                var title = EventService.ValidTitle(changes.Title);
+                exception.Title = title == series.Title ? null : title;
+            }
 
-        if (changes.Transparency is { } transparency)
-        {
-            exception.Transparency = transparency == series.Transparency ? null : transparency;
-        }
+            exception.CoverTitle = Text(changes.CoverTitle, exception.CoverTitle, series.CoverTitle, Event.CoverTitleMaxLength, "coverTitle");
+            exception.Description = Text(changes.Description, exception.Description, series.Description, Event.DescriptionMaxLength, "description");
+            exception.Location = Text(changes.Location, exception.Location, series.Location, Event.LocationMaxLength, "location");
+            if (changes.Status is { } status)
+            {
+                exception.Status = status == series.Status ? null : status;
+            }
 
-        IReadOnlyList<TimeAdjustment> adjustments = [];
-        if (changes.Start is not null || changes.End is not null)
-        {
-            var times = OccurrenceTimes(series, occurrence, changes.Start, changes.End);
-            adjustments = times.Adjustments;
-            var original = occurrence.Original.Times;
-            var unmoved = times.StartUtc == original.StartUtc && times.EndUtc == original.EndUtc && times.StartLocal == original.StartLocal && times.StartDate == original.StartDate && times.EndDate == original.EndDate;
-            exception.Move(unmoved ? null : times);
-        }
+            if (changes.Transparency is { } transparency)
+            {
+                exception.Transparency = transparency == series.Transparency ? null : transparency;
+            }
 
-        var after = OccurrenceAudit.Of(exception);
-        if (after == before || (occurrence.Exception is null && exception.IsEmpty))
-        {
-            return new OccurrenceResult(Occurrence(view, occurrence.RecurrenceId), adjustments);
-        }
+            IReadOnlyList<TimeAdjustment> adjustments = [];
+            if (changes.Start is not null || changes.End is not null)
+            {
+                var times = OccurrenceTimes(series, occurrence, changes.Start, changes.End);
+                adjustments = times.Adjustments;
+                var original = occurrence.Original.Times;
+                var unmoved = times.StartUtc == original.StartUtc && times.EndUtc == original.EndUtc && times.StartLocal == original.StartLocal && times.StartDate == original.StartDate && times.EndDate == original.EndDate;
+                exception.Move(unmoved ? null : times);
+            }
 
-        exception.UpdatedAt = now;
-        if (occurrence.Exception is null)
-        {
-            writer.AddException(series, exception);
-        }
-        else if (exception.IsEmpty)
-        {
-            writer.RemoveException(series, exception); // back to the series' values: no exception needed
-        }
+            var after = OccurrenceAudit.Of(exception);
+            if (after == before || (occurrence.Exception is null && exception.IsEmpty))
+            {
+                return new OccurrenceResult(Occurrence(view, occurrence.RecurrenceId), adjustments);
+            }
 
-        if (before?.Times != after.Times || before?.Status != after.Status)
-        {
-            series.Sequence++;
-        }
+            exception.UpdatedAt = now;
+            if (occurrence.Exception is null)
+            {
+                writer.AddException(series, exception);
+            }
+            else if (exception.IsEmpty)
+            {
+                writer.RemoveException(series, exception); // back to the series' values: no exception needed
+            }
 
-        await SaveSeriesAsync(view, EventAuditActions.OccurrenceUpdated, before, after, now, cancellationToken).ConfigureAwait(false);
-        var changed = await queries.ViewAsync(actorId, series, view.Calendar, view.Acl, cancellationToken).ConfigureAwait(false);
-        return new OccurrenceResult(Occurrence(changed, occurrence.RecurrenceId), adjustments);
+            if (before?.Times != after.Times || before?.Status != after.Status)
+            {
+                series.Sequence++;
+            }
+
+            await SaveSeriesAsync(view, EventAuditActions.OccurrenceUpdated, before, after, now, ct).ConfigureAwait(false);
+            var changed = await queries.ViewAsync(actorId, series, view.Calendar, view.Acl, ct).ConfigureAwait(false);
+            return new OccurrenceResult(Occurrence(changed, occurrence.RecurrenceId), adjustments);
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Cancels one occurrence (an exception with <c>cancelled</c>; exported as EXDATE). Refusals as <see cref="UpdateAsync"/>.</summary>
     public async Task CancelAsync(Guid actorId, Guid eventId, string recurrenceId, Action<EventView>? precondition = null, CancellationToken cancellationToken = default)
     {
-        var view = await events.RequireAsync(actorId, eventId, EventAction.Edit, precondition, cancellationToken).ConfigureAwait(false);
-        var series = view.Event;
-        var occurrence = EventRecurrences.Find(series, recurrenceId);
-        var now = clock.Now();
-        var before = OccurrenceAudit.State(occurrence.Exception);
-        var exception = occurrence.Exception ?? new EventExceptionEntry { Id = Guid.CreateVersion7(), RecurrenceId = occurrence.RecurrenceId, CreatedAt = now };
-        exception.Cancelled = true;
-        exception.Title = exception.Description = exception.Location = null;
-        exception.Status = null;
-        exception.Transparency = null;
-        exception.Move(null);
-        exception.UpdatedAt = now;
-        if (occurrence.Exception is null)
+        await db.InTransactionAsync(async ct =>
         {
-            writer.AddException(series, exception);
-        }
+            var view = await events.RequireAsync(actorId, eventId, EventAction.Edit, precondition, ct).ConfigureAwait(false);
+            var series = view.Event;
+            var occurrence = EventRecurrences.Find(series, recurrenceId);
+            var now = clock.Now();
+            var before = OccurrenceAudit.State(occurrence.Exception);
+            var exception = occurrence.Exception ?? new EventExceptionEntry { Id = Guid.CreateVersion7(), RecurrenceId = occurrence.RecurrenceId, CreatedAt = now };
+            exception.Cancelled = true;
+            exception.Title = exception.CoverTitle = exception.Description = exception.Location = null;
+            exception.Status = null;
+            exception.Transparency = null;
+            exception.Move(null);
+            exception.UpdatedAt = now;
+            if (occurrence.Exception is null)
+            {
+                writer.AddException(series, exception);
+            }
 
-        series.Sequence++;
-        await SaveSeriesAsync(view, EventAuditActions.OccurrenceCancelled, before, OccurrenceAudit.Of(exception), now, cancellationToken).ConfigureAwait(false);
+            series.Sequence++;
+            await SaveSeriesAsync(view, EventAuditActions.OccurrenceCancelled, before, OccurrenceAudit.Of(exception), now, ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -152,6 +166,9 @@ public sealed class EventOccurrenceService(
         var (created, calendar, acl, outcome) = await db.InTransactionAsync(async ct =>
         {
             await db.LockAsync(eventId, ct).ConfigureAwait(false); // serializes with override replacements (they are copied)
+            await fence.ForChangeAsync([await queries.CalendarOfAsync(eventId, ct).ConfigureAwait(false)], [], [], ct).ConfigureAwait(false); // copying bumps the calendar: exclusive from the start
+            var (namedGroups, namedUsers) = await PrincipalIdsAsync(eventId, ct).ConfigureAwait(false);
+            await fence.ForChangeAsync([], namedGroups, [actorId, .. namedUsers], ct).ConfigureAwait(false);
             var view = await events.RequireAsync(actorId, eventId, EventAction.Edit, precondition, ct).ConfigureAwait(false);
             var series = view.Event;
             var occurrence = EventRecurrences.Find(series, recurrenceId, includeCancelled: true);
@@ -197,6 +214,7 @@ public sealed class EventOccurrenceService(
                 CalendarId = series.CalendarId,
                 CreatorUserId = series.CreatorUserId, // permissions.md §4.6: an edit user who splits gains no creator floor
                 Title = series.Title,
+                CoverTitle = series.CoverTitle,
                 Description = series.Description,
                 Location = series.Location,
                 Url = series.Url,
@@ -229,6 +247,8 @@ public sealed class EventOccurrenceService(
 
             var outcome = events.Apply(created, changes, view.Calendar.DefaultTimeZone);
             await CopyOverridesAsync(series, created, ct).ConfigureAwait(false);
+            await CopyRemindersAsync(series, created, ct).ConfigureAwait(false);
+            await CopyAttendeesAsync(series, created, ct).ConfigureAwait(false);
 
             var subject = await CalendarAudit.BillingSubjectAsync(db, view.Calendar, ct).ConfigureAwait(false);
             audit.Record(EventAuditActions.Split, EventAuditActions.ResourceType, series.Id.ToString(), before, new SplitState(RecurrenceValues.Audit(series), created.Id), subject);
@@ -247,6 +267,13 @@ public sealed class EventOccurrenceService(
 
         var result = await queries.ViewAsync(actorId, created, calendar, acl, cancellationToken).ConfigureAwait(false);
         return new EventResult(result, outcome.Adjustments, outcome.DroppedExceptions);
+    }
+
+    /// <summary>The groups and users the event's overrides name.</summary>
+    private async Task<(IReadOnlyList<Guid> Groups, IReadOnlyList<Guid> Users)> PrincipalIdsAsync(Guid eventId, CancellationToken cancellationToken)
+    {
+        var rows = await db.EventOverrides.AsNoTracking().Where(o => o.EventId == eventId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return AccessFence.IdsOf(rows.Select(r => r.Principal));
     }
 
     /// <summary>
@@ -274,6 +301,24 @@ public sealed class EventOccurrenceService(
         writer.AclChanged(created);
         await aclVersions.BumpCalendarAsync(created.CalendarId, cancellationToken).ConfigureAwait(false);
         await aclVersions.BumpPrincipalsAsync([.. rows.Select(r => r.Principal).Where(p => !p.IsRestrictOnly)], cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Everyone's reminders of <paramref name="series"/> continue on <paramref name="created"/>. The job computes when they are due; until then the due time of the series keeps one from being missed.</summary>
+    private async Task CopyRemindersAsync(Event series, Event created, CancellationToken cancellationToken)
+    {
+        var rows = await db.EventReminders.AsNoTracking().Where(r => r.EventId == series.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (rows.Count > 0)
+        {
+            db.EventReminders.AddRange(rows.Select(r => new EventReminder { EventId = created.Id, UserId = r.UserId, MinutesBefore = r.MinutesBefore, NextFireAt = r.NextFireAt }));
+            jobs.Enqueue(ProcessRemindersJob.Type, new ProcessRemindersJob(created.Id));
+        }
+    }
+
+    /// <summary>The attendees of <paramref name="series"/> are invited to <paramref name="created"/> too, with their answers.</summary>
+    private async Task CopyAttendeesAsync(Event series, Event created, CancellationToken cancellationToken)
+    {
+        var rows = await db.EventAttendees.AsNoTracking().Where(a => a.EventId == series.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        db.EventAttendees.AddRange(rows.Select(r => r.CopyTo(created.Id)));
     }
 
     /// <summary>Records an occurrence change on the series: bounds, <c>updated_at</c>, sync log, audit; saves (concurrent change → 412).</summary>
@@ -342,6 +387,7 @@ internal static class OccurrenceAudit
                 LocalDateTimePattern.ExtendedIso.Format(exception.RecurrenceId),
                 exception.Cancelled,
                 exception.Title,
+                exception.CoverTitle,
                 exception.Description,
                 exception.Location,
                 exception.Status?.ToString().ToLowerInvariant(),
@@ -352,6 +398,7 @@ internal static class OccurrenceAudit
         string RecurrenceId,
         bool Cancelled,
         string? Title,
+        string? CoverTitle,
         string? Description,
         string? Location,
         string? Status,

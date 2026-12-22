@@ -24,6 +24,7 @@ import { UiAlert, UiButton, UiSpinner } from '@scalenderplus/ui'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
 import FormAlert from '@/components/FormAlert.vue'
+import { useBrand } from '@/config'
 import { ApiError, call } from '@/lib/apiError'
 import { firstDayOf, fullCalendarViews, shiftDate, today, visibleRange } from '@/lib/calendarView'
 import { embedOption } from '@/lib/embed'
@@ -43,12 +44,15 @@ import { formatWhen } from '@/lib/eventTimes'
  * tall frame. Times are those of the calendar's zone, not the visitor's: that is where it happens.
  */
 const { t, locale } = useI18n()
+const brand = useBrand()
 /** Anything else than a secret would not make it into a header; an empty one answers 404. */
 const token = /^#([\w-]+)$/.exec(useRoute().hash)?.[1] ?? ''
 const header = { 'X-Share-Token': token }
 const retry = (count: number, error: unknown) => !(error instanceof ApiError) && count < 2
 const firstDay = firstDayOf(undefined)
 const appUrl = location.origin
+/** The report form in a new tab, filled in with this page's address (the fragment never reaches a server). */
+const reportUrl = `${appUrl}/report-abuse#url=${encodeURIComponent(`${appUrl}/embed/calendar#${token}`)}`
 
 const calendar = useQuery({
   queryKey: ['embed', token],
@@ -305,7 +309,16 @@ const zoneDiffers = computed(
         class="underline-offset-2 hover:underline"
         data-testid="widget-powered-by"
       >
-        {{ t('widget.poweredBy', { name: t('app.name') }) }}
+        {{ t('widget.poweredBy', { name: brand.name }) }}
+      </a>
+      <a
+        :href="reportUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="underline-offset-2 hover:underline"
+        data-testid="widget-report"
+      >
+        {{ t('widget.report') }}
       </a>
     </footer>
   </div>

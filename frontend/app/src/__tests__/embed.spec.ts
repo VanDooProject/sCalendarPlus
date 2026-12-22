@@ -43,6 +43,11 @@ describe('embedded calendar', () => {
     expect(page()).toContain(mockCalendar.name)
     expect(queryTestId('locale-switcher')).toBeNull()
     expect(byTestId('widget-powered-by').getAttribute('href')).toBe(location.origin)
+    const report = new URL(byTestId('widget-report').getAttribute('href')!)
+    expect(report.pathname).toBe('/report-abuse')
+    expect(decodeURIComponent(report.hash)).toBe(
+      `#url=${location.origin}/embed/calendar#${mockEmbedTokens.read}`,
+    )
 
     eventNamed('Training')!.click()
     await until(() => queryTestId('widget-details') !== null)

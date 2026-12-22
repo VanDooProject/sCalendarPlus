@@ -6,6 +6,7 @@ using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Entitlements;
 using SCalenderPlus.Core.Permissions;
@@ -19,7 +20,7 @@ public sealed record EmbeddedCalendar(Calendar Calendar, CalendarLevel Level, bo
 /// <summary>
 /// The calendar widget on other websites (api.md "Embedded calendars"): anonymous reads through a share link made
 /// for a website (<see cref="ShareLink.Embed"/>). The link is looked up on every request, so a revoked one stops at
-/// once; unknown, malformed, revoked and expired links and links not made for a website all answer 404. Events come
+/// once; unknown, malformed, revoked and expired links, links not made for a website and those of suspended accounts all answer 404. Events come
 /// from <see cref="EventQueryService.ShareLinkWindowAsync"/> with the link's level as ceiling.
 /// </summary>
 public sealed class EmbeddedCalendarService(
@@ -27,12 +28,13 @@ public sealed class EmbeddedCalendarService(
     CalendarAccessLoader calendars,
     EventQueryService events,
     IEntitlementService entitlements,
+    IUserDirectory users,
     IClock clock)
 {
     public async Task<EmbeddedCalendar> GetAsync(string? token, CancellationToken cancellationToken = default)
     {
         var (link, calendar, _) = await OpenAsync(token, cancellationToken).ConfigureAwait(false);
-        var subject = await CalendarAudit.BillingSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
+        var subject = await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
         var plan = (await entitlements.GetAsync(subject, cancellationToken).ConfigureAwait(false)).Plan;
         return new EmbeddedCalendar(calendar, link.Level, plan == Plan.Free);
     }
@@ -57,7 +59,8 @@ public sealed class EmbeddedCalendarService(
             var hash = SecretTokens.Hash(token);
             var link = await db.ShareLinks.AsNoTracking().SingleOrDefaultAsync(l => l.TokenHash == hash && l.Embed, cancellationToken).ConfigureAwait(false);
             if (link is not null && link.IsActive(clock.Now())
-                && await calendars.FindAclAsync(link.CalendarId, cancellationToken).ConfigureAwait(false) is { } found)
+                && await calendars.FindAclAsync(link.CalendarId, cancellationToken).ConfigureAwait(false) is { } found
+                && !await users.AnySuspendedAsync(found.Calendar.OwnerUserId is { } owner ? [link.CreatedBy, owner] : [link.CreatedBy], cancellationToken).ConfigureAwait(false))
             {
                 return (link, found.Calendar, found.Acl);
             }

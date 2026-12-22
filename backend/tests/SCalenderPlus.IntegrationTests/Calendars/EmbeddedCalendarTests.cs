@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using NodaTime;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.IntegrationTests.Auth;
 using SCalenderPlus.IntegrationTests.Events;
@@ -101,6 +102,18 @@ public sealed class EmbeddedCalendarTests(PostgresFixture postgres) : IAsyncLife
     }
 
     [Fact]
+    public async Task Links_of_suspended_accounts_do_not_open()
+    {
+        await StartAsync();
+        var token = await CreateLinkAsync(await _olga.CreateCalendarAsync("Club"), "read");
+        await GetAsync(November, token);
+
+        await _host.QueryAsync(db => db.Users.ExecuteUpdateAsync(u => u.SetProperty(x => x.SuspendedAt, SystemClock.Instance.GetCurrentInstant()), Ct));
+
+        await RefusedAsync(token);
+    }
+
+    [Fact]
     public async Task Windows_are_limited_to_two_months()
     {
         await StartAsync();
@@ -112,7 +125,11 @@ public sealed class EmbeddedCalendarTests(PostgresFixture postgres) : IAsyncLife
     [Fact]
     public async Task Free_embeds_one_calendar_and_names_the_product()
     {
-        await StartAsync(s => s["Billing:Provider"] = "stripe");
+        await StartAsync(s =>
+        {
+            s["Billing:Provider"] = "stripe";
+            s["Plans:TrialDays"] = "0"; // everyone is on Free
+        });
         var first = await _olga.CreateCalendarAsync("Club");
         var second = await _olga.CreateCalendarAsync("Youth");
         var token = await CreateLinkAsync(first, "read");

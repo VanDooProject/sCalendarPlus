@@ -28,4 +28,8 @@ Anonymous, `X-Share-Token` required ([api.md](api.md) "Embedded calendars"). The
 
 ## 4. Abuse reports
 
-Not linked yet: the widget gets a link to the public report page together with the admin console (M8), where reports are resolved.
+"Report this calendar" below the widget opens the public report page in a new tab (`/report-abuse#url=…`, filled in with the widget's address). Admins resolve reports in the console, where they can revoke the link ([abuse-takedown.md](../deployment/abuse-takedown.md)). Widgets of suspended accounts (creator of the link or owner of the calendar) answer 404, like share-link feeds.
+
+## 5. App shell and service worker
+
+Embed pages do not register the service worker, and an installed one leaves `/embed/*` to the network: the cached app shell carries `frame-ancestors 'none'`.

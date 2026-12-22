@@ -27,6 +27,21 @@ public sealed class MigrateCommandFailureTests
         var result = await BackendProcess.RunAsync(BackendProcess.Api, ["migrate"], environment, _timeout);
 
         Assert.Equal(1, result.ExitCode);
-        Assert.Contains("Database migration failed", result.Output, StringComparison.Ordinal);
+        Assert.Contains("Database migration failed: the database is not reachable", result.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Migrate_names_a_malformed_connection_string_without_logging_the_password()
+    {
+        var environment = new Dictionary<string, string?>
+        {
+            ["ConnectionStrings__Default"] = "Host=127.0.0.1;Database=scal;Username=scal;Password=s3cret;rest",
+        };
+
+        var result = await BackendProcess.RunAsync(BackendProcess.Api, ["migrate"], environment, _timeout);
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains("the connection string is malformed", result.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("s3cret", result.Output, StringComparison.Ordinal);
     }
 }
