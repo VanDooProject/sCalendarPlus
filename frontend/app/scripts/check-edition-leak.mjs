@@ -100,14 +100,31 @@ function codeStrings(source, fileName) {
   return strings
 }
 
+/**
+ * Cuts every block from `open` up to and including `close` out of a source file, handing each block
+ * to `onBlock`; an unclosed block runs to the end of the file.
+ */
+function cutBlocks(source, open, close, onBlock = () => {}) {
+  let rest = ''
+  let position = 0
+  for (;;) {
+    const start = source.indexOf(open, position)
+    if (start === -1) return rest + source.slice(position)
+    const end = source.indexOf(close, start + open.length)
+    rest += source.slice(position, start)
+    onBlock(source.slice(start, end === -1 ? source.length : end))
+    if (end === -1) return rest
+    position = end + close.length
+  }
+}
+
 /** `<script>` blocks as code; the template's text and its user-visible static attributes. */
 function vueStrings(source, fileName) {
   const strings = []
-  const withoutScripts = source.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/g, (_, script) => {
-    strings.push(...codeStrings(script, `${fileName}.ts`))
-    return ''
+  const withoutScripts = cutBlocks(source, '<script', '</script>', (block) => {
+    strings.push(...codeStrings(block.slice(block.indexOf('>') + 1), `${fileName}.ts`))
   })
-  const template = withoutScripts.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, '')
+  const template = cutBlocks(withoutScripts, '<style', '</style>')
   for (const match of template.matchAll(/>([^<]+)</g)) strings.push(match[1])
   for (const match of template.matchAll(
     /\s(?:alt|title|label|placeholder|aria-label)="([^"]*)"/g,
@@ -129,7 +146,7 @@ function cssStrings(source) {
 
 /** Text and labelling attributes of an SVG (not path data: shapes are often shared). */
 function svgStrings(source) {
-  const svg = source.replace(/<!--[\s\S]*?-->/g, '')
+  const svg = cutBlocks(source, '<!--', '-->')
   const strings = []
   for (const match of svg.matchAll(/>([^<]+)</g)) strings.push(match[1])
   for (const match of svg.matchAll(/\s(?:aria-label|title|alt)="([^"]*)"/g)) strings.push(match[1])
