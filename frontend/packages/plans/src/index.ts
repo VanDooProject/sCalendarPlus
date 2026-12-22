@@ -36,6 +36,12 @@ export interface PlanLimits {
   readOnlyApiTokens: boolean
   /** 0 = not included. */
   webhooks: number | null
+  /** Fields of a booking form besides the name. */
+  bookingFormFields: number | null
+  /** Fields of a booking form that depend on an answer; 0 = not included. */
+  bookingFormFlows: number | null
+  /** Booking pages that store appointments only in a remote calendar; 0 = not included. */
+  remoteBookingPages: number | null
   autoPublish: boolean
   support: SupportLevel
 }

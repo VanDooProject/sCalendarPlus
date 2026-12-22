@@ -6,7 +6,7 @@ namespace SCalenderPlus.Core.Tests;
 /// <summary>Issue #52: what counts against plan limits (docs/product/plans.md).</summary>
 public sealed class PlanLimitsTests
 {
-    private static readonly PlanLimitValues _free = new(3, 1, 15, 10, 3) { IcsSubscriptions = 1, Webhooks = 0, EmbeddedCalendars = 1 };
+    private static readonly PlanLimitValues _free = new(3, 1, 15, 10, 3) { IcsSubscriptions = 1, Webhooks = 0, EmbeddedCalendars = 1, BookingFormFields = 3, BookingFormFlows = 0, RemoteBookingPages = 0 };
     private static readonly Instant _now = Instant.FromUtc(2026, 10, 3, 12, 0);
 
     [Theory]
@@ -18,6 +18,9 @@ public sealed class PlanLimitsTests
     [InlineData(PlanLimit.IcsSubscriptions, "ics_subscriptions", 1)]
     [InlineData(PlanLimit.Webhooks, "webhooks", 0)]
     [InlineData(PlanLimit.EmbeddedCalendars, "embedded_calendars", 1)]
+    [InlineData(PlanLimit.BookingFormFields, "booking_form_fields", 3)]
+    [InlineData(PlanLimit.BookingFormFlows, "booking_form_flows", 0)]
+    [InlineData(PlanLimit.RemoteBookingPages, "remote_booking_pages", 0)]
     public void Limits_have_stable_keys(PlanLimit limit, string key, int free)
     {
         Assert.Equal(key, PlanLimits.Key(limit));
@@ -50,6 +53,22 @@ public sealed class PlanLimitsTests
             Assert.Equal(new PlanLimitExceeded(PlanLimit.MembersPerGroup, max, used), result);
             Assert.Equal("members_per_group", result.Key);
         }
+    }
+
+    [Theory]
+    [InlineData(0, 3, 0, 0, false, false, null)]
+    [InlineData(0, 4, 0, 0, false, false, PlanLimit.BookingFormFields)]
+    [InlineData(0, 2, 0, 1, false, false, PlanLimit.BookingFormFlows)]
+    [InlineData(0, 0, 0, 0, false, true, PlanLimit.RemoteBookingPages)]
+    [InlineData(8, 8, 3, 3, true, true, null)] // after a downgrade: saved again as it is
+    [InlineData(8, 7, 3, 2, true, false, null)]
+    [InlineData(8, 9, 3, 3, true, true, PlanLimit.BookingFormFields)]
+    public void Booking_pages_may_keep_but_not_gain_what_the_plan_lacks(int fieldsBefore, int fields, int flowsBefore, int flows, bool remoteBefore, bool remote, PlanLimit? refused)
+    {
+        var usage = new BookingPageUsage(fieldsBefore, fields, flowsBefore, flows, remoteBefore, remote, OtherRemotePages: 0);
+
+        Assert.Equal(refused, PlanLimits.CheckBookingPage(_free, usage)?.Limit);
+        Assert.Null(PlanLimits.CheckBookingPage(PlanLimitValues.Unlimited, usage));
     }
 
     [Fact]

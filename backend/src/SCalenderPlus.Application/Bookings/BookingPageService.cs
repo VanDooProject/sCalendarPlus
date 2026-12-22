@@ -14,6 +14,7 @@ using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
+using SCalenderPlus.Core.Entitlements;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.Core.Time;
 using SCalenderPlus.Core.Users;
@@ -73,8 +74,8 @@ public sealed class BookingPageService(
     AccessFence fence,
     EventQueryService events,
     BookingEvents bookingEvents,
-    IEntitlementService entitlements,
     IOptions<BookingPrivacyOptions> privacy,
+    IEntitlementService entitlements,
     IAuditLog audit,
     IErasureLog erasures,
     IClock clock)
@@ -117,6 +118,7 @@ public sealed class BookingPageService(
                 throw BookingErrors.TooManyPages();
             }
 
+            await RequirePlanAsync(calendar, page, BookingForm.Empty, remoteBefore: false, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
             await ApplyBrandAsync(page, settings.BrandId, calendar, ct).ConfigureAwait(false);
             db.BookingPages.Add(page);
@@ -139,8 +141,10 @@ public sealed class BookingPageService(
             RequireNotFrozen(calendar);
 
             var before = State(page, busy);
+            var (formBefore, remoteBefore) = (page.Form, page.RemoteOnly);
             Apply(page, settings with { Slug = settings.Slug ?? page.Slug, GuestDataDays = settings.GuestDataDays ?? privacy.Value.GuestDataDays });
             await ApplyStorageAsync(actorId, page, settings, ct).ConfigureAwait(false);
+            await RequirePlanAsync(calendar, page, formBefore, remoteBefore, ct).ConfigureAwait(false);
             await ApplyBrandAsync(page, settings.BrandId, calendar, ct).ConfigureAwait(false);
             var updated = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], busy, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
@@ -273,6 +277,26 @@ public sealed class BookingPageService(
         }
 
         return [.. kept, .. added.Select(id => new BookingBusyCalendar { PageId = page.Id, CalendarId = id, AddedBy = actorId })];
+    }
+
+    /// <summary>The plan of the calendar's owner: complex forms and remote-only pages are paid (docs/product/plans.md).</summary>
+    private async Task RequirePlanAsync(Calendar calendar, BookingPage page, BookingForm formBefore, bool remoteBefore, CancellationToken cancellationToken)
+    {
+        var subject = await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
+        var owner = subject.BillingOwnerId;
+        var others = 0;
+        if (page.RemoteOnly && !remoteBefore)
+        {
+            await db.LockAsync(owner, cancellationToken).ConfigureAwait(false); // serializes the count of the plan subject
+            var billed = db.CalendarsBilledTo(owner);
+            others = await db.BookingPages.CountAsync(p => p.RemoteOnly && p.Id != page.Id && billed.Any(c => c.Id == p.CalendarId), cancellationToken).ConfigureAwait(false);
+        }
+
+        var (before, now) = (formBefore.Visible().Fields, page.Form.Visible().Fields);
+        await entitlements.EnsureCanSaveBookingPageAsync(
+            subject,
+            new BookingPageUsage(before.Count, now.Count, before.Count(f => f.ShowIf is not null), now.Count(f => f.ShowIf is not null), remoteBefore, page.RemoteOnly, others),
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A new choice must be a brand of whoever pays for the calendar; one made before stays, even if the calendar has moved.</summary>

@@ -1306,6 +1306,9 @@
       "editors": "Limit for editors reached",
       "ics_subscriptions": "Limit for subscribed calendars reached",
       "web_imports": "Limit for web page imports reached",
+      "booking_form_fields": "Limit for form fields reached",
+      "booking_form_flows": "Fields that depend on an answer aren't included",
+      "remote_booking_pages": "Remote-only booking pages aren't included",
       "unknown": "Plan limit reached",
       "feature": "Not included in this plan"
     },
@@ -1318,6 +1321,9 @@
       "editors": "People who can add or edit events",
       "ics_subscriptions": "Subscribed calendars",
       "web_imports": "Web page imports",
+      "booking_form_fields": "Form fields besides the name",
+      "booking_form_flows": "Fields that depend on an answer",
+      "remote_booking_pages": "Booking pages stored only in a remote calendar",
       "unknown": "Used"
     },
     "used": "{used} of {max}",
@@ -1347,6 +1353,9 @@
       "editors": "Pro has room for more editors.",
       "ics_subscriptions": "Pro lets your calendars follow many more external calendars, and updates them every hour.",
       "web_imports": "Pro lets your calendars follow more web pages, and checks them every day.",
+      "booking_form_fields": "Pro has no limit on the fields of a booking form.",
+      "booking_form_flows": "With Pro, answers can lead to their own fields.",
+      "remote_booking_pages": "With Pro, appointments can be stored only in your own remote calendar.",
       "unknown": "Pro raises this limit.",
       "feature": "Pro includes it.",
       "trial": "After the trial ends on {date}, the Free plan's limits apply unless you upgrade to Pro."
@@ -2889,6 +2898,11 @@
       "removedOn": "This entry is removed on {date}. The event stays in the remote calendar.",
       "deleteTitle": "Delete this appointment's data?",
       "deleteText": "The event with name and answers is deleted from the remote calendar, and so is this entry. The guest's link stops working, and the guest is not told. If that calendar is no longer connected, delete the event there yourself."
+    },
+    "limits": {
+      "fields": "This plan allows {max} fields besides the name. Remove or hide some, or upgrade the plan of the calendar's owner.",
+      "flows": "This plan allows {max} fields that appear only after a certain answer. Always show them, or upgrade the plan of the calendar's owner.",
+      "remote": "This plan allows {max} booking pages that store appointments only in a remote calendar. Store them here, or upgrade the plan of the calendar's owner."
     }
   },
   "webhooks": {

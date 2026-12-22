@@ -43,6 +43,15 @@ public enum PlanLimit
 
     /// <summary>Distinct people who can add or change something in any calendar of the subject (<see cref="Audience.Editors"/>).</summary>
     Editors,
+
+    /// <summary>Fields a booking page asks for besides the name; hidden ones do not count.</summary>
+    BookingFormFields,
+
+    /// <summary>Fields of a booking page that are asked only after certain answers.</summary>
+    BookingFormFlows,
+
+    /// <summary>Booking pages that store appointments only in a remote calendar, per calendar plan subject.</summary>
+    RemoteBookingPages,
 }
 
 /// <summary>The limits of one plan; <c>null</c> = unlimited.</summary>
@@ -61,6 +70,12 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
     public int? Webhooks { get; init; }
 
     public int? EmbeddedCalendars { get; init; }
+
+    public int? BookingFormFields { get; init; }
+
+    public int? BookingFormFlows { get; init; }
+
+    public int? RemoteBookingPages { get; init; }
 
     /// <summary>Shortest interval at which subscribed calendars sync, in minutes.</summary>
     public int MinIcsSyncMinutes { get; init; } = DefaultMinIcsSyncMinutes;
@@ -85,6 +100,9 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
         PlanLimit.Webhooks => Webhooks,
         PlanLimit.EmbeddedCalendars => EmbeddedCalendars,
         PlanLimit.Editors => Editors,
+        PlanLimit.BookingFormFields => BookingFormFields,
+        PlanLimit.BookingFormFlows => BookingFormFlows,
+        PlanLimit.RemoteBookingPages => RemoteBookingPages,
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };
 }
@@ -106,11 +124,16 @@ public sealed record PlanLimitExceeded(PlanLimit Limit, int Max, int Used)
 /// <param name="OnlyRemovals">Every proposed entry exists already with the same or a higher level (nothing added or raised).</param>
 public sealed record OverrideUsage(int ActiveEventsWithOverrides, bool EventIsActive, int CurrentEntries, int ProposedEntries, bool OnlyRemovals);
 
+/// <summary>How saving a booking page affects the plan usage; the counts before are 0 for a new page.</summary>
+/// <param name="OtherRemotePages">Other pages of the plan subject that store appointments only in a remote calendar.</param>
+public sealed record BookingPageUsage(int FieldsBefore, int Fields, int FlowsBefore, int Flows, bool RemoteBefore, bool Remote, int OtherRemotePages);
+
 /// <summary>Pure plan-limit rules (docs/product/plans.md): what counts, and when a change exceeds a limit.</summary>
 public static class PlanLimits
 {
     public static IReadOnlyList<PlanLimit> All { get; } =
-        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.IcsSubscriptions, PlanLimit.ApiTokens, PlanLimit.Webhooks, PlanLimit.EmbeddedCalendars, PlanLimit.Editors];
+        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.IcsSubscriptions, PlanLimit.ApiTokens, PlanLimit.Webhooks, PlanLimit.EmbeddedCalendars, PlanLimit.Editors,
+            PlanLimit.BookingFormFields, PlanLimit.BookingFormFlows, PlanLimit.RemoteBookingPages];
 
     /// <summary>The stable API key of a limit (snake case, e.g. <c>events_with_overrides</c>).</summary>
     public static string Key(PlanLimit limit) => limit switch
@@ -125,6 +148,9 @@ public static class PlanLimits
         PlanLimit.Webhooks => "webhooks",
         PlanLimit.EmbeddedCalendars => "embedded_calendars",
         PlanLimit.Editors => "editors",
+        PlanLimit.BookingFormFields => "booking_form_fields",
+        PlanLimit.BookingFormFlows => "booking_form_flows",
+        PlanLimit.RemoteBookingPages => "remote_booking_pages",
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };
 
@@ -141,6 +167,16 @@ public static class PlanLimits
     /// always active). Past events do not count against <see cref="PlanLimit.EventsWithOverrides"/>.
     /// </summary>
     public static bool IsActive(Instant? occursUntil, Instant now) => occursUntil is not { } until || until > now;
+
+    /// <summary>What a booking page may gain; what it already has stays after a downgrade and can be saved again.</summary>
+    public static PlanLimitExceeded? CheckBookingPage(PlanLimitValues limits, BookingPageUsage usage)
+    {
+        ArgumentNullException.ThrowIfNull(limits);
+        ArgumentNullException.ThrowIfNull(usage);
+        return CheckAdd(PlanLimit.BookingFormFlows, limits.BookingFormFlows, usage.FlowsBefore, usage.Flows - usage.FlowsBefore)
+            ?? CheckAdd(PlanLimit.BookingFormFields, limits.BookingFormFields, usage.FieldsBefore, usage.Fields - usage.FieldsBefore)
+            ?? CheckAdd(PlanLimit.RemoteBookingPages, limits.RemoteBookingPages, usage.OtherRemotePages, usage.Remote && !usage.RemoteBefore ? 1 : 0);
+    }
 
     /// <summary>
     /// The override limits of plans.md: removing is always allowed (also over the limit after a downgrade);

@@ -151,6 +151,10 @@ A brand (`brands`, `Application/Branding`) is a customer's name, logo, color, li
 
 Not included: a domain of the customer's own.
 
-## 10. Not included
+## 10. Plans
+
+The plan of the calendar's owner allows a number of visible fields besides the name (`booking_form_fields`, Free 3), of fields with `showIf` (`booking_form_flows`, Free 0) and of remote-only pages (`remote_booking_pages`, Free 0). Saving a page that gains more answers `402 plan_limit_reached`. What a page has already stays after a downgrade. Rule: `PlanLimits.CheckBookingPage`.
+
+## 11. Not included
 
 Approval by the host before an appointment counts, payments, rescheduling by the guest (cancel and book again), several people per slot, choosing among several hosts, reminders.

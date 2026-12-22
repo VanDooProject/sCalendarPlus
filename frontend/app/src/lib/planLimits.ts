@@ -28,6 +28,9 @@ export const knownLimitKeys = [
   'ics_subscriptions',
   'web_imports',
   'editors',
+  'booking_form_fields',
+  'booking_form_flows',
+  'remote_booking_pages',
 ] as const
 export type KnownLimitKey = (typeof knownLimitKeys)[number]
 

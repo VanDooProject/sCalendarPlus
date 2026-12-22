@@ -88,13 +88,15 @@ A monthly add-on for booking pages: guests see the customer's name, logo and col
 | Webhooks | ✗ | 5 endpoints | 50 endpoints | Integrations = power. |
 | API rate limit (bearer tokens; web app sessions exempt, see api.md) | 60 req/min | 600 req/min | 1,200 req/min per org | |
 | Own branding of booking pages | ✗, "Powered by" | add-on | add-on | See [Own branding](#own-branding). |
-| Booking pages | ✓ | ✓ | ✓ | Not gated yet; a limit (e.g. 1 page on Free) is to be decided with billing. |
+| Booking pages with a simple form (per page: the name and 3 more fields of any type) | ✓ | ✓ | ✓ | Three of e.g. phone, address, email and free text cover most appointments; every guest sees the product. |
+| Complex booking forms: more fields, or fields that depend on an answer | ✗ | ✓ | ✓ | Businesses that route requests by form pay. |
+| Booking pages that store appointments only in a remote calendar | ✗ | ✓ | ✓ | Every request of a guest costs a request to another server. |
 | Attachments (later) | ✗ | 1 GB | 5 GB + 1 GB/seat | |
 | Admin console, org-wide audit export | ✗ | ✗ | ✓ | |
 | SSO (OIDC/SAML, later) | ✗ | ✗ | ✓ | |
 | Support | community | email, 2 business days | email, 1 business day | |
 
-All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), webhooks, embedded calendars, editors, days of history, and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits, usage }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)). A DB table `plan_limits` may replace the configuration with billing.
+All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), webhooks, embedded calendars, booking pages (`BookingFormFields`, `BookingFormFlows`, `RemoteBookingPages`), editors, days of history, and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits, usage }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)). A DB table `plan_limits` may replace the configuration with billing.
 
 **Marketing copy of the numbers:** [`frontend/packages/plans/plans.json`](../../frontend/packages/plans/plans.json) holds the prices and limits of this page as data; the landing's pricing table is generated from it. Its unit test reads the defaults of `PlansOptions` from `EntitlementOptions.cs` and fails when an enforced limit, the set of enforced limits or `TrialDays` differs, so a changed backend default can't silently diverge from the published prices page (the CI `frontend` job runs when that file changes). The not yet enforced limits (imports, webhooks, …) are checked by review against this page. A deployment that overrides `Plans__*` builds its landing with the same numbers (edition overrides in `frontend/landing/src/editions/<edition>/index.ts`).
 
@@ -137,6 +139,7 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 | Over group limit | Excess groups frozen: membership unchanged, no invites/role changes; their calendars follow the calendar rule. Same choice (`PUT /me/active-groups`). |
 | Overrides over limit (count or entries/event) | Existing overrides remain **enforced and editable only to remove**; no new overrides. |
 | Members / editors over limit | Existing stay; no new members, and nothing that would make one more person an editor: joining, a higher role, a grant, a higher default access, a new group calendar, a transferred calendar or an `edit` override. Only the calendars of the plan's owner count, not ones that others shared with the group. |
+| Complex booking forms, remote-only booking pages | Existing pages keep working and can be saved again; nothing may be added, and a page set back to storing here cannot return. |
 | Import sources | Over-limit sources paused; schedule clamped to plan minimum; auto-publish → review. |
 | Share links, API tokens, webhooks over limit | Existing share links keep working (revoking is the owner's choice); newest over-limit API tokens and webhooks (Free: all) are not used, but not deleted. |
 | Custom feed labels / CalDAV write | Revert to default labels / read-only. |

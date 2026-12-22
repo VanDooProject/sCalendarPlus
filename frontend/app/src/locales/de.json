@@ -1306,6 +1306,9 @@
       "editors": "Limit für Bearbeiter erreicht",
       "ics_subscriptions": "Limit für abonnierte Kalender erreicht",
       "web_imports": "Limit für Webseiten-Importe erreicht",
+      "booking_form_fields": "Limit für Formularfelder erreicht",
+      "booking_form_flows": "Felder nach bestimmten Antworten sind nicht enthalten",
+      "remote_booking_pages": "Rein externe Buchungsseiten sind nicht enthalten",
       "unknown": "Limit des Tarifs erreicht",
       "feature": "Nicht in diesem Tarif enthalten"
     },
@@ -1318,6 +1321,9 @@
       "editors": "Personen, die Termine eintragen oder bearbeiten können",
       "ics_subscriptions": "Abonnierte Kalender",
       "web_imports": "Webseiten-Importe",
+      "booking_form_fields": "Formularfelder neben dem Namen",
+      "booking_form_flows": "Felder nach bestimmten Antworten",
+      "remote_booking_pages": "Buchungsseiten nur im externen Kalender",
       "unknown": "Genutzt"
     },
     "used": "{used} von {max}",
@@ -1347,6 +1353,9 @@
       "editors": "Pro bietet Platz für mehr Bearbeiter.",
       "ics_subscriptions": "Mit Pro können deine Kalender viel mehr andere Kalender abonnieren, stündlich aktualisiert.",
       "web_imports": "Mit Pro können deine Kalender mehr Webseiten folgen, und sie werden täglich geprüft.",
+      "booking_form_fields": "Mit Pro ist die Zahl der Formularfelder nicht begrenzt.",
+      "booking_form_flows": "Mit Pro können Antworten zu eigenen Feldern führen.",
+      "remote_booking_pages": "Mit Pro kannst du Termine nur in deinem externen Kalender speichern.",
       "unknown": "Pro hebt dieses Limit an.",
       "feature": "Pro enthält sie.",
       "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro."
@@ -2889,6 +2898,11 @@
       "removedOn": "Dieser Eintrag wird am {date} entfernt. Das Ereignis bleibt im externen Kalender.",
       "deleteTitle": "Daten dieses Termins löschen?",
       "deleteText": "Das Ereignis mit Name und Antworten wird aus dem externen Kalender gelöscht, ebenso dieser Eintrag. Der Link des Gastes funktioniert dann nicht mehr, und der Gast wird nicht informiert. Ist der Kalender nicht mehr verbunden, lösche das Ereignis dort selbst."
+    },
+    "limits": {
+      "fields": "Dieser Tarif erlaubt {max} Felder neben dem Namen. Entferne oder verstecke welche oder erweitere den Tarif des Kalendereigentümers.",
+      "flows": "Dieser Tarif erlaubt {max} Felder, die nur nach bestimmten Antworten erscheinen. Zeige sie immer an oder erweitere den Tarif des Kalendereigentümers.",
+      "remote": "Dieser Tarif erlaubt {max} Buchungsseiten, die Termine nur in einem externen Kalender speichern. Speichere sie hier oder erweitere den Tarif des Kalendereigentümers."
     }
   },
   "webhooks": {
