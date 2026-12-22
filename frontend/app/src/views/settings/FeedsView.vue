@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CalendarSync, Plus, RefreshCw, Rss, Trash2, TriangleAlert } from '@lucide/vue'
 import { UiAlert, UiButton, UiDialog, UiSpinner, useToast } from '@scalenderplus/ui'
+import { useBrand } from '@/config'
 import EmptyState from '@/components/EmptyState.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
@@ -27,7 +28,7 @@ import { errorMessage } from '@/lib/errorMessages'
  */
 const { t } = useI18n()
 const toast = useToast()
-const app = t('app.name')
+const app = useBrand().name
 const tokens = useFeedTokens()
 const calendars = useCalendars()
 const { rotate, rotateAll, revoke } = useFeedActions()
