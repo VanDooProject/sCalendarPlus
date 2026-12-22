@@ -67,6 +67,7 @@ describe('service worker', () => {
     expect(denied('/config.json')).toBe(true)
     expect(denied('/manifest.webmanifest')).toBe(true)
     expect(denied('/healthz')).toBe(true)
+    expect(denied('/third-party-licenses.md')).toBe(true)
   })
 
   it('answers the app routes with the shell', () => {
