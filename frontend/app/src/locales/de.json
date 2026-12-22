@@ -119,6 +119,7 @@
     "effects": {
       "personal": "Deine persönlichen Kalender mit ihren Terminen, deine Feed-Links und deine Einstellungen werden gelöscht. Deine Kalender-Abos, API-Tokens und App-Passwörter funktionieren ab sofort nicht mehr.",
       "shared": "Gruppenkalender bleiben bei ihren Gruppen; Termine, die du dort eingetragen hast, bleiben ohne deinen Namen. Deine Mitgliedschaften und Freigaben für dich enden.",
+      "plan": "Dein bezahlter Tarif endet mit dem Konto, ohne Erstattung der restlichen Laufzeit. Wenn du vorher nicht mehr zahlen möchtest, kündige ihn unter „Tarif & Abrechnung“.",
       "grace": "Du kannst dich {days} Tage lang anmelden und abbrechen; danach ist die Löschung endgültig."
     },
     "blockedIntro": "Bevor dein Konto gelöscht werden kann, übergib diese oder beende das Teilen:",
@@ -256,7 +257,7 @@
     "errors": {
       "selfLockout": "Diese Änderung würde dir selbst das Recht nehmen, den Kalender zu verwalten. Frag einen Eigentümer oder behalte deinen Zugriff.",
       "frozen": "Der Kalender ist eingefroren (über dem Tariflimit): Nur Löschen, Termine herausverschieben und Zugriffe verringern sind möglich.",
-      "planLimit": "Dein Tarif erlaubt keine weiteren Kalender. Siehe Tarife (bald verfügbar) oder lösche einen Kalender, den du nicht mehr brauchst.",
+      "planLimit": "Dein Tarif erlaubt keine weiteren Kalender. Wechsle den Tarif oder lösche einen Kalender, den du nicht mehr brauchst.",
       "changed": "Jemand anderes hat diesen Kalender geändert. Die aktuelle Version wurde geladen; deine Eingaben bleiben erhalten, bitte prüfen und erneut speichern.",
       "forbidden": "Das darfst du in diesem Kalender nicht.",
       "grantExists": "Diese Person oder Gruppe hat bereits Zugriff. Ändere die Stufe stattdessen in der Liste."
@@ -547,6 +548,43 @@
       "codesSaved": "Ich habe die Codes gespeichert",
       "useCodeInstead": "Stattdessen einen Authenticator-Code verwenden",
       "usePasswordInstead": "Stattdessen das Passwort verwenden"
+    },
+    "billing": {
+      "title": "Tarif & Abrechnung",
+      "planTitle": "Dein Tarif",
+      "planDescription": "Er gilt für deine Kalender und für die Gruppen, deren Rechnungsinhaber du bist.",
+      "trialTitle": "Pro (Testphase)",
+      "trialText": "Pro-Limits bis {date}, danach gilt der Free-Tarif. Es wird nichts gelöscht und nichts berechnet.",
+      "freeText": "Kostenlos, so lange du möchtest.",
+      "paid": {
+        "month": "Monatliche Zahlung",
+        "year": "Jährliche Zahlung"
+      },
+      "renewsOn": "{interval}, verlängert sich am {date}.",
+      "endsOn": "Gekündigt. Pro endet am {date}, danach gilt der Free-Tarif.",
+      "pastDue": "Die letzte Zahlung ist fehlgeschlagen und wird erneut versucht. Bitte prüfe deine Zahlungsmethode, sonst endet das Abo.",
+      "upgradeTitle": "Pro",
+      "upgradeText": "Mehr Kalender, größere Gruppen und unbegrenzt viele Termine mit eigenen Berechtigungen.",
+      "upgradeInTrial": "Das Abo beginnt sofort. Verbleibende Testtage werden nicht angerechnet.",
+      "price": {
+        "month": "{price} pro Monat",
+        "year": "{price} pro Jahr"
+      },
+      "priceNote": "Preise zzgl. USt. Du kannst jederzeit kündigen.",
+      "verifyFirst": "Bestätige zuerst deine E-Mail-Adresse, dann kannst du ein Abo abschließen.",
+      "portal": "Abo verwalten",
+      "portalText": "Zahlungsmethode, Rechnungen und Kündigung, auf den Seiten unseres Zahlungsanbieters.",
+      "returned": {
+        "waiting": "Bezahlvorgang abgeschlossen. Warten auf die Bestätigung der Zahlung …",
+        "done": "Pro ist aktiv. Danke!",
+        "slow": "Die Zahlung ist noch nicht bestätigt. Pro startet, sobald sie es ist; du kannst diese Seite verlassen.",
+        "cancelled": "Bezahlvorgang abgebrochen. Es wurde nichts berechnet."
+      },
+      "usageTitle": "Nutzung",
+      "usageDescription": "Was auf die Limits deines Tarifs zählt.",
+      "byCreator": "Nach Person",
+      "membersOf": "Mitglieder: {name}",
+      "formerMember": "Ehemaliges Mitglied"
     },
     "accessCheck": {
       "title": "Wer kommt noch rein?",
@@ -1297,9 +1335,13 @@
       "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro."
     },
     "ownerOnly": "Dieses Limit kommt aus dem Tarif des Besitzers, daher kann nur der Besitzer upgraden.",
-    "comingSoon": "Upgrades kommen bald: In der Beta gibt es noch keinen Bezahlvorgang.",
+    "comingSoon": "Upgrades kommen bald: Es gibt noch keinen Bezahlvorgang.",
     "notNow": "Nicht jetzt",
+    "upgrade": "Tarife ansehen",
     "ok": "OK"
+  },
+  "usage": {
+    "unlimited": "{used} (unbegrenzt)"
   },
   "quickHide": {
     "action": "Schnell ausblenden",

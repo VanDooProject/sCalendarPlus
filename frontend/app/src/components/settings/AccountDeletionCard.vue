@@ -9,6 +9,7 @@ import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import ReauthDialog, { type ReauthBody } from '@/components/ReauthDialog.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
+import { useBilling } from '@/composables/billing'
 import { sessionQueryKey } from '@/composables/session'
 import { useConfig } from '@/config'
 import { call } from '@/lib/apiError'
@@ -29,6 +30,7 @@ const state = useQuery({
   queryKey: accountDeletionKey,
   queryFn: async () => (await call(api.GET('/api/v1/me/deletion'))).data,
 })
+const { active: subscription } = useBilling()
 const confirmOpen = ref(false)
 const cancelling = ref(false)
 const error = ref<string | null>(null)
@@ -120,6 +122,9 @@ function blockerText(blocker: AccountDeletionBlocker) {
         <ul class="flex list-disc flex-col gap-1 pl-5 text-sm text-on-surface-muted">
           <li>{{ t('accountDeletion.effects.personal') }}</li>
           <li>{{ t('accountDeletion.effects.shared') }}</li>
+          <li v-if="subscription" data-testid="account-deletion-plan">
+            {{ t('accountDeletion.effects.plan') }}
+          </li>
           <li>{{ t('accountDeletion.effects.grace', { days: graceDays }) }}</li>
         </ul>
         <div

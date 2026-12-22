@@ -178,6 +178,10 @@
       "telegram": {
         "openGroup": "Stattdessen einen gemeinsamen Chat verwenden (alle Mitglieder sehen deine Benachrichtigungen)"
       }
+    },
+    "billing": {
+      "planDescription": "Er gilt für deine Kalender und für die Konstellationen, deren Rechnungsinhaber du bist.",
+      "upgradeText": "Mehr Kalender, größere Konstellationen und unbegrenzt viele Termine mit eigenen Berechtigungen."
     }
   },
   "attendees": {

@@ -39,6 +39,7 @@ const signedInPages = [
   ['groups', '/groups', 'Groups'],
   ['profile', '/settings/profile', 'Settings'],
   ['security', '/settings/security', 'Settings'],
+  ['billing', '/settings/billing', 'Settings'],
   ['calendar feeds', '/settings/feeds', 'Settings'],
   ['notifications', '/settings/notifications', 'Settings'],
   ['webhooks', '/settings/webhooks', 'Settings'],

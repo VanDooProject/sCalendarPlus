@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { http, HttpResponse } from 'msw'
 import {
+  mockBilling,
   mockCredentials,
   mockSharedCalendarBlocker,
   mockSoleOwnerBlocker,
@@ -44,6 +46,27 @@ describe('account deletion', () => {
     await until(() => queryTestId('account-deletion-scheduled') !== null)
     expect(text(byTestId('toast'))).toContain('Your account is scheduled for deletion.')
     expect(text(byTestId('toast'))).not.toContain('email')
+  })
+
+  it('says that a paid plan ends with the account', async () => {
+    server.use(
+      http.get('*/api/v1/billing/subscription', () =>
+        HttpResponse.json({
+          ...mockBilling,
+          subscription: {
+            plan: 'pro',
+            interval: 'month',
+            status: 'active',
+            seats: 1,
+            currentPeriodEnd: '2099-01-01T00:00:00Z',
+            cancelAt: null,
+          },
+        }),
+      ),
+    )
+    await securityPage()
+    await until(() => queryTestId('account-deletion-plan') !== null)
+    expect(text(byTestId('account-deletion-plan'))).toContain('without a refund')
   })
 
   it('schedules the deletion with the password, shows the date everywhere and can be cancelled', async () => {

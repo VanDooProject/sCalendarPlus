@@ -98,6 +98,10 @@ A clean sign-in with password, "keep me signed in" and self-service password res
 
 Two-factor authentication with any authenticator app, with recovery codes after setup.
 
+![Plan and billing: the Pro trial with its end, monthly and yearly prices, and meters for calendars, groups, custom permissions and members](screenshots/billing.png)
+
+Plan and usage in one place: what applies now, what it costs to stay on Pro, and how much of each limit is used. Payment and cancellation happen on Stripe's pages.
+
 ## Mobile
 
 <img src="screenshots/mobile-agenda.png" alt="Agenda view on a phone with busy entries and a read-only event" width="390">

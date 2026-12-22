@@ -3,8 +3,8 @@ import { calendars, groups } from './fixtures'
 
 /**
  * Contextual upgrade dialogs for `402 plan_limit_reached` (docs/product/plans.md "Upgrade
- * triggers"): the limit's numbers and the plan's wording from the problem, "coming soon" instead
- * of a checkout during the beta, and "Not now" for 14 days.
+ * triggers"): the limit's numbers and the plan's wording from the problem, the way
+ * to the billing page, and "Not now" for 14 days.
  */
 
 test('creating a calendar over the Free limit shows the numbers', async ({ page }) => {
@@ -18,14 +18,13 @@ test('creating a calendar over the Free limit shows the numbers', async ({ page 
   await expect(paywall).toBeVisible()
   await expect(paywall.getByTestId('paywall-numbers')).toHaveText('3 of 3')
   await expect(paywall).toContainText('This is the limit of the Free plan.')
-  await expect(paywall).toContainText('Upgrades are coming soon')
-  await expect(paywall.getByRole('link')).toHaveCount(0)
+  await expect(paywall.getByRole('link', { name: 'See plans' })).toBeVisible()
 
   // "Not now": the same limit doesn't open the dialog again; the form still explains it.
   await paywall.getByRole('button', { name: 'Not now' }).click()
   await expect(paywall).toBeHidden()
   await form.getByRole('button', { name: 'Create calendar' }).click()
-  await expect(form.getByTestId('form-error')).toContainText('See plans')
+  await expect(form.getByTestId('form-error')).toContainText('Upgrade it or delete')
   await expect(page.getByTestId('paywall-dialog')).toHaveCount(0)
 })
 
@@ -40,8 +39,10 @@ test('the reverse trial names its end and the Pro limit', async ({ page }) => {
   await expect(paywall).toContainText(
     'This is the limit of Pro, which applies during the trial until December 30, 2026.',
   )
-  await paywall.getByRole('button', { name: 'OK' }).click()
+  await paywall.getByRole('link', { name: 'See plans' }).click()
   await expect(paywall).toBeHidden()
+  await expect(page).toHaveURL('/settings/billing')
+  await expect(page.getByTestId('usage-owned_calendars')).toHaveText('4 of 30')
 })
 
 test('inviting into a full group', async ({ page }) => {
