@@ -499,6 +499,8 @@
       "types": {
         "group_invite": "Group invitations",
         "event_reminder": "Event reminders",
+        "event_invite": "Event invitations",
+        "event_change": "Changes to events you are invited to",
         "digest": "Summary of changes"
       },
       "telegram": {

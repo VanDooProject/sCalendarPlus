@@ -21,6 +21,8 @@ function initialState(): MockNotificationsState {
     types: [
       { type: 'group_invite', telegram: 'on', email: null },
       { type: 'event_reminder', telegram: 'on', email: true },
+      { type: 'event_invite', telegram: 'on', email: true },
+      { type: 'event_change', telegram: 'on', email: true },
       { type: 'digest', telegram: 'on', email: true },
     ],
     digest: 'off',

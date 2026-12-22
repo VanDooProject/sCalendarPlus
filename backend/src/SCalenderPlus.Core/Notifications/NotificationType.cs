@@ -12,6 +12,12 @@ public enum NotificationType
     /// <summary>A reminder the user set on an event.</summary>
     EventReminder,
 
+    /// <summary>Someone invited the user to an event.</summary>
+    EventInvite,
+
+    /// <summary>An event the user is invited to moved, or was cancelled or deleted.</summary>
+    EventChange,
+
     /// <summary>The daily or weekly summary of changes (<see cref="DigestFrequency"/>).</summary>
     Digest,
 }
@@ -25,6 +31,8 @@ public static class NotificationTypes
     {
         NotificationType.GroupInvite => "group_invite",
         NotificationType.EventReminder => "event_reminder",
+        NotificationType.EventInvite => "event_invite",
+        NotificationType.EventChange => "event_change",
         NotificationType.Digest => "digest",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown notification type."),
     };
