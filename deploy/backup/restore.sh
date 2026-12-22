@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Restore a sCalenderPlus backup into a running PostgreSQL container (docs/deployment/runbook.md §3).
+# Restore a sCalendarPlus backup into a running PostgreSQL container (docs/deployment/runbook.md §3).
 #
 #   deploy/backup/restore.sh <dump-file> <postgres-container> [--yes]
 #   deploy/backup/restore.sh --erasures <file> <postgres-container>
@@ -118,7 +118,7 @@ docker exec -i "$container" pg_restore --exit-on-error --no-owner --no-acl -U "$
 echo 'ANALYZE' | sql "$new"
 
 step "Checking the restored data"
-migration="$(echo 'SELECT max(migration_id) FROM __ef_migrations_history' | sql "$new")" || fail "no migration history: is this a sCalenderPlus backup?"
+migration="$(echo 'SELECT max(migration_id) FROM __ef_migrations_history' | sql "$new")" || fail "no migration history: is this a sCalendarPlus backup?"
 [ -n "$migration" ] || fail "the migration history is empty"
 echo "last migration: $migration"
 sql "$new" <<'SQL'

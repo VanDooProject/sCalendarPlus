@@ -1,4 +1,4 @@
-# Basic uptime check of production (docs/deployment/coolify.md §12): a failed run notifies the person who last changed
+# Basic uptime check of production (docs/deployment/coolify.md §15): a failed run notifies the person who last changed
 # this schedule (GitHub → Settings → Notifications → Actions). GitHub may start scheduled runs late and disables them
 # after 60 days without repository activity, so it complements a dedicated external monitor and does not replace it.
 # Skipped until the repository variable PRODUCTION_URL is set.

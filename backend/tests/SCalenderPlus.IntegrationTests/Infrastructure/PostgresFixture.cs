@@ -39,7 +39,14 @@ public sealed class PostgresFixture : IAsyncDisposable
             await command.ExecuteNonQueryAsync();
         }
 
-        return new NpgsqlConnectionStringBuilder(server) { Database = name }.ConnectionString;
+        // Every test host has its own database and therefore its own connection pool. By default its idle
+        // connections stay open for five minutes, about as long as the whole run, and add up to max_connections.
+        return new NpgsqlConnectionStringBuilder(server)
+        {
+            Database = name,
+            ConnectionIdleLifetime = 5,
+            ConnectionPruningInterval = 1,
+        }.ConnectionString;
     }
 
     private async Task<string> StartAsync()

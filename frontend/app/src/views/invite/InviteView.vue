@@ -8,8 +8,10 @@ import { UiButton, UiSpinner, useToast } from '@scalenderplus/ui'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
 import FormAlert from '@/components/FormAlert.vue'
+import { offerUpgrade } from '@/composables/paywall'
 import { groupKeys, previewInvite } from '@/composables/groups'
 import { useEmailVerified, useLogout, useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { ApiError, call } from '@/lib/apiError'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { asRole } from '@/lib/groupRoles'
@@ -19,6 +21,7 @@ import { asRole } from '@/lib/groupRoles'
  * sends signed-out visitors through login or sign-up (`next` = this page), then accepts.
  */
 const { t, locale } = useI18n()
+const clock = useClock()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -60,9 +63,11 @@ const roleName = computed(() =>
 )
 const expiry = computed(() =>
   preview.data.value
-    ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'long', timeStyle: 'short' }).format(
-        new Date(preview.data.value.expiresAt),
-      )
+    ? new Intl.DateTimeFormat(locale.value, {
+        dateStyle: 'long',
+        timeStyle: 'short',
+        ...clock.value,
+      }).format(new Date(preview.data.value.expiresAt))
     : '',
 )
 
@@ -82,7 +87,11 @@ const accept = useMutation({
     else if (isApiError(e, 'email_not_verified')) blocked.value = 'unverified'
     else if (isApiError(e, 'group_frozen')) blocked.value = 'frozen'
     else if (isApiError(e, 'token_invalid')) blocked.value = 'invalid'
-    else error.value = errorMessage(t, e)
+    else {
+      // The group is full: its billing owner's plan, not mine.
+      offerUpgrade(e, { owner: 'other' })
+      error.value = errorMessage(t, e)
+    }
   },
 })
 

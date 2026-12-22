@@ -1,9 +1,9 @@
 # Operations Runbook
 
-For whoever operates production. Setup is in [coolify.md](coolify.md) (production: §12). Commands run as root on the Coolify server unless stated otherwise; they need only Docker and a checkout of this repository.
+For whoever operates production. Setup is in [coolify.md](coolify.md) (production: §15). Commands run as root on the Coolify server unless stated otherwise; they need only Docker and a checkout of this repository.
 
 ```sh
-git clone https://github.com/VanDooProject/sCalenderPlus.git /opt/scalenderplus && cd /opt/scalenderplus
+git clone https://github.com/VanDooProject/sCalendarPlus.git /opt/scalenderplus && cd /opt/scalenderplus
 export DB=<database-uuid>      # Coolify → database → the host in "Postgres URL (internal)" = container name
 ```
 
@@ -29,10 +29,11 @@ export DB=<database-uuid>      # Coolify → database → the host in "Postgres 
 | Errors since a release | Logs by `traceId` | Roll back: set `IMAGE_TAG` to the previous version → *Redeploy*. Migrations are expand/contract, so the previous version works with the new schema. |
 | Emails or other background work is late | Log of `worker`; `SELECT type, count(*) AS queued, count(dead_at) AS given_up, min(run_at) FROM jobs GROUP BY 1;` | *Restart* `worker`. Interrupted jobs run again when their lease (5 min) ends; `last_error` tells why jobs were given up. |
 | Data was lost or damaged | When did it start? | §3. First run `docker exec $BACKUP backup now`, so today's state is kept too. |
+| A shared calendar is reported, or an account sends spam | Admin console, *Reports* | [abuse-takedown.md](abuse-takedown.md) |
 
 ## 3. Restore
 
-Everything written after the backup is lost: at most 6 hours with the schedule of [coolify.md §12](coolify.md#12-production-on-coolify). `deploy/backup/restore.sh` restores next to the live database, checks the result, and then swaps the two by renaming. The replaced database stays until you drop it.
+Everything written after the backup is lost: at most 6 hours with the schedule of [coolify.md §15](coolify.md#15-production-on-coolify). `deploy/backup/restore.sh` restores next to the live database, checks the result, and then swaps the two by renaming. The replaced database stays until you drop it.
 
 1. Get the backup (`backup list` shows all; `backup fetch <path>` takes a given one instead of the newest):
 
@@ -40,13 +41,13 @@ Everything written after the backup is lost: at most 6 hours with the schedule o
     docker exec "$BACKUP" backup fetch > backup.dmp.age
     ```
 
-    If the server is gone, on any machine with the bucket's settings in a file `backup.env` (`BACKUP_S3_…` as in coolify.md §12):
+    If the server is gone, on any machine with the bucket's settings in a file `backup.env` (`BACKUP_S3_…` as in coolify.md §15):
 
     ```sh
     docker run --rm --env-file backup.env ghcr.io/vandooproject/scalenderplus-backup:latest fetch > backup.dmp.age
     ```
 
-2. If the server is new: create the database and the application as in [coolify.md §12](coolify.md#12-production-on-coolify), but don't deploy the application yet. Set the same `DATA_PROTECTION_CERTIFICATE` as before (§5).
+2. If the server is new: create the database and the application as in [coolify.md §15](coolify.md#15-production-on-coolify), but don't deploy the application yet. Set the same `DATA_PROTECTION_CERTIFICATE` as before (§5).
 3. Coolify → application → *Stop*, so nothing writes any more.
 4. Restore. The script shows the last migration, row counts and the newest audit entry of the backup, then asks for the database name. The private key is needed only for this step, so delete the file from the server afterwards:
 
@@ -107,6 +108,6 @@ CI runs both scripts on every change of the images (`e2e (fullstack)` in `ci.yml
 | S3 key of the backups | Create a new key at the provider, set `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET_KEY`, *Redeploy*, `docker exec $BACKUP backup now`, delete the old key. |
 | Backup key pair | `backup keygen`, replace `BACKUP_AGE_RECIPIENTS`, *Redeploy*. Existing backups still need the old private key: keep it until they have expired. |
 | `PRODUCTION_COOLIFY_TOKEN` | Coolify → *Keys & Tokens*: new token, replace the GitHub secret, delete the old token. |
-| Cookie and link signing keys (`data_protection_keys`) | They rotate every 90 days by themselves and are encrypted with `DATA_PROTECTION_CERTIFICATE` if it is set ([coolify.md §4](coolify.md#key-ring-certificate)). **A restore needs the certificate that was in use when the backup was made.** If it is lost, or if the keys leaked (with a stolen database copy: if no certificate was set or it leaked too): stop the application, `DELETE FROM data_protection_keys;`, *Deploy*. Everyone is signed out, and confirmation and reset links that were already sent stop working. |
+| Cookie and link signing keys (`data_protection_keys`) | They rotate every 90 days by themselves and are encrypted with `DATA_PROTECTION_CERTIFICATE` if it is set ([coolify.md §4](coolify.md#key-ring-certificate)). **A restore needs the certificate that was in use when the backup was made.** If it is lost, or if the keys leaked (with a stolen database copy: if no certificate was set or it leaked too): stop the application, `DELETE FROM data_protection_keys;`, *Deploy*. Everyone is signed out, and confirmation and reset links that were already sent stop working, and linked CalDAV accounts have to be connected again. If the keys leaked, their owners should also change those passwords. |
 
 A leaked backup that someone can decrypt (or a leaked plain dump) is a personal data breach: it holds every calendar, email address, password hash and the signing keys. Rotate the signing keys, and assess the duty to notify the authority within 72 hours (GDPR Art. 33).

@@ -1,0 +1,33 @@
+using NodaTime;
+
+namespace SCalenderPlus.Core.Notifications;
+
+/// <summary>
+/// Which notification types a user does not want by email, and their digest (<c>notification_preferences</c>). By
+/// default every type is on and the digest is off; no row = the defaults. Telegram's settings live in <see cref="TelegramLink"/>.
+/// </summary>
+public sealed class NotificationPreferences
+{
+    public Guid UserId { get; set; }
+
+    /// <summary>Names (<see cref="NotificationTypes"/>) of the types not sent by email.</summary>
+    public List<string> EmailOffTypes { get; set; } = [];
+
+    public DigestFrequency Digest { get; set; }
+
+    /// <summary>The next digest covers changes from here on.</summary>
+    public Instant? DigestSince { get; set; }
+
+    /// <summary>Null while the digest is off. A new time zone counts from the digest after this one.</summary>
+    public Instant? DigestNextAt { get; set; }
+
+    public Instant UpdatedAt { get; set; }
+
+    public bool WantsEmail(NotificationType type) => !EmailOffTypes.Contains(NotificationTypes.Format(type));
+
+    public void SetEmail(NotificationType type, bool wanted)
+    {
+        var name = NotificationTypes.Format(type);
+        EmailOffTypes = [.. EmailOffTypes.Where(t => t != name), .. wanted ? Array.Empty<string>() : [name]];
+    }
+}

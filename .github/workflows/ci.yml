@@ -6,8 +6,9 @@ on:
   pull_request:
     # labeled/unlabeled: re-evaluate the OpenAPI breaking-change gate (label `api-breaking-approved`).
     types: [opened, synchronize, reopened, labeled, unlabeled]
+  # Branches are covered by their pull request; running both would do everything twice.
   push:
-    branches: ['**']
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
@@ -52,9 +53,14 @@ jobs:
             frontend:
               - 'frontend/**'
               - 'backend/openapi/**'
+              # plans.json is checked against the backend's plan defaults (frontend/packages/plans).
+              - 'backend/src/SCalenderPlus.Application/Entitlements/EntitlementOptions.cs'
+              - 'backend/src/SCalenderPlus.Core/Entitlements/Plans.cs'
+              - 'backend/tests/SCalenderPlus.Application.Tests/Feeds/Golden/**' # parsed by ical.js
               - '.github/workflows/ci.yml'
             openapi:
               - 'backend/openapi/**'
+              - '.github/openapi-breaking-rules.txt'
               - '.github/workflows/ci.yml'
             e2e-mocked:
               - 'frontend/**'
@@ -91,13 +97,20 @@ jobs:
       ACTIONLINT_VERSION: 1.7.12
     steps:
       - uses: actions/checkout@v7
+      # Coolify: docker-compose.yml builds on the server, docker-compose.images.yml pulls from GHCR.
+      - name: Compare the two Coolify compose files
+        run: |
+          cd deploy/coolify
+          diff <(yq 'del(.services[].build)' docker-compose.yml | yq '... comments=""') \
+               <(yq 'del(.services[].image)' docker-compose.images.yml | yq '... comments=""') \
+            || { echo "::error::deploy/coolify/docker-compose.yml and docker-compose.images.yml may only differ in image/build"; exit 1; }
       # Official download script, pinned version; shellcheck is preinstalled on ubuntu runners.
       - name: Install actionlint
         run: bash <(curl -sSfL "https://raw.githubusercontent.com/rhysd/actionlint/v${ACTIONLINT_VERSION}/scripts/download-actionlint.bash") "$ACTIONLINT_VERSION" "$RUNNER_TEMP"
       - name: Lint workflows
         run: '"$RUNNER_TEMP/actionlint" -color'
       - name: Lint workflow scripts
-        run: shellcheck .github/scripts/*.sh deploy/backup/*.sh
+        run: shellcheck .github/scripts/*.sh deploy/docker/*.sh deploy/coolify/*.sh deploy/backup/*.sh
 
   backend:
     name: backend
@@ -166,7 +179,21 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # Builds the standard edition (app/src/editions, landing/src/editions): the default and the
+      # white-label build. The landing build also checks its prerendered pages (scripts/check-dist.mjs).
       - run: pnpm build
+      - name: Edition leak check (standard builds have no poly code or wording)
+        run: |
+          pnpm --filter app check:edition-leak
+          pnpm --filter landing check:edition-leak
+      - name: Build the poly edition and check it
+        env:
+          VITE_EDITION: poly
+        run: |
+          pnpm --filter app build
+          pnpm --filter app check:edition-leak --edition poly
+          pnpm --filter landing build
+          pnpm --filter landing check:edition-leak --edition poly
 
   openapi-breaking:
     name: openapi breaking changes
@@ -179,7 +206,9 @@ jobs:
       # Pull requests: breaking changes fail unless the PR carries the label `api-breaking-approved`.
       # Pushes: informational only (the change is already on the branch).
       ENFORCE: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'api-breaking-approved') }}
-      BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+      # Pull requests: the base commit of the checked-out merge commit. The tip of the base branch may be newer,
+      # and endpoints added there since would look like removals.
+      BASE_REF: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -191,14 +220,25 @@ jobs:
             echo "No $spec at base '$BASE_REF' (new document or new branch): nothing to compare." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          docker run --rm -v "$RUNNER_TEMP/base.json:/specs/base.json:ro" -v "$PWD/$spec:/specs/revision.json:ro" \
-            "$OASDIFF_IMAGE" breaking /specs/base.json /specs/revision.json --format markdown > "$RUNNER_TEMP/breaking.md"
-          { echo "### OpenAPI breaking changes vs \`$BASE_REF\`"; cat "$RUNNER_TEMP/breaking.md"; } >> "$GITHUB_STEP_SUMMARY"
-          cat "$RUNNER_TEMP/breaking.md"
-          docker run --rm -v "$RUNNER_TEMP/base.json:/specs/base.json:ro" -v "$PWD/$spec:/specs/revision.json:ro" \
-            "$OASDIFF_IMAGE" breaking /specs/base.json /specs/revision.json --format githubactions --fail-on ERR \
+          oasdiff() {
+            docker run --rm -v "$RUNNER_TEMP:/specs:ro" -v "$PWD/$spec:/revision.json:ro" "$OASDIFF_IMAGE" "$@"
+          }
+          # Only the checks in the rules file are errors; everything else is info.
+          grep -vE '^[[:space:]]*(#|$)' .github/openapi-breaking-rules.txt > "$RUNNER_TEMP/rules.txt"
+          oasdiff checks changelog --format json | jq -r '.[].id' > "$RUNNER_TEMP/checks.txt"
+          if unknown=$(grep -vxFf "$RUNNER_TEMP/checks.txt" "$RUNNER_TEMP/rules.txt"); then
+            echo "::error file=.github/openapi-breaking-rules.txt::Unknown oasdiff checks: ${unknown//$'\n'/, }"
+            exit 1
+          fi
+          awk 'NR == FNR { rule[$1]; next } { print $1, ($1 in rule ? "err" : "info") }' \
+            "$RUNNER_TEMP/rules.txt" "$RUNNER_TEMP/checks.txt" > "$RUNNER_TEMP/levels.txt"
+
+          oasdiff changelog /specs/base.json /revision.json --severity-levels /specs/levels.txt --format markdown > "$RUNNER_TEMP/changes.md"
+          { echo "### OpenAPI changes vs \`$BASE_REF\`"; cat "$RUNNER_TEMP/changes.md"; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/changes.md"
+          oasdiff breaking /specs/base.json /revision.json --severity-levels /specs/levels.txt --format githubactions --fail-on ERR \
             || { if [ "$ENFORCE" = "true" ]; then
-                   echo "::error::Breaking API change. Bump to /api/v2 or, if intended, add the label 'api-breaking-approved'."
+                   echo "::error::Breaking API change (removal, rename, new required input, changed type or tighter limit). Bump to /api/v2 or, if intended, add the label 'api-breaking-approved'."
                    exit 1
                  fi
                  echo "::warning::Breaking API change (not enforced for this event or approved by label)."; }
@@ -212,7 +252,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [api, worker, web, backup]
+        image: [api, worker, web, poly-web, landing, poly-landing, backup]
+        # poly-*: the images of the poly edition (web/landing.Dockerfile with EDITION=poly). The landing
+        # images are static sites, not part of the fullstack suite.
+        include:
+          - image: poly-web
+            dockerfile: web
+            edition: poly
+          - image: landing
+            static: true
+          - image: poly-landing
+            dockerfile: landing
+            edition: poly
+            static: true
     env:
       IMAGE: ghcr.io/vandooproject/scalenderplus-${{ matrix.image }}:ci
       TRIVY_VERSION: v0.75.0
@@ -224,14 +276,68 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: deploy/docker/${{ matrix.image }}.Dockerfile
+          file: deploy/docker/${{ matrix.dockerfile || matrix.image }}.Dockerfile
           tags: ${{ env.IMAGE }}
           load: true
           push: false
           build-args: |
             REVISION=${{ github.sha }}
+            ${{ matrix.edition && format('EDITION={0}', matrix.edition) || '' }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      # The OCI title is the image's published name (web: chosen by EDITION in web.Dockerfile).
+      - name: Check image title
+        env:
+          EXPECTED_TITLE: scalenderplus-${{ matrix.image }}
+        run: |
+          title=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.title" }}' "$IMAGE")
+          if [ "$title" != "$EXPECTED_TITLE" ]; then
+            echo "::error::$IMAGE has the title '$title', expected '$EXPECTED_TITLE'"
+            exit 1
+          fi
+      # A web image started as another edition's WEB_IMAGE must exit (deploy/docker/web-start.sh).
+      - name: Web image refuses a mismatched WEB_IMAGE
+        if: ${{ matrix.image == 'web' || matrix.dockerfile == 'web' }}
+        run: |
+          rc=0
+          docker run --rm -e EXPECTED_WEB_IMAGE=scalenderplus-other-web "$IMAGE" || rc=$?
+          if [ "$rc" -ne 64 ]; then
+            echo "::error::expected exit code 64 for a mismatched WEB_IMAGE, got $rc"
+            exit 1
+          fi
+      # The landing serves its prerendered pages with the CSP, 404 page and healthcheck of
+      # deploy/caddy/landing.Caddyfile, hardened like the compose services.
+      - name: Landing image serves its pages
+        if: ${{ matrix.static }}
+        run: |
+          docker run -d --name landing --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8090:8080 "$IMAGE"
+          trap 'docker logs landing; docker rm -f landing >/dev/null' EXIT
+          for _ in $(seq 1 30); do
+            [ "$(docker inspect --format '{{.State.Health.Status}}' landing)" = healthy ] && break
+            sleep 1
+          done
+          check() { # path expected-status
+            status=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8090$1")
+            if [ "$status" != "$2" ]; then echo "::error::GET $1 returned $status, expected $2"; exit 1; fi
+          }
+          check /healthz 200
+          check / 200
+          check /de 200
+          check /de/legal/terms 200
+          check /bot 200
+          check /robots.txt 200
+          check /does-not-exist 404
+          curl -sI http://127.0.0.1:8090/ | grep -qi "^content-security-policy: default-src 'self'" \
+            || { echo "::error::landing serves no CSP"; exit 1; }
+      # Coolify passes every compose variable as a build arg, blank ones included, and by default adds them all
+      # to the Dockerfiles. Reuses the layers built above.
+      - name: Build like Coolify (blank variables, no secret in the image)
+        if: ${{ !matrix.edition && !matrix.static }}
+        run: deploy/coolify/test-build.sh ${{ matrix.image }}
+      # No iCal feed secret in the proxy's access or error log (ical-caldav.md §1.1).
+      - name: Web image redacts feed secrets in its logs
+        if: ${{ matrix.image == 'web' }}
+        run: deploy/caddy/test-log-redaction.sh "$IMAGE"
       - name: Trivy (fail on fixable CRITICAL)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -260,9 +366,12 @@ jobs:
           if [ -f "trivy-${{ matrix.image }}.txt" ]; then
             { echo "### Trivy: ${{ matrix.image }} (HIGH/CRITICAL)"; echo '```'; cat "trivy-${{ matrix.image }}.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
+      # The fullstack suite runs the standard edition (without the landing).
       - name: Save image for e2e-fullstack
+        if: ${{ !matrix.edition && !matrix.static }}
         run: docker save "$IMAGE" | gzip -1 > "image-${{ matrix.image }}.tar.gz"
       - uses: actions/upload-artifact@v7
+        if: ${{ !matrix.edition && !matrix.static }}
         with:
           name: image-${{ matrix.image }}
           path: image-${{ matrix.image }}.tar.gz
@@ -294,6 +403,8 @@ jobs:
       - run: pnpm -C e2e typecheck
       # Starts the app with `pnpm --filter app dev:mock` (Vite + MSW) via Playwright's webServer.
       - run: pnpm -C e2e test:mocked
+      # Builds the landing and serves it with `vite preview`: axe on every page, light and dark.
+      - run: pnpm -C e2e test:landing
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -357,6 +468,8 @@ jobs:
           docker run --detach --rm --name s3 --network scalenderplus_default --entrypoint sh "$image" \
             -c 'mkdir -p /tmp/s3/backups && exec rclone serve s3 --addr :9000 /tmp/s3'
           docker compose --profile with-backup up --detach --no-build --no-deps --wait --wait-timeout 120 backup
+          # The same database as a URL, the form Coolify shows.
+          docker compose exec -T -e DATABASE_URL=postgres://scal:scal@postgres:5432/scal backup backup now
           docker compose exec -T backup backup list
           docker compose exec -T backup backup fetch > backup.dmp.age
           deploy/backup/drill.sh backup.dmp.age
