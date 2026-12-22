@@ -966,5 +966,12 @@
     "comingSoon": "Upgrades are coming soon: there is no checkout during the beta.",
     "notNow": "Not now",
     "ok": "OK"
+  },
+  "quickHide": {
+    "action": "Hide now",
+    "hint": "Hide now and sign out (press Shift three times)",
+    "title": "Clock",
+    "continue": "Continue",
+    "offline": "No connection. Try again."
   }
 }

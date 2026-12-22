@@ -41,7 +41,7 @@ Keep this list as short as it is. Every addition needs a data processing agreeme
 |---|---|---|---|---|
 | Hosting | Runs the application and database | Everything stored (§4) | yes | [provider, EU region, agreement date] |
 | Backup storage | Encrypted database backups at a second provider | Encrypted copies | yes | [provider, EU region, agreement date] |
-| Email delivery (SMTP) | Confirmation, password reset, invitations, account notices | Address, display name, constellation name in invitations | only with email on | [provider, EU region, agreement date] |
+| Email delivery (SMTP) | Confirmation, password reset, invitations, account notices | Address and text of the email; no names of people or constellations with `BRAND_DISCREET_MESSAGES` | only with email on | [provider, EU region, agreement date] |
 | Payment provider | Subscriptions | Email, payment data, plan | only with billing on | [provider; note transfers outside the EU] |
 
 Not sub-processors, but recipients chosen by the user: calendar apps that subscribe to a feed (Google, Apple, Microsoft and others). They receive a copy of what the user may see. The privacy policy has to say so.
@@ -69,7 +69,7 @@ Likelihood and severity are proposals for the owner to correct.
 |---|---|---|---|---|---|
 | R1 | An outsider reads the database or a backup and people are outed | low | very high | Separation, encryption at rest, few sub-processors | [medium until level B is built] |
 | R2 | A user shares an entry with the wrong person | medium | high | Per-event permissions, access explanation in the event, cover titles | [ ] |
-| R3 | Someone nearby sees the app, an email or a notification | medium | high | Neutral name and icon configurable per deployment; discreet mode (§7) | [ ] |
+| R3 | Someone nearby sees the app, an email or a notification | medium | high | Emails without names (`BRAND_DISCREET_MESSAGES`), neutral name of the installed app (`PUBLIC_APP_NAME`), quick-hide | [ ] |
 | R4 | A former partner keeps access | medium | high | Removing members, replacing feed links; content already seen or synced cannot be recalled | [ ] |
 | R5 | A calendar app's provider receives special-category data through a feed | high | medium | User's own choice, explained in the privacy policy; free/busy detail for others | [ ] |
 | R6 | Third parties are named without knowing it | high | medium | Terms ask for restraint [add wording]; contact address for requests by third parties [add] | [ ] |
@@ -86,6 +86,7 @@ If a high risk remains after the owner's review, the authority must be consulted
 - [ ] Privacy policy, imprint and terms of the poly operator published (`PUBLIC_BRAND_*_URL`)
 - [ ] Views of future users or their representatives heard, or the reason for not doing so recorded (Art. 35(9))
 - [ ] Process for access, export and breach notification within 72 hours named: [who, how]
+- [ ] `BRAND_DISCREET_MESSAGES=true` and `PUBLIC_APP_NAME` set
 - [ ] Restore drill done on the poly deployment
 - [ ] Decision recorded: [launch / launch with conditions / consult the authority], [name, date]
 

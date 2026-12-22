@@ -15,7 +15,7 @@ public sealed record EmailTemplate(BrandOptions Brand, string Subject, IReadOnly
 {
 
     public EmailMessage Render(string to, string? toName = null) =>
-        new(to, toName, Subject, RenderText(), RenderHtml());
+        new(to, Brand.DiscreetMessages ? null : toName, Subject, RenderText(), RenderHtml());
 
     private string RenderText()
     {

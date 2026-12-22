@@ -966,5 +966,12 @@
     "comingSoon": "Upgrades kommen bald: In der Beta gibt es noch keinen Bezahlvorgang.",
     "notNow": "Nicht jetzt",
     "ok": "OK"
+  },
+  "quickHide": {
+    "action": "Schnell ausblenden",
+    "hint": "Ausblenden und abmelden (dreimal Umschalttaste)",
+    "title": "Uhr",
+    "continue": "Weiter",
+    "offline": "Keine Verbindung. Versuche es noch einmal."
   }
 }

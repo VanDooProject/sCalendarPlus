@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Menu, CloudOff } from '@lucide/vue'
+import { Menu, CloudOff, EyeOff } from '@lucide/vue'
 import { UiButton, UiSheet, UiSpinner } from '@scalenderplus/ui'
 import AppSidebar from '@/components/AppSidebar.vue'
 import BrandMark from '@/components/BrandMark.vue'
@@ -16,12 +16,14 @@ import ThemeMenu from '@/components/ThemeMenu.vue'
 import TrialNotice from '@/components/TrialNotice.vue'
 import UserMenu from '@/components/UserMenu.vue'
 import { useEmailVerified, useSession } from '@/composables/session'
+import { useQuickHide } from '@/composables/quickHide'
 import { useBrand } from '@/config'
 
 const { t } = useI18n()
 const { query, user } = useSession()
 const verified = useEmailVerified()
 const brand = useBrand()
+const quickHide = useQuickHide()
 const drawerOpen = ref(false)
 </script>
 
@@ -66,8 +68,20 @@ const drawerOpen = ref(false)
           <BrandMark :show-name="false" />
         </RouterLink>
         <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
-          <TrialNotice v-if="user" />
+          <!-- On phones the header has no room for both. -->
+          <TrialNotice v-if="user" :class="{ 'max-sm:hidden': quickHide.available }" />
           <EnvironmentBadge />
+          <UiButton
+            v-if="quickHide.available && user"
+            variant="ghost"
+            size="icon"
+            :aria-label="t('quickHide.action')"
+            :title="t('quickHide.hint')"
+            data-testid="quick-hide"
+            @click="quickHide.hide()"
+          >
+            <EyeOff class="size-5" aria-hidden="true" />
+          </UiButton>
           <LocaleMenu />
           <ThemeMenu />
           <span class="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden="true" />

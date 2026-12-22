@@ -29,7 +29,7 @@ public sealed class GroupEmails(IOptions<AppOptions> options, IOptions<BrandOpti
         var url = InviteLink(token);
         var german = string.Equals(locale, "de", StringComparison.Ordinal);
         var expires = expiresAt.ToDateTimeOffset().ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
-        var template = german
+        var template = Brand.DiscreetMessages ? DiscreetInvitation(german, expires, url) : german
             ? new EmailTemplate(
                 Brand,
                 $"Einladung in die Gruppe „{groupName}“",
@@ -52,6 +52,29 @@ public sealed class GroupEmails(IOptions<AppOptions> options, IOptions<BrandOpti
                 new EmailAction("Accept invitation", url));
         return template.Render(to);
     }
+
+    /// <summary>Names neither the inviter nor the group; both are shown after opening the link.</summary>
+    private EmailTemplate DiscreetInvitation(bool german, string expires, Uri url) => german
+        ? new EmailTemplate(
+            Brand,
+            "Du hast eine neue Einladung",
+            [
+                "Hallo,",
+                $"du hast eine Einladung bei {Brand.ProductName}. Von wem sie ist und wofür, siehst du, wenn du den Link öffnest.",
+                $"Die Einladung gilt bis {expires} und nur für diese E-Mail-Adresse: Melde dich mit ihr an oder registriere dich und bestätige sie.",
+                "Wenn du die Einladung nicht erwartet hast, ignoriere diese E-Mail.",
+            ],
+            new EmailAction("Einladung ansehen", url))
+        : new EmailTemplate(
+            Brand,
+            "You have a new invitation",
+            [
+                "Hi,",
+                $"you have an invitation on {Brand.ProductName}. Open the link to see who it is from and what it is for.",
+                $"The invitation is valid until {expires} and only for this email address: sign in with it, or sign up and confirm it.",
+                "If you did not expect this invitation, ignore this email.",
+            ],
+            new EmailAction("View invitation", url));
 
     private static string RoleName(GroupRole role, bool german) => (role, german) switch
     {

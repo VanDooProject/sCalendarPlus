@@ -87,6 +87,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `Plans__TrialDays` | api, worker | | `90` — reverse trial: Pro limits for this many days from account creation; `0` disables; only with `Billing__Provider=stripe` ([plans.md](../product/plans.md)) |
 | `Brand__ProductName` | api, worker | | `sCalenderPlus` — product name in email subjects/bodies, the email sender name (unless `Smtp__FromName`), the 2FA issuer and other server-rendered text ([editions.md §3.2](../product/editions.md#32-backend)); compose: `BRAND_PRODUCT_NAME` |
 | `Brand__SupportEmail` | api, worker | | support address shown in emails (optional); compose: `BRAND_SUPPORT_EMAIL` |
+| `Brand__DiscreetMessages` | api, worker | | `false`; `true` = emails and notifications name no event, group or person (recommended for poly); compose: `BRAND_DISCREET_MESSAGES` |
 | `WebPush__VapidPublicKey`, `__VapidPrivateKey` | api, worker | v1 | |
 | `Database__AutoMigrate` | api | | `false`; `true` only in Development (see §7) |
 | `Otel__Endpoint` | all backend | | OTLP endpoint (optional), e.g. `http://otel-collector:4317`; nothing is exported when unset |
@@ -186,7 +187,7 @@ Each edition ([editions.md](../product/editions.md)) is a separate tenant; nothi
 2. **Own database** (§11 step 3) and own backup schedule and S3 bucket/prefix (§11 step 4).
 3. **Application** as in §11 step 5 with the same compose file and `WEB_IMAGE=scalenderplus-poly-web`, so the `web` service runs the poly edition's image. The first publish of `scalenderplus-poly-web` creates a **private** GHCR package: make it public (package settings → *Change visibility*) or give the poly Coolify project registry credentials (`docker login ghcr.io` on its server with a `read:packages` token), else its deployment fails to pull `web`. `api` and `worker` use the shared images until edition-specific backend images exist ([editions.md §2.3](../product/editions.md#23-images)).
 4. **Own domain** (`APP_URL`), own SMTP sender (`SMTP_FROM`), own Stripe account and price ids (`Billing__Stripe__*`).
-5. **Branding**: `BRAND_PRODUCT_NAME`, `BRAND_SUPPORT_EMAIL` (→ `Brand__*`) and the `PUBLIC_BRAND_*` variables (§4) with the poly brand; legal URLs point to the poly operator's imprint, privacy policy and terms.
+5. **Branding**: `BRAND_DISCREET_MESSAGES=true`, a neutral `PUBLIC_APP_NAME`, `BRAND_PRODUCT_NAME`, `BRAND_SUPPORT_EMAIL` (→ `Brand__*`) and the `PUBLIC_BRAND_*` variables (§4) with the poly brand; legal URLs point to the poly operator's imprint, privacy policy and terms.
 6. **Consent**: `SIGNUP_CONSENT_VERSION` = the version of the poly web image's consent text (`src/editions/poly/consent.ts`). Without it the api accepts sign-ups without consent; with another version it rejects every sign-up.
 7. **Plans**: poly Free limits via `Plans__Free__*` ([plans.md §Per-edition defaults](../product/plans.md#per-edition-defaults)); `Plans__TrialDays` as decided.
 8. **Own deploy webhook and API token**; the `deploy-staging` job and its secrets are per deployment (a second GitHub environment, e.g. `staging-poly`, once the pipeline deploys both).
