@@ -172,6 +172,7 @@
       "description": "Du wirst Inhaber. Schließe danach ein Team-Abo ab und nimm dann deine Konstellationen auf."
     },
     "plan": {
+      "seatsHint": "Ein Platz ist eine Person, die in den Kalendern der Konstellationen Termine eintragen oder bearbeiten kann. Wer nur liest, ist kostenlos, bis zu {readers} Personen pro Platz; je {readers} weitere zählen als ein Platz.",
       "description": "Er gilt für die Konstellationen der Organisation und deren Kalender.",
       "upgradeText": "Beliebig viele Konstellationen und deutlich höhere Limits für Kalender und Mitglieder, bezahlt pro Platz.",
       "usageDescription": "Was die Konstellationen der Organisation zusammen nutzen."
