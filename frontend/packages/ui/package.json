@@ -2,6 +2,7 @@
   "name": "@scalenderplus/ui",
   "version": "0.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Shared design tokens and components (used by app and landing). Consumed as source.",
   "exports": {
