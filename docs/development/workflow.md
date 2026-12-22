@@ -80,14 +80,14 @@ Database migrations: one EF migration per PR, named descriptively (`AddEventOver
 1. Create `main` from the current default branch and make it the **default branch** (Settings → General). Until then `release-please.yml`, `images.yml` and the staging deploy never run (they trigger on `main` only; `workflow_run` workflows must exist on the default branch).
 2. Settings → Actions → General → *Workflow permissions*: allow GitHub Actions to **create and approve pull requests** (needed for the release PR when `RELEASE_PLEASE_TOKEN` is not set).
 3. Optional but recommended: secret `RELEASE_PLEASE_TOKEN` (see above).
-4. After the first image push: make the GHCR packages `scalenderplus-api`, `scalenderplus-worker`, `scalenderplus-web`, `scalenderplus-poly-web` **public** (Package settings → Change visibility) or give the deploy servers a read token, and link them to the repository (done automatically by the `org.opencontainers.image.source` label).
+4. After the first image push: keep the GHCR packages `scalenderplus-api`, `scalenderplus-worker`, `scalenderplus-web`, `scalenderplus-poly-web` **private** (proprietary software) and give the deploy servers a read token, and link them to the repository (done automatically by the `org.opencontainers.image.source` label).
 5. Branch protection / ruleset for `main` as in §3 (required checks in §5).
 6. Staging: Coolify resources and the secrets `COOLIFY_WEBHOOK_URL`, `COOLIFY_TOKEN` and variable `STAGING_URL` per [coolify.md §11](../deployment/coolify.md#11-staging-on-coolify-step-by-step).
 7. Settings → Code security: keep CodeQL **default setup disabled** (`codeql.yml` is the advanced setup; uploads fail while default setup is on). Enable *Dependabot alerts* and *Dependabot security updates*; version updates come from `.github/dependabot.yml`.
 
 ## 5. CI pipeline (GitHub Actions)
 
-`ci.yml` on `pull_request` and `push` to any branch (until `main` exists the default branch is an automation branch, and pushes to feature branches get feedback before a PR is opened); a newer run for the same PR/ref cancels the older one. Jobs are path-filtered (`dorny/paths-filter`; changing `ci.yml` itself runs everything) but the required-check aggregator job (`ci-ok`) always runs: it fails if any job it needs failed or was cancelled, and treats skipped jobs as success. Required status checks: `ci-ok`, plus `pr-title` and `branch-name` from `pr-checks.yml` (pull-request-only workflow, re-runs when the title is edited).
+`ci.yml` on `pull_request` and on `push` to `main` (a branch without a pull request gets no run; open a draft PR for early feedback); a newer run for the same PR/ref cancels the older one. Jobs are path-filtered (`dorny/paths-filter`; changing `ci.yml` itself runs everything) but the required-check aggregator job (`ci-ok`) always runs: it fails if any job it needs failed or was cancelled, and treats skipped jobs as success. Required status checks: `ci-ok`, plus `pr-title` and `branch-name` from `pr-checks.yml` (pull-request-only workflow, re-runs when the title is edited).
 
 ```text
             ┌──────────── lint: markdownlint (.markdownlint-cli2.jsonc), actionlint   [pr-checks.yml: pr-title, branch-name]

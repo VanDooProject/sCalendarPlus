@@ -4,7 +4,10 @@ import {
   handlers,
   resetMockAuth,
   resetMockCalendars,
+  resetMockFeeds,
   resetMockGroups,
+  resetMockImports,
+  resetMockSubscriptions,
 } from '@scalenderplus/api-client/mocks'
 /**
  * `/config.json` is served by `web` (not part of the API); in mock mode the badge shows "mock".
@@ -42,5 +45,8 @@ export async function startMockWorker() {
   resetMockAuth({ signedIn: !initialSession() })
   resetMockGroups()
   resetMockCalendars()
+  resetMockFeeds()
+  resetMockImports()
+  resetMockSubscriptions()
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true })
 }

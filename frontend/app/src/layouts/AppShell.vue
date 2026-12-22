@@ -7,13 +7,16 @@ import AppSidebar from '@/components/AppSidebar.vue'
 import BrandMark from '@/components/BrandMark.vue'
 import EmailVerificationBanner from '@/components/EmailVerificationBanner.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import EventSearch from '@/components/calendar/EventSearch.vue'
+import OfflineAgenda from '@/components/calendar/OfflineAgenda.vue'
 import EnvironmentBadge from '@/components/EnvironmentBadge.vue'
+import LegalLinks from '@/components/LegalLinks.vue'
 import LocaleMenu from '@/components/LocaleMenu.vue'
 import SkipLink from '@/components/SkipLink.vue'
 import ThemeMenu from '@/components/ThemeMenu.vue'
 import TrialNotice from '@/components/TrialNotice.vue'
 import UserMenu from '@/components/UserMenu.vue'
-import OfflineAgenda from '@/components/calendar/OfflineAgenda.vue'
+import { useLoadState } from '@/composables/loadState'
 import { useOfflineAgendaSync } from '@/composables/offlineAgenda'
 import { useEmailVerified, useSession } from '@/composables/session'
 import { useBrand } from '@/config'
@@ -21,15 +24,16 @@ import { readOfflineAgenda } from '@/lib/offlineAgenda'
 
 const { t } = useI18n()
 const { query, user } = useSession()
+const sessionState = useLoadState(query)
 const verified = useEmailVerified()
 const brand = useBrand()
 const drawerOpen = ref(false)
 
 useOfflineAgendaSync()
-const offlineAgenda = computed(() => (query.isError.value ? readOfflineAgenda() : null))
+const offlineAgenda = computed(() => (sessionState.failed.value ? readOfflineAgenda() : null))
 /** An app opened offline goes on by itself once the connection is back. */
 function onOnline() {
-  if (query.isError.value) void query.refetch()
+  if (sessionState.failed.value) void query.refetch()
 }
 onMounted(() => window.addEventListener('online', onOnline))
 onBeforeUnmount(() => window.removeEventListener('online', onOnline))
@@ -78,6 +82,7 @@ onBeforeUnmount(() => window.removeEventListener('online', onOnline))
         <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
           <TrialNotice v-if="user" />
           <EnvironmentBadge />
+          <EventSearch v-if="user" />
           <LocaleMenu />
           <ThemeMenu />
           <span class="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
@@ -88,7 +93,7 @@ onBeforeUnmount(() => window.removeEventListener('online', onOnline))
       <EmailVerificationBanner v-if="user && !verified" :email="user.email" />
 
       <main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <div v-if="query.isPending.value" class="flex justify-center py-24">
+        <div v-if="sessionState.loading.value" class="flex justify-center py-24">
           <UiSpinner class="size-8 text-primary" :label="t('common.loading')" />
         </div>
         <OfflineAgenda
@@ -99,7 +104,7 @@ onBeforeUnmount(() => window.removeEventListener('online', onOnline))
           @retry="query.refetch()"
         />
         <EmptyState
-          v-else-if="query.isError.value"
+          v-else-if="sessionState.failed.value"
           :title="t('errors.apiUnavailableTitle')"
           :description="t('errors.apiUnavailable', { app: brand.name })"
           data-testid="api-unavailable"
@@ -111,6 +116,19 @@ onBeforeUnmount(() => window.removeEventListener('online', onOnline))
         </EmptyState>
         <RouterView v-else />
       </main>
+      <footer class="px-4 pb-4 text-center text-xs text-on-surface-muted sm:px-6 lg:px-8">
+        <LegalLinks>
+          <li>
+            <RouterLink
+              :to="{ name: 'help-calendar-apps' }"
+              class="rounded underline-offset-2 hover:text-on-surface hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              data-testid="help-link"
+            >
+              {{ t('help.calendarApps.title') }}
+            </RouterLink>
+          </li>
+        </LegalLinks>
+      </footer>
     </div>
   </div>
 </template>

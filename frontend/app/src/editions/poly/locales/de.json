@@ -28,6 +28,10 @@
     },
     "errors": {
       "grantExists": "Diese Person oder Konstellation hat bereits Zugriff. Ändere die Stufe stattdessen in der Liste."
+    },
+    "transfer": {
+      "description": "Gib den Kalender an eine Konstellation, die du verwaltest, oder übernimm ihn von seiner Konstellation. Termine und Freigaben bleiben erhalten.",
+      "noTargets": "Du kannst Kalender an Konstellationen übertragen, in denen du Admin oder Inhaber bist."
     }
   },
   "groups": {
@@ -142,6 +146,24 @@
     "benefit": {
       "owned_groups": "Mehrere Konstellationen? Mit Pro kannst du mehr davon besitzen.",
       "members_per_group": "Deine Konstellation wächst. Pro bietet Platz für viel mehr Mitglieder pro Konstellation."
+    }
+  },
+  "settings": {
+    "notifications": {
+      "types": {
+        "group_invite": "Einladungen in Konstellationen"
+      },
+      "telegram": {
+        "openGroup": "Stattdessen einen gemeinsamen Chat verwenden (alle Mitglieder sehen deine Benachrichtigungen)"
+      }
+    }
+  },
+  "attendees": {
+    "personPlaceholder": "Person aus deinen Konstellationen wählen"
+  },
+  "apiTokens": {
+    "areas": {
+      "groups": "Konstellationen und Mitglieder"
     }
   }
 }

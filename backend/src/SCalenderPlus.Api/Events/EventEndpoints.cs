@@ -5,6 +5,7 @@ using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Core.Events;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Api.Events;
 
@@ -24,38 +25,45 @@ internal static class EventEndpoints
     {
         var events = v1.MapGroup("/events").WithTags(Tag);
 
-        events.MapGet(string.Empty, WindowAsync).WithName("ListEvents")
+        events.MapGet(string.Empty, WindowAsync).WithName("ListEvents").RequireScope(ApiScopes.EventsRead)
             .WithSummary("Events in a time window, as I see them (not paged)")
             .WithDescription("Events of every calendar I see (or only calendarIds; unknown or invisible ids are ignored) plus events shared with me, overlapping [from, to) (RFC 3339 instants; at most 13 months), ordered by start; each with myLevel. free_busy events come as the busy projection (title null, times and coverTitle only); transparent events are left out for free_busy, and none-level events never appear. All-day events are dates: with timeZone (IANA) they are placed by their dates in that zone, without it every all-day event whose dates overlap the window in some zone (UTC−12 … UTC+14) is returned. Series: without expand their master (with recurrence and exceptions) when an occurrence overlaps the window (sync clients); with expand=occurrences each occurrence in the window (occurrenceId, recurrenceId, exceptions applied, cancelled ones left out; etag = the series' ETag) for calendar views. At most 5,000 items (truncated: true when more matched; at most 1,000 occurrences per series).");
-        events.MapPost(string.Empty, CreateAsync).WithName("CreateEvent")
+        events.MapGet("/search", SearchAsync).WithName("SearchEvents").RequireScope(ApiScopes.EventsRead)
+            .WithSummary("Full-text search in the events I may read")
+            .WithDescription("q (2–200 characters, at most 10 words): every word must occur in title, description or location as a word prefix; case and accents are ignored. Upcoming events first (by start), then past ones (latest first). A series appears once, as its next occurrence (its last one when it is over) or as the one modified occurrence that matches. Events seen only as busy never match. limit: 1–100 (default 25); truncated: true when more match.");
+        events.MapGet("/categories", CategoriesAsync).WithName("ListEventCategories").RequireScope(ApiScopes.EventsRead)
+            .WithSummary("Categories of the events I may read")
+            .WithDescription("Distinct names ignoring case, sorted, at most 500; categories of events seen only as busy are left out.");
+        events.MapPost(string.Empty, CreateAsync).WithName("CreateEvent").RequireScope(ApiScopes.EventsWrite)
             .WithSummary("Create an event or a series in a calendar (contribute)")
             .WithDescription("Timed ({ dateTime, timeZone }, zone default: the calendar's) or all-day ({ date }, end exclusive). A local time in a DST gap is shifted forward and reported in warnings (time_shifted_dst_gap); an ambiguous one takes the earlier offset (time_ambiguous_earlier_offset). With recurrence ({ rrule, rdates?, exdates? }) a series whose first occurrence is start/end; unsupported RRULE parts: 422 recurrence_not_supported, malformed: 422 recurrence_invalid. Below contribute: 403; no level: 404. Frozen calendars: 409 calendar_frozen. Duplicate uid: 409 uid_conflict.");
-        events.MapGet("/{id:guid}", GetAsync).WithName("GetEvent")
+        events.MapGet("/{id:guid}", GetAsync).WithName("GetEvent").RequireScope(ApiScopes.EventsRead)
             .WithSummary("An event I see (with ETag)")
             .WithDescription("free_busy callers get the busy projection (times and coverTitle only, title null). 404 for events the caller has no level on, and for transparent events at free_busy (no existence leaks).");
-        events.MapPatch("/{id:guid}", UpdateAsync).WithName("UpdateEvent")
+        events.MapPatch("/{id:guid}", UpdateAsync).WithName("UpdateEvent").RequireScope(ApiScopes.EventsWrite)
             .Accepts<UpdateEventRequest>(MeEndpoints.MergePatchJson, "application/json")
             .WithSummary("Change an event, or all occurrences of a series (edit; JSON Merge Patch, requires If-Match)")
             .WithDescription("Absent or null members stay unchanged (except coverTitle: null removes it); an empty coverTitle, description, location, url or color, or empty categories, remove the value. recurrence: a new rule (or null to stop recurring). Series: when the first occurrence moves, the exceptions (and rdates/exdates unless recurrence is given) shift with it; exceptions that no longer match an occurrence are dropped and listed in droppedExceptions. Below edit: 403. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /events/{id} (or *); stale: 412.");
-        events.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteEvent")
+        events.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteEvent").RequireScope(ApiScopes.EventsWrite)
             .WithSummary("Delete an event or a whole series (edit; soft delete, requires If-Match)")
             .WithDescription("Below edit: 403; no level: 404. Allowed in frozen calendars (cleanup). If-Match: the ETag of GET /events/{id} (or *); stale: 412.");
 
-        events.MapPatch("/{id:guid}/occurrences/{recurrenceId}", UpdateOccurrenceAsync).WithName("UpdateOccurrence")
+        events.MapPatch("/{id:guid}/occurrences/{recurrenceId}", UpdateOccurrenceAsync).WithName("UpdateOccurrence").RequireScope(ApiScopes.EventsWrite)
             .Accepts<UpdateOccurrenceRequest>(MeEndpoints.MergePatchJson, "application/json")
             .WithSummary("Change one occurrence of a series (edit; JSON Merge Patch, requires If-Match of the series)")
             .WithDescription("This occurrence only: title, coverTitle (null or empty: none for this occurrence), description, location, status, transparency and its times (same kind and zone as the series) — stored as an exception keyed by recurrenceId (the occurrence's original start: UTC instant, or date for all-day series). Values equal to the series' follow the series again. 404: not a series, or no such occurrence (cancelled ones included). Below edit on the series: 403. Frozen calendars: 409. If-Match: the ETag of GET /events/{id} (or *); stale: 412. The response is the occurrence; its ETag header the series' new ETag.");
-        events.MapDelete("/{id:guid}/occurrences/{recurrenceId}", CancelOccurrenceAsync).WithName("CancelOccurrence")
+        events.MapDelete("/{id:guid}/occurrences/{recurrenceId}", CancelOccurrenceAsync).WithName("CancelOccurrence").RequireScope(ApiScopes.EventsWrite)
             .WithSummary("Cancel one occurrence of a series (edit; requires If-Match of the series)")
             .WithDescription("The occurrence disappears (an exception marked cancelled; iCalendar EXDATE). 404: not a series, or no such (live) occurrence. Below edit: 403. Frozen calendars: 409. If-Match: the ETag of GET /events/{id} (or *).");
-        events.MapPost("/{id:guid}/split", SplitAsync).WithName("SplitEvent")
+        events.MapPost("/{id:guid}/split", SplitAsync).WithName("SplitEvent").RequireScope(ApiScopes.EventsWrite)
             .WithSummary("Change this and the following occurrences: split the series (edit; requires If-Match)")
             .WithDescription("The series ends before the occurrence recurrenceId (UNTIL, or a smaller COUNT); a new series (new id and UID, relatedTo the original's UID) starts there with the original's creator, a copy of its permission overrides (no plan check), its later rdates/exdates and exceptions, and the other members applied as a merge patch (like PATCH /events/{id}; exceptions that no longer match are dropped and listed in droppedExceptions). The first occurrence, an extra date (rdate) and an occurrence shifted by a DST gap: 400 (a new series must start at an occurrence of the rule at its own time). 404: not a series or no such occurrence. Below edit: 403. Frozen calendars: 409. If-Match: the ETag of GET /events/{id} (or *). 201 with the new series.");
 
-        events.MapPost("/{id:guid}/move", MoveAsync).WithName("MoveEvent")
+        events.MapPost("/{id:guid}/move", MoveAsync).WithName("MoveEvent").RequireScope(ApiScopes.EventsWrite)
             .WithSummary("Move an event to another calendar (event manage, target contribute; requires If-Match)")
             .WithDescription("Below manage on the event: 403; target unknown or invisible: 404; target below contribute: 403 (calendar levels). The event's overrides travel and are re-validated as if you set them in the target: those you could not set there (no floor on the event in the target, or external sharing without the right to it) are listed in 409 override_invalid_in_target (violations). The target owner's plan counts them (402). UID taken in the target: 409 uid_conflict. Frozen target: 409 calendar_frozen (moving out of a frozen calendar is allowed). Same calendar: 400. If-Match: the ETag of GET /events/{id} (or *); the response carries the event as seen in its new calendar.");
         events.MapOverrideEndpoints();
+        events.MapAttendeeEndpoints();
         return events;
     }
 
@@ -75,6 +83,21 @@ internal static class EventEndpoints
             [.. window.Items.Select(view => ListItem(view, seriesETags))],
             window.Truncated));
     }
+
+    private static async Task<Ok<EventSearchResponse>> SearchAsync(
+        [FromQuery] string? q,
+        [FromQuery] int? limit,
+        ClaimsPrincipal principal,
+        EventService events,
+        CancellationToken cancellationToken)
+    {
+        var result = await events.SearchAsync(principal.UserId(), q, limit, cancellationToken).ConfigureAwait(false);
+        var seriesETags = new Dictionary<Guid, string>();
+        return TypedResults.Ok(new EventSearchResponse([.. result.Items.Select(view => ListItem(view, seriesETags))], result.Truncated));
+    }
+
+    private static async Task<Ok<EventCategoriesResponse>> CategoriesAsync(ClaimsPrincipal principal, EventService events, CancellationToken cancellationToken) =>
+        TypedResults.Ok(new EventCategoriesResponse(await events.CategoriesAsync(principal.UserId(), cancellationToken).ConfigureAwait(false)));
 
     private static async Task<Created<EventResponse>> CreateAsync(
         CreateEventRequest request,

@@ -1,10 +1,10 @@
 # Editions and White-Label
 
-sCalenderPlus is built from **one codebase into two editions**:
+sCalendarPlus is built from **one codebase into two editions**:
 
 | Edition | Key | Audience | Default brand |
 |---|---|---|---|
-| **Standard** | `standard` | Clubs, teams, families (see [vision.md](vision.md)); white-labelable per deployment | "sCalenderPlus" |
+| **Standard** | `standard` | Clubs, teams, families (see [vision.md](vision.md)); white-labelable per deployment | "sCalendarPlus" |
 | **Poly** | `poly` | Customer edition for polyamorous, non-monogamous and kink-positive communities ("polycule calendar") | set by the customer (open question, [roadmap](../roadmap.md#open-questions-for-the-owner)) |
 
 The per-event permission model is the same in both; the poly edition adds wording, defaults and modules that only make sense for its audience.
@@ -61,19 +61,19 @@ Caddy renders `brand: { name, logoUrl, hue, supportEmail, imprintUrl, privacyUrl
 
 | Variable | `brand.` key | Default |
 |---|---|---|
-| `PUBLIC_BRAND_NAME` | `name` | edition default (standard: "sCalenderPlus"); also the installed app's name (`/manifest.webmanifest`, rendered by Caddy from the build's manifest) |
+| `PUBLIC_BRAND_NAME` | `name` | edition default (standard: "sCalendarPlus"); also the installed app's name (`/manifest.webmanifest`, rendered by Caddy from the build's manifest) |
 | `PUBLIC_BRAND_LOGO_URL` | `logoUrl` | built-in logo |
 | `PUBLIC_BRAND_HUE` | `hue` | `268` — OKLCH hue (0–360) of the brand palette; the app sets the browser's theme colour (`<meta name="theme-color">`) from it, the manifest keeps the edition's |
 | `PUBLIC_BRAND_SUPPORT_EMAIL` | `supportEmail` | none (support link hidden) |
-| `PUBLIC_BRAND_IMPRINT_URL` | `imprintUrl` | none |
-| `PUBLIC_BRAND_PRIVACY_URL` | `privacyUrl` | none |
-| `PUBLIC_BRAND_TERMS_URL` | `termsUrl` | none |
+| `PUBLIC_BRAND_IMPRINT_URL` | `imprintUrl` | none: links lead to the built-in template page `/legal/imprint`, marked for the operator |
+| `PUBLIC_BRAND_PRIVACY_URL` | `privacyUrl` | none: links lead to the built-in template page `/legal/privacy`, marked for the operator |
+| `PUBLIC_BRAND_TERMS_URL` | `termsUrl` | none: links lead to the built-in template page `/legal/terms`, marked for the operator |
 
 ### 3.2 Backend
 
 | Variable | Default | Used for |
 |---|---|---|
-| `Brand__ProductName` | "sCalenderPlus" | Email subjects and bodies, any product name rendered server-side (later: iCal `PRODID`, feed footer) |
+| `Brand__ProductName` | "sCalendarPlus" | Email subjects and bodies, any product name rendered server-side (later: iCal `PRODID`, feed footer) |
 | `Brand__SupportEmail` | none | Support contact in emails |
 
 ### 3.3 Identifiers that stay unbranded
@@ -86,7 +86,7 @@ Branding covers what people read. Technical identifiers that clients, other cale
 | iCalendar UID domain of native events | `{id}@scalenderplus` | UIDs must never change: calendar apps de-duplicate and update subscribed events by UID, so a rename would duplicate every event. |
 | Data Protection application name | `scalenderplus` | Isolates the key ring and the cookies/tokens it protects; changing it invalidates every session and protected token. |
 | OpenTelemetry service names | `scalenderplus-api`, `scalenderplus-worker` | Operator-facing; dashboards and alerts key on them. |
-| OpenAPI document title | `sCalenderPlus API` | The document is exported at build time and committed (`backend/openapi/v1.json`), before any deployment's `Brand__*` exists; a per-deployment title would make it drift. Developer-facing only. |
+| OpenAPI document title | `sCalendarPlus API` | The document is exported at build time and committed (`backend/openapi/v1.json`), before any deployment's `Brand__*` exists; a per-deployment title would make it drift. Developer-facing only. |
 
 None of them reaches end users in normal use. If a tenant ever needs them branded, that is a new, versioned contract (e.g. a new problem type base), not a `Brand__*` setting.
 

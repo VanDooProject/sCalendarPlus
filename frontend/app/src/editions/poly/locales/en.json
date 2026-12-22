@@ -28,6 +28,10 @@
     },
     "errors": {
       "grantExists": "This person or constellation already has access. Change their level in the list instead."
+    },
+    "transfer": {
+      "description": "Give the calendar to a constellation you manage, or take it over from its constellation. Events and sharing stay.",
+      "noTargets": "You can transfer calendars to constellations where you are an admin or owner."
     }
   },
   "groups": {
@@ -142,6 +146,24 @@
     "benefit": {
       "owned_groups": "Several constellations? Pro lets you own more of them.",
       "members_per_group": "Your constellation is growing. Pro has room for many more members per constellation."
+    }
+  },
+  "settings": {
+    "notifications": {
+      "types": {
+        "group_invite": "Constellation invitations"
+      },
+      "telegram": {
+        "openGroup": "Use a shared chat instead (all its members see your notifications)"
+      }
+    }
+  },
+  "attendees": {
+    "personPlaceholder": "Choose someone from your constellations"
+  },
+  "apiTokens": {
+    "areas": {
+      "groups": "Constellations and members"
     }
   }
 }

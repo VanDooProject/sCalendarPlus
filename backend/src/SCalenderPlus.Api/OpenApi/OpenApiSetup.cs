@@ -23,9 +23,9 @@ internal static class OpenApiSetup
                 // changes when the contract does (release version bumps must not cause spec drift).
                 document.Info = new OpenApiInfo
                 {
-                    Title = "sCalenderPlus API",
+                    Title = "sCalendarPlus API",
                     Version = DocumentName,
-                    Description = "Public REST API of sCalenderPlus. See docs/architecture/api.md.",
+                    Description = "Public REST API of sCalendarPlus. See docs/architecture/api.md.",
                 };
                 document.Servers = [];
                 return Task.CompletedTask;
