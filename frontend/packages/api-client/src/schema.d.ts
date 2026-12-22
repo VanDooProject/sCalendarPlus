@@ -691,6 +691,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/abuse-reports': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Report a publicly shared calendar
+     * @description url: the address of the share link. 404 when no active link has it. Stored without the address and without the sender's IP; details and email are deleted when an admin resolves the report.
+     */
+    post: operations['CreateAbuseReport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/events': {
     parameters: {
       query?: never
@@ -940,6 +960,177 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/overview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Numbers of the instance
+     * @description All /admin operations need a session of an admin (404 for everybody else) with two-factor authentication (403 two_factor_required).
+     */
+    get: operations['GetAdminOverview']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/users': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Accounts, newest first (cursor-paginated)
+     * @description search matches parts of email address and name.
+     */
+    get: operations['AdminListUsers']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/users/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** An account with its plan and the numbers of what it owns */
+    get: operations['AdminGetUser']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/users/{id}/suspend': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Suspend an account (idempotent)
+     * @description No sign-in, sessions end within a minute, feeds and share links of the account answer 404. Nothing is deleted. Admins: 409.
+     */
+    post: operations['AdminSuspendUser']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/users/{id}/unsuspend': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Lift a suspension (idempotent)
+     * @description Feeds and share links work again.
+     */
+    post: operations['AdminUnsuspendUser']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/abuse-reports': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Open reports, oldest first; with resolved=true the resolved ones, newest first */
+    get: operations['AdminListAbuseReports']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/abuse-reports/{id}/resolve': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Dismiss a report or take the share link down
+     * @description taken_down revokes the link and closes all open reports about it. Already resolved: 409.
+     */
+    post: operations['AdminResolveAbuseReport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/features': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Feature switches */
+    get: operations['AdminListFeatures']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/features/{key}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Switch a feature on or off
+     * @description Applies at once. Switched-off features answer 403 feature_disabled. Features set by the deployment: 409.
+     */
+    put: operations['AdminSetFeature']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/ical/v1/{token}.ics': {
     parameters: {
       query?: never
@@ -984,6 +1175,33 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    AbuseReportCreator: {
+      /** Format: uuid */
+      id: string
+      email: string
+      displayName: string
+    }
+    AbuseReportListResponse: {
+      items: components['schemas']['AbuseReportResponse'][]
+      nextCursor: null | string
+    }
+    AbuseReportResponse: {
+      /** Format: uuid */
+      id: string
+      reason: string
+      details: null | string
+      reporterEmail: null | string
+      /** Format: date-time */
+      createdAt: string
+      calendarName: string
+      linkLabel: null | string
+      linkActive: boolean
+      creator: null | components['schemas']['AbuseReportCreator']
+      /** Format: date-time */
+      resolvedAt: null | string
+      resolution: null | string
+      note: null | string
+    }
     AcceptInviteRequest: {
       token: string
     }
@@ -997,6 +1215,46 @@ export interface components {
       level: string
       hiddenAsTransparent?: null | boolean
       steps: components['schemas']['ExplainStepResponse'][]
+    }
+    AdminOverviewResponse: {
+      /** Format: int32 */
+      users: number
+      /** Format: int32 */
+      newUsers: number
+      /** Format: int32 */
+      suspendedUsers: number
+      /** Format: int32 */
+      openAbuseReports: number
+    }
+    AdminUserDetailsResponse: {
+      user: components['schemas']['AdminUserResponse']
+      plan: string
+      /** Format: int32 */
+      calendars: number
+      /** Format: int32 */
+      ownedGroups: number
+      /** Format: int32 */
+      memberships: number
+      /** Format: int32 */
+      activeShareLinks: number
+    }
+    AdminUserListResponse: {
+      items: components['schemas']['AdminUserResponse'][]
+      nextCursor: null | string
+    }
+    AdminUserResponse: {
+      /** Format: uuid */
+      id: string
+      email: string
+      emailVerified: boolean
+      displayName: string
+      twoFactorEnabled: boolean
+      isAdmin: boolean
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      suspendedAt: null | string
+      suspensionReason: null | string
     }
     CalendarListResponse: {
       items: components['schemas']['CalendarResponse'][]
@@ -1042,6 +1300,12 @@ export interface components {
       /** Format: uuid */
       userId: string
       token: string
+    }
+    CreateAbuseReportRequest: {
+      url: string
+      reason: string
+      details?: null | string
+      email?: null | string
     }
     CreateCalendarRequest: {
       name: string
@@ -1114,6 +1378,7 @@ export interface components {
      * @enum {string}
      */
     ErrorCode:
+      | 'account_suspended'
       | 'bad_request'
       | 'billing_owner_must_be_owner'
       | 'billing_owner_transfer_required'
@@ -1124,6 +1389,7 @@ export interface components {
       | 'email_domain_not_allowed'
       | 'email_not_verified'
       | 'external_sharing_not_allowed'
+      | 'feature_disabled'
       | 'feature_not_in_plan'
       | 'group_frozen'
       | 'group_has_calendars'
@@ -1269,6 +1535,16 @@ export interface components {
       /** Format: uuid */
       id: string
       displayName?: null | string
+    }
+    FeatureFlagListResponse: {
+      items: components['schemas']['FeatureFlagResponse'][]
+    }
+    FeatureFlagResponse: {
+      key: string
+      enabled: boolean
+      locked: boolean
+      /** Format: date-time */
+      updatedAt: null | string
     }
     FeedTokenListResponse: {
       items: components['schemas']['FeedTokenResponse'][]
@@ -1499,6 +1775,7 @@ export interface components {
       timeZone: string
       weekStart: string
       twoFactorEnabled: boolean
+      isAdmin: boolean
       /** Format: date-time */
       createdAt: string
     }
@@ -1578,6 +1855,10 @@ export interface components {
       newPassword: string
       rotateFeedTokens?: null | boolean
     }
+    ResolveAbuseReportRequest: {
+      resolution: string
+      note?: null | string
+    }
     RoleDefaultsRequest: {
       admin?: null | string
       member?: null | string
@@ -1587,6 +1868,9 @@ export interface components {
       admin: string
       member: string
       viewer: string
+    }
+    SetFeatureFlagRequest: {
+      enabled: null | boolean
     }
     ShareLinkListResponse: {
       items: components['schemas']['ShareLinkResponse'][]
@@ -1620,6 +1904,9 @@ export interface components {
       color?: null | string
       categories?: null | string[]
       recurrence?: null | components['schemas']['EventRecurrenceRequest']
+    }
+    SuspendUserRequest: {
+      reason: string
     }
     TransferBillingRequest: {
       /** Format: uuid */
@@ -3273,6 +3560,37 @@ export interface operations {
       }
     }
   }
+  CreateAbuseReport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateAbuseReportRequest']
+      }
+    }
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   ListEvents: {
     parameters: {
       query?: {
@@ -3894,6 +4212,298 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['IssuedFeedTokenResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetAdminOverview: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminOverviewResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminListUsers: {
+    parameters: {
+      query?: {
+        search?: string
+        suspended?: boolean
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminUserListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminGetUser: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminUserDetailsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminSuspendUser: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SuspendUserRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminUserResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminUnsuspendUser: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminUserResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminListAbuseReports: {
+    parameters: {
+      query?: {
+        resolved?: boolean
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AbuseReportListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminResolveAbuseReport: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResolveAbuseReportRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AbuseReportResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminListFeatures: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['FeatureFlagListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminSetFeature: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        key: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SetFeatureFlagRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['FeatureFlagResponse']
         }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */

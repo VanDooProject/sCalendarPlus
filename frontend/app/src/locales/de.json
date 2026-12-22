@@ -665,7 +665,9 @@
       "uid_conflict": "Ein Termin mit dieser Kennung existiert bereits.",
       "unauthenticated": "Bitte melde dich an, um fortzufahren.",
       "unsupported_media_type": "Dieser Dateityp wird nicht unterstützt.",
-      "validation_failed": "Bitte prüfe deine Eingaben."
+      "validation_failed": "Bitte prüfe deine Eingaben.",
+      "account_suspended": "Dieses Konto ist gesperrt. Wende dich an den Betreiber.",
+      "feature_disabled": "Diese Funktion ist derzeit abgeschaltet."
     }
   },
   "notFound": {
@@ -1053,5 +1055,115 @@
         "rate": "Sehr häufig abgerufene Links werden gebremst; einmal alle 15 Minuten genügt."
       }
     }
+  },
+  "admin": {
+    "title": "Administration",
+    "description": "Konten, Meldungen und Funktionsschalter dieser Instanz.",
+    "twoFactor": "Die Administration erfordert Zwei-Faktor-Authentifizierung.",
+    "twoFactorAction": "Einschalten",
+    "loadMore": "Mehr laden",
+    "yes": "Ja",
+    "no": "Nein",
+    "overview": {
+      "users": "Konten",
+      "newUsers": "Neu in 7 Tagen",
+      "suspendedUsers": "Gesperrt",
+      "openAbuseReports": "Offene Meldungen"
+    },
+    "users": {
+      "title": "Konten",
+      "description": "Neueste zuerst. Kalender und Termine werden hier nie angezeigt.",
+      "search": "Nach Name oder E-Mail suchen",
+      "onlySuspended": "Nur gesperrte",
+      "empty": "Keine Konten gefunden.",
+      "createdAt": "Erstellt {when}",
+      "suspendedBadge": "Gesperrt",
+      "adminBadge": "Admin",
+      "details": "Details",
+      "detailsFor": "Details zu {email}",
+      "plan": "Tarif",
+      "created": "Erstellt",
+      "emailVerified": "E-Mail bestätigt",
+      "twoFactor": "Zwei-Faktor-Authentifizierung",
+      "calendars": "Persönliche Kalender",
+      "ownedGroups": "Über das Konto abgerechnete Gruppen",
+      "memberships": "Gruppenmitgliedschaften",
+      "shareLinks": "Aktive Freigabelinks",
+      "suspendedSince": "Gesperrt seit {when}",
+      "isAdmin": "Admins können nicht gesperrt werden.",
+      "reason": "Grund der Sperre",
+      "reasonHint": "Wird beim Konto und im Audit-Log gespeichert. Die Person kann sich nicht mehr anmelden; Feeds und Freigabelinks enden. Gelöscht wird nichts.",
+      "suspend": "Sperren",
+      "unsuspend": "Sperre aufheben",
+      "suspendedDone": "{email} ist gesperrt.",
+      "unsuspended": "Die Sperre von {email} ist aufgehoben."
+    },
+    "reports": {
+      "title": "Meldungen",
+      "description": "Meldungen zu öffentlichen Freigabelinks.",
+      "showResolved": "Erledigte Meldungen anzeigen",
+      "empty": "Keine offenen Meldungen.",
+      "emptyResolved": "Keine erledigten Meldungen.",
+      "reported": "Gemeldet {when}",
+      "reporter": "von {email}",
+      "active": "Link aktiv",
+      "inactive": "Link inaktiv",
+      "takenDownAt": "Abgeschaltet {when}",
+      "dismissedAt": "Verworfen {when}",
+      "takeDown": "Abschalten",
+      "dismiss": "Verwerfen",
+      "creator": "Konto von {name}",
+      "creatorGone": "Das Konto des Erstellers existiert nicht mehr.",
+      "takeDownTitle": "Freigabelink abschalten?",
+      "takeDownText": "Der Link funktioniert dauerhaft nicht mehr und alle offenen Meldungen dazu werden geschlossen. Der Ersteller wird nicht benachrichtigt.",
+      "dismissTitle": "Meldung verwerfen?",
+      "dismissText": "Der Link funktioniert weiter.",
+      "note": "Notiz",
+      "noteHint": "Wird bei der Meldung und im Audit-Log gespeichert. Text und E-Mail-Adresse der meldenden Person werden gelöscht.",
+      "takenDownDone": "Der Link ist abgeschaltet.",
+      "dismissedDone": "Die Meldung ist verworfen."
+    },
+    "features": {
+      "title": "Funktionen",
+      "description": "Schalter wirken sofort und für alle.",
+      "on": "An",
+      "off": "Aus",
+      "locked": "durch das Deployment festgelegt",
+      "changed": "geändert {when}",
+      "turnOn": "Einschalten",
+      "turnOff": "Ausschalten",
+      "turnOnNamed": "Einschalten: {name}",
+      "turnOffNamed": "Ausschalten: {name}",
+      "names": {
+        "sign_up": "Registrierung",
+        "share_links": "Freigabelinks",
+        "ics_import": "Import von .ics-Dateien"
+      },
+      "texts": {
+        "sign_up": "Neue Konten. Bestehende Konten können sich weiter anmelden.",
+        "share_links": "Neue öffentliche Freigabelinks. Bestehende Links funktionieren weiter.",
+        "ics_import": "Hochladen von Kalenderdateien."
+      }
+    }
+  },
+  "abuse": {
+    "title": "Geteilten Kalender melden",
+    "description": "Für öffentlich geteilte Kalender mit Spam, Betrug oder rechtswidrigen Inhalten.",
+    "url": "Adresse des geteilten Kalenders",
+    "urlHint": "Der Link, der geteilt oder abonniert wurde. Er endet auf .ics.",
+    "reason": "Grund",
+    "reasons": {
+      "spam": "Spam",
+      "phishing": "Phishing oder Betrug",
+      "illegal": "Rechtswidrige Inhalte",
+      "other": "Etwas anderes"
+    },
+    "details": "Details",
+    "email": "E-Mail-Adresse",
+    "emailHint": "Optional, für Rückfragen. Wird gelöscht, sobald die Meldung bearbeitet ist.",
+    "submit": "Meldung senden",
+    "linkUnknown": "Unter dieser Adresse gibt es keinen aktiven geteilten Kalender.",
+    "doneTitle": "Meldung gesendet",
+    "doneText": "Danke. Der Betreiber prüft den Kalender."
   }
 }

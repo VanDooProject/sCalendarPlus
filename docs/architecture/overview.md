@@ -142,7 +142,7 @@
 - **Configuration** via environment variables only (`Section__Key`), validated at startup (`ValidateOnStart`). See [coolify.md](../deployment/coolify.md).
 - **Multi-tenancy**: single database, row-level ownership via the permission engine; no Postgres RLS in MVP (all access goes through the engine; RLS considered as defense-in-depth later).
 - **Time**: all instants stored as `timestamptz` (UTC); wall-clock + IANA zone kept for events; server never uses the host time zone. `IClock` (NodaTime) injected for testability.
-- **Feature flags**: simple DB table + config overrides; used for gradual rollout (CalDAV, imports).
+- **Feature flags**: table `feature_flags`, overridden by `Features__{key}`; read on every use, so a switch applies at once on all replicas (`FeatureFlagService`). Admins switch them in the console (api.md "Administration").
 - **Security headers**: CSP (strict, no inline scripts), HSTS, Referrer-Policy `same-origin` (feed tokens must never leak via Referer).
 - **Audit**: domain operations call `IAuditLog.Record(action, resourceType, resourceId, before, after)`, which stages an `audit_events` row in the same unit of work as the mutation (same transaction); see data-model.md §8.
 - **Outbox**: domain changes enqueue jobs (webhooks, notifications) in the same transaction via the `jobs` table.

@@ -16,6 +16,7 @@ export const mockUser: MeResponse = {
   timeZone: 'Europe/Berlin',
   weekStart: 'monday',
   twoFactorEnabled: false,
+  isAdmin: false,
   createdAt: '2026-10-01T08:00:00Z',
 }
 
@@ -128,8 +129,9 @@ function knownTimeZone(zone: string): boolean {
  */
 export const sessionGuard = mswHttp.all('*/api/v1/*', ({ request }) => {
   const path = new URL(request.url).pathname
-  // Anonymous endpoints: the auth flows and the invite preview (the token is the credential).
-  if (mockAuth.signedIn || path.startsWith('/api/v1/auth/') || path === '/api/v1/invites/preview') {
+  // Anonymous endpoints: the auth flows, the invite preview (the token is the credential), reports.
+  const anonymous = ['/api/v1/invites/preview', '/api/v1/abuse-reports']
+  if (mockAuth.signedIn || path.startsWith('/api/v1/auth/') || anonymous.includes(path)) {
     return undefined
   }
   return HttpResponse.json(

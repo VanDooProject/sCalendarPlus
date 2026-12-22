@@ -146,7 +146,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Abuse reporting on share-link/widget views, admin takedown | v1 | Public calendars can host spam/phishing. |
 | ★ Observability: structured logs, OpenTelemetry traces/metrics, health checks | MVP | Required for Coolify ops. |
 | ★ Backups + restore drill | MVP | Calendar data loss is unacceptable. |
-| ★ Admin console (users, plans, abuse, feature flags) | later (M8) | Operations without SQL; SQL runbook until then. |
+| ★ Admin console (users, plans, abuse, feature flags) | later (M8) | Operations without SQL. |
 | ★ Privacy policy, imprint, terms | MVP | Legally required in DACH before any public user. |
 | ★ Status page, DPA template | v1 | EU B2B requirement. |
 
