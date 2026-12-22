@@ -114,7 +114,7 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 - [ ] **feat(landing): marketing site with vite-ssg** — Landing Dockerfile + Coolify resource, hero (per-event permissions), feature sections, pricing table from `plans.json`, FAQ, de/en, SEO meta, OG images. *AC:* Lighthouse ≥ 95 all categories.
 - [ ] **feat(landing): legal pages and bot page** — Full terms, DPA download, importer bot page. *AC:* linked from footer of app and landing.
 - [ ] **feat(api): GDPR export** — Async export zip (JSON + ICS). *AC:* export contains all own events and memberships, no events of others below `read`.
-- [ ] **feat(api): calendar transfer between user and group** — `POST /calendars/{id}/transfer` with plan check and warning. *AC:* transfer to Free owner over limit → frozen per downgrade rules.
+- [x] **feat(api): calendar transfer between user and group** — `POST /calendars/{id}/transfer` with plan check and warning. *AC:* transfer to Free owner over limit → frozen per downgrade rules.
 - [ ] **feat(web): onboarding flow** — First calendar, invite group, subscribe feed checklist. *AC:* new user completes in < 2 min in usability test.
 - [ ] **feat(api): reminders** — Per-user reminders (email), `reminder.dispatch` job, only `Le ≥ read`. *AC:* reminder fires within 1 min of due time in fullstack test.
 - [ ] **feat(web): web push for reminders** — VAPID, push subscriptions. *AC:* push delivered in Chromium e2e with mocked push service.

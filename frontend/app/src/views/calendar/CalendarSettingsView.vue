@@ -23,6 +23,7 @@ import TimeZonePicker from '@/components/TimeZonePicker.vue'
 import CalendarColorPicker from '@/components/calendar/CalendarColorPicker.vue'
 import GrantsCard from '@/components/calendar/GrantsCard.vue'
 import LevelHelp from '@/components/calendar/LevelHelp.vue'
+import TransferCard from '@/components/calendar/TransferCard.vue'
 import { calendarsQueryKey } from '@/composables/calendars'
 import { calendarKeys, useCalendar, useCalendarChange } from '@/composables/calendarSettings'
 import { useForm, useValidators } from '@/composables/form'
@@ -452,6 +453,13 @@ async function deleteCalendar() {
       </form>
 
       <GrantsCard v-if="manageable" :calendar="calendar" :my-level="myLevel" :run="run" />
+
+      <TransferCard
+        v-if="canDeleteCalendar(myLevel)"
+        :calendar="calendar"
+        :run="run"
+        :if-match="ifMatch"
+      />
 
       <SettingsCard
         v-if="canDeleteCalendar(myLevel)"

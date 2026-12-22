@@ -1735,6 +1735,71 @@
         ]
       }
     },
+    "/api/v1/calendars/{id}/transfer": {
+      "post": {
+        "tags": [
+          "Calendars"
+        ],
+        "summary": "Hand the calendar to a group I administer, or take a group's calendar over (owners only, requires If-Match)",
+        "description": "groupId: a group where the caller is admin or owner (below: 403, not a member: 404); null or absent: the caller becomes the owner. Events, their permission overrides and the grants stay. keepGroupAccess (default true) turns the former group's role defaults into grants; false takes its members' access and their individual event shares away. The new owner's plan applies at once: without a free calendar slot 409 transfer_would_freeze (limit, plan) unless acceptFreeze is true, then the calendar is frozen; a frozen calendar thaws when there is room. The current owner again: 400.",
+        "operationId": "TransferCalendar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferCalendarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/calendars/{id}/grants": {
       "get": {
         "tags": [
@@ -3427,6 +3492,7 @@
           "time_zone_invalid",
           "token_expired",
           "token_invalid",
+          "transfer_would_freeze",
           "two_factor_required",
           "uid_conflict",
           "unauthenticated",
@@ -5001,6 +5067,40 @@
           "userId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "TransferCalendarRequest": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "groupRoleDefaults": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RoleDefaultsRequest"
+              }
+            ]
+          },
+          "keepGroupAccess": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "acceptFreeze": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

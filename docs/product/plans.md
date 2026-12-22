@@ -83,7 +83,7 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 | Custom feed labels / CalDAV write | Revert to default labels / read-only. |
 | Audit/history | Retention job trims to new retention after 30-day grace. |
 | Payment failed | Stripe dunning (3 retries over 14 days) → then downgrade as above. |
-| Ownership transfer to a lower-plan subject | Same rules, applied immediately; UI warns before the transfer. |
+| Ownership transfer to a lower-plan subject | Same rules, applied immediately; UI warns before the transfer. For a calendar the transferred one is frozen, not the newest. |
 
 **Shared-quota note:** on a Free group calendar every contributor's overrides count against the billing owner's 10. A single member can exhaust it; the usage meter shows usage per creator and managers can remove overrides. Accepted for MVP; revisit with beta data.
 

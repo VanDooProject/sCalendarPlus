@@ -21,6 +21,7 @@ const errorCodeSet = {
   feature_not_in_plan: true,
   group_frozen: true,
   group_has_calendars: true,
+  transfer_would_freeze: true,
   insufficient_permission: true,
   internal_error: true,
   invalid_credentials: true,

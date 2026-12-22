@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<AclVersions>();
         services.AddScoped<CalendarService>();
         services.AddScoped<CalendarGrantService>();
+        services.AddScoped<CalendarTransferService>();
         services.AddScoped<CalendarPrefsService>();
         services.AddScoped<CalendarGroupLifecycle>();
 

@@ -294,6 +294,20 @@ public static class AuthorizationMatrix
             .Expect(Actors.GroupAdmin, HttpStatusCode.Forbidden) // manage is not owner
             .WithRoute(s => Route(s, "calendar:lions-doomed"))
             .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
+        .. For("POST", "/api/v1/calendars/{id}/transfer")
+            .WithRoute(LionsCalendar)
+            .WithBody(_ => JsonContent.Create(new { }))
+            .WithHeaders(IfMatchAny)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.Forbidden) // manage is not owner
+            .WithRoute(s => Route(s, "calendar:lions-transferred"))
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
 
         // Calendar grants (#42): managers share the calendar.
         .. For("GET", "/api/v1/calendars/{id}/grants")
