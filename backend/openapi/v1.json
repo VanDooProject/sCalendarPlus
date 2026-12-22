@@ -7454,6 +7454,7 @@
           "locale",
           "timeZone",
           "weekStart",
+          "timeFormat",
           "twoFactorEnabled",
           "createdAt"
         ],
@@ -7479,6 +7480,9 @@
             "type": "string"
           },
           "weekStart": {
+            "type": "string"
+          },
+          "timeFormat": {
             "type": "string"
           },
           "twoFactorEnabled": {
@@ -8657,6 +8661,12 @@
             ]
           },
           "weekStart": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeFormat": {
             "type": [
               "null",
               "string"

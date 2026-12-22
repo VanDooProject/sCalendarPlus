@@ -42,6 +42,7 @@ internal static class IdentityResults
         user.Locale,
         user.TimeZone,
         UserPreferences.FormatWeekStart(user.WeekStart),
+        user.TimeFormat,
         user.TwoFactorEnabled,
         user.CreatedAt.ToDateTimeOffset());
 
@@ -54,6 +55,7 @@ internal static class IdentityResults
         user.Locale,
         user.TimeZone,
         WeekStart = UserPreferences.FormatWeekStart(user.WeekStart),
+        user.TimeFormat,
         user.TwoFactorEnabled,
     };
 }

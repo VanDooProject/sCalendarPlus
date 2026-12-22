@@ -88,6 +88,7 @@ public sealed class ResetPasswordRequest
 
 /// <summary>The signed-in user's account and profile.</summary>
 /// <param name="WeekStart">First day of the week: <c>monday</c> … <c>sunday</c>.</param>
+/// <param name="TimeFormat">Clock for times: <c>auto</c> (as usual for the locale), <c>12h</c> or <c>24h</c>.</param>
 public sealed record MeResponse(
     Guid Id,
     string Email,
@@ -96,6 +97,7 @@ public sealed record MeResponse(
     string Locale,
     string TimeZone,
     string WeekStart,
+    string TimeFormat,
     bool TwoFactorEnabled,
     DateTimeOffset CreatedAt);
 
@@ -116,4 +118,7 @@ public sealed class UpdateProfileRequest
 
     /// <summary>First day of the week: <c>monday</c> … <c>sunday</c>.</summary>
     public string? WeekStart { get; init; }
+
+    /// <summary>Clock for times: <c>auto</c> (as usual for the locale), <c>12h</c> or <c>24h</c>.</summary>
+    public string? TimeFormat { get; init; }
 }

@@ -457,6 +457,12 @@
       "timeZoneShowAll": "Show time zones",
       "timeZoneNone": "No matching time zone.",
       "weekStart": "Week starts on",
+      "timeFormat": "Time format",
+      "timeFormats": {
+        "auto": "Same as language ({example})",
+        "12h": "12-hour ({example})",
+        "24h": "24-hour ({example})"
+      },
       "saved": "Profile saved."
     },
     "security": {
@@ -617,6 +623,7 @@
     "passwordLength": "Use at least {min} characters.",
     "passwordMismatch": "The passwords don't match.",
     "code": "Enter the 6-digit code.",
+    "time": "Enter a time, for example {example}.",
     "maxLength": "Use at most {max} characters."
   },
   "errors": {

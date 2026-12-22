@@ -91,6 +91,14 @@ internal static class MeEndpoints
             });
         }
 
+        if (request.TimeFormat is not null && !UserPreferences.IsSupportedTimeFormat(request.TimeFormat))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
+            {
+                ["timeFormat"] = ["Use auto, 12h or 24h."],
+            });
+        }
+
         var displayName = request.DisplayName?.Trim();
         if (displayName is { Length: 0 })
         {
@@ -109,6 +117,7 @@ internal static class MeEndpoints
         user.Locale = request.Locale ?? user.Locale;
         user.TimeZone = request.TimeZone ?? user.TimeZone;
         user.WeekStart = weekStart;
+        user.TimeFormat = request.TimeFormat ?? user.TimeFormat;
         var after = user.ToMe();
 
         if (after != before)
@@ -135,5 +144,5 @@ internal static class MeEndpoints
     /// <summary>Strong ETag of the representation (hash of its JSON), so it only changes when the response does.</summary>
     internal static string ETagOf(MeResponse me) => ETags.Of(me);
 
-    private static object Profile(MeResponse me) => new { me.DisplayName, me.Locale, me.TimeZone, me.WeekStart };
+    private static object Profile(MeResponse me) => new { me.DisplayName, me.Locale, me.TimeZone, me.WeekStart, me.TimeFormat };
 }

@@ -2022,6 +2022,7 @@ export interface components {
       locale: string
       timeZone: string
       weekStart: string
+      timeFormat: string
       twoFactorEnabled: boolean
       /** Format: date-time */
       createdAt: string
@@ -2275,6 +2276,7 @@ export interface components {
       locale?: null | string
       timeZone?: null | string
       weekStart?: null | string
+      timeFormat?: null | string
     }
   }
   responses: never

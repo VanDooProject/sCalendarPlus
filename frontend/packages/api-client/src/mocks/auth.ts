@@ -15,6 +15,7 @@ export const mockUser: MeResponse = {
   locale: 'en',
   timeZone: 'Europe/Berlin',
   weekStart: 'monday',
+  timeFormat: 'auto',
   twoFactorEnabled: false,
   createdAt: '2026-10-01T08:00:00Z',
 }
@@ -298,7 +299,7 @@ export function authHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) 
         )
       }
       const updated = { ...mockAuth.user }
-      for (const key of ['displayName', 'locale', 'timeZone', 'weekStart'] as const) {
+      for (const key of ['displayName', 'locale', 'timeZone', 'weekStart', 'timeFormat'] as const) {
         const value = patch[key]
         if (typeof value === 'string') updated[key] = key === 'displayName' ? value.trim() : value
       }
