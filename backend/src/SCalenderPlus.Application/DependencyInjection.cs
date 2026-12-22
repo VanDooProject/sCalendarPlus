@@ -43,6 +43,7 @@ public static class DependencyInjection
 
         services.AddSingleton<AccountEmails>();
         services.AddSingleton<EmailDomainPolicy>();
+        services.AddScoped<ApiTokenService>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
 
         services.AddScoped<GroupService>();

@@ -34,7 +34,16 @@ public sealed class PlanLimitOptions
 
     public int? OverridesPerEvent { get; set; }
 
-    public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent);
+    public int? ApiTokens { get; set; }
+
+    /// <summary>API tokens may only have read scopes.</summary>
+    public bool ReadOnlyApiTokens { get; set; }
+
+    public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent)
+    {
+        ApiTokens = ApiTokens,
+        ReadOnlyApiTokens = ReadOnlyApiTokens,
+    };
 }
 
 /// <summary>
@@ -46,11 +55,11 @@ public sealed class PlansOptions
 {
     public const string SectionName = "Plans";
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3 };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, ApiTokens = 1, ReadOnlyApiTokens = true };
 
-    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25 };
+    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, ApiTokens = 10 };
 
-    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100 };
+    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, ApiTokens = 100 };
 
     public PlanLimitOptions SelfHost { get; set; } = new();
 

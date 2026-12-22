@@ -5,6 +5,7 @@ using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Api.Calendars;
 
@@ -23,20 +24,20 @@ internal static class CalendarEndpoints
     {
         var calendars = v1.MapGroup("/calendars").WithTags(Tag);
 
-        calendars.MapGet(string.Empty, ListAsync).WithName("ListCalendars")
+        calendars.MapGet(string.Empty, ListAsync).WithName("ListCalendars").RequireScope(ApiScopes.CalendarsRead)
             .WithSummary("Calendars I see, with my level (cursor-paginated)")
             .WithDescription("Owned by me or one of my groups, or shared with me or my groups; ordered by creation. limit: 1–200 (default 50); cursor: nextCursor of the previous page.");
-        calendars.MapPost(string.Empty, CreateAsync).WithName("CreateCalendar")
+        calendars.MapPost(string.Empty, CreateAsync).WithName("CreateCalendar").RequireScope(ApiScopes.CalendarsWrite)
             .WithSummary("Create a personal calendar, or a group calendar (group admins and owners)")
             .WithDescription("Counts against owned_calendars of the owner's plan (group calendars: the group's billing owner) → 402 plan_limit_reached. Group members below admin: 403; non-members: 404.");
-        calendars.MapGet("/{id:guid}", GetAsync).WithName("GetCalendar")
+        calendars.MapGet("/{id:guid}", GetAsync).WithName("GetCalendar").RequireScope(ApiScopes.CalendarsRead)
             .WithSummary("A calendar I see (with ETag)")
             .WithDescription("404 for calendars the caller has no level on (no existence leaks).");
-        calendars.MapPatch("/{id:guid}", UpdateAsync).WithName("UpdateCalendar")
+        calendars.MapPatch("/{id:guid}", UpdateAsync).WithName("UpdateCalendar").RequireScope(ApiScopes.CalendarsWrite)
             .Accepts<UpdateCalendarRequest>(MeEndpoints.MergePatchJson, "application/json")
             .WithSummary("Change name, color, time zone, permission settings or role defaults (manage; JSON Merge Patch, requires If-Match)")
             .WithDescription("Absent or null members stay unchanged; an empty description removes it. Below manage: 403. Role defaults never above the caller's level; a change that would take away the caller's own manage level is 409 permission_self_lockout. Lowering role defaults revokes the individual event shares (user overrides above the new level) of the members who lose level, unless revokeEventShares=false. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /calendars/{id} (or *).");
-        calendars.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteCalendar")
+        calendars.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteCalendar").RequireScope(ApiScopes.CalendarsWrite)
             .WithSummary("Delete the calendar with its grants (owners only, requires If-Match)");
         calendars.MapGrantEndpoints();
         calendars.MapPrefsEndpoints(v1);

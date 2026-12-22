@@ -1,11 +1,13 @@
 import { createOpenApiHttp } from 'openapi-msw'
 import type { paths } from '../schema'
+import { apiTokenHandlers } from './apiTokens'
 import { authHandlers, sessionGuard } from './auth'
 import { calendarHandlers } from './calendars'
 import { eventHandlers } from './events'
 import { groupHandlers } from './groups'
 import { overrideHandlers } from './overrides'
 
+export { mockApiTokens, resetMockApiTokens } from './apiTokens'
 export {
   mockAuth,
   mockCredentials,
@@ -60,6 +62,8 @@ export const handlers = [
     response(200).json({ status: 'Healthy', checks: { database: 'Healthy' } }),
   ),
   ...authHandlers(http),
+
+  ...apiTokenHandlers(http),
 
   ...groupHandlers(http),
 

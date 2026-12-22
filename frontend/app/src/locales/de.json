@@ -768,5 +768,46 @@
       "result": "Ergebnis: {level}.",
       "unknown": "Schritt „{kind}“."
     }
+  },
+  "apiTokens": {
+    "title": "API-Tokens",
+    "description": "Lass Skripte und andere Tools die API in deinem Namen nutzen. Ein Token hat nie mehr Zugriff als du selbst.",
+    "create": "Neuer Token",
+    "createTitle": "Neuer API-Token",
+    "name": "Name",
+    "nameHint": "Wofür der Token ist, z. B. „Backup-Skript“.",
+    "expiry": "Läuft ab nach",
+    "expiryDays": "{n} Tagen",
+    "expiryNever": "Nie",
+    "access": "Zugriff",
+    "accessHint": "Gib dem Token nur, was er braucht.",
+    "accessRequired": "Wähle für mindestens einen Bereich Zugriff.",
+    "areas": {
+      "calendars": "Kalender und Freigaben",
+      "events": "Termine",
+      "groups": "Gruppen und Mitglieder",
+      "account": "Dein Profil"
+    },
+    "levels": {
+      "none": "Kein Zugriff",
+      "read": "Lesen",
+      "write": "Lesen und ändern"
+    },
+    "none": "Du hast keine API-Tokens.",
+    "createdOn": "Erstellt am {date}",
+    "expiresOn": "Läuft ab am {date}",
+    "noExpiry": "Läuft nicht ab",
+    "lastUsed": "Zuletzt verwendet am {date}",
+    "neverUsed": "Nie verwendet",
+    "disabled": "Deaktiviert: Dein Tarif erlaubt weniger Tokens. Widerrufe ältere oder wechsle den Tarif.",
+    "revoke": "Widerrufen",
+    "revokeOf": "{name} widerrufen",
+    "revokeTitle": "„{name}“ widerrufen?",
+    "revokeText": "Tools mit diesem Token verlieren sofort den Zugriff. Das kann nicht rückgängig gemacht werden.",
+    "revoked": "Token widerrufen.",
+    "secretTitle": "Kopiere deinen Token",
+    "secretText": "Der Token wird nur jetzt angezeigt. Bewahre ihn wie ein Passwort auf.",
+    "secretLabel": "API-Token",
+    "secretDone": "Ich habe ihn gespeichert"
   }
 }

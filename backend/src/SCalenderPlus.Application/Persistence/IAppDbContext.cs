@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Users;
 
 namespace SCalenderPlus.Application.Persistence;
 
@@ -12,6 +13,9 @@ namespace SCalenderPlus.Application.Persistence;
 /// </summary>
 public interface IAppDbContext
 {
+    /// <summary>Personal access tokens (<c>api_tokens</c>); used only by <c>Accounts.ApiTokenService</c>.</summary>
+    DbSet<ApiToken> ApiTokens { get; }
+
     DbSet<Group> Groups { get; }
 
     DbSet<GroupMember> GroupMembers { get; }

@@ -5,12 +5,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Permissions;
+using SCalenderPlus.Core.Users;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.IntegrationTests.Infrastructure;
 using ApiProgram = SCalenderPlus.Api.Program;
@@ -84,6 +86,8 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedUserAsync(Actors.TwoFactorUser.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
         await SeedUserAsync(Actors.TwoFactorPending.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled, signIn: false);
 
+        await SeedApiTokenAsync("user", Actors.User.Name);
+
         // Groups (#34–#36).
         foreach (var actor in new[] { Actors.GroupOwner, Actors.GroupAdmin, Actors.GroupMember, Actors.GroupViewer, Actors.NonMember, Actors.OtherTenant })
         {
@@ -144,6 +148,15 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         {
             await SeedEventAsync(name, "lions", Actors.GroupAdmin.Name, new EventRecurrenceInput("FREQ=WEEKLY;COUNT=10"));
         }
+    }
+
+    /// <summary>An API token of <paramref name="actor"/>; resource <c>api-token:{name}</c>.</summary>
+    private async Task SeedApiTokenAsync(string name, string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var tokens = scope.ServiceProvider.GetRequiredService<ApiTokenService>();
+        var created = await tokens.CreateAsync(Guid.Parse(Get("user:" + actor)), new NewApiToken(name, [ApiScopes.AccountRead], null));
+        Set("api-token:" + name, created.Token.Id.ToString());
     }
 
     /// <summary>A timed event (a series with <paramref name="recurrence"/>) created by <paramref name="actor"/> through the use case; resource <c>event:{name}</c>.</summary>

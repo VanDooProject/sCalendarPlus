@@ -25,7 +25,7 @@ public static class AuthPolicies
         builder.RequireAuthorization(VerifiedEmail);
 
     internal static AuthorizationPolicy BuildVerifiedEmailPolicy() =>
-        new AuthorizationPolicyBuilder().RequireAuthenticatedUser().AddRequirements(new VerifiedEmailRequirement()).Build();
+        new AuthorizationPolicyBuilder().RequireAuthenticatedUser().AddRequirements(new ScopeRequirement(), new VerifiedEmailRequirement()).Build();
 }
 
 internal sealed class VerifiedEmailRequirement : IAuthorizationRequirement;
@@ -57,7 +57,7 @@ internal sealed class VerifiedEmailHandler(UserManager<AppUser> users, IOptions<
     }
 }
 
-/// <summary>Turns a failed <see cref="VerifiedEmailRequirement"/> into its problem; everything else keeps the default (challenge → 401, forbid → 403).</summary>
+/// <summary>Turns a failed <see cref="ScopeRequirement"/> or <see cref="VerifiedEmailRequirement"/> into its problem; everything else keeps the default (challenge → 401, forbid → 403).</summary>
 internal sealed class ProblemAuthorizationResultHandler : IAuthorizationMiddlewareResultHandler
 {
     private readonly AuthorizationMiddlewareResultHandler _default = new();
@@ -65,6 +65,17 @@ internal sealed class ProblemAuthorizationResultHandler : IAuthorizationMiddlewa
     public Task HandleAsync(RequestDelegate next, HttpContext context, AuthorizationPolicy policy, PolicyAuthorizationResult authorizeResult)
     {
         ArgumentNullException.ThrowIfNull(authorizeResult);
+        if (authorizeResult.Forbidden && authorizeResult.AuthorizationFailure?.FailedRequirements.OfType<ScopeRequirement>().Any() == true)
+        {
+            var scope = context.GetEndpoint() is { } endpoint ? ApiTokenScopes.ScopeOf(endpoint.Metadata) : null;
+            return scope is null
+                ? ApiProblems.Create(ErrorCodes.InsufficientPermission, "This operation is not available to API tokens.").ExecuteAsync(context)
+                : ApiProblems.Create(
+                    ErrorCodes.InsufficientPermission,
+                    $"This needs an API token with the scope {scope} (on plans with read-only tokens, write scopes have no effect).",
+                    new Dictionary<string, object?>(StringComparer.Ordinal) { ["requiredScope"] = scope }).ExecuteAsync(context);
+        }
+
         if (authorizeResult.Forbidden && authorizeResult.AuthorizationFailure?.FailedRequirements.OfType<VerifiedEmailRequirement>().Any() == true)
         {
             return ApiProblems.Create(ErrorCodes.EmailNotVerified, "Confirm your email address to use this feature.").ExecuteAsync(context);

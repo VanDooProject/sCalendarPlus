@@ -361,6 +361,7 @@ internal static partial class AuthEndpoints
         IAppDbContext db,
         IAuditLog audit,
         GroupInviteService invites,
+        ApiTokenService apiTokens,
         CancellationToken cancellationToken)
     {
         var user = await users.FindByIdAsync(request.UserId.ToString()).ConfigureAwait(false);
@@ -383,6 +384,7 @@ internal static partial class AuthEndpoints
             user.EmailConfirmed = true;
             await users.SetLockoutEndDateAsync(user, null).ConfigureAwait(false);
             await users.ResetAccessFailedCountAsync(user).ConfigureAwait(false);
+            await apiTokens.RevokeAllAsync(user.Id, ct).ConfigureAwait(false); // whoever knew the old password may have created one
             audit.Record(AccountAuditActions.PasswordReset, AccountAuditActions.ResourceType, user.Id.ToString(), null, null, user.Id);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             if (!wasConfirmed)
