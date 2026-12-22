@@ -1,6 +1,6 @@
 # Privacy Levels and Cover Titles
 
-Each calendar has a **privacy level** that decides what the server can read. Only level 0 is built; levels 1 and 2 are specified here. Cover titles (§5) are built for level 0.
+Each calendar has a **privacy level** that decides what the server can read. Only level 0 is built; levels 1 to 3 are specified here. Cover titles (§5) are built for level 0.
 
 Encryption is **opt-in** in every edition and **free** on every plan: a lost key means lost text, so nobody gets it by default, but the choice is always visible (§6).
 
@@ -11,14 +11,28 @@ Encryption is **opt-in** in every edition and **free** on every plan: a lost key
 | **0** Standard | `standard` | Nothing; the server reads everything. | built (default) |
 | **1** Private details | `details_encrypted` | Description, location, URL, categories. | later |
 | **2** Private content | `content_encrypted` | As 1, plus title and color. | later |
+| **3** Sealed | `sealed` | Everything, including times and the calendar's name (§1.1). | later |
 
-Always readable for the server: times, time zone, recurrence, status, transparency, cover title, reminder offsets, the calendar's name and description, members, permissions, attendees and their answers, and who changed what when.
+Always readable for the server at levels 1 and 2: times, time zone, recurrence, status, transparency, cover title, reminder offsets, the calendar's name and description, members, permissions, attendees and their answers, and who changed what when.
 
-**Times are never encrypted.** The server needs them for feeds, CalDAV, sync, free/busy, reminders and blocked times in other calendars. A level that hides them was considered and rejected, because it would remove all of these.
+Levels 1 and 2 keep times readable, because the server needs them for feeds, CalDAV, sync, free/busy, reminders and blocked times in other calendars. Level 3 gives all of these up.
 
-The level is chosen when the calendar is created and can **only be raised**. Raising encrypts existing events, including deleted ones, on the owner's device and removes their texts from the audit log. Copies in backups and in calendar apps stay until they expire; the dialog says so. To lower it, events are copied into a new calendar.
+The level is chosen when the calendar is created and can **only be raised**, up to level 2. Level 3 stores events differently and has no permissions per event, so events are copied into a new calendar instead. Raising encrypts existing events, including deleted ones, on the owner's device and removes their texts from the audit log. Copies in backups and in calendar apps stay until they expire; the dialog says so. To lower it, events are copied into a new calendar.
 
-## 2. What works at which level
+### 1.1 Level 3: month blobs
+
+The server stores opaque blobs and knows only the members, their roles, blob sizes and access times.
+
+- **Content:** one blob per month with all events that start in it, plus one blob for recurring events and events longer than a month, which clients always load. A further blob holds the calendar's name, description and settings.
+- **Names:** `HMAC(key derived from the calendar key, month)`, so the server doesn't learn the month. Sizes are padded to steps.
+- **Concurrent writes:** `If-Match` on the blob's version; on `412` the client loads the new version, merges by event id and retries.
+- **Older versions** are kept for 30 days, so a faulty client can't destroy a month.
+- **Permissions:** only for the whole calendar, as `read`, `edit` and `manage`; the server enforces who may load and store blobs. There is no `free_busy`, no `contribute` and no override, because the server can't filter.
+- **Not available:** feeds, share links, CalDAV, sync, free/busy for others, booking pages, server-side imports, server reminders, API access to contents.
+- **On the device:** recurrence, search, conflict checks and reminders (scheduled by the packaged apps; the web app only while open).
+- **All keys lost:** everything is lost, including times.
+
+## 2. What works at levels 1 and 2
 
 | Aspect | 0 `standard` | 1 `details_encrypted` | 2 `content_encrypted` |
 |---|---|---|---|
@@ -55,6 +69,8 @@ Events that arrive through the CalDAV client at level 2 bring times only. Their 
 
 The permission engine ([permissions.md](permissions.md)) stays the authority for *who may see what*; keys enforce it cryptographically on top.
 
+At level 3 every member gets the calendar key; the rest of this section applies to levels 1 and 2, except for revoking and new readers, which work the same.
+
 | Effective level | Key material (levels 1 and 2) |
 |---|---|
 | `none` | No key, event not delivered. |
@@ -69,8 +85,8 @@ The permission engine ([permissions.md](permissions.md)) stays the authority for
 
 ## 4. Key management
 
-- **Per-user key pair** (X25519), generated on the first device. The private key never leaves devices unencrypted. The account password is not used, because the server receives it at login; a password reset neither loses nor reveals texts.
-- **Ways back in:** another signed-in device (QR code), a passkey with the PRF extension where supported, the **recovery code** shown at setup, and for shared calendars another reader, who has to confirm it.
+- **Per-user key pair** (X25519), generated on the first device. The private key never leaves devices unencrypted. It is unlocked with a **passkey** (PRF extension) where supported. The account password is not used: the server receives it at login, weak ones could be guessed from a stolen database, and a reset would lose the texts.
+- **Ways back in:** another signed-in device (QR code), a synced passkey, the **recovery code** shown at setup, and for shared calendars another reader, who has to confirm it.
 - **No escrow:** the operator holds no spare key. Without any of these ways the encrypted texts are lost.
 - **Substituted keys:** invite links carry a secret in the URL fragment, clients warn when a member's key changes, and two people can compare fingerprints.
 - **Algorithms:** AES-256-GCM for content, HPKE (RFC 9180) for wrapping; WebCrypto and audited libraries only, no custom crypto.
@@ -84,7 +100,7 @@ The web app encrypts in the browser, but the browser loads the web app from a se
 
 - The web app's files are hosted separately from the api and the database, with separate access.
 - Releases are reproducible and their checksums are published, so that a browser extension or, later, the browser itself (WAICT) can compare them.
-- Packaged apps for phones and desktops carry the same code signed and never load it from a server.
+- Packaged apps for phones and desktops carry the same code signed and never load it from a server. The signing key is not on the server, so taking over the server is not enough to change them. Users still trust the publisher and the store.
 
 An external security review takes place before launch.
 
@@ -115,4 +131,4 @@ Status: **built** in the API and web app (event dialog, busy rendering). **From 
 Phrased cautiously; check current vendor documentation before using in marketing.
 
 - **Proton Calendar** encrypts event content but, per its documentation, not times and recurrence: close to level 2.
-- **Tuta** says it encrypts all calendar data including times and works in its own clients: the level we rejected in §1.
+- **Tuta** says it encrypts all calendar data including times and works in its own clients: close to level 3.

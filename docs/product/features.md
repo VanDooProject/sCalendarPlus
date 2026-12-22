@@ -51,6 +51,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Archive calendar (read-only, out of default view) | later | Season ends; hiding via personal overlay covers it until then. |
 | ★ Privacy level 1 `details_encrypted` (description, location, URL, categories end-to-end encrypted) | later | Opt-in, free. Titles stay usable in calendar apps. |
 | ★ Privacy level 2 `content_encrypted` (title too) | later | Opt-in, free. Times stay readable, so feeds, sync, free/busy and reminders keep working. Needs key management first ([privacy-levels.md](../architecture/privacy-levels.md)). |
+| ★ Privacy level 3 `sealed` (everything, including times) | later | Opt-in, free. The server stores opaque month blobs; own apps only, no feeds, sync or permissions per event. |
 
 ## 4. Events
 
