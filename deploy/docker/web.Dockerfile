@@ -1,8 +1,8 @@
 # check=skip=ConsistentInstructionCasing
 # sCalendarPlus web image: Caddy serving the built Vue SPA and reverse-proxying the api (same origin).
 # Build context: repository root. EDITION selects the build-time edition (frontend/app/src/editions):
-#   docker build -f deploy/docker/web.Dockerfile -t scalenderplus-web .
-#   docker build -f deploy/docker/web.Dockerfile --build-arg EDITION=poly -t scalenderplus-poly-web .
+#   docker build -f deploy/docker/web.Dockerfile -t scalendarplus-web .
+#   docker build -f deploy/docker/web.Dockerfile --build-arg EDITION=poly -t scalendarplus-poly-web .
 # The image knows its name (SCAL_WEB_IMAGE, OCI title) from EDITION and refuses to start when the
 # deployment expects another one (EXPECTED_WEB_IMAGE, set by the compose files from WEB_IMAGE), so a
 # local build with a WEB_IMAGE/EDITION mismatch fails fast instead of serving the wrong edition.
@@ -54,10 +54,10 @@ COPY --chmod=0555 deploy/docker/web-start.sh /usr/local/bin/web-start
 
 # The image name per edition (docs/product/editions.md §2.3); only the selected stage is built.
 from runtime-base as edition-standard
-ENV SCAL_WEB_IMAGE=scalenderplus-web
+ENV SCAL_WEB_IMAGE=scalendarplus-web
 
 from runtime-base as edition-poly
-ENV SCAL_WEB_IMAGE=scalenderplus-poly-web
+ENV SCAL_WEB_IMAGE=scalendarplus-poly-web
 
 from edition-${EDITION:-standard} as runtime
 ARG VERSION=0.0.0-dev

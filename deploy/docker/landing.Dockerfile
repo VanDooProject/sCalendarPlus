@@ -1,7 +1,7 @@
 # sCalendarPlus landing image: Caddy serving the prerendered marketing site (frontend/landing, vite-ssg).
 # Build context: repository root. EDITION selects the build-time edition (frontend/landing/src/editions):
-#   docker build -f deploy/docker/landing.Dockerfile -t scalenderplus-landing .
-#   docker build -f deploy/docker/landing.Dockerfile --build-arg EDITION=poly -t scalenderplus-poly-landing .
+#   docker build -f deploy/docker/landing.Dockerfile -t scalendarplus-landing .
+#   docker build -f deploy/docker/landing.Dockerfile --build-arg EDITION=poly -t scalendarplus-poly-landing .
 # The pages are static HTML with absolute URLs (canonical, hreflang, Open Graph, sitemap), so the site
 # settings are build args, not container environment: a white-label deployment builds its own image
 # (docs/deployment/coolify.md §13). All are optional; see frontend/landing/src/lib/siteConfig.ts.
@@ -60,10 +60,10 @@ COPY deploy/caddy/landing.Caddyfile /etc/caddy/Caddyfile
 
 # The image name per edition (as web.Dockerfile); only the selected stage is built.
 FROM runtime-base AS edition-standard
-ENV SCAL_LANDING_IMAGE=scalenderplus-landing
+ENV SCAL_LANDING_IMAGE=scalendarplus-landing
 
 FROM runtime-base AS edition-poly
-ENV SCAL_LANDING_IMAGE=scalenderplus-poly-landing
+ENV SCAL_LANDING_IMAGE=scalendarplus-poly-landing
 
 FROM edition-${EDITION} AS runtime
 ARG VERSION=0.0.0-dev

@@ -1,6 +1,6 @@
 # check=skip=ConsistentInstructionCasing
 # sCalendarPlus api image (docs/deployment/coolify.md §2). Build context: repository root.
-#   docker build -f deploy/docker/api.Dockerfile -t scalenderplus-api .
+#   docker build -f deploy/docker/api.Dockerfile -t scalendarplus-api .
 # Framework-dependent, RID-neutral publish (no apphost): the build stage runs natively on the build
 # platform and the output runs on any target architecture of the runtime image (linux/amd64, linux/arm64).
 # `from` in lower case on purpose: Coolify's default settings insert an `ARG` for every variable, secrets
@@ -38,7 +38,7 @@ RUN bash deploy/docker/nuget-notices.sh /app deploy/licenses > /tmp/notices \
 from mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled as runtime
 ARG VERSION=0.0.0-dev
 ARG REVISION=unknown
-LABEL org.opencontainers.image.title="scalenderplus-api" \
+LABEL org.opencontainers.image.title="scalendarplus-api" \
       org.opencontainers.image.description="sCalendarPlus REST API, iCal feeds and the one-shot migrate command" \
       org.opencontainers.image.source="https://github.com/VanDooProject/sCalendarPlus" \
       org.opencontainers.image.version="${VERSION:-0.0.0-dev}" \

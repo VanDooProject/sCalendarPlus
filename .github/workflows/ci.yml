@@ -317,7 +317,7 @@ jobs:
       # The OCI title is the image's published name (web: chosen by EDITION in web.Dockerfile).
       - name: Check image title
         env:
-          EXPECTED_TITLE: scalenderplus-${{ matrix.image }}
+          EXPECTED_TITLE: scalendarplus-${{ matrix.image }}
         run: |
           title=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.title" }}' "$IMAGE")
           if [ "$title" != "$EXPECTED_TITLE" ]; then

@@ -200,7 +200,7 @@ State and gaps: [llm-import.md §9](architecture/llm-import.md#9-not-implemented
 
 ## Open questions for the owner
 
-1. **Name**: decided 2026-12-22: sCalendarPlus (corrected from "sCalenderPlus"). Image names still have the old spelling and follow separately. Stored and protocol identifiers keep it: the Data Protection application name and two purposes (webhook secrets, external login confirmation), the UID domain `@scalenderplus`, `PRODID`, `X-SCALENDERPLUS-*`, the CalDAV sync token prefix `urn:scalenderplus:sync:`, the problem `type` URIs, the Telegram webhook secret label and the compose project name (it names the database volume).
+1. **Name**: decided 2026-12-22: sCalendarPlus (corrected from "sCalenderPlus"). Images are published under both spellings; the compose files switch to `scalendarplus-*` once a release exists under it. Stored and protocol identifiers keep it: the Data Protection application name and two purposes (webhook secrets, external login confirmation), the UID domain `@scalenderplus`, `PRODID`, `X-SCALENDERPLUS-*`, the CalDAV sync token prefix `urn:scalenderplus:sync:`, the problem `type` URIs, the Telegram webhook secret label and the compose project name (it names the database volume).
 2. **License / self-host**: decided 2026-12-22: proprietary, all rights reserved (`LICENSE`); self-hosting later with a paid license. Still open: its price and terms.
 3. **Pricing**: decided 2026-12-22 for the landing page: Pro €12/month, Team €8/seat/month. Still open: a non-profit discount.
 4. **Free override limit**: 10 active events with overrides — generous enough to hook, strict enough to convert? A family using "private" entries may hit it within weeks (Fiona persona). Validate in beta.
