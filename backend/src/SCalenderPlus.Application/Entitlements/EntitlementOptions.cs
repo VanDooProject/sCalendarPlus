@@ -44,6 +44,9 @@ public sealed class PlanLimitOptions
     /// <summary>Limits of web page imports (<c>Plans__{Plan}__Import__*</c>).</summary>
     public ImportLimitOptions Import { get; set; } = new();
 
+    /// <summary>Days of history (<c>GET /audit</c>); older entries are deleted by the retention job.</summary>
+    public int? HistoryDays { get; set; }
+
     public int? ApiTokens { get; set; }
 
     /// <summary>API tokens may only have read scopes.</summary>
@@ -66,6 +69,7 @@ public sealed class PlanLimitOptions
         MinIcsSyncMinutes = MinIcsSyncMinutes,
         ApiTokens = ApiTokens,
         ReadOnlyApiTokens = ReadOnlyApiTokens,
+        HistoryDays = HistoryDays,
     };
 }
 
@@ -106,11 +110,11 @@ public sealed class PlansOptions
     /// <summary>Upper bound of <see cref="TrialDays"/> (ten years): larger values overflow the trial's end and are surely typos.</summary>
     public const int MaxTrialDays = 3650;
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true, Webhooks = 0, EmbeddedCalendars = 1, Import = new() { Sources = 1, LlmRunsPerMonth = 8, EventsPerRun = 25, MinIntervalHours = 168, AutoPublish = false } };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true, Webhooks = 0, EmbeddedCalendars = 1, Import = new() { Sources = 1, LlmRunsPerMonth = 8, EventsPerRun = 25, MinIntervalHours = 168, AutoPublish = false }, HistoryDays = 7 };
 
-    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10, Webhooks = 5, Import = new() { Sources = 10, LlmRunsPerMonth = 300, EventsPerRun = 200, MinIntervalHours = 24 } };
+    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10, Webhooks = 5, Import = new() { Sources = 10, LlmRunsPerMonth = 300, EventsPerRun = 200, MinIntervalHours = 24 }, HistoryDays = 365 };
 
-    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, IcsSubscriptions = 100, ApiTokens = 100, Webhooks = 50, Import = new() { Sources = 50, LlmRunsPerMonth = 2000, EventsPerRun = 500 } };
+    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, IcsSubscriptions = 100, ApiTokens = 100, Webhooks = 50, Import = new() { Sources = 50, LlmRunsPerMonth = 2000, EventsPerRun = 500 }, HistoryDays = 3 * 365 };
 
     public PlanLimitOptions SelfHost { get; set; } = new();
 
@@ -138,6 +142,11 @@ internal sealed class PlansOptionsValidator : IValidateOptions<PlansOptions>
         foreach (var plan in Enum.GetValues<Plan>())
         {
             var limits = options.For(plan).ToValues();
+            if (limits.HistoryDays is < 1 or > 36500)
+            {
+                failures.Add($"{PlansOptions.SectionName}:{plan}:{nameof(PlanLimitOptions.HistoryDays)} must be empty (unlimited) or 1 … 36500.");
+            }
+
             foreach (var limit in PlanLimits.All)
             {
                 if (limits.Get(limit) is < 0)

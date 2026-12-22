@@ -16,6 +16,7 @@ import {
 import type { MemberResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
+import HistoryList from '@/components/HistoryList.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import RemoveMemberDialog from '@/components/groups/RemoveMemberDialog.vue'
 import { useCurrentGroup } from '@/composables/currentGroup'
@@ -226,6 +227,14 @@ async function deleteGroup() {
           {{ t('groups.settings.billingHowTo') }}
         </p>
       </div>
+    </SettingsCard>
+
+    <SettingsCard
+      v-if="editable"
+      :title="t('history.title')"
+      :description="t('history.groupDescription')"
+    >
+      <HistoryList :id="id" :key="id" type="group" />
     </SettingsCard>
 
     <SettingsCard

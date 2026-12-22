@@ -9,6 +9,7 @@ import type {
 import { api } from '@/api'
 import { ApiError, call } from '@/lib/apiError'
 import { isApiError } from '@/lib/errorMessages'
+import { historyKeys } from './history'
 
 /**
  * Query keys of groups: everything below `['groups']`, so accepting an invite or leaving a group
@@ -142,6 +143,7 @@ export async function refreshGroup(queryClient: QueryClient, id: string) {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: groupKeys.detail(id) }),
     queryClient.invalidateQueries({ queryKey: groupKeys.list() }),
+    queryClient.invalidateQueries({ queryKey: historyKeys.of('group', id) }),
   ])
 }
 

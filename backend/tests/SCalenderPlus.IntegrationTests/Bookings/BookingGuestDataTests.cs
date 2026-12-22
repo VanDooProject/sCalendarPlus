@@ -100,6 +100,9 @@ public sealed class BookingGuestDataTests(PostgresFixture postgres) : IAsyncLife
 
         Assert.Empty(await RevisionsAsync(id));
         Assert.Equal("Call", (await EventAsync()).Title);
+        var history = await _olga.GetStringAsync(new Uri($"/api/v1/audit?resourceType=event&resourceId={id}", UriKind.Relative), Ct);
+        Assert.Contains("event.updated", history, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mia Guest", history, StringComparison.Ordinal);
     }
 
     [Fact]

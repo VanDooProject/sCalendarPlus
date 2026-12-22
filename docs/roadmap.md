@@ -129,8 +129,8 @@ Later in this track:
 - [x] **feat(billing): graceful downgrade** — Full table in plans.md (freeze calendars/groups, keep overrides enforced, disable webhooks, pause sources). *AC:* downgrade test: overrides still hide events; new override → 402; frozen calendar allows delete but not edit.
 - [x] **feat(billing): usage meters API and UI** — `/me/entitlements` with usage (per-creator breakdown for overrides); settings page. *AC:* numbers match DB counts.
 - [x] **feat(billing): billing disabled mode** — `Billing__Provider=none` hides billing UI, all unlimited (overridable). *AC:* fullstack run with `none` has no billing routes.
-- [ ] **feat(core): retention job per plan** — Trim audit/revisions, purge soft-deleted events > 90 days; monthly partitions. *AC:* Free audit older than 7 days removed after grace.
-- [ ] **feat(web): event and calendar history view** — Audit-log-based history (`GET /audit`) with plan retention and upgrade prompt. *AC:* history older than retention not returned (authz + plan test).
+- [x] **feat(core): retention job per plan** — Trim the audit log per plan (`history.trim`); purging soft-deleted events after 90 days belongs to the data protection work of M7. *AC:* Free audit older than 7 days removed after grace.
+- [x] **feat(web): event and calendar history view** — Audit-log-based history (`GET /audit`) with plan retention and upgrade prompt. *AC:* history older than retention not returned (authz + plan test).
 - [ ] **feat(api): organizations** — Orgs, members, org-owned groups and billing subject. *AC:* group moved into org uses org plan.
 - [ ] **feat(billing): Team seats** — Seat counting per plans.md (content editors via any path; read-only free up to 10×), Stripe quantity sync. *AC:* viewer with an individual `edit` grant counts as a seat.
 

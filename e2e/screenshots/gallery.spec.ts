@@ -75,7 +75,7 @@ const event = (page: Page, title: string | RegExp) =>
   page.getByTestId('calendar-event').filter({ hasText: title })
 
 async function openWeek(page: Page) {
-  await page.goto('/calendar?view=week')
+  await page.goto('/calendar?view=week&date=2026-03-11')
   await expect(event(page, 'Lunch with Max')).toBeVisible()
   await expect(page.getByTestId('busy-event').first()).toBeVisible()
 }
@@ -186,6 +186,15 @@ test('event access explainer', async ({ page }) => {
   await pick(page, panel.getByTestId('explain-person'), 'Max')
   await expect(panel.getByTestId('explain-result')).toHaveText('Max: Can edit')
   await shot(page, 'event-explain')
+})
+
+test('event history', async ({ page }) => {
+  await prepare(page)
+  await openWeek(page)
+  await event(page, 'League match').click()
+  await page.getByTestId('event-tab-history').click()
+  await expect(page.getByTestId('history-entry')).toHaveCount(3)
+  await shot(page, 'event-history')
 })
 
 test('calendar sharing (grants)', async ({ page }) => {

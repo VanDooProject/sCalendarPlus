@@ -1,4 +1,5 @@
 using SCalenderPlus.Api.Administration;
+using SCalenderPlus.Api.Auditing;
 using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Billing;
 using SCalenderPlus.Api.Bookings;
@@ -51,6 +52,7 @@ internal static class ApiV1
         group.MapWebImportEndpoints();
         group.MapAppPasswordEndpoints();
         group.MapCalDavConnectionEndpoints();
+        group.MapAuditEndpoints();
 
         return group;
     }

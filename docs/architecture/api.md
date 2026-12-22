@@ -247,6 +247,15 @@ One's own Pro subscription. Every endpoint answers `404` with `Billing__Provider
 - `POST /api/billing/webhooks/stripe` (not in the OpenAPI document): authenticated by `Stripe-Signature`, no session or CSRF header. `204` when processed, repeated or about an unknown customer, `400` for a bad signature, `5xx` makes Stripe repeat the event.
 - Audit: resource `subscription`, `subscription.changed` (before/after).
 
+### History (implemented, M5)
+
+`GET /audit?resourceType=calendar|event|group&resourceId&limit&cursor` (`Application/Auditing/AuditHistoryService`) → `{ items: [{ id, at, action, actor: { kind: user|anonymous|system, userId, name }, resourceType, resourceId, title, changes: [{ field, before, after }] }], nextCursor, names, plan, historyDays, canUpgrade }`, newest first.
+
+- **Who**: calendars from level `manage`, events from event level `manage`, groups for admins and owners; otherwise `403`, or `404` when the resource is not visible. The history of a calendar includes its events, deleted ones too.
+- **How far**: `historyDays` of the plan of the resource's owner (null = unlimited); older entries are not returned. `canUpgrade`: it is the caller's own plan.
+- **Moved events**: only what happened since the last move is shown, so nothing from a former calendar reaches the managers of the new one.
+- **Changes**: the differing fields of the before/after snapshots by path (`title`, `times.start`, `aclRelevant.groupRoleDefaults.member`), as text. `userId`, `principal` and `recurrenceId` are listed even if unchanged: they say what the change is about. Creations and deletions have none. IP address, user agent and email address of the actor are never returned. `names`: user and group names by id for the ids in `changes`.
+
 ### Groups (implemented, M1)
 
 Rules: `Core/Groups/GroupPolicy` (pure, unit-tested), use cases: `Application/Groups/GroupService` (permissions.md §6). Every group endpoint answers **404 `not_found`** to non-members (unknown and foreign groups are indistinguishable) and **403 `insufficient_permission`** (+ `required`, `actual` roles) to members whose role is too low.

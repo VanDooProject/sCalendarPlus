@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
+using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.CalDav;
@@ -69,6 +70,8 @@ public static class DependencyInjection
         services.TryAddScoped<IEntitlementService, EntitlementService>();
         services.AddScoped<PlanUsageService>();
         services.AddScoped<PlanEnforcementService>();
+
+        services.AddScoped<AuditHistoryService>();
 
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))
@@ -249,6 +252,8 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, WebhookDeliverJobHandler>();
         services.AddScoped<IDataExportSection, SubscriptionsExportSection>();
 
+        services.AddScoped<IJobHandler, HistoryTrimJobHandler>();
+        services.AddSingleton(new RecurringJob(HistoryTrimJobHandler.JobType, new LocalTime(3, 30)));
         services.AddScoped<IJobHandler, PlanEnforcementJobHandler>();
         services.AddSingleton(new RecurringJob(PlanEnforcementJobHandler.JobType, new LocalTime(2, 30)));
 

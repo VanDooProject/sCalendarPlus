@@ -170,6 +170,19 @@ public static class AuthorizationMatrix
             .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
 
+        // History: who manages the resource (HistoryTests cover events and groups, and what it contains).
+        .. For("GET", "/api/v1/audit")
+            .WithQuery(s => $"resourceType=calendar&resourceId={s.Get("calendar:lions")}")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+
         // What stays active over the limits: only what one bills (DowngradeTests cover the rest).
         .. For("PUT", "/api/v1/me/active-calendars")
             .WithBody(_ => JsonContent.Create(new { calendarIds = Array.Empty<Guid>() }))

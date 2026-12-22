@@ -20,6 +20,7 @@ export const mockEntitlements: EntitlementsResponse = {
     overridesPerEvent: 25,
     icsSubscriptions: 20,
     minIcsSyncMinutes: 60,
+    historyDays: 365,
   },
   usage: {
     ownedCalendars: 4,

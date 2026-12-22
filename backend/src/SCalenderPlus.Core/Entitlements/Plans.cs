@@ -62,6 +62,9 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
     /// <summary>Shortest interval at which subscribed calendars sync, in minutes.</summary>
     public int MinIcsSyncMinutes { get; init; } = DefaultMinIcsSyncMinutes;
 
+    /// <summary>How many days back the history of calendars, events and groups goes (no countable limit, so not in <see cref="PlanLimit"/>).</summary>
+    public int? HistoryDays { get; init; }
+
     public static PlanLimitValues Unlimited { get; } = new(null, null, null, null, null);
 
     public int? Get(PlanLimit limit) => limit switch

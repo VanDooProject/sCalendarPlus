@@ -72,6 +72,17 @@ public sealed class EventWriter(IAppDbContext db, IActorContext actor, IJobSched
     }
 
     /// <summary>
+    /// Deletes the revisions that were replaced by a newer one before <paramref name="before"/>, for the events in
+    /// calendars whose plan subject is <paramref name="billingOwnerId"/>. The newest revision of an event always stays.
+    /// </summary>
+    public Task<int> TrimHistoryAsync(Guid billingOwnerId, Instant before, CancellationToken cancellationToken) =>
+        db.EventRevisions
+            .Where(r => db.EventRevisions.Any(n => n.EventId == r.EventId && n.Revision > r.Revision && n.CreatedAt < before)
+                && db.Events.Any(e => e.Id == r.EventId && db.Calendars.Any(c => c.Id == e.CalendarId
+                    && (c.OwnerUserId == billingOwnerId || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == billingOwnerId)))))
+            .ExecuteDeleteAsync(cancellationToken);
+
+    /// <summary>
     /// Logs a change of the (tracked) event's permissions — overrides or <c>has_overrides</c> — as <c>acl</c>: sync
     /// clients re-resolve the event; for viewers whose level dropped to <c>none</c> it is a delete.
     /// </summary>

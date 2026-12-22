@@ -57,9 +57,9 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | SSO (OIDC/SAML, later) | ✗ | ✗ | ✓ | |
 | Support | community | email, 2 business days | email, 1 business day | |
 
-All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), webhooks, embedded calendars, and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits, usage }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)). A DB table `plan_limits` may replace the configuration with billing.
+All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), webhooks, embedded calendars, days of history, and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits, usage }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)). A DB table `plan_limits` may replace the configuration with billing.
 
-**Marketing copy of the numbers:** [`frontend/packages/plans/plans.json`](../../frontend/packages/plans/plans.json) holds the prices and limits of this page as data; the landing's pricing table is generated from it. Its unit test reads the defaults of `PlansOptions` from `EntitlementOptions.cs` and fails when an enforced limit, the set of enforced limits or `TrialDays` differs, so a changed backend default can't silently diverge from the published prices page (the CI `frontend` job runs when that file changes). The not yet enforced limits (imports, history, API tokens, …) are checked by review against this page. A deployment that overrides `Plans__*` builds its landing with the same numbers (edition overrides in `frontend/landing/src/editions/<edition>/index.ts`).
+**Marketing copy of the numbers:** [`frontend/packages/plans/plans.json`](../../frontend/packages/plans/plans.json) holds the prices and limits of this page as data; the landing's pricing table is generated from it. Its unit test reads the defaults of `PlansOptions` from `EntitlementOptions.cs` and fails when an enforced limit, the set of enforced limits or `TrialDays` differs, so a changed backend default can't silently diverge from the published prices page (the CI `frontend` job runs when that file changes). The not yet enforced limits (imports, webhooks, …) are checked by review against this page. A deployment that overrides `Plans__*` builds its landing with the same numbers (edition overrides in `frontend/landing/src/editions/<edition>/index.ts`).
 
 ## Per-edition defaults
 
@@ -73,6 +73,10 @@ Each edition is an independent deployment ([editions.md](editions.md)) and tunes
 | Trial | `Plans__TrialDays=90` | same | |
 
 The poly landing advertises 50 and 10 (its plan overrides), so the poly deployment must set the same values. Set via `Plans__Free__EventsWithOverrides`, `Plans__Free__OverridesPerEvent`, `Plans__Free__MembersPerGroup` in the poly deployment ([coolify.md §4](../deployment/coolify.md#4-environment-variables)).
+
+## Event history
+
+`GET /audit` ([api.md](../architecture/api.md#history-implemented-m5)) shows who changed what in an event, calendar or group for `HistoryDays` of the owner's plan: Free 7, Pro 365, Team 1095, self-hosted unlimited. During the reverse trial the Pro value applies. The daily job `history.trim` deletes an entry 30 days after it stopped being visible. Old and new values of events are personal data of members, not only of the paying owner, so the data protection job clears them after 90 days, whatever the plan (`Retention__AuditContentDays`): older event entries say who changed what kind of thing and when, without the values. Changes of calendars, groups and permissions keep them.
 
 ## Upgrade triggers (where the paywall appears)
 
@@ -99,12 +103,12 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 | Import sources | Over-limit sources paused; schedule clamped to plan minimum; auto-publish → review. |
 | Share links, API tokens, webhooks over limit | Existing share links keep working (revoking is the owner's choice); newest over-limit API tokens and webhooks (Free: all) are not used, but not deleted. |
 | Custom feed labels / CalDAV write | Revert to default labels / read-only. |
-| Audit/history | Retention job trims to new retention after 30-day grace. |
+| Audit/history | Older entries are hidden at once and deleted 30 days later; upgrading within that time brings them back. |
 | Payment failed | Stripe dunning (3 retries over 14 days) → then downgrade as above. |
 | Ownership transfer to a lower-plan subject | Same rules, applied immediately; UI warns before the transfer. For a calendar the transferred one is frozen, not the newest. |
 | Reverse trial ended | A downgrade from Pro limits to Free: same rules. Entitlements are computed from `created_at`, so the limits apply at `trialEndsAt`; the daily job freezes what is over them. *Planned:* reminder email and in-app banner 7 days before. |
 
-Freezing is done by `PlanEnforcementService` whenever a subscription changes, a calendar or group is deleted or a group's billing is transferred, and daily at 02:30 UTC (`plans.enforce`) for everyone else. So after the end of a trial, creating is refused at once and freezing follows within a day. It never deletes anything, and upgrading unfreezes.
+Freezing is done by `PlanEnforcementService` whenever a subscription changes, a calendar is deleted or transferred, a group is deleted or a group's billing is transferred, and daily at 02:30 UTC (`plans.enforce`) for everyone else. So after the end of a trial, creating is refused at once and freezing follows within a day. It never deletes anything, and upgrading unfreezes.
 
 **Shared-quota note:** on a Free group calendar every contributor's overrides count against the billing owner's 10. A single member can exhaust it; the usage meter shows usage per creator and managers can remove overrides. Accepted for MVP; revisit with beta data.
 

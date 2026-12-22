@@ -187,6 +187,16 @@
       }
     }
   },
+  "history": {
+    "groupDescription": "Wer in dieser Konstellation was geändert hat.",
+    "actions": {
+      "grantRemovedWithGroup": "Freigabe beendet, weil die Konstellation gelöscht wurde",
+      "overridesRemovedWithGroup": "Eigene Berechtigungen entfernt, weil die Konstellation gelöscht wurde",
+      "groupCreated": "Konstellation erstellt",
+      "groupUpdated": "Konstellationseinstellungen geändert",
+      "groupDeleted": "Konstellation gelöscht"
+    }
+  },
   "attendees": {
     "personPlaceholder": "Person aus deinen Konstellationen wählen"
   },

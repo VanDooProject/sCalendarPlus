@@ -13,7 +13,8 @@
     "embeddedCalendars",
     "apiTokens",
     "readOnlyApiTokens",
-    "webhooks"
+    "webhooks",
+    "historyDays"
   ],
   "plans": [
     {

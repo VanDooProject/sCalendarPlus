@@ -174,7 +174,7 @@ public sealed class BookingGuestData(
 }
 
 /// <summary>What a booking writes into its event, and how that is taken out again.</summary>
-public sealed class BookingEvents(EventWriter writer, IClock clock)
+public sealed class BookingEvents(EventWriter writer, IAuditStore history, IClock clock)
 {
     /// <summary>The page's title; with the guest's name here only when the page says so, as every reader of the calendar sees it, feeds and share links included.</summary>
     public static string Title(BookingPage page, string name, bool withName)
@@ -194,7 +194,8 @@ public sealed class BookingEvents(EventWriter writer, IClock clock)
     /// <summary>
     /// Takes the guest out of the (tracked) event and its exceptions: the name out of the title, and the whole
     /// description when it holds the name or an answer, since notes among them are about the guest too.
-    /// Its older versions go as well: they may hold the guest even if the event no longer does.
+    /// Its older versions and what its history says about its content go as well: they may hold the guest even if the
+    /// event no longer does.
     /// </summary>
     public async Task RemoveGuestAsync(Core.Events.Event ev, Booking booking, CancellationToken cancellationToken)
     {
@@ -219,6 +220,7 @@ public sealed class BookingEvents(EventWriter writer, IClock clock)
         }
 
         await writer.ForgetHistoryAsync(ev, cancellationToken).ConfigureAwait(false);
+        await history.ForgetEventContentAsync(ev.Id, cancellationToken).ConfigureAwait(false);
     }
 
     private static string WithoutName(string title, string name)
