@@ -117,7 +117,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45 # the tests alone take 20 to 28, depending on the runner
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -141,12 +141,41 @@ jobs:
           fi
       - name: Verify formatting
         run: dotnet format backend/SCalenderPlus.slnx --verify-no-changes --no-restore
-      # Includes the Docker (Testcontainers) tests: the ubuntu runner has a Docker daemon.
+      # All test projects except the integration tests, which run in backend-integration.
       - name: Test
-        run: dotnet test --solution backend/SCalenderPlus.slnx --no-build --configuration Release
+        run: |
+          for project in backend/tests/*/; do
+            case "$project" in *IntegrationTests/) continue ;; esac
+            (cd backend && dotnet test --project "../$project" --no-build --configuration Release)
+          done
       # Runs the Core tests again with coverage; fails below 100 % lines/branches of Core/Permissions.
       - name: Permission engine coverage (100 % branches)
         run: python3 backend/scripts/engine-coverage.py --no-build --configuration Release
+
+  # Integration tests in parallel parts. They need Docker (Testcontainers): the ubuntu runner has a Docker daemon.
+  backend-integration:
+    name: backend-integration (${{ matrix.part }})
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: backend/**/packages.lock.json
+      - name: Restore
+        run: dotnet restore backend/SCalenderPlus.slnx --locked-mode
+      - name: Build
+        run: dotnet build backend/tests/SCalenderPlus.IntegrationTests --no-restore --configuration Release
+      - name: Test
+        run: backend/scripts/integration-tests.sh ${{ matrix.part }} --no-build --configuration Release
 
   frontend:
     name: frontend
@@ -504,7 +533,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, markdownlint, actionlint, backend, frontend, openapi-breaking, docker, e2e-mocked, e2e-fullstack]
+    needs: [changes, markdownlint, actionlint, backend, backend-integration, frontend, openapi-breaking, docker, e2e-mocked, e2e-fullstack]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
