@@ -5,6 +5,7 @@ using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -41,6 +42,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
 
     public DbSet<EventExceptionEntry> EventExceptions => Set<EventExceptionEntry>();
+
+    public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {

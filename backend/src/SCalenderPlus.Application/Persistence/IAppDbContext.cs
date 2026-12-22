@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Notifications;
 
 namespace SCalenderPlus.Application.Persistence;
 
@@ -45,6 +46,9 @@ public interface IAppDbContext
 
     /// <summary>Event permission overrides (<c>event_overrides</c>), changed only by the override use cases and the membership lifecycle.</summary>
     DbSet<EventOverrideEntry> EventOverrides { get; }
+
+    /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
+    DbSet<TelegramLink> TelegramLinks { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

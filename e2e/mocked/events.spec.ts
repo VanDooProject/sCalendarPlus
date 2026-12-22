@@ -122,7 +122,8 @@ test('drags an event to another time', async ({ page }) => {
 test('edits one occurrence of a series after asking which ones', async ({ page }) => {
   await page.goto('/calendar?view=week')
   const dialog = await openEdit(page, 'Team practice')
-  await expect(page.getByTestId('event-rule')).toHaveText('Weekly, 12 times')
+  await expect(page.getByTestId('event-repeat')).toHaveText('Weekly on Tuesday')
+  await expect(page.getByTestId('event-repeat-count')).toHaveValue('12')
   await page.getByTestId('event-title').fill('Practice (indoor)')
   await page.getByTestId('event-save').click()
   const scope = page.getByTestId('event-scope')
