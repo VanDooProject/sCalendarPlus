@@ -1,7 +1,10 @@
+using System.Text.Json;
 using NodaTime;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Events;
+using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Permissions;
 
 namespace SCalenderPlus.Application.Events;
 
@@ -35,10 +38,12 @@ public sealed class EventWriter(IAppDbContext db, IClock clock)
     /// Logs a change of the (tracked) event's permissions — overrides or <c>has_overrides</c> — as <c>acl</c>: sync
     /// clients re-resolve the event; for viewers whose level dropped to <c>none</c> it is a delete.
     /// </summary>
-    public void AclChanged(Event ev)
+    /// <param name="before">The event's overrides before the change (<see cref="CalendarChange.OverridesBefore"/>).</param>
+    public void AclChanged(Event ev, IEnumerable<EventOverride> before)
     {
         ArgumentNullException.ThrowIfNull(ev);
-        Log(ev, CalendarChangeKind.Acl);
+        ArgumentNullException.ThrowIfNull(before);
+        Log(ev.CalendarId, ev.Id, CalendarChangeKind.Acl).OverridesBefore = LoggedOverrides.Serialize(before);
     }
 
     /// <summary>Logs a move of the (tracked) event from <paramref name="sourceCalendarId"/>: <c>delete</c> there, <c>upsert</c> in its new calendar.</summary>
@@ -81,6 +86,23 @@ public sealed class EventWriter(IAppDbContext db, IClock clock)
 
     private void Log(Event ev, CalendarChangeKind change) => Log(ev.CalendarId, ev.Id, change);
 
-    private void Log(Guid calendarId, Guid eventId, CalendarChangeKind change) =>
-        db.CalendarChanges.Add(new CalendarChange { CalendarId = calendarId, EventId = eventId, Change = change, At = clock.Now() });
+    private CalendarChange Log(Guid calendarId, Guid eventId, CalendarChangeKind change)
+    {
+        var row = new CalendarChange { CalendarId = calendarId, EventId = eventId, Change = change, At = clock.Now() };
+        db.CalendarChanges.Add(row);
+        return row;
+    }
+}
+
+/// <summary>The JSON of <see cref="CalendarChange.OverridesBefore"/>.</summary>
+internal static class LoggedOverrides
+{
+    public static string Serialize(IEnumerable<EventOverride> overrides) =>
+        JsonSerializer.Serialize(overrides.Select(o => new Entry(o.Principal.Type, o.Principal.Id, o.Principal.MinRole, o.Level)));
+
+    public static IReadOnlyList<EventOverride> Parse(string json) =>
+        [.. JsonSerializer.Deserialize<List<Entry>>(json)!.Select(e => new EventOverride(Principal.Create(e.Type, e.Id, e.MinRole), e.Level))];
+
+    /// <summary>Enums as numbers, like their columns.</summary>
+    private sealed record Entry(PrincipalType Type, Guid? Id, GroupRole? MinRole, EventLevel Level);
 }

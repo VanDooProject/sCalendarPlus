@@ -287,4 +287,17 @@ public sealed class CalendarChange
     public CalendarChangeKind Change { get; set; }
 
     public Instant At { get; set; }
+
+    /// <summary>
+    /// The transaction that wrote the row (<c>pg_current_xact_id()</c>, set by the database). Readers page by
+    /// (<see cref="Xid"/>, <see cref="Seq"/>) up to the oldest running transaction: <see cref="Seq"/> alone would skip
+    /// rows whose transaction commits after a later number was read.
+    /// </summary>
+    public ulong Xid { get; set; }
+
+    /// <summary>
+    /// <see cref="CalendarChangeKind.Acl"/>: the overrides before the change (JSON), so that a reader learns about a
+    /// lost event only if they could see it; null when the change left them alone.
+    /// </summary>
+    public string? OverridesBefore { get; set; }
 }

@@ -382,6 +382,10 @@ public static class AuthorizationMatrix
             .Expect(Actors.CalendarFreeBusy, HttpStatusCode.OK)
             .Expect(Actors.GroupViewer, HttpStatusCode.OK)
             .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/changes")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.NonMember, HttpStatusCode.OK)
+            .Expect(Actors.GroupViewer, HttpStatusCode.OK),
         .. For("POST", "/api/v1/events")
             .WithBody(s => JsonContent.Create(new
             {

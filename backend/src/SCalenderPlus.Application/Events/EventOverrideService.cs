@@ -111,7 +111,7 @@ public sealed class EventOverrideService(
             }
 
             ev.HasOverrides = proposed.Count > 0;
-            writer.AclChanged(ev);
+            writer.AclChanged(ev, current);
             await aclVersions.BumpCalendarAsync(ev.CalendarId, ct).ConfigureAwait(false);
             await aclVersions.BumpPrincipalsAsync([.. changed.Where(p => !p.IsRestrictOnly)], ct).ConfigureAwait(false);
             audit.Record(EventAuditActions.OverridesChanged, EventAuditActions.ResourceType, ev.Id.ToString(), OverrideAudit.State(current), OverrideAudit.State(proposed), subject);

@@ -136,7 +136,7 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 - [ ] **feat(caldav): discovery and principals** — well-known, `current-user-principal`, calendar-home-set, app passwords. *AC:* Apple Calendar and DAVx⁵ discover calendars.
 - [ ] **feat(caldav): read-only sync** — PROPFIND, calendar-query, multiget, sync-collection (incl. deletes when access drops). *AC:* free/busy stripping identical to feeds (shared golden files).
 - [ ] **feat(caldav): write support with per-event ACL enforcement** — PUT/DELETE with If-Match, privilege sets, 403 need-privileges, plan gate. *AC:* fixture tests per client; read-only event PUT → 403.
-- [ ] **feat(api): incremental changes endpoint** — `/changes?since=` with access-loss deletes. *AC:* event restricted to `none` appears as delete for that user.
+- [x] **feat(api): incremental changes endpoint** — `/changes?since=` with access-loss deletes. *AC:* event restricted to `none` appears as delete for that user.
 - [ ] **feat(web): availability view and conflict warnings** — *AC:* busy blocks respect permissions.
 - [ ] **feat(api): event revisions and restore** — *AC:* restore creates new revision and audit entry.
 - [ ] **feat(web): offline read cache** — *AC:* agenda of next 14 days visible offline.

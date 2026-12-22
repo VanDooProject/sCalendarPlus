@@ -112,7 +112,11 @@ internal sealed class EventConfiguration :
         builder.HasKey(c => c.Seq);
         builder.Property(c => c.Seq).UseIdentityByDefaultColumn();
         builder.Property(c => c.Change).HasConversion<short>();
+        builder.Property(c => c.Xid).HasColumnType("xid8").HasDefaultValueSql("pg_current_xact_id()").ValueGeneratedOnAdd();
+        builder.Property(c => c.OverridesBefore).HasColumnType("jsonb");
         builder.HasIndex(c => new { c.CalendarId, c.Seq });
+        builder.HasIndex(c => new { c.CalendarId, c.Xid, c.Seq });
+        builder.HasIndex(c => new { c.EventId, c.Xid, c.Seq });
 
         // The log of a deleted calendar goes with it; event ids stay without FK (events are soft-deleted, then purged).
         builder.HasOne<Calendar>().WithMany().HasForeignKey(c => c.CalendarId).OnDelete(DeleteBehavior.Cascade);

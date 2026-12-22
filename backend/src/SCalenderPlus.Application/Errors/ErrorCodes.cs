@@ -84,6 +84,7 @@ public static class ErrorCodes
     // 412 / 428
     public const string PreconditionFailed = "precondition_failed";
     public const string PreconditionRequired = "precondition_required";
+    public const string SyncTokenInvalid = "sync_token_invalid";
 
     // 413 / 415
     public const string PayloadTooLarge = "payload_too_large";

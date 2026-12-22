@@ -25,6 +25,10 @@ public static class EventErrors
     public static AppException Changed() =>
         new(ErrorCodes.PreconditionFailed, "The event was changed meanwhile. Reload it and try again.");
 
+    /// <summary><c>410</c>: the changes since the token cannot be told; the client loads everything again.</summary>
+    public static AppException SyncTokenInvalid() =>
+        new(ErrorCodes.SyncTokenInvalid, "Your access changed or the token is too old. Get a new token from GET /changes without since, then load the events again.");
+
     /// <summary><c>422 recurrence_invalid</c> (malformed) or <c>recurrence_not_supported</c> (valid RFC 5545 outside the supported subset) with the field in <c>errors</c>.</summary>
     public static AppException Recurrence(RecurrenceProblem problem)
     {

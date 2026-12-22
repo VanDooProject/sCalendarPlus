@@ -203,7 +203,7 @@ FK `event_id → events` (cascade; events are soft-deleted, their overrides stay
 
 ### `calendar_changes` (sync log)
 
-`seq bigint identity PK, calendar_id FK → calendars (cascade), event_id (no FK), change smallint (0 upsert, 1 delete, 2 acl), at` — index `(calendar_id, seq)`. Appended by `EventWriter` in the transaction of every event change; `acl` = the event's overrides changed: clients re-resolve it, and where it now resolves to `none` for them it counts as a delete (per-user feeds key on `users.acl_version`, bumped for the named users). Powers CalDAV `sync-collection`, webhooks and incremental client sync (`/changes?since=`). Trimmed after 90 days (clients older than that do full resync).
+`seq bigint identity PK, calendar_id FK → calendars (cascade), event_id (no FK), change smallint (0 upsert, 1 delete, 2 acl), at, xid xid8 DEFAULT pg_current_xact_id(), overrides_before jsonb` — indexes `(calendar_id, seq)`, `(calendar_id, xid, seq)`, `(event_id, xid, seq)`. `xid` orders rows for readers: they stop at the oldest running transaction, so a row that commits late is never skipped (`seq` alone would). `overrides_before` (the set before an `acl` change) tells whether a reader could see the event before, so that hidden events are never mentioned. Appended by `EventWriter` in the transaction of every event change; `acl` = the event's overrides changed: clients re-resolve it, and where it now resolves to `none` for them it counts as a delete (per-user feeds key on `users.acl_version`, bumped for the named users). Powers CalDAV `sync-collection`, webhooks and incremental client sync (`/changes?since=`). Trimmed after 90 days (clients older than that do full resync).
 
 ## 5. Feeds, tokens, integrations
 

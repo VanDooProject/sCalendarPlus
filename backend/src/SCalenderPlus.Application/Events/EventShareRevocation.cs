@@ -221,7 +221,7 @@ public sealed class EventShareRevocation(
             }
 
             ev.HasOverrides = after.Count > 0;
-            writer.AclChanged(ev);
+            writer.AclChanged(ev, before.Select(r => r.ToOverride()));
             audit.Record(
                 action,
                 EventAuditActions.ResourceType,
