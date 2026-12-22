@@ -101,6 +101,31 @@ public static class AuthorizationMatrix
             .Expect(Actors.User, HttpStatusCode.OK) // nothing scheduled: unchanged
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
 
+        // Notification settings and Telegram link (no bot in the matrix host: linking and testing are 409)
+        .. For("GET", "/api/v1/me/notifications")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.OK)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("PATCH", "/api/v1/me/notifications")
+            .WithBody(_ => JsonContent.Create(new { types = new[] { new { type = "group_invite", telegram = "on" } } }))
+            .WithHeaders(new Dictionary<string, string>(StringComparer.Ordinal) { ["If-Match"] = "*" })
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/me/telegram/link")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.Conflict)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("DELETE", "/api/v1/me/telegram/link")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NoContent)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/me/telegram/test")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.Conflict)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+
         // Two-factor authentication (#31)
         .. For("POST", "/api/v1/auth/login/2fa")
             .WithBody(s => JsonContent.Create(new { code = s.CurrentTotp(Actors.TwoFactorPending.Name) }))
