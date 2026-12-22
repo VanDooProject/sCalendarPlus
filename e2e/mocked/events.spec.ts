@@ -153,3 +153,27 @@ test('deletes an event and cancels an occurrence', async ({ page }) => {
   await page.getByTestId('calendar-next').click()
   await expect(event(page, 'Team practice')).toBeVisible()
 })
+
+test('warns about another event at the same time, but still saves', async ({ page }) => {
+  await page.goto('/calendar?view=week')
+  // Moving an event onto itself is no conflict.
+  const dialog = await openEdit(page, 'Dentist')
+  const date = await page.getByTestId('event-start-date').inputValue()
+  const start = await page.getByTestId('event-start-time').inputValue()
+  const end = await page.getByTestId('event-end-time').inputValue()
+  await expect(page.getByTestId('event-conflicts')).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+
+  await page.getByTestId('calendar-new-event').click()
+  await page.getByTestId('event-title').fill('Haircut')
+  await page.getByTestId('event-start-date').fill(date)
+  await page.getByTestId('event-start-time').fill(start)
+  await page.getByTestId('event-end-date').fill(date)
+  await page.getByTestId('event-end-time').fill(end)
+  await expect(page.getByTestId('event-conflicts')).toContainText('Dentist')
+  await expectAccessible(page, 'event dialog with a conflict')
+  await page.getByTestId('event-save').click()
+  await expect(dialog).toBeHidden()
+  await expect(event(page, 'Haircut')).toBeVisible()
+})

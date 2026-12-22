@@ -1,6 +1,7 @@
 import { createOpenApiHttp } from 'openapi-msw'
 import type { paths } from '../schema'
 import { authHandlers, sessionGuard } from './auth'
+import { availabilityHandlers } from './availability'
 import { calendarHandlers } from './calendars'
 import { eventHandlers } from './events'
 import { groupHandlers } from './groups'
@@ -66,6 +67,8 @@ export const handlers = [
   ...calendarHandlers(http),
 
   ...eventHandlers(http),
+
+  ...availabilityHandlers(http),
 
   ...overrideHandlers(http),
 ]

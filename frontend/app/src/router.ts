@@ -71,6 +71,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 meta: { title: 'groups.tabs.members' },
               },
               {
+                path: 'availability',
+                name: 'group-availability',
+                component: () => import('./views/groups/GroupAvailabilityView.vue'),
+                meta: { title: 'groups.tabs.availability' },
+              },
+              {
                 path: 'invites',
                 name: 'group-invites',
                 component: () => import('./views/groups/GroupInvitesView.vue'),

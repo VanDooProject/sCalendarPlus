@@ -270,6 +270,7 @@
     "tabs": {
       "label": "Bereiche der Gruppe",
       "members": "Mitglieder",
+      "availability": "Verfügbarkeit",
       "invites": "Einladungen",
       "settings": "Einstellungen"
     },
@@ -285,6 +286,22 @@
       "noActions": "Keine Aktionen verfügbar",
       "lastOwnerHint": "Einziger Inhaber: Mache zuerst jemand anderen zum Inhaber.",
       "billingOwnerHint": "Rechnungsinhaber: Übertrage zuerst die Abrechnung an einen anderen Inhaber."
+    },
+    "availability": {
+      "caption": "Belegte Zeiten von {group} in dieser Woche",
+      "who": "Wer",
+      "previous": "Vorherige Woche",
+      "next": "Nächste Woche",
+      "anyone": "Irgendjemand",
+      "groupRow": "Gruppe",
+      "busyAt": "Belegt: {times}",
+      "wholeDay": "ganztägig",
+      "free": "Frei",
+      "unknown": "Nicht für dich freigegeben",
+      "hint": "Jeder Balken ist ein Tag von 0:00 bis 24:00 Uhr in deiner Zeitzone. Du siehst nur Zeiten, die du sehen darfst.",
+      "unknownHint": "{count} Kalender ist nicht für dich freigegeben und kann belegt sein. | {count} Kalender sind nicht für dich freigegeben und können belegt sein.",
+      "truncated": "Zu viele Termine in dieser Woche: Einige belegte Zeiten fehlen.",
+      "loadError": "Die Verfügbarkeit konnte nicht geladen werden."
     },
     "roleDialog": {
       "title": "Rolle von {name} ändern",
@@ -650,6 +667,12 @@
     "warnings": {
       "shifted": "{requested} gibt es an diesem Tag nicht (Zeitumstellung); der Termin wurde auf {resolved} gelegt.",
       "ambiguous": "{requested} gibt es an diesem Tag zweimal (Zeitumstellung); die erste wurde verwendet."
+    },
+    "conflicts": {
+      "title": "Zu dieser Zeit gibt es schon einen Termin: | Zu dieser Zeit gibt es schon {count} Termine:",
+      "more": "und {count} weiterer | und {count} weitere",
+      "untitled": "Termin ohne Titel",
+      "seriesHint": "Nur dieser Tag der Serie wurde geprüft."
     },
     "rule": {
       "daily": "Täglich",

@@ -64,7 +64,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Attendees/invitations with RSVP (internal users) | v1 | Expected for team use; inviting someone who can't read the event creates a read override → needs override rights (permissions §4.4). |
 | ★ iTIP email invitations for external attendees | later | Spam/abuse vector (calendar-invite spam); needs reputation controls. |
 | ★ Reminders (per-user, email + web push) | v1 | Retention driver; per-user so they don't need edit rights; only for events with `Le ≥ read`. |
-| ★ Conflict detection (warn on overlap in selected calendars) | later (M8) | Cheap, high perceived value for teams. |
+| ★ Conflict detection (warn on overlap in my own calendars and the event's calendar) | v1 | Cheap, high perceived value for teams. For a series only the chosen date is checked. |
 | ★ Event history view (from audit log) | v1 | Shared editing needs "who changed what"; retention is a plan gate. |
 | ★ Event restore (revisions) | later (M8) | Undo; Pro gate. API done, no web UI yet. |
 | ★ Attachments (files) | later | Storage costs; links cover most needs initially. |
@@ -80,7 +80,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Access indicators in UI (lock, pencil, busy, eye-off) | MVP | Users must see why they can't edit. |
 | ★ Keyboard shortcuts, quick-add | v1 | Power users. |
 | ★ Search (title, description, location; within permissions) | v1 | Grows essential with imports; Postgres full-text search. |
-| ★ Free/busy availability view across members/groups | later (M8) | "When does the team have time?" — natural next step of free/busy level. |
+| ★ Free/busy availability view across members/groups | v1 | "When does the team have time?" — natural next step of free/busy level. |
 | ★ i18n (English, German at launch) | MVP | Primary market DACH; adding later is costly. |
 | ★ Accessibility (WCAG 2.2 AA) | MVP | Legal relevance in EU (European Accessibility Act); calendar grids are notoriously inaccessible. |
 | ★ Dark mode / system theme | MVP | Cheap with design tokens from the start. |
