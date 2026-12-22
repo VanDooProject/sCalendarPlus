@@ -132,6 +132,7 @@ internal static class CalDavLinkModes
 /// <param name="PendingDeletions">Events that disappeared on the other server and are deleted here only after a confirmation.</param>
 /// <param name="EventCount">Synced events.</param>
 /// <param name="SkippedCount">Events that cannot be synced, e.g. unsupported recurrence rules.</param>
+/// <param name="BookingPageCount">Booking pages that store their appointments only there; they offer no times once it is unlinked.</param>
 public sealed record CalDavLinkResponse(
     Guid Id,
     Uri Url,
@@ -144,13 +145,14 @@ public sealed record CalDavLinkResponse(
     string? LastError,
     int PendingDeletions,
     int EventCount,
-    int SkippedCount)
+    int SkippedCount,
+    int BookingPageCount)
 {
     public static CalDavLinkResponse From(CalDavLinkView view)
     {
         ArgumentNullException.ThrowIfNull(view);
         var l = view.Link;
-        return new CalDavLinkResponse(l.Id, new Uri(l.Url), l.Name, CalDavLinkModes.Format(l.Mode), l.CalendarId, l.SendRestricted, l.LastRunAt?.ToDateTimeOffset(), l.LastSuccessAt?.ToDateTimeOffset(), l.LastError, l.PendingDeletions, view.EventCount, view.SkippedCount);
+        return new CalDavLinkResponse(l.Id, new Uri(l.Url), l.Name, CalDavLinkModes.Format(l.Mode), l.CalendarId, l.SendRestricted, l.LastRunAt?.ToDateTimeOffset(), l.LastSuccessAt?.ToDateTimeOffset(), l.LastError, l.PendingDeletions, view.EventCount, view.SkippedCount, view.BookingPageCount);
     }
 }
 

@@ -148,7 +148,7 @@ public sealed class EventIcsService(
                 await notifier.ChangedAsync(actorId, ev.Id, old, EventNotice.Of(ev), cancellationToken: ct).ConfigureAwait(false);
             }
 
-            writer.Changed(ev); // also for reminders alone: the user's other devices fetch them
+            await writer.ChangedAsync(ev, ct).ConfigureAwait(false); // also for reminders alone: the user's other devices fetch them
             try
             {
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);

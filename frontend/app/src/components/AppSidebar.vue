@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { computed, ref } from 'vue'
-import { CalendarDays, Plus, Settings, ShieldCheck, Users } from '@lucide/vue'
+import { CalendarClock, CalendarDays, Plus, Settings, ShieldCheck, Users } from '@lucide/vue'
 import { useGroups } from '@/composables/groups'
 import { useLoadState } from '@/composables/loadState'
 import { useSession } from '@/composables/session'
@@ -19,6 +19,7 @@ const route = useRoute()
 
 const sections = [
   { to: { name: 'calendar' }, prefix: '/calendar', label: 'nav.calendar', icon: CalendarDays },
+  { to: { name: 'booking' }, prefix: '/booking', label: 'nav.booking', icon: CalendarClock },
   { to: { name: 'groups' }, prefix: '/groups', label: 'nav.groups', icon: Users },
   { to: { name: 'settings-profile' }, prefix: '/settings', label: 'nav.settings', icon: Settings },
 ] as const

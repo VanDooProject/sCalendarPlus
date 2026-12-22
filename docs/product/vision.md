@@ -52,7 +52,7 @@ One codebase, two editions, each an independent deployment ([editions.md](editio
 
 **Key differentiator:** *"Same calendar, different rules per entry."* Secondary: self-filling calendars via LLM import, and honest native-app integration (the event tells you whether you may edit it).
 
-We do **not** compete on: meeting scheduling/booking pages (Calendly), email+calendar suites, resource booking for enterprises. Booking pages may come later as a Pro add-on, not a core pillar.
+We do **not** compete on: email+calendar suites, resource booking for enterprises. Booking pages exist as an add-on to shared calendars ([booking.md](../architecture/booking.md)), not as a full Calendly replacement (no round robin, payments or approval).
 
 ## Product principles
 
