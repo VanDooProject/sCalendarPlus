@@ -11,6 +11,12 @@ public interface IUserDirectory
     /// <summary>The account with this email address (any confirmation state), if one exists.</summary>
     Task<UserSummary?> FindByEmailAsync(string email, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// What a feed request needs of its token's owner (locale, zone, <c>acl_version</c>, deletion state) in one
+    /// cheap lookup; null for unknown ids.
+    /// </summary>
+    Task<FeedOwner?> FeedOwnerAsync(Guid id, CancellationToken cancellationToken = default);
+
     /// <summary>The lookup form of an email address, as Identity stores it in <c>normalized_email</c>.</summary>
     string NormalizeEmail(string email);
 
@@ -21,6 +27,10 @@ public interface IUserDirectory
     /// </summary>
     Task BumpAclVersionAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
 }
+
+/// <summary>The owner of a feed token as the feed sees them.</summary>
+/// <param name="Deleted">The account is being deleted (grace period): its feeds answer 410 Gone.</param>
+public sealed record FeedOwner(Guid Id, string Locale, string TimeZone, long AclVersion, bool Deleted);
 
 /// <param name="EmailVerified">The address is confirmed (<c>email_confirmed</c>).</param>
 public sealed record UserSummary(Guid Id, string Email, string DisplayName, string Locale, bool EmailVerified);

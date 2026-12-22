@@ -50,7 +50,7 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
         await _host.DisposeAsync();
     }
 
-    public static TheoryData<string> Writes => ["update", "delete", "create", "invite", "overrides"];
+    public static TheoryData<string> Writes => ["update", "delete", "create", "invite", "overrides", "import", "share-link"];
 
     [Theory]
     [MemberData(nameof(Writes))]
@@ -194,6 +194,8 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
             "update" => _mia.SendJsonAsync(HttpMethod.Patch, $"/api/v1/events/{_event}", new { title = "Too late" }, ifMatch: "*"),
             "delete" => _mia.SendJsonAsync(HttpMethod.Delete, $"/api/v1/events/{_event}", ifMatch: "*"),
             "create" => _mia.SendJsonAsync(HttpMethod.Post, "/api/v1/events", EventApi.Timed(_club)),
+            "import" => UploadAsync(_mia),
+            "share-link" => _mia.SendJsonAsync(HttpMethod.Post, $"/api/v1/calendars/{_club}/share-links", new { level = "read" }),
             "invite" => _mia.SendJsonAsync(HttpMethod.Post, $"/api/v1/events/{_event}/attendees", new { userIds = new[] { _miaId } }),
             _ => _mia.PutOverridesAsync(_event, [EventApi.Everyone("read")]),
         };
@@ -209,6 +211,16 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
         var after = (await _host.StoredEventAsync(_event))!;
         Assert.Equal((before.Title, before.DeletedAt, before.HasOverrides), (after.Title, after.DeletedAt, after.HasOverrides));
         Assert.Equal(changes, (await _host.ChangesAsync(_club)).Count);
+        Assert.False(await _host.QueryAsync(db => Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(
+            db.ShareLinks.Where(l => l.CalendarId == _club), Ct)));
+    }
+
+    private async Task<HttpResponseMessage> UploadAsync(HttpClient client)
+    {
+        const string File = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:fence@test\r\nDTSTAMP:20261001T080000Z\r\n"
+            + "DTSTART:20261005T080000Z\r\nDTEND:20261005T090000Z\r\nSUMMARY:Imported\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        using var content = new StringContent(File, System.Text.Encoding.UTF8, "text/calendar");
+        return await client.PostAsync(new Uri($"/api/v1/calendars/{_club}/ics-upload?dryRun=false", UriKind.Relative), content, Ct);
     }
 
     private async Task GrantMiaAsync()
