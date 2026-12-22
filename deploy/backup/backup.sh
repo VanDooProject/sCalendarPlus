@@ -13,6 +13,7 @@
 #
 # Kept in the bucket: recent/ 7 days, weekly/ 28 days, monthly/ BACKUP_KEEP_DAYS (default 180).
 set -eu
+# shellcheck disable=SC3040 # the subshell tests whether this sh supports pipefail
 (set -o pipefail) 2> /dev/null && set -o pipefail
 
 dir="${BACKUP_DIR:-/backup}"

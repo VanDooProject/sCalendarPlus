@@ -12,7 +12,7 @@
 #   DATA_PROTECTION_CERTIFICATE  value of production, if its key ring is encrypted (docs/deployment/coolify.md §4)
 set -euo pipefail
 
-[ $# -eq 1 ] || { sed -n '6,11p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[ $# -eq 1 ] || { sed -n '6,12p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd)"
 api_image="${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-api:${IMAGE_TAG:-latest}"
 name="scal-drill-$$"
