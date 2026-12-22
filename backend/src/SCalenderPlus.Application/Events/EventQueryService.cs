@@ -64,6 +64,22 @@ public sealed class EventQueryService(
         return (await WithCreatorNamesAsync([view], cancellationToken).ConfigureAwait(false))[0];
     }
 
+    /// <summary>
+    /// The calendar an event is in, for the locks that writes take before they load and check it
+    /// (<see cref="AccessFence"/>); <c>404</c> for unknown and deleted events. No level check: never return it to anyone.
+    /// </summary>
+    internal async Task<Guid> CalendarOfAsync(Guid eventId, CancellationToken cancellationToken = default) =>
+        await db.Events.Where(e => e.Id == eventId && e.DeletedAt == null).Select(e => (Guid?)e.CalendarId)
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+        ?? throw EventErrors.NotFound();
+
+    /// <summary>The calendars of the events whose overrides name <paramref name="groupId"/> (deleted events included), for the same locks.</summary>
+    internal async Task<IReadOnlyList<Guid>> CalendarsWithOverridesForAsync(Guid groupId, CancellationToken cancellationToken = default) =>
+        await db.Events
+            .Where(e => db.EventOverrides.Any(o => o.EventId == e.Id && o.PrincipalType == PrincipalType.Group && o.PrincipalId == groupId))
+            .Select(e => e.CalendarId).Distinct()
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     /// <summary>The view of an event the actor just created or changed (resolved anew).</summary>
     public async Task<EventView> ViewAsync(Guid actorId, Event ev, Calendar calendar, CalendarAcl acl, CancellationToken cancellationToken = default)
     {
@@ -127,6 +143,23 @@ public sealed class EventQueryService(
             .Distinct()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. rows.Select(r => r.PrincipalType == PrincipalType.User ? Principal.User(r.PrincipalId!.Value) : Principal.Group(r.PrincipalId!.Value))];
+    }
+
+    /// <summary>
+    /// Every event a subscription imported, with exceptions, tracked for update: deleted ones and those moved to other
+    /// calendars included. No permission check: for its sync and removal, which never return the rows to anyone.
+    /// </summary>
+    public async Task<IReadOnlyList<Event>> OfSubscriptionAsync(Guid subscriptionId, CancellationToken cancellationToken = default) =>
+        await db.Events.Include(e => e.Exceptions).Where(e => e.IcsSubscriptionId == subscriptionId).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Live events per subscription (no permission check: callers show them to calendar managers only).</summary>
+    public async Task<IReadOnlyDictionary<Guid, int>> SubscriptionEventCountsAsync(IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken = default)
+    {
+        var ids = subscriptionIds.Select(id => (Guid?)id).ToList();
+        return await db.Events.Where(e => ids.Contains(e.IcsSubscriptionId) && e.DeletedAt == null)
+            .GroupBy(e => e.IcsSubscriptionId!.Value)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Whether a live event of <paramref name="calendarId"/> has <paramref name="uid"/> (no permission check: UIDs are per calendar).</summary>

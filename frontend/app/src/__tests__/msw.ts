@@ -2,12 +2,15 @@ import { afterAll, afterEach, beforeAll } from 'vitest'
 import { setupServer } from 'msw/node'
 import {
   handlers,
+  resetMockAttendees,
   resetMockAppPasswords,
   resetMockAuth,
   resetMockCalendars,
   resetMockFeeds,
   resetMockGroups,
   resetMockImports,
+  resetMockSubscriptions,
+  resetMockNotifications,
 } from '@scalenderplus/api-client/mocks'
 
 /**
@@ -25,6 +28,9 @@ export function useMockApi() {
     resetMockFeeds()
     resetMockAppPasswords()
     resetMockImports()
+    resetMockSubscriptions()
+    resetMockAttendees()
+    resetMockNotifications()
   })
   afterAll(() => server.close())
   return server

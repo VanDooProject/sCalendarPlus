@@ -28,6 +28,7 @@ public sealed record EventObject(Event Event, string? Alarms, string Uid);
 public sealed class EventIcsService(
     IAppDbContext db,
     CalendarAccessLoader calendars,
+    AccessFence fence,
     EventService events,
     EventQueryService queries,
     EventWriter writer,
@@ -86,15 +87,16 @@ public sealed class EventIcsService(
     {
         ArgumentNullException.ThrowIfNull(source);
         var ev = source.Event;
-        var access = await calendars.RequireAsync(actorId, ev.CalendarId, CalendarAction.CreateEvent, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (access.Calendar.FrozenAt is not null)
-        {
-            throw CalendarErrors.Frozen();
-        }
-
-        var subject = await CalendarAudit.BillingSubjectAsync(db, access.Calendar, cancellationToken).ConfigureAwait(false);
         await db.InTransactionAsync(async ct =>
         {
+            await fence.ForWriteAsync(actorId, ev.CalendarId, ct).ConfigureAwait(false);
+            var access = await calendars.RequireAsync(actorId, ev.CalendarId, CalendarAction.CreateEvent, cancellationToken: ct).ConfigureAwait(false);
+            if (access.Calendar.FrozenAt is not null)
+            {
+                throw CalendarErrors.Frozen();
+            }
+
+            var subject = await CalendarAudit.BillingSubjectAsync(db, access.Calendar, ct).ConfigureAwait(false);
             await db.LockAsync(ev.CalendarId, ct).ConfigureAwait(false); // the UID check of event creation
             if (await queries.UidTakenAsync(ev.CalendarId, ev.Uid, ct).ConfigureAwait(false))
             {
@@ -114,43 +116,46 @@ public sealed class EventIcsService(
     /// Makes the event equal to <paramref name="source"/> (level ≥ <c>edit</c>); its UID, creator and overrides stay.
     /// Returns whether anything changed: an equal object writes nothing.
     /// </summary>
-    public async Task<bool> ReplaceAsync(Guid actorId, Guid eventId, EventObject source, Action<EventView>? precondition = null, CancellationToken cancellationToken = default)
+    public Task<bool> ReplaceAsync(Guid actorId, Guid eventId, EventObject source, Action<EventView>? precondition = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
-        var view = await events.RequireAsync(actorId, eventId, EventAction.Edit, precondition, cancellationToken).ConfigureAwait(false);
-        var ev = view.Event;
-        var now = clock.Now();
-        var before = EventAudit.State(ev);
-        var beforeExceptions = Exceptions(ev);
-        Overwrite(ev, source.Event, now);
-        var after = EventAudit.State(ev);
-        var changed = after != before || Exceptions(ev) != beforeExceptions;
-        var alarms = await db.EventAlarms.SingleOrDefaultAsync(a => a.EventId == eventId && a.UserId == actorId, cancellationToken).ConfigureAwait(false);
-        var alarmsChanged = SetAlarms(eventId, actorId, alarms, source.Alarms);
-        if (!changed && !alarmsChanged)
+        return db.InTransactionAsync(async ct =>
         {
-            return false;
-        }
+            var view = await events.RequireAsync(actorId, eventId, EventAction.Edit, precondition, ct).ConfigureAwait(false);
+            var ev = view.Event;
+            var now = clock.Now();
+            var before = EventAudit.State(ev);
+            var beforeExceptions = Exceptions(ev);
+            Overwrite(ev, source.Event, now);
+            var after = EventAudit.State(ev);
+            var changed = after != before || Exceptions(ev) != beforeExceptions;
+            var alarms = await db.EventAlarms.SingleOrDefaultAsync(a => a.EventId == eventId && a.UserId == actorId, ct).ConfigureAwait(false);
+            var alarmsChanged = SetAlarms(eventId, actorId, alarms, source.Alarms);
+            if (!changed && !alarmsChanged)
+            {
+                return false;
+            }
 
-        if (changed)
-        {
-            ev.Sequence++;
-            ev.UpdatedAt = now;
-            var subject = await CalendarAudit.BillingSubjectAsync(db, view.Calendar, cancellationToken).ConfigureAwait(false);
-            audit.Record(EventAuditActions.Updated, EventAuditActions.ResourceType, ev.Id.ToString(), before, after, subject);
-        }
+            if (changed)
+            {
+                ev.Sequence++;
+                ev.UpdatedAt = now;
+                var subject = await CalendarAudit.BillingSubjectAsync(db, view.Calendar, ct).ConfigureAwait(false);
+                audit.Record(EventAuditActions.Updated, EventAuditActions.ResourceType, ev.Id.ToString(), before, after, subject);
+            }
 
-        writer.Changed(ev); // also for reminders alone: the user's other devices fetch them
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw EventErrors.Changed();
-        }
+            writer.Changed(ev); // also for reminders alone: the user's other devices fetch them
+            try
+            {
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw EventErrors.Changed();
+            }
 
-        return true;
+            return true;
+        }, cancellationToken);
     }
 
     /// <summary>Copies what iCalendar expresses; exceptions are matched by their recurrence id, so unchanged ones keep their rows.</summary>

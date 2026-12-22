@@ -2,6 +2,8 @@
 
 Native calendar apps are first-class clients. **Phase 1 (MVP, M4):** read-only personalised iCalendar subscription feeds. **Phase 2 (M8):** CalDAV, read-only first, then read/write with per-event ACL enforcement.
 
+Which clients support what, real-time updates and Google/Microsoft API sync: [sync.md](sync.md).
+
 ## 1. iCal subscription feeds (MVP)
 
 Status: **built** (M4) — `Application/Feeds` (`FeedService`, `FeedRenderer`, `VTimeZoneBuilder`, `FeedTokenService`), share links in `Application/Calendars/ShareLinkService`, endpoints in `Api/Feeds` and `Api/Calendars/ShareLinkEndpoints`; management API in [api.md "Feeds"](api.md#feeds-implemented-m4); web UI in §1.6.
@@ -126,8 +128,15 @@ Built in `frontend/app` (`components/feeds`, `views/settings/FeedsView.vue`, `co
   - **Privacy**: imports never set permission overrides (the calendar's defaults apply, like llm-import.md §9); `CLASS:PRIVATE`/`CONFIDENTIAL` events are imported but flagged (`private_event`) in the preview so the uploader can restrict them afterwards. No plan limit applies (plans count calendars, groups, members and overrides, not events). Verified email required (features.md: imports).
   - **Commit**: the same file is sent again with `dryRun=false`; in one transaction under the calendar's advisory lock (the UID check of event creation) the UIDs are checked again and the events inserted through `EventWriter` (one `calendar_changes` upsert each). Audit: one `calendar.ics_imported` record on the calendar with the totals (not one per event).
   - Fixtures: `backend/tests/SCalenderPlus.Application.Tests/Import/Fixtures/` (a Google Calendar export with a weekly series across DST, EXDATEs, a moved, a renamed and a cancelled occurrence, all-day single/multi-day/yearly events with an override, a UTC event, another zone, a COUNT series marked private, a cancelled event, an untitled one; an Outlook export with Windows zone names).
-- **v1:**
-- ICS subscription import: external URL polled by `ics.sync` job; events keep their source UID; same dedupe/update logic as LLM import but without LLM (see llm-import.md). Imported events are owned by the calendar; local edits set `locally_modified_at`.
+- **v1 (implemented): ICS subscriptions** (`Application/Subscriptions`, api.md "ICS subscriptions"). A calendar subscribes to an external `.ics` URL (level `manage`, verified email); the worker imports it and keeps the events up to date.
+  - **Scheduling**: the worker looks for due subscriptions every minute (`Subscriptions__TickInterval`) and queues one `ics.sync` job each (dedupe key per subscription, safe with several workers). The interval is the subscription's, or the plan's minimum when that is longer, plus up to 5 % so subscriptions do not stay in step.
+  - **Fetching** (`Infrastructure/Net/CalendarFetcher`): public addresses only, checked on the address the socket connects to (`PublicHttpHandler`: no DNS rebinding), ports 80 and 443, at most 3 redirects and none from https to http, 5 MB after decompression, 30 seconds. `ETag`/`Last-Modified` are sent back. `Outbound__AllowPrivateNetworks=true` lets self-hosted instances reach their own network, on any port; every calendar manager can then reach it too.
+  - **Reading** is the upload's (`IcsReader`, `IcsImportPlanner`): same limits, time zones and warnings.
+  - **Comparing** (`IcsSyncPlanner`, pure): events match by UID within the subscription. New ones are created, changed ones updated in every field an import sets (color, permission overrides and creator stay), `STATUS:CANCELLED` cancels. A UID the calendar has from elsewhere is left out. An event that has not ended and is missing is cancelled after **2 runs in a row**; it is confirmed again when it returns. Ended events stay.
+  - **Local changes win**: an imported event that is edited, moved or deleted in the app (`locally_modified_at`) no longer follows the subscription, as a whole and not field by field.
+  - **Failures** never touch events. They are shown as `lastError`, double the interval (at most a day) and pause the subscription after 5 in a row and 3 days without success. It pauses at once when whoever added it can no longer manage the calendar; whoever resumes it takes over as creator. Frozen calendars are skipped without counting as a failure.
+  - **Privacy**: the URL is often a secret. The api returns only its host, and it is not logged, traced or audited. It is stored in clear text, since the worker needs it. Links of this app itself are refused (they would import in circles).
+  - **Removing** a subscription deletes its events, except those changed locally; `keepEvents=true` keeps all as ordinary events.
 
 ## 3. CalDAV server
 
