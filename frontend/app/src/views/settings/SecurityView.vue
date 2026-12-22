@@ -23,6 +23,7 @@ import SettingsCard from '@/components/SettingsCard.vue'
 import ExternalLoginsCard from '@/components/security/ExternalLoginsCard.vue'
 import PasskeysCard from '@/components/security/PasskeysCard.vue'
 import SessionsCard from '@/components/security/SessionsCard.vue'
+import AccountDeletionCard from '@/components/settings/AccountDeletionCard.vue'
 import { useForm, useValidators } from '@/composables/form'
 import { sessionQueryKey, useEmailVerified, useSession } from '@/composables/session'
 import { call } from '@/lib/apiError'
@@ -288,6 +289,7 @@ async function regenerate(body: ReauthBody) {
     <PasskeysCard />
     <ExternalLoginsCard />
     <SessionsCard />
+    <AccountDeletionCard />
 
     <ReauthDialog
       v-model:open="disableOpen"

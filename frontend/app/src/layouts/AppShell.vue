@@ -5,6 +5,7 @@ import { Menu, CloudOff } from '@lucide/vue'
 import { UiButton, UiSheet, UiSpinner } from '@scalenderplus/ui'
 import AppSidebar from '@/components/AppSidebar.vue'
 import BrandMark from '@/components/BrandMark.vue'
+import AccountDeletionBanner from '@/components/AccountDeletionBanner.vue'
 import EmailVerificationBanner from '@/components/EmailVerificationBanner.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import EventSearch from '@/components/calendar/EventSearch.vue'
@@ -102,6 +103,10 @@ onBeforeUnmount(() => window.removeEventListener('online', onOnline))
       </header>
 
       <EmailVerificationBanner v-if="user && !verified" :email="user.email" />
+      <AccountDeletionBanner
+        v-if="user?.deletionScheduledFor"
+        :purge-at="user.deletionScheduledFor"
+      />
 
       <main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div v-if="sessionState.loading.value" class="flex justify-center py-24">

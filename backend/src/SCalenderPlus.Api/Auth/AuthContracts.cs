@@ -91,6 +91,7 @@ public sealed class ResetPasswordRequest
 /// <param name="TimeFormat">Clock for times: <c>auto</c> (as usual for the locale), <c>12h</c> or <c>24h</c>.</param>
 /// <param name="HasPassword">False for an account created with Google or Microsoft, until it sets one (forgot password).</param>
 /// <param name="IsAdmin">May open the admin console (with two-factor authentication on).</param>
+/// <param name="DeletionScheduledFor">The account is scheduled for deletion and will be purged then (cancel with <c>POST /me/deletion/cancel</c>); null otherwise.</param>
 public sealed record MeResponse(
     Guid Id,
     string Email,
@@ -103,7 +104,8 @@ public sealed record MeResponse(
     bool TwoFactorEnabled,
     bool HasPassword,
     bool IsAdmin,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? DeletionScheduledFor);
 
 /// <summary>
 /// JSON Merge Patch of the profile (<c>application/merge-patch+json</c>): members that are absent or

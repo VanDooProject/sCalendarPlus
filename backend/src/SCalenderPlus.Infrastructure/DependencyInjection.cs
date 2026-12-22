@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<IJobScheduler, PostgresJobScheduler>();
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddScoped<IAccountStore, AccountStore>();
         services.AddScoped<UserSessions>();
         services.AddScoped<IDataExportSection, AccountExportSection>();
         services.AddScoped<IDataExportSection, ActivityExportSection>();

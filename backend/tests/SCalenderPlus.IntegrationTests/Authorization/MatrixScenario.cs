@@ -95,6 +95,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedUserAsync(Actors.UnverifiedUser.Name, emailConfirmed: false);
         await SeedUserAsync(Actors.OtherUser.Name, emailConfirmed: true);
         await SeedUserAsync(Actors.FreshSession.Name, emailConfirmed: true, signIn: false);
+        await SeedUserAsync(Actors.Leaver.Name, emailConfirmed: true);
         await SeedSessionAsync(Actors.FreshSession.Name);
         await SeedPasskeyAsync(Actors.FreshSession.Name);
         await SeedExternalLoginAsync(Actors.FreshSession.Name);
