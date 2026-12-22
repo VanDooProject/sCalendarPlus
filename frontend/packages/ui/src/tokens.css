@@ -16,21 +16,27 @@
   /*
    * Brand palette (default indigo-blue). Prefer the semantic `primary` tokens in components. The hue
    * comes from `--scal-brand-hue` (white-label: the app sets it on <html> from /config.json); chroma
-   * is fixed. At the same OKLCH lightness, green to cyan hues are brighter in WCAG terms, so the
+   * is fixed, scaled by `--scal-brand-chroma` for customers' brands without a color. At the same OKLCH lightness, green to cyan hues are brighter in WCAG terms, so the
    * text-bearing steps 600–800 get darker by `--scal-brand-shade` for hues of about 95–265 (none for
    * the default 268): text on brand colors keeps WCAG AA (4.5:1) for every hue
    * (src/__tests__/contrast.spec.ts checks the token pairs in light and dark mode).
    */
-  --color-brand-50: oklch(0.97 0.02 var(--scal-brand-hue));
-  --color-brand-100: oklch(0.93 0.045 var(--scal-brand-hue));
-  --color-brand-200: oklch(0.87 0.08 var(--scal-brand-hue));
-  --color-brand-300: oklch(0.78 0.12 var(--scal-brand-hue));
-  --color-brand-400: oklch(0.7 0.16 var(--scal-brand-hue));
-  --color-brand-500: oklch(0.6 0.2 var(--scal-brand-hue));
-  --color-brand-600: oklch(calc(0.52 - var(--scal-brand-shade)) 0.21 var(--scal-brand-hue));
-  --color-brand-700: oklch(calc(0.45 - var(--scal-brand-shade)) 0.19 var(--scal-brand-hue));
-  --color-brand-800: oklch(calc(0.38 - var(--scal-brand-shade)) 0.15 var(--scal-brand-hue));
-  --color-brand-900: oklch(0.31 0.11 var(--scal-brand-hue));
+  --color-brand-50: oklch(0.97 calc(0.02 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --color-brand-100: oklch(0.93 calc(0.045 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --color-brand-200: oklch(0.87 calc(0.08 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --color-brand-300: oklch(0.78 calc(0.12 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --color-brand-400: oklch(0.7 calc(0.16 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --color-brand-500: oklch(0.6 calc(0.2 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --color-brand-600: oklch(
+    calc(0.52 - var(--scal-brand-shade)) calc(0.21 * var(--scal-brand-chroma)) var(--scal-brand-hue)
+  );
+  --color-brand-700: oklch(
+    calc(0.45 - var(--scal-brand-shade)) calc(0.19 * var(--scal-brand-chroma)) var(--scal-brand-hue)
+  );
+  --color-brand-800: oklch(
+    calc(0.38 - var(--scal-brand-shade)) calc(0.15 * var(--scal-brand-chroma)) var(--scal-brand-hue)
+  );
+  --color-brand-900: oklch(0.31 calc(0.11 * var(--scal-brand-chroma)) var(--scal-brand-hue));
 
   --color-surface: var(--scal-surface);
   --color-surface-muted: var(--scal-surface-muted);
@@ -101,19 +107,21 @@
   color-scheme: light;
   /* OKLCH hue of the brand palette and the tinted neutrals; overridden per deployment. */
   --scal-brand-hue: 268;
+  /* Share of the palette's chroma (0–1): 0 makes a gray palette, for black, white and gray brands. */
+  --scal-brand-chroma: 1;
   /*
    * Lightness taken off the brand steps 600–800: up to 0.074 at hue 180, none outside about 95–265
    * (a raised cosine, so it changes smoothly with the hue).
    */
   --scal-brand-shade: max(0, 0.08 * cos((var(--scal-brand-hue) - 180) * 1deg) - 0.006);
-  --scal-surface: oklch(0.985 0.003 var(--scal-brand-hue));
-  --scal-surface-muted: oklch(0.965 0.006 var(--scal-brand-hue));
+  --scal-surface: oklch(0.985 calc(0.003 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --scal-surface-muted: oklch(0.965 calc(0.006 * var(--scal-brand-chroma)) var(--scal-brand-hue));
   --scal-surface-raised: oklch(1 0 0);
-  --scal-surface-hover: oklch(0.94 0.01 var(--scal-brand-hue));
-  --scal-on-surface: oklch(0.22 0.02 var(--scal-brand-hue));
-  --scal-on-surface-muted: oklch(0.47 0.02 var(--scal-brand-hue));
-  --scal-border: oklch(0.9 0.01 var(--scal-brand-hue));
-  --scal-border-strong: oklch(0.78 0.015 var(--scal-brand-hue));
+  --scal-surface-hover: oklch(0.94 calc(0.01 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --scal-on-surface: oklch(0.22 calc(0.02 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --scal-on-surface-muted: oklch(0.47 calc(0.02 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --scal-border: oklch(0.9 calc(0.01 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --scal-border-strong: oklch(0.78 calc(0.015 * var(--scal-brand-chroma)) var(--scal-brand-hue));
 
   --scal-primary: var(--color-brand-600);
   --scal-primary-hover: var(--color-brand-700);
@@ -134,24 +142,24 @@
   --scal-on-info-soft: var(--color-brand-800);
 
   --scal-focus: var(--color-brand-500);
-  --scal-overlay: oklch(0.2 0.02 var(--scal-brand-hue) / 0.45);
+  --scal-overlay: oklch(0.2 calc(0.02 * var(--scal-brand-chroma)) var(--scal-brand-hue) / 0.45);
 }
 
 :root.dark {
   color-scheme: dark;
-  --scal-surface: oklch(0.17 0.012 var(--scal-brand-hue));
-  --scal-surface-muted: oklch(0.2 0.014 var(--scal-brand-hue));
-  --scal-surface-raised: oklch(0.225 0.016 var(--scal-brand-hue));
-  --scal-surface-hover: oklch(0.28 0.02 var(--scal-brand-hue));
-  --scal-on-surface: oklch(0.95 0.008 var(--scal-brand-hue));
-  --scal-on-surface-muted: oklch(0.73 0.02 var(--scal-brand-hue));
-  --scal-border: oklch(0.31 0.018 var(--scal-brand-hue));
-  --scal-border-strong: oklch(0.42 0.02 var(--scal-brand-hue));
+  --scal-surface: oklch(0.17 calc(0.012 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --scal-surface-muted: oklch(0.2 calc(0.014 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --scal-surface-raised: oklch(0.225 calc(0.016 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --scal-surface-hover: oklch(0.28 calc(0.02 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --scal-on-surface: oklch(0.95 calc(0.008 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --scal-on-surface-muted: oklch(0.73 calc(0.02 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --scal-border: oklch(0.31 calc(0.018 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --scal-border-strong: oklch(0.42 calc(0.02 * var(--scal-brand-chroma)) var(--scal-brand-hue));
 
   --scal-primary: var(--color-brand-300);
   --scal-primary-hover: var(--color-brand-200);
-  --scal-on-primary: oklch(0.2 0.05 var(--scal-brand-hue));
-  --scal-primary-soft: oklch(0.3 0.06 var(--scal-brand-hue));
+  --scal-on-primary: oklch(0.2 calc(0.05 * var(--scal-brand-chroma)) var(--scal-brand-hue));
+  --scal-primary-soft: oklch(0.3 calc(0.06 * var(--scal-brand-chroma)) var(--scal-brand-hue));
   --scal-on-primary-soft: var(--color-brand-100);
 
   --scal-danger: oklch(0.72 0.15 25);
@@ -163,7 +171,7 @@
   --scal-on-success-soft: oklch(0.88 0.08 155);
   --scal-warning-soft: oklch(0.3 0.05 80);
   --scal-on-warning-soft: oklch(0.9 0.09 85);
-  --scal-info-soft: oklch(0.28 0.05 var(--scal-brand-hue));
+  --scal-info-soft: oklch(0.28 calc(0.05 * var(--scal-brand-chroma)) var(--scal-brand-hue));
   --scal-on-info-soft: var(--color-brand-100);
 
   --scal-focus: var(--color-brand-300);

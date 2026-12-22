@@ -154,7 +154,14 @@ const textPairs: Record<string, string[]> = {
 
 const hues = Array.from({ length: 73 }, (_, i) => i * 5)
 
+/** Shares of the usual chroma (`--scal-brand-chroma`): colorful, muted and gray brands. */
+const chromas = [1, 0.5, 0]
+
 function failures(vars: Vars): string[] {
+  return chromas.flatMap((chroma) => failuresAt({ ...vars, '--scal-brand-chroma': String(chroma) }))
+}
+
+function failuresAt(vars: Vars): string[] {
   const found: string[] = []
   for (const hue of hues) {
     const withHue = { ...vars, '--scal-brand-hue': String(hue) }

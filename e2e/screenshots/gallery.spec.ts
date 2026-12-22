@@ -7,6 +7,7 @@ import {
   groups,
   mock,
   organizations,
+  useBookingBrand,
   workshop,
 } from '../mocked/fixtures'
 
@@ -311,6 +312,25 @@ test('booking page', async ({ page }) => {
   await shot(page, 'booking-page')
 })
 
+test('branded booking page', async ({ page }) => {
+  await prepare(page, { signedOut: true })
+  await useBookingBrand(page)
+  await page.goto(`/book/${booking.slug}`)
+  await expect(page.getByTestId('booking-times')).toBeVisible()
+  await shot(page, 'booking-page-branded')
+})
+
+test.describe('brand', () => {
+  test.use({ viewport: { width: 900, height: 1250 } })
+  test('brand', async ({ page }) => {
+    await prepare(page)
+    await page.goto('/settings/branding')
+    await page.getByTestId('brand-list').getByRole('button', { name: 'Edit' }).click()
+    await expect(page.getByTestId('brand-name')).toHaveValue('Studio Mia')
+    await shot(page, 'brand')
+  })
+})
+
 test.describe('booking form', () => {
   test.use({ viewport: { width: 900, height: 1900 } })
   test('booking form', async ({ page }) => {
@@ -372,9 +392,9 @@ test.describe('booking settings', () => {
     await prepare(page)
     await page.goto(`/booking/${booking.pageId}/settings`)
     const cards = page.getByTestId('booking-page-form').locator('section')
-    await expect(cards).toHaveCount(3)
-    await shot(page, 'booking-availability', cards.nth(1))
-    await shot(page, 'booking-privacy', cards.nth(2))
+    await expect(cards).toHaveCount(4)
+    await shot(page, 'booking-availability', cards.nth(2))
+    await shot(page, 'booking-privacy', cards.nth(3))
   })
 })
 

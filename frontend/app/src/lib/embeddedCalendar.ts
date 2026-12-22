@@ -59,8 +59,19 @@ export const widgetUrl = (link: IssuedShareLink) =>
 const escapeAttribute = (value: string) =>
   value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
 
+const scriptUrl = (link: IssuedShareLink) => `${new URL(link.url).origin}/embed.js`
+
 export const widgetSnippet = (link: IssuedShareLink, title: string) =>
-  `<div data-scal-calendar="${link.token}" data-title="${escapeAttribute(title)}"></div>\n<script async src="${new URL(link.url).origin}/embed.js"></script>`
+  `<scal-calendar calendar="${link.token}" title="${escapeAttribute(title)}"></scal-calendar>\n<script async src="${scriptUrl(link)}"></script>`
+
+/**
+ * The two values a Wix custom element asks for (`embed.js` derives the same tag). The secret is in
+ * the fragment of the script's address, which browsers never send to a server.
+ */
+export const widgetWixElement = (link: IssuedShareLink) => ({
+  serverUrl: `${scriptUrl(link)}#calendar=${link.token}`,
+  tagName: `scal-calendar-${link.token.slice(0, 8).toLowerCase()}`,
+})
 
 export const widgetIframe = (link: IssuedShareLink, title: string) =>
   `<iframe src="${widgetUrl(link)}" title="${escapeAttribute(title)}" style="width:100%;height:800px;border:0"></iframe>`

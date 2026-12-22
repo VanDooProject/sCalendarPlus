@@ -16,6 +16,9 @@ public interface IBillingProvider
     /// <summary>Subscriptions to <paramref name="plan"/> can be started: configured, with a monthly and a yearly price.</summary>
     bool Sells(Plan plan);
 
+    /// <summary><paramref name="addOn"/> can be subscribed to: configured, with a price.</summary>
+    bool Sells(AddOn addOn, Plan plan);
+
     Task<string> CreateCustomerAsync(NewBillingCustomer customer, CancellationToken cancellationToken = default);
 
     /// <summary>A hosted checkout page for a new subscription.</summary>
@@ -26,6 +29,9 @@ public interface IBillingProvider
 
     /// <summary>Changes the number of seats from now on; the difference is charged or credited pro rata with the next invoice.</summary>
     Task SetSeatsAsync(string subscriptionId, int seats, CancellationToken cancellationToken = default);
+
+    /// <summary>Lets a subscription end with the period that is paid, instead of renewing.</summary>
+    Task CancelAtPeriodEndAsync(string subscriptionId, CancellationToken cancellationToken = default);
 
     /// <summary>All subscriptions of a customer in their current state, ended ones included.</summary>
     Task<IReadOnlyList<ProviderSubscription>> GetSubscriptionsAsync(string customerId, CancellationToken cancellationToken = default);
@@ -40,9 +46,11 @@ public interface IBillingProvider
 /// <param name="Locale">Language of emails and invoices (<c>en</c>, <c>de</c>).</param>
 public sealed record NewBillingCustomer(BillingSubjectType SubjectType, Guid SubjectId, string Email, string Name, string Locale);
 
-public sealed record CheckoutRequest(string CustomerId, Plan Plan, BillingInterval Interval, int Seats, Uri SuccessUrl, Uri CancelUrl, string Locale);
+/// <param name="AddOn">Subscribe to this add-on, always monthly, instead of <paramref name="Plan"/>.</param>
+public sealed record CheckoutRequest(string CustomerId, Plan Plan, BillingInterval Interval, int Seats, Uri SuccessUrl, Uri CancelUrl, string Locale, AddOn? AddOn = null);
 
-/// <param name="Plan">Null when its price is not one of the configured ones.</param>
+/// <param name="Plan">Null when its price is not that of a plan.</param>
+/// <param name="AddOn">Null when its price is not that of an add-on.</param>
 public sealed record ProviderSubscription(
     string Id,
     Plan? Plan,
@@ -52,7 +60,8 @@ public sealed record ProviderSubscription(
     Instant StartedAt,
     Instant? CurrentPeriodEnd,
     Instant? CancelAt,
-    Instant? EndedAt);
+    Instant? EndedAt,
+    AddOn? AddOn = null);
 
 /// <param name="Id">Unique per event: repeated deliveries carry the same id.</param>
 /// <param name="CustomerId">The customer the event's object belongs to, if any.</param>

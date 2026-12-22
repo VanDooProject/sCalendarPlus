@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
+using SCalenderPlus.Application.Branding;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Events;
@@ -13,17 +14,17 @@ namespace SCalenderPlus.Application.Bookings;
 /// Places of the dates of an event page. Whoever takes or frees one holds <see cref="LockAsync"/>, so a date never
 /// has more confirmed guests than places.
 /// </summary>
-public sealed class RegistrationSeats(IAppDbContext db, EventQueryService events, BookingEmails emails, IEmailOutbox outbox, IOptions<EmailOptions> emailOptions, IClock clock)
+public sealed class RegistrationSeats(IAppDbContext db, EventQueryService events, BookingEmails emails, PageBranding branding, IEmailOutbox outbox, IOptions<EmailOptions> emailOptions, IClock clock)
 {
     /// <summary>Serializes everything about the registrations of an event until the transaction ends.</summary>
     internal Task LockAsync(Guid eventId, CancellationToken cancellationToken) => db.LockAsync(eventId, cancellationToken);
 
     /// <summary>Tells the guest about a change of their registration, when there is an address and the instance sends mail.</summary>
-    internal void Notify(BookingPage page, Booking booking)
+    internal async Task NotifyAsync(BookingPage page, Booking booking, CancellationToken cancellationToken)
     {
         if (booking.Email is not null && emailOptions.Value.Enabled)
         {
-            outbox.Queue(emails.RegistrationChanged(page, booking));
+            outbox.Queue(emails.RegistrationChanged(page, booking, (await branding.OfAsync(page, cancellationToken).ConfigureAwait(false)).Brand));
         }
     }
 
@@ -73,7 +74,7 @@ public sealed class RegistrationSeats(IAppDbContext db, EventQueryService events
                 {
                     booking.Status = BookingStatus.Confirmed;
                     (booking.StartUtc, booking.EndUtc) = (start, end);
-                    Notify(page, booking);
+                    await NotifyAsync(page, booking, cancellationToken).ConfigureAwait(false);
                 }
             }
         }

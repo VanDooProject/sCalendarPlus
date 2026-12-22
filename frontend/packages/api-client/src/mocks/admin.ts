@@ -113,7 +113,8 @@ export function adminHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
     if (!mockAuth.user.twoFactorEnabled) return problem('two_factor_required', 403, instance)
     return null
   }
-  const activeGrant = (id: string) => mockAdmin.planGrants[id]?.find((g) => g.active)
+  const activeGrant = (id: string, addOn: string | null = null) =>
+    mockAdmin.planGrants[id]?.find((g) => g.active && g.addOn === addOn)
   const revoke = (grant: PlanGrant) =>
     Object.assign(grant, { active: false, revokedAt: new Date().toISOString() })
   const find = (id: string) => mockAdmin.users.find((u) => u.id === id)
@@ -219,6 +220,7 @@ export function adminHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
       return response(200).json({
         enabled: true,
         subscribed: mockAdmin.subscribed.includes(id),
+        brandingSubscribed: false,
         items: mockAdmin.planGrants[id] ?? [],
       })
     }),
@@ -226,15 +228,19 @@ export function adminHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
     http.post('/api/v1/admin/plan-grants', async ({ request, response }) => {
       const no = refused('/api/v1/admin/plan-grants')
       if (no) return no
-      const { subjectType, subjectId, endsAt, note } = await request.json()
+      const { subjectType, subjectId, endsAt, note, ...body } = await request.json()
+      const addOn = body.addOn ?? null
       const id = subjectId ?? ''
-      if (mockAdmin.subscribed.includes(id))
+      if (!addOn && mockAdmin.subscribed.includes(id))
         return problem('subscription_exists', 409, '/api/v1/admin/plan-grants')
-      const previous = activeGrant(id)
+      const previous = activeGrant(id, addOn)
       if (previous) revoke(previous)
       const grant: PlanGrant = {
         id: crypto.randomUUID(),
-        plan: subjectType === 'user' ? 'pro' : 'team',
+        plan: addOn ? 'free' : subjectType === 'user' ? 'pro' : 'team',
+        addOn,
+        maxBrands: body.maxBrands ?? null,
+        maxPagesPerBrand: body.maxPagesPerBrand ?? null,
         active: true,
         endsAt: endsAt ?? null,
         note: note ?? null,

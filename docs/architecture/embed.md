@@ -11,11 +11,12 @@ Status: **built** (M7). A read-only calendar inside another website, for visitor
 ## 2. Page and script
 
 ```html
-<div data-scal-calendar="SECRET" data-title="Club calendar" data-lang="de" data-theme="light" data-view="agenda"></div>
+<scal-calendar calendar="SECRET" title="Club calendar" lang="de" theme="light" view="agenda"></scal-calendar>
 <script async src="https://calendar.example.com/embed.js"></script>
 ```
 
-- `embed.js` puts an iframe with `/embed/calendar#SECRET` into the element and follows its height (`scal:height` messages, checked against origin and window). `data-lang` (`en`, `de`), `data-theme` (`light`, `dark`) and `data-view` (`month`, `agenda`) are optional; without a view narrow frames start with the agenda.
+- `embed.js` puts an iframe with `/embed/calendar#SECRET` into the element and follows its height (`scal:height` messages, checked against origin and window). `title` (name of the iframe for screen readers), `lang` (`en`, `de`), `theme` (`light`, `dark`) and `view` (`month`, `agenda`) are optional; without a view narrow frames start with the agenda. `<div data-scal-calendar="SECRET" data-title="…" data-lang="…" data-theme="…" data-view="…"></div>` works too, but only if it is on the page when the script starts.
+- **Squarespace and Wix**: the dialog has the same steps as booking pages ([booking.md](booking.md) "Embedding"). For Wix the server URL is `…/embed.js#calendar=SECRET` and the tag name `scal-calendar-` plus the first 8 characters of the secret in lower case; other options can follow in the fragment (`&view=agenda`). Not tried on a real site yet.
 - Without a script: the iframe itself, with a fixed height.
 - **The secret never is in a request URL**: it is the page's fragment, which browsers do not send, and the page passes it to the api in the header `X-Share-Token`. Access logs, traces and `Referer` stay clean without redaction.
 - `web.Caddyfile`: only `/embed/*` may be framed (`frame-ancestors *`), everything else keeps `'none'`. The session cookie is `SameSite=Lax`, so a page framed by another site is never signed in, and the router never leaves `/embed/*`.

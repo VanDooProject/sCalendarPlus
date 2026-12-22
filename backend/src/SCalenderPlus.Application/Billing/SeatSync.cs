@@ -20,7 +20,7 @@ public sealed class SeatSync(IAppDbContext db, IBillingProvider provider, Subscr
 
         // Not while a payment is overdue: the retried invoice stays as it is.
         var subscriptions = await db.Subscriptions.AsNoTracking()
-            .Where(s => s.SubjectId == customer.SubjectId && s.Plan == Plan.Team && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trialing))
+            .Where(s => s.SubjectId == customer.SubjectId && s.Plan == Plan.Team && s.AddOn == null && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trialing))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         if (subscriptions.Count == 0)
         {

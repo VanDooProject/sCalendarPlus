@@ -7,6 +7,8 @@ import {
   mockSoleOwnerBlocker,
   resetMockAccount,
   resetMockAdmin,
+  mockBookings,
+  mockBrand,
   resetMockAuth,
   resetMockCalendars,
   resetMockFeeds,
@@ -70,6 +72,16 @@ function accountBlocked() {
   }
 }
 
+/** `localStorage['scal.mock.booking-brand']`: the booking page uses the mock brand. */
+function brandBookingPage() {
+  try {
+    if (localStorage.getItem('scal.mock.booking-brand') === null) return
+  } catch {
+    return
+  }
+  for (const { page } of mockBookings.pages) page.brandId = mockBrand.id
+}
+
 export const worker = setupWorker(
   http.get('/config.json', () => HttpResponse.json(mockConfig())),
   ...handlers,
@@ -88,5 +100,6 @@ export async function startMockWorker() {
   resetMockSubscriptions()
   resetMockWebhooks()
   if (newUserScenario()) mockNewUser()
+  brandBookingPage()
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true })
 }

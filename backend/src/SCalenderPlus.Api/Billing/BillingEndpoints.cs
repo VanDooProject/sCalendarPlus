@@ -38,7 +38,8 @@ public sealed record SubscriptionResponse(string Plan, string Interval, string S
 /// <param name="CheckoutAvailable">A subscription can be started now.</param>
 /// <param name="PortalAvailable">The customer portal can be opened.</param>
 /// <param name="Grant">The plan is given by the operator without a subscription; null otherwise. There is no checkout meanwhile.</param>
-public sealed record BillingResponse(SubscriptionResponse? Subscription, bool CheckoutAvailable, bool PortalAvailable, PlanGrantResponse? Grant)
+/// <param name="Branding">The add-on for own branding on booking pages.</param>
+public sealed record BillingResponse(SubscriptionResponse? Subscription, bool CheckoutAvailable, bool PortalAvailable, PlanGrantResponse? Grant, AddOnResponse Branding)
 {
     public static BillingResponse From(BillingOverview overview)
     {
@@ -47,7 +48,36 @@ public sealed record BillingResponse(SubscriptionResponse? Subscription, bool Ch
             overview.Subscription is null ? null : SubscriptionResponse.From(overview.Subscription),
             overview.CheckoutAvailable,
             overview.PortalAvailable,
-            overview.Grant is null ? null : new(EntitlementErrors.PlanName(overview.Grant.Plan), overview.Grant.EndsAt?.ToDateTimeOffset()));
+            overview.Grant is null ? null : new(EntitlementErrors.PlanName(overview.Grant.Plan), overview.Grant.EndsAt?.ToDateTimeOffset()),
+            AddOnResponse.From(overview.Branding));
+    }
+}
+
+/// <summary>An add-on: a monthly subscription next to the one of a paid plan.</summary>
+/// <param name="Active">Works now: it is paid or given, on top of a paid plan.</param>
+/// <param name="ForSale">Can be bought on this instance, with a paid plan.</param>
+/// <param name="CheckoutAvailable">Can be bought now.</param>
+/// <param name="Status">As in the subscription; null without one.</param>
+/// <param name="CurrentPeriodEnd">Next renewal, or the end when <paramref name="CancelAt"/> is set.</param>
+/// <param name="CancelAt">When the subscription ends; null while it renews.</param>
+/// <param name="Granted">Given by the operator.</param>
+/// <param name="GrantEndsAt">When what the operator gave ends; null without a set end.</param>
+public sealed record AddOnResponse(
+    bool Active, bool ForSale, bool CheckoutAvailable, string? Status, DateTimeOffset? CurrentPeriodEnd, DateTimeOffset? CancelAt, bool Granted, DateTimeOffset? GrantEndsAt)
+{
+    public static AddOnResponse From(AddOnOverview addOn)
+    {
+        ArgumentNullException.ThrowIfNull(addOn);
+        var subscription = addOn.Subscription is null ? null : SubscriptionResponse.From(addOn.Subscription);
+        return new(
+            addOn.Active,
+            addOn.ForSale,
+            addOn.CheckoutAvailable,
+            subscription?.Status,
+            subscription?.CurrentPeriodEnd,
+            subscription?.CancelAt,
+            addOn.Grant is not null,
+            addOn.Grant?.EndsAt?.ToDateTimeOffset());
     }
 }
 
@@ -92,6 +122,9 @@ internal static class BillingEndpoints
         billing.MapPost("/checkout-session", CheckoutAsync).WithName("CreateCheckoutSession").RequireVerifiedEmail()
             .WithSummary("Start a Pro subscription on the payment provider's checkout page")
             .WithDescription("The plan changes when the provider reports the payment, usually seconds after the browser returns to /settings/billing?checkout=success. 409 subscription_exists: use the portal. 503: the provider is unreachable or not set up.");
+        billing.MapPost("/branding/checkout-session", CheckoutBrandingAsync).WithName("CreateBrandingCheckoutSession").RequireVerifiedEmail()
+            .WithSummary("Subscribe to own branding on the payment provider's checkout page")
+            .WithDescription("A monthly add-on to a paid plan. The browser returns to /settings/billing?checkout=branding. 402 feature_not_in_plan without a paid plan (the trial is none); 409 subscription_exists: active already. 503: the provider is unreachable or the add-on is not for sale.");
         billing.MapPost("/portal-session", PortalAsync).WithName("CreatePortalSession")
             .WithSummary("Manage payment method, invoices and cancellation on the payment provider's portal")
             .WithDescription("404 before the first checkout.");
@@ -111,6 +144,9 @@ internal static class BillingEndpoints
 
     private static async Task<Ok<HostedPageResponse>> CheckoutAsync(CheckoutSessionRequest request, ClaimsPrincipal principal, BillingService billing, CancellationToken cancellationToken) =>
         TypedResults.Ok(new HostedPageResponse(await billing.CheckoutAsync(BillingAccount.User(principal.UserId()), principal.UserId(), request.ParseInterval(), cancellationToken: cancellationToken).ConfigureAwait(false)));
+
+    private static async Task<Ok<HostedPageResponse>> CheckoutBrandingAsync(ClaimsPrincipal principal, BillingService billing, CancellationToken cancellationToken) =>
+        TypedResults.Ok(new HostedPageResponse(await billing.CheckoutAddOnAsync(BillingAccount.User(principal.UserId()), principal.UserId(), AddOn.Branding, cancellationToken: cancellationToken).ConfigureAwait(false)));
 
     private static async Task<Ok<HostedPageResponse>> PortalAsync(ClaimsPrincipal principal, BillingService billing, CancellationToken cancellationToken) =>
         TypedResults.Ok(new HostedPageResponse(await billing.PortalAsync(BillingAccount.User(principal.UserId()), principal.UserId(), cancellationToken).ConfigureAwait(false)));

@@ -56,6 +56,7 @@ internal sealed class BookingPagesExportSection(IAppDbContext db, BookingPageSer
                 page.PrivacyUrl,
                 page.DefaultCountry,
                 page.RemoteOnly,
+                page.BrandId,
                 BusyCalendarIds = busyCalendarIds,
                 WeeklyHours = page.Hours.Weekly.OrderBy(d => d.Key).Select(d => new { Day = d.Key.ToString().ToLowerInvariant(), Ranges = Ranges(d.Value) }),
                 DateHours = page.Hours.Dates.Select(d => new { Date = LocalDatePattern.Iso.Format(d.Date), Ranges = Ranges(d.Ranges) }),

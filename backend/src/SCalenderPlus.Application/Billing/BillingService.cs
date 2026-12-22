@@ -16,7 +16,15 @@ namespace SCalenderPlus.Application.Billing;
 /// <param name="CheckoutAvailable">A new subscription can be started now.</param>
 /// <param name="PortalAvailable">The customer portal can be opened (there is a customer).</param>
 /// <param name="Grant">The plan an admin has given, while it lasts; there is no checkout then.</param>
-public sealed record BillingOverview(Subscription? Subscription, bool CheckoutAvailable, bool PortalAvailable, PlanGrant? Grant);
+/// <param name="Branding">The add-on for own branding.</param>
+public sealed record BillingOverview(Subscription? Subscription, bool CheckoutAvailable, bool PortalAvailable, PlanGrant? Grant, AddOnOverview Branding);
+
+/// <param name="Active">It is paid or given, and there is the paid plan it needs.</param>
+/// <param name="ForSale">It has a price on this instance.</param>
+/// <param name="Subscription">The subscription that pays for it now.</param>
+/// <param name="Grant">Given by an admin, while it lasts.</param>
+/// <param name="CheckoutAvailable">It can be subscribed to now.</param>
+public sealed record AddOnOverview(bool Active, bool ForSale, Subscription? Subscription, PlanGrant? Grant, bool CheckoutAvailable);
 
 /// <summary>Who a subscription is for: a user (Pro) or an organization (Team).</summary>
 /// <param name="ReturnPath">Web app route the hosted pages return to.</param>
@@ -53,11 +61,25 @@ public sealed class BillingService(
         EnsureEnabled();
         var entitled = await EntitledAsync(account.Id, cancellationToken).ConfigureAwait(false);
         var shown = entitled ?? await db.Subscriptions.AsNoTracking()
-            .Where(s => s.SubjectId == account.Id && s.Status != SubscriptionStatus.Incomplete)
+            .Where(s => s.SubjectId == account.Id && s.AddOn == null && s.Status != SubscriptionStatus.Incomplete)
             .OrderByDescending(s => s.StartedAt).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         var hasCustomer = await db.BillingCustomers.AnyAsync(c => c.SubjectType == account.Type && c.SubjectId == account.Id, cancellationToken).ConfigureAwait(false);
         var grant = await GrantAsync(account.Id, cancellationToken).ConfigureAwait(false);
-        return new(shown, provider.Sells(account.Plan) && entitled is null && grant is null, provider.IsConfigured && hasCustomer, grant);
+        return new(
+            shown,
+            provider.Sells(account.Plan) && entitled is null && grant is null,
+            provider.IsConfigured && hasCustomer,
+            grant,
+            await AddOnAsync(account, AddOn.Branding, hasPlan: entitled is not null || grant is not null, cancellationToken).ConfigureAwait(false));
+    }
+
+    private async Task<AddOnOverview> AddOnAsync(BillingAccount account, AddOn addOn, bool hasPlan, CancellationToken cancellationToken)
+    {
+        var subscription = await EntitledAsync(account.Id, cancellationToken, addOn).ConfigureAwait(false);
+        var grant = await GrantAsync(account.Id, cancellationToken, addOn).ConfigureAwait(false);
+        var has = subscription is not null || grant is not null;
+        var forSale = provider.Sells(addOn, account.Plan);
+        return new(has && hasPlan, forSale, subscription, grant, forSale && hasPlan && !has);
     }
 
     /// <summary>The checkout page for the plan of <paramref name="account"/>.</summary>
@@ -90,6 +112,37 @@ public sealed class BillingService(
 
         return await provider.CreateCheckoutAsync(
             new(customer.ProviderCustomerId, account.Plan, interval, seats, ReturnUrl(account, "?checkout=success"), ReturnUrl(account, "?checkout=cancelled"), actor.Locale),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The checkout page for an add-on: a monthly subscription next to the plan's, whatever interval that has.</summary>
+    /// <exception cref="AppException"><c>feature_not_in_plan</c> without a paid plan, <c>subscription_exists</c>, <c>service_unavailable</c>, <c>not_found</c>.</exception>
+    public async Task<Uri> CheckoutAddOnAsync(BillingAccount account, Guid actorId, AddOn addOn, string? name = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        EnsureEnabled();
+        if (!provider.Sells(addOn, account.Plan))
+        {
+            throw new AppException(ErrorCodes.ServiceUnavailable, "This add-on is not available yet.");
+        }
+
+        var actor = (await users.GetAsync([actorId], cancellationToken).ConfigureAwait(false))[actorId];
+        var customer = await EnsureCustomerAsync(account, actor, name ?? actor.DisplayName, cancellationToken).ConfigureAwait(false);
+        await sync.SyncAsync(customer, cancellationToken).ConfigureAwait(false); // as for plans: never charge twice
+        var hasPlan = await db.HasPaidPlanAsync(account.Id, clock.GetCurrentInstant(), cancellationToken).ConfigureAwait(false);
+        if (!hasPlan)
+        {
+            throw EntitlementErrors.NeedsPaidPlan(addOn, account.Plan);
+        }
+
+        var current = await AddOnAsync(account, addOn, hasPlan, cancellationToken).ConfigureAwait(false);
+        if (!current.CheckoutAvailable)
+        {
+            throw new AppException(ErrorCodes.SubscriptionExists, "The add-on is already active.");
+        }
+
+        return await provider.CreateCheckoutAsync(
+            new(customer.ProviderCustomerId, account.Plan, BillingInterval.Month, Seats: 1, ReturnUrl(account, "?checkout=branding"), ReturnUrl(account, "?checkout=cancelled"), actor.Locale, addOn),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -128,12 +181,12 @@ public sealed class BillingService(
             return customer;
         }, cancellationToken);
 
-    private Task<Subscription?> EntitledAsync(Guid subjectId, CancellationToken cancellationToken) =>
-        db.Subscriptions.AsNoTracking().EntitledOf(subjectId)
+    private Task<Subscription?> EntitledAsync(Guid subjectId, CancellationToken cancellationToken, AddOn? addOn = null) =>
+        db.Subscriptions.AsNoTracking().EntitledOf(subjectId, addOn)
             .OrderByDescending(s => s.Plan).ThenByDescending(s => s.StartedAt).FirstOrDefaultAsync(cancellationToken);
 
-    private Task<PlanGrant?> GrantAsync(Guid subjectId, CancellationToken cancellationToken) =>
-        db.PlanGrants.AsNoTracking().ActiveOf(subjectId, clock.GetCurrentInstant()).OrderByDescending(g => g.CreatedAt).FirstOrDefaultAsync(cancellationToken);
+    private Task<PlanGrant?> GrantAsync(Guid subjectId, CancellationToken cancellationToken, AddOn? addOn = null) =>
+        db.PlanGrants.AsNoTracking().ActiveOf(subjectId, clock.GetCurrentInstant(), addOn).OrderByDescending(g => g.CreatedAt).FirstOrDefaultAsync(cancellationToken);
 
     private Uri ReturnUrl(BillingAccount account, string query) => new(app.Value.PublicBaseUrl.TrimEnd('/') + account.ReturnPath + query);
 

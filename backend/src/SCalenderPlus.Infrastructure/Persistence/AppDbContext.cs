@@ -5,6 +5,7 @@ using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Administration;
 using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Bookings;
+using SCalenderPlus.Core.Branding;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
@@ -132,6 +133,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Webhook> Webhooks => Set<Webhook>();
 
     public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
+
+    public DbSet<Brand> Brands => Set<Brand>();
+
+    public DbSet<BrandLogo> BrandLogos => Set<BrandLogo>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {

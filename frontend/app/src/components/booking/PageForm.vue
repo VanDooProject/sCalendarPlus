@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus, X } from '@lucide/vue'
 import {
@@ -17,6 +17,7 @@ import SettingsCard from '@/components/SettingsCard.vue'
 import TextLink from '@/components/TextLink.vue'
 import TimeZonePicker from '@/components/TimeZonePicker.vue'
 import { useRemoteCalendars } from '@/composables/booking'
+import { useCalendarBrands } from '@/composables/brands'
 import { useCalendars } from '@/composables/calendars'
 import { useDraftForm } from '@/composables/draftForm'
 import { supportedLocales, type Locale } from '@/i18n'
@@ -118,6 +119,35 @@ function toggleBusy(id: string, on: boolean) {
   const rest = draft.value.busyCalendarIds.filter((c) => c !== id)
   draft.value.busyCalendarIds = on ? [...rest, id] : rest
 }
+
+const brands = useCalendarBrands(() => draft.value.calendarId)
+const brandOptions = computed(() => {
+  const { items = [], maxPagesPerBrand = null, pagesByBrand = {} } = brands.data.value ?? {}
+  const current = props.initial.brandId
+  const options = items
+    // As many pages as own branding includes use it already.
+    .filter(
+      (b) =>
+        b.id === current ||
+        maxPagesPerBrand === null ||
+        (pagesByBrand[b.id] ?? 0) < maxPagesPerBrand,
+    )
+    .map((b) => ({ value: b.id, label: b.name }))
+  // Chosen before the calendar got another owner: kept unless changed.
+  if (current && brands.data.value && !items.some((b) => b.id === current))
+    options.push({ value: current, label: t('bookingPages.look.otherOwner') })
+  return options
+})
+const allUsed = computed(
+  () => (brands.data.value?.items.length ?? 0) > 0 && brandOptions.value.length === 0,
+)
+// Another calendar can have another owner with other brands.
+watch(
+  () => draft.value.calendarId,
+  () => {
+    if (props.isNew) draft.value.brandId = ''
+  },
+)
 
 const weekday = (index: number) =>
   // 1 Nov 2027 is a Monday.
@@ -318,6 +348,38 @@ const groups = ['time', 'buffer', 'limit'] as const
           "
           data-testid="booking-page-active"
         />
+      </div>
+    </SettingsCard>
+
+    <SettingsCard
+      v-if="draft.calendarId"
+      :title="t('bookingPages.look.title')"
+      :description="t('bookingPages.look.description')"
+    >
+      <div class="flex flex-col gap-3">
+        <UiField :label="t('bookingPages.look.brand')" :errors="message('brandId')">
+          <UiNativeSelect
+            v-model="draft.brandId"
+            :options="brandOptions"
+            :placeholder="t('bookingPages.look.none')"
+            data-testid="booking-page-brand"
+          />
+        </UiField>
+        <p
+          v-if="draft.brandId && brands.data.value && !brands.data.value.active"
+          class="text-sm text-on-surface-muted"
+          data-testid="booking-page-brand-inactive"
+        >
+          {{ t('branding.inactive') }}
+        </p>
+        <p v-if="allUsed" class="text-sm text-on-surface-muted">
+          {{ t('bookingPages.look.allUsed') }}
+        </p>
+        <RouterLink
+          :to="{ name: 'settings-branding' }"
+          class="self-start text-sm font-medium text-primary underline underline-offset-2"
+          >{{ t('branding.manage') }}</RouterLink
+        >
       </div>
     </SettingsCard>
 

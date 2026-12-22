@@ -200,8 +200,13 @@ export function useAdminActions() {
     await refresh()
   }
 
-  /** `endsAt`: null = until it is taken back. */
-  async function grantPlan(subject: PlanGrantSubject, endsAt: string | null, note: string) {
+  /** `endsAt`: null = until it is taken back. `branding`: gives own branding, null = the plan. */
+  async function grantPlan(
+    subject: PlanGrantSubject,
+    endsAt: string | null,
+    note: string,
+    branding: { maxBrands: number | null; maxPagesPerBrand: number | null } | null = null,
+  ) {
     await call(
       api.POST('/api/v1/admin/plan-grants', {
         body: {
@@ -209,6 +214,7 @@ export function useAdminActions() {
           subjectId: subject.id,
           endsAt,
           note: note || null,
+          ...(branding && { addOn: 'branding', ...branding }),
         },
       }),
     )
