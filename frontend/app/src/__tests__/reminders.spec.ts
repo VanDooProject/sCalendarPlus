@@ -32,5 +32,8 @@ describe('describeReminder', () => {
       '7 days before at 9:00',
     ])
     expect(describeReminder(t, 'en-GB', 0, true)).toBe('On the day at 0:00')
+    expect(describeReminder(t, 'en', 900, true, { hourCycle: 'h23' })).toBe(
+      'The day before at 09:00',
+    )
   })
 })

@@ -36,6 +36,7 @@ import { useEventFilter } from '@/composables/eventFilter'
 import { useOpenedResult } from '@/composables/eventSearch'
 import { useLinkedEvent } from '@/composables/eventLink'
 import { useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { api } from '@/api'
 import { call, NetworkError } from '@/lib/apiError'
 import { fallbackColor, sharedColor } from '@/lib/calendarColors'
@@ -64,6 +65,7 @@ import {
 } from '@/lib/calendarView'
 
 const { t, locale } = useI18n()
+const clock = useClock()
 const route = useRoute()
 const router = useRouter()
 const { user } = useSession()
@@ -301,7 +303,17 @@ async function onEventChange(info: EventDropInfo | EventResizeDoneInfo) {
   await queryClient.invalidateQueries({ queryKey: ['events'] })
 }
 
-const timeFormat = { hour: 'numeric', minute: '2-digit' } as const
+/** Without a chosen clock the hours of the time axis keep FullCalendar's short form ("9am"). */
+const timeFormats = computed(() => {
+  const { hourCycle } = clock.value
+  const time = { hour: hourCycle === 'h23' ? '2-digit' : 'numeric', minute: '2-digit' } as const
+  if (!hourCycle) return { eventTimeFormat: time }
+  const axis = hourCycle === 'h12' ? ({ omitZeroMinute: true, meridiem: 'short' } as const) : {}
+  return {
+    eventTimeFormat: { ...time, hourCycle },
+    slotHeaderFormat: { ...time, ...axis, hourCycle },
+  }
+})
 const busyLabel = computed(() => t('calendar.busy'))
 
 const calendarRef = ref<InstanceType<typeof FullCalendar> | null>(null)
@@ -329,7 +341,7 @@ const options = computed<CalendarOptions>(() => ({
   nowIndicator: true,
   dayMaxEvents: true,
   scrollTime: '07:30:00',
-  eventTimeFormat: timeFormat,
+  ...timeFormats.value,
   allDayText: t('calendar.allDay'),
   noEventsContent: t('calendar.emptyRange'),
   datesSet: (info) => {

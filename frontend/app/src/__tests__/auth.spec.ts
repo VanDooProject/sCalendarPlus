@@ -232,6 +232,57 @@ describe('register', () => {
   })
 })
 
+describe('login with Google or Microsoft', () => {
+  it('is offered only where configured, and carries the target along', async () => {
+    resetMockAuth({ signedIn: false })
+    await mountApp('/login')
+    expect(queryTestId('login-google')).toBeNull()
+    resetDom()
+
+    resetMockAuth({ signedIn: false, externalProviders: ['google', 'microsoft'] })
+    await mountApp('/login?next=/groups')
+    expect(byTestId('login-microsoft').textContent).toContain('Continue with Microsoft')
+    expect(byTestId('login-google').getAttribute('href')).toBe(
+      '/api/v1/auth/external/google?next=%2Fgroups',
+    )
+  })
+
+  it('signs in on the way back', async () => {
+    resetMockAuth({ signedIn: false, externalLogin: 'known' })
+    const { router } = await mountApp('/login/external?next=/groups')
+    await until(() => router.currentRoute.value.path === '/groups')
+  })
+
+  it('asks for the second factor', async () => {
+    resetMockAuth({ signedIn: false, externalLogin: 'two-factor' })
+    const { router } = await mountApp('/login/external')
+    await until(() => queryTestId('two-factor-form') !== null)
+    await type('two-factor-code', mockCredentials.totpCode)
+    await submit('two-factor-form')
+    await until(() => router.currentRoute.value.path === '/calendar')
+  })
+
+  it('confirms the address by email when it has to', async () => {
+    resetMockAuth({ signedIn: false, externalLogin: 'confirm' })
+    await mountApp('/login/external')
+    expect(byTestId('external-sent').textContent).toContain(mockUser.email)
+    resetDom()
+
+    const { router } = await mountApp(`/login/external?token=${mockCredentials.linkToken}`)
+    await until(() => router.currentRoute.value.path === '/calendar')
+  })
+
+  it('explains a cancelled or expired login', async () => {
+    resetMockAuth({ signedIn: false })
+    await mountApp('/login/external?error=failed')
+    expect(byTestId('external-failed').textContent).toContain('cancelled or failed')
+    resetDom()
+
+    await mountApp('/login/external')
+    expect(byTestId('external-failed').textContent).toContain('started in another browser')
+  })
+})
+
 describe('password reset', () => {
   it('requests a link without revealing whether the account exists', async () => {
     await mountApp('/forgot-password')

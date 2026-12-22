@@ -59,7 +59,10 @@ internal static partial class AuthEndpoints
             .WithDescription("Answers 202 for every address (no user enumeration); only registered addresses receive an email. With email turned off on the instance: 409 email_disabled for every address.");
         auth.MapPost("/reset-password", ResetPasswordAsync).WithName("ResetPassword").AllowAnonymous().RequireRateLimiting(RateLimitingSetup.Auth)
             .WithSummary("Set a new password with the token from the reset link")
-            .WithDescription("Also confirms the email address (the link proved ownership), lifts a lockout and ends all other sessions. rotateFeedTokens: true also replaces the secrets of all the account's iCal feed links (old URLs 404 at once; get new ones by rotating, needsNewLink).");
+            .WithDescription("Also confirms the email address (the link proved ownership), lifts a lockout and ends all sessions. rotateFeedTokens: true also replaces the secrets of all the account's iCal feed links (old URLs 404 at once; get new ones by rotating, needsNewLink).");
+        auth.MapPasskeyLoginEndpoints();
+        auth.MapExternalLoginEndpoints();
+        auth.MapSessionEndpoints();
 
         return auth;
     }
@@ -70,7 +73,7 @@ internal static partial class AuthEndpoints
     internal static ProblemHttpResult InvalidCredentials() =>
         ApiProblems.Create(ErrorCodes.InvalidCredentials, "Email address or password is incorrect.");
 
-    private static ProblemHttpResult AccountSuspended() =>
+    internal static ProblemHttpResult AccountSuspended() =>
         ApiProblems.Create(ErrorCodes.AccountSuspended, "This account is suspended. Contact support.");
 
     internal static ProblemHttpResult TokenInvalid() =>
@@ -273,7 +276,9 @@ internal static partial class AuthEndpoints
 
     private static async Task<NoContent> LogoutAsync(
         ClaimsPrincipal principal,
+        HttpContext context,
         UserManager<AppUser> users,
+        UserSessions sessions,
         SignInManager<AppUser> signIn,
         IAppDbContext db,
         IAuditLog audit,
@@ -282,6 +287,11 @@ internal static partial class AuthEndpoints
         await signIn.SignOutAsync().ConfigureAwait(false);
         if (users.GetUserId(principal) is { } userId)
         {
+            if (context.SessionId() is { } sessionId)
+            {
+                await sessions.EndAsync(sessionId, Guid.Parse(userId), cancellationToken).ConfigureAwait(false);
+            }
+
             audit.Record(AccountAuditActions.LoggedOut, AccountAuditActions.ResourceType, userId, null, null, Guid.Parse(userId));
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -380,6 +390,7 @@ internal static partial class AuthEndpoints
     private static async Task<Results<NoContent, ValidationProblem, ProblemHttpResult>> ResetPasswordAsync(
         ResetPasswordRequest request,
         UserManager<AppUser> users,
+        UserSessions sessions,
         IAppDbContext db,
         IAuditLog audit,
         GroupInviteService invites,
@@ -406,8 +417,15 @@ internal static partial class AuthEndpoints
             // The link proved control of the mailbox; a lockout from someone guessing the old password ends.
             var wasConfirmed = user.EmailConfirmed;
             user.EmailConfirmed = true;
+            if (!wasConfirmed)
+            {
+                // Whoever registered the address may not have been its owner: nothing of theirs opens the account now.
+                await SignInMethods.RemovePasskeysAndLoginsAsync(users, user).ConfigureAwait(false);
+            }
+
             await users.SetLockoutEndDateAsync(user, null).ConfigureAwait(false);
             await users.ResetAccessFailedCountAsync(user).ConfigureAwait(false);
+            await sessions.EndAllAsync(user.Id, cancellationToken: ct).ConfigureAwait(false);
             await apiTokens.RevokeAllAsync(user.Id, ct).ConfigureAwait(false); // whoever knew the old password may have created one
             audit.Record(AccountAuditActions.PasswordReset, AccountAuditActions.ResourceType, user.Id.ToString(), null, null, user.Id);
             await appPasswords.RevokeAllAsync(user.Id, ct).ConfigureAwait(false);

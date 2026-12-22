@@ -154,3 +154,126 @@ describe('two-factor authentication', () => {
     expect(mockAuth.user.twoFactorEnabled).toBe(false)
   })
 })
+
+describe('passkeys', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  function stubBrowser(create: () => Promise<unknown>) {
+    vi.stubGlobal('PublicKeyCredential', {
+      parseCreationOptionsFromJSON: (options: unknown) => options,
+      parseRequestOptionsFromJSON: (options: unknown) => options,
+    })
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:143.0) Gecko/20100101 Firefox/143.0',
+      credentials: { create },
+    })
+  }
+
+  async function addPasskey() {
+    await click('passkey-add')
+    await type('reauth-password', mockCredentials.password)
+    await click('reauth-submit')
+    await settle()
+  }
+
+  it('adds one named after the device and removes it', async () => {
+    stubBrowser(() => Promise.resolve({ toJSON: () => ({ id: 'x' }) }))
+    await mountApp('/settings/security')
+    await addPasskey()
+    expect(mockAuth.passkeys.map((p) => p.name)).toEqual(['Firefox on Linux'])
+    expect(byTestId('passkey').textContent).toContain('Firefox on Linux')
+
+    await click('passkey-remove')
+    await click('passkey-remove-confirm')
+    expect(mockAuth.passkeys).toEqual([])
+    expect(queryTestId('passkey')).toBeNull()
+  })
+
+  it('adds nothing when the browser dialog is cancelled', async () => {
+    stubBrowser(() => Promise.reject(new DOMException('', 'NotAllowedError')))
+    await mountApp('/settings/security')
+    await addPasskey()
+    expect(mockAuth.passkeys).toEqual([])
+    expect(formError()).toBeNull()
+    expect(queryTestId('passkey-add-dialog')).toBeNull()
+  })
+
+  it('cannot be added in a browser without support', async () => {
+    await mountApp('/settings/security')
+    expect((byTestId('passkey-add') as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+describe('Google and Microsoft logins', () => {
+  it('are not mentioned on an instance without them', async () => {
+    await mountApp('/settings/security')
+    expect(queryTestId('external-logins')).toBeNull()
+  })
+
+  it('connects one after coming back from the provider, and disconnects it', async () => {
+    resetMockAuth({ externalProviders: ['google', 'microsoft'] })
+    const { router } = await mountApp('/settings/security?link=google')
+    expect(router.currentRoute.value.query).toEqual({})
+    expect(byTestId('external-login-connect-google').getAttribute('href')).toBe(
+      '/api/v1/auth/external/google?link=true',
+    )
+
+    await type('reauth-password', mockCredentials.password)
+    await click('reauth-submit')
+    expect(byTestId('external-login-google').textContent).toContain('mia@gmail.com')
+    expect(byTestId('external-login-microsoft').textContent).toContain('Not connected')
+
+    await click('external-login-remove-google')
+    await click('external-login-remove-confirm')
+    expect(mockAuth.externalLogins).toEqual([])
+  })
+
+  it('says so when the user cancelled at the provider', async () => {
+    resetMockAuth({ externalProviders: ['google'] })
+    await mountApp('/settings/security?link=google&error=failed')
+    expect(formError()).toMatch(/cancelled or failed/)
+    expect(queryTestId('external-login-link-dialog')).toBeNull()
+  })
+
+  it('asks an account without a password for none, and keeps its only login', async () => {
+    resetMockAuth({
+      user: { hasPassword: false },
+      externalProviders: ['google'],
+      externalLogins: [{ provider: 'google', email: 'mia@gmail.com' }],
+    })
+    await mountApp('/settings/security')
+    await click('setup-2fa')
+    expect(queryTestId('enable-password')).toBeNull()
+
+    await click('external-login-remove-google')
+    await click('external-login-remove-confirm')
+    expect(byTestId('toast').textContent).toContain('your only way to sign in')
+    expect(mockAuth.externalLogins).toHaveLength(1)
+  })
+})
+
+describe('sessions', () => {
+  it('lists the browsers and signs another one out', async () => {
+    await mountApp('/settings/security')
+    const rows = [...document.querySelectorAll('[data-testid="session"]')]
+    expect(rows.map((r) => r.querySelector('p')?.textContent?.trim())).toEqual([
+      expect.stringMatching(/^Chrome on Windows\s+This device$/),
+      'Safari on iPhone',
+    ])
+    expect(rows[0]!.querySelector('[data-testid="session-revoke"]')).toBeNull()
+
+    await click('session-revoke')
+
+    expect(mockAuth.sessions.map((s) => s.current)).toEqual([true])
+    expect(byTestId('toast').textContent).toContain('The device was signed out.')
+    expect(queryTestId('sessions-revoke-others')).toBeNull()
+  })
+
+  it('signs all other devices out', async () => {
+    await mountApp('/settings/security')
+    await click('sessions-revoke-others')
+    expect(mockAuth.sessions).toHaveLength(1)
+    expect(document.querySelectorAll('[data-testid="session"]')).toHaveLength(1)
+  })
+})

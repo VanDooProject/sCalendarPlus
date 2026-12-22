@@ -435,6 +435,16 @@
     "frozenText": "Die Gruppe liegt über ihrem Tariflimit. Bitte den Inhaber der Gruppe, Platz zu schaffen, und versuch es dann erneut.",
     "loadError": "Die Einladung konnte nicht geladen werden."
   },
+  "dataExport": {
+    "title": "Deine Daten",
+    "description": "Lade eine Kopie deines Kontos, deiner Mitgliedschaften, Kalender und Termine herunter (JSON- und iCalendar-Dateien).",
+    "request": "Export erstellen",
+    "again": "Neuen Export erstellen",
+    "pending": "Dein Export wird erstellt. Du kannst diese Seite verlassen.",
+    "ready": "Erstellt am {created}. Du kannst ihn bis {expires} herunterladen.",
+    "download": "Herunterladen ({size})",
+    "failed": "Der Export konnte nicht erstellt werden. Bitte versuche es erneut."
+  },
   "settings": {
     "description": "Verwalte dein Profil, deine Anmeldung und deine Benachrichtigungen.",
     "profile": {
@@ -450,6 +460,12 @@
       "timeZoneShowAll": "Zeitzonen anzeigen",
       "timeZoneNone": "Keine passende Zeitzone.",
       "weekStart": "Woche beginnt am",
+      "timeFormat": "Zeitformat",
+      "timeFormats": {
+        "auto": "Wie die Sprache ({example})",
+        "12h": "12 Stunden ({example})",
+        "24h": "24 Stunden ({example})"
+      },
       "saved": "Profil gespeichert."
     },
     "security": {
@@ -466,6 +482,7 @@
       "manualKey": "Scannen klappt nicht? Gib diesen Schlüssel von Hand ein:",
       "copyKey": "Schlüssel kopieren",
       "step2": "2. Gib den 6-stelligen Code aus der App und dein Passwort ein",
+      "step2NoPassword": "2. Gib den 6-stelligen Code aus der App ein",
       "enable": "Einschalten",
       "enabled": "Zwei-Faktor-Authentifizierung ist aktiv.",
       "disable": "Ausschalten",
@@ -484,6 +501,57 @@
       "codesSaved": "Ich habe die Codes gespeichert",
       "useCodeInstead": "Stattdessen einen Authenticator-Code verwenden",
       "usePasswordInstead": "Stattdessen das Passwort verwenden"
+    },
+    "sessions": {
+      "title": "Wo du angemeldet bist",
+      "description": "Browser mit Zugriff auf dein Konto. Melde Geräte ab, die du nicht kennst, und ändere danach dein Passwort.",
+      "current": "Dieses Gerät",
+      "device": "{browser} auf {os}",
+      "unknownDevice": "Unbekanntes Gerät",
+      "signedIn": "angemeldet am {date}",
+      "lastSeen": "zuletzt aktiv am {date}",
+      "revoke": "Abmelden",
+      "revokeLabel": "{device} abmelden",
+      "revoked": "Das Gerät wurde abgemeldet.",
+      "revokeOthers": "Alle anderen Geräte abmelden",
+      "othersRevoked": "Alle anderen Geräte wurden abgemeldet."
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "description": "Melde dich mit Fingerabdruck, Gesicht oder Geräte-PIN statt mit deinem Passwort an. Ein zweiter Faktor ist nicht nötig.",
+      "none": "Du hast noch keine Passkeys.",
+      "add": "Passkey hinzufügen",
+      "addTitle": "Passkey hinzufügen",
+      "addText": "Bestätige, dass du es bist. Danach fragt dein Browser, wo er den Passkey speichern soll.",
+      "added": "Passkey hinzugefügt.",
+      "addedOn": "hinzugefügt am {date}",
+      "synced": "zwischen deinen Geräten synchronisiert",
+      "exists": "Dieses Gerät hat schon einen Passkey für dein Konto.",
+      "remove": "Entfernen",
+      "removeLabel": "Passkey {name} entfernen",
+      "removeTitle": "Passkey „{name}“ entfernen?",
+      "removeText": "Du kannst dich dann nicht mehr damit anmelden. Lösche ihn auch in deinem Browser oder Passwortmanager.",
+      "removed": "Passkey entfernt.",
+      "unsupported": "Dieser Browser unterstützt keine Passkeys.",
+      "verifyFirst": "Bestätige deine E-Mail-Adresse, bevor du einen Passkey hinzufügst.",
+      "continue": "Weiter"
+    },
+    "externalLogins": {
+      "title": "Google und Microsoft",
+      "description": "Melde dich mit diesen Konten statt mit deinem Passwort an. {app} erfährt nur deinen Namen und deine E-Mail-Adresse.",
+      "connected": "Verbunden",
+      "notConnected": "Nicht verbunden",
+      "connect": "Verbinden",
+      "connectLabel": "{provider} verbinden",
+      "linkTitle": "{provider} verbinden?",
+      "linkText": "Du kannst dich dann mit diesem {provider}-Konto anmelden. Bestätige, dass du es bist.",
+      "linked": "{provider} ist verbunden.",
+      "remove": "Trennen",
+      "removeLabel": "{provider} trennen",
+      "removeTitle": "{provider} trennen?",
+      "removeText": "Du kannst dich dann nicht mehr damit anmelden. Andere Geräte werden abgemeldet.",
+      "removed": "Das Konto wurde getrennt.",
+      "verifyFirst": "Bestätige deine E-Mail-Adresse, bevor du ein Konto verbindest."
     },
     "notifications": {
       "title": "Benachrichtigungen",
@@ -568,6 +636,9 @@
       "noAccount": "Neu hier?",
       "register": "Konto erstellen",
       "secondFactorExpired": "Die Anmeldung hat zu lange gedauert. Bitte gib dein Passwort erneut ein.",
+      "passkey": "Passkey verwenden",
+      "passkeyRefused": "Dieser Passkey ist hier nicht bekannt. Melde dich auf anderem Weg an.",
+      "or": "oder",
       "rememberMeHint": "Speichert auch deine nächsten 14 Tage auf diesem Gerät, damit du sie offline lesen kannst."
     },
     "twoFactor": {
@@ -629,6 +700,17 @@
       "action": "Abmelden",
       "done": "Du bist abgemeldet."
     },
+    "external": {
+      "continueWith": "Weiter mit {provider}",
+      "pending": "Du wirst angemeldet …",
+      "sentTitle": "Bestätige deine E-Mail-Adresse",
+      "sentText": "Wir haben einen Link an {email} geschickt. Öffne ihn innerhalb einer Stunde in diesem Browser.",
+      "failedTitle": "Das hat nicht geklappt",
+      "cancelled": "Die Anmeldung wurde abgebrochen oder ist fehlgeschlagen. Bitte versuche es erneut.",
+      "expired": "Die Anmeldung ist abgelaufen oder wurde in einem anderen Browser begonnen. Bitte beginne von vorn.",
+      "linkInSettings": "Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich mit deinem Passwort an und verbinde die Anmeldung unter Einstellungen, Sicherheit.",
+      "otherLinked": "Dein Konto ist schon mit einer anderen Anmeldung dieses Anbieters verbunden. Nutze diese oder melde dich auf anderem Weg an."
+    },
     "repeatPassword": "Passwort wiederholen"
   },
   "validation": {
@@ -637,6 +719,7 @@
     "passwordLength": "Verwende mindestens {min} Zeichen.",
     "passwordMismatch": "Die Passwörter stimmen nicht überein.",
     "code": "Gib den 6-stelligen Code ein.",
+    "time": "Gib eine Uhrzeit ein, zum Beispiel {example}.",
     "maxLength": "Höchstens {max} Zeichen."
   },
   "errors": {
@@ -653,9 +736,10 @@
       "calendar_frozen": "Dieser Kalender ist schreibgeschützt, weil das Tariflimit überschritten ist.",
       "conflict": "Das widerspricht dem aktuellen Stand. Lade neu und versuche es erneut.",
       "csrf_header_missing": "Die Anfrage wurde aus Sicherheitsgründen blockiert. Lade die Seite neu und versuche es erneut.",
+      "email_disabled": "Diese Instanz verschickt keine E-Mails. Lass dir stattdessen einen Einladungslink geben oder wende dich zum Zurücksetzen des Passworts an die Administration.",
       "email_domain_not_allowed": "Bitte verwende eine dauerhafte E-Mail-Adresse.",
       "email_not_verified": "Bestätige zuerst deine E-Mail-Adresse.",
-      "email_disabled": "Diese Instanz verschickt keine E-Mails. Lass dir stattdessen einen Einladungslink geben oder wende dich zum Zurücksetzen des Passworts an die Administration.",
+      "external_email_missing": "Diese Anmeldung gibt keine E-Mail-Adresse weiter. Nutze eine andere oder erstelle ein Konto mit Passwort.",
       "external_sharing_not_allowed": "Teilen außerhalb der Gruppe ist für diesen Kalender nicht erlaubt.",
       "feature_not_in_plan": "Diese Funktion ist in deinem Tarif nicht enthalten.",
       "group_frozen": "Diese Gruppe ist schreibgeschützt, weil das Tariflimit überschritten ist.",
@@ -665,6 +749,7 @@
       "invalid_credentials": "E-Mail-Adresse oder Passwort ist falsch.",
       "invite_email_mismatch": "Diese Einladung wurde an eine andere E-Mail-Adresse geschickt.",
       "last_owner": "Eine Gruppe braucht mindestens einen Inhaber.",
+      "last_sign_in_method": "Das ist dein einziger Weg, dich anzumelden. Füge zuerst einen anderen hinzu oder lege über „Passwort vergessen?“ auf der Anmeldeseite ein Passwort fest.",
       "method_not_allowed": "Diese Aktion wird nicht unterstützt.",
       "not_found": "Nicht gefunden oder kein Zugriff.",
       "override_invalid": "Diese Berechtigungen sind für diesen Termin nicht gültig.",
@@ -676,6 +761,7 @@
       "precondition_required": "Lade die Seite neu und versuche es erneut.",
       "rate_limited": "Zu viele Versuche. Bitte warte einen Moment und versuche es erneut.",
       "reauthentication_failed": "Das Passwort oder der Code ist falsch.",
+      "recent_login_required": "Bitte melde dich ab und wieder an und wiederhole das innerhalb von zehn Minuten.",
       "recurrence_invalid": "Die Wiederholungsregel ist ungültig.",
       "recurrence_not_supported": "Diese Wiederholungsregel wird nicht unterstützt.",
       "service_unavailable": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuche es gleich noch einmal.",

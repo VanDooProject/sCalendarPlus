@@ -105,6 +105,9 @@ public interface IAppDbContext
     /// <summary>Remote events of synced links (<c>caldav_linked_events</c>).</summary>
     DbSet<CalDavLinkedEvent> CalDavLinkedEvents { get; }
 
+    /// <summary>Personal data exports (<c>data_exports</c>), one per user.</summary>
+    DbSet<DataExport> DataExports { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -15,11 +15,14 @@ import {
   useToast,
 } from '@scalenderplus/ui'
 import { api } from '@/api'
+import TimeInput from '@/components/TimeInput.vue'
 import CategoryInput from '@/components/calendar/CategoryInput.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import RecurrenceEditor from '@/components/calendar/RecurrenceEditor.vue'
 import TimeZonePicker from '@/components/TimeZonePicker.vue'
 import { useForm, useValidators } from '@/composables/form'
+import { useClock } from '@/composables/timeFormat'
+import { formatWallTime } from '@/lib/timeFormat'
 import { call } from '@/lib/apiError'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { endBefore, noRecurrence, recurrenceErrors, ruleChanged } from '@/lib/recurrence'
@@ -59,6 +62,7 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { default: false })
 
 const { t, locale } = useI18n()
+const clock = useClock()
 const toast = useToast()
 const queryClient = useQueryClient()
 const rules = useValidators()
@@ -97,6 +101,13 @@ const master = shallowRef<EventResponse | null>(null)
 const loadingMaster = ref(false)
 const deleting = ref(false)
 
+const hasTimes = (v: EventFormValues) => v.allDay || (!!v.startTime && !!v.endTime)
+/** The time fields are empty for texts that are not a time. */
+const timeError = (v: EventFormValues, time: string) =>
+  v.allDay || time
+    ? undefined
+    : t('validation.time', { example: formatWallTime('14:30', locale.value, clock.value) })
+
 const form = useForm<EventFormValues>(
   { ...empty },
   {
@@ -111,7 +122,9 @@ const form = useForm<EventFormValues>(
       recurrence: Object.keys(recurrenceErrors(v.recurrence, v.startDate)).length
         ? t('errors.checkFields')
         : undefined,
-      endDate: endBeforeStart(v) ? t('event.form.endBeforeStart') : undefined,
+      startTime: timeError(v, v.startTime),
+      endTime: timeError(v, v.endTime),
+      endDate: hasTimes(v) && endBeforeStart(v) ? t('event.form.endBeforeStart') : undefined,
     }),
   },
 )
@@ -495,14 +508,22 @@ const textareaClass =
           <UiField :label="t('event.form.startDate')">
             <UiInput v-model="form.values.startDate" type="date" data-testid="event-start-date" />
           </UiField>
-          <UiField v-if="!form.values.allDay" :label="t('event.form.startTime')">
-            <UiInput v-model="form.values.startTime" type="time" data-testid="event-start-time" />
+          <UiField
+            v-if="!form.values.allDay"
+            :label="t('event.form.startTime')"
+            :errors="form.errors('startTime')"
+          >
+            <TimeInput v-model="form.values.startTime" data-testid="event-start-time" />
           </UiField>
           <UiField :label="t('event.form.endDate')" :errors="form.errors('endDate')">
             <UiInput v-model="form.values.endDate" type="date" data-testid="event-end-date" />
           </UiField>
-          <UiField v-if="!form.values.allDay" :label="t('event.form.endTime')">
-            <UiInput v-model="form.values.endTime" type="time" data-testid="event-end-time" />
+          <UiField
+            v-if="!form.values.allDay"
+            :label="t('event.form.endTime')"
+            :errors="form.errors('endTime')"
+          >
+            <TimeInput v-model="form.values.endTime" data-testid="event-end-time" />
           </UiField>
         </div>
         <RecurrenceEditor

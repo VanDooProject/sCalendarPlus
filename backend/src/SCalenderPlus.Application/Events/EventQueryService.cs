@@ -485,6 +485,15 @@ public sealed partial class EventQueryService(
         return views;
     }
 
+    /// <summary>Id and creation time of every live event the user created, whether or not they can still see it (personal data export).</summary>
+    public async Task<IReadOnlyList<(Guid Id, Instant CreatedAt)>> CreatedByAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var rows = await db.Events.AsNoTracking().Where(e => e.CreatorUserId == userId && e.DeletedAt == null)
+            .OrderBy(e => e.Id).Select(e => new { e.Id, e.CreatedAt })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(e => (e.Id, e.CreatedAt))];
+    }
+
     /// <summary>
     /// The live events among <paramref name="ids"/> as the principal sees them (CalDAV reports; any calendar), plus the
     /// ids of transparent events they would see if they blocked time: a busy-only viewer loses an event that turns
