@@ -101,6 +101,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ ICS subscription import (external URL) | v1 (implemented) | Many sites already provide ICS. |
 | CalDAV read-only | done (M8) | Better sync than iCal polling. |
 | CalDAV read/write with per-event ACL enforcement | done (M8) | Two-way sync from native apps; Pro gate. |
+| CalDAV client: sync with Zoho, iCloud, Fastmail, Nextcloud, … | done (M8) | Teams keep their existing calendar; two-way is a Pro gate, receiving is free. |
 | ★ Native iOS/Android apps on the public API | later | After API stabilises; PWA covers until then. |
 | ★ Google Calendar API / Microsoft Graph write-through sync | later | The only way to get near-real-time updates into Google and Outlook ([sync.md §3](../architecture/sync.md#3-google-calendar-api-and-microsoft-graph-connectors)). After v1: feeds cover the MVP promise, and each provider needs OAuth app verification and ongoing token/quota handling. |
 | ★ Google / Microsoft API import (two-way) | later | Same connectors; replaces manual ICS export. ICS upload (MVP) and subscription (v1) cover migration until then. |

@@ -6,6 +6,7 @@ import {
 } from 'vue-router'
 import type { QueryClient } from '@tanstack/vue-query'
 import { sessionQuery } from '@/composables/session'
+import { legalDocuments, legalRouteName } from '@/lib/legal'
 import { safeNext } from '@/lib/redirect'
 
 declare module 'vue-router' {
@@ -18,6 +19,8 @@ declare module 'vue-router' {
     guestOnly?: boolean
     /** May be framed by other websites (deploy/caddy/web.Caddyfile): never leads to other pages. */
     embed?: boolean
+    /** AuthLayout: a wide reading column instead of the narrow form card (legal pages). */
+    wide?: boolean
   }
 }
 
@@ -231,6 +234,14 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
             component: () => import('./views/invite/InviteView.vue'),
             meta: { title: 'invite.title' },
           },
+          // Public for everyone, signed in or not.
+          ...legalDocuments.map((doc) => ({
+            path: `legal/${doc}`,
+            name: legalRouteName(doc),
+            component: () => import('./views/legal/LegalView.vue'),
+            props: { doc },
+            meta: { title: `legal.pages.${doc}.title`, wide: true },
+          })),
         ],
       },
       {

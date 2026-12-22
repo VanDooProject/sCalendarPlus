@@ -7,7 +7,103 @@
     "imprint": "Impressum",
     "privacy": "Datenschutz",
     "terms": "Nutzungsbedingungen",
-    "support": "Support"
+    "support": "Support",
+    "agreement": "Mit dem Erstellen eines Kontos stimmst du den {terms} zu und nimmst die {privacy} zur Kenntnis.",
+    "termsLink": "Nutzungsbedingungen",
+    "privacyLink": "Datenschutzerklärung",
+    "help": "Hilfe",
+    "external": "Der Betreiber von {app} veröffentlicht diese Seite auf seiner eigenen Website:",
+    "contact": "Kontakt:",
+    "template": {
+      "title": "Vorlage",
+      "text": "Der Betreiber dieser {app}-Instanz hat diese Seite noch nicht veröffentlicht. Dies ist eine minimale Vorlage, die zeigt, was hierher gehört. Betreiber: Veröffentlicht eure eigene Seite und setzt"
+    },
+    "pages": {
+      "imprint": {
+        "title": "Impressum",
+        "variable": "PUBLIC_BRAND_IMPRINT_URL",
+        "provider": {
+          "title": "Anbieter",
+          "text": "[Name der Person oder des Unternehmens, die diesen Dienst betreiben] · [Postanschrift]"
+        },
+        "contact": {
+          "title": "Kontakt",
+          "text": "[E-Mail-Adresse] · [Telefonnummer, falls erforderlich]"
+        },
+        "register": {
+          "title": "Registereintrag und USt-IdNr.",
+          "text": "[Handelsregister, Registernummer und Umsatzsteuer-Identifikationsnummer, soweit vorhanden]"
+        },
+        "responsible": {
+          "title": "Verantwortlich für den Inhalt",
+          "text": "[Name und Anschrift der für den Inhalt verantwortlichen Person]"
+        }
+      },
+      "privacy": {
+        "title": "Datenschutzerklärung",
+        "variable": "PUBLIC_BRAND_PRIVACY_URL",
+        "controller": {
+          "title": "Verantwortlicher",
+          "text": "[Name und Kontaktdaten des Betreibers von {app}; Datenschutzbeauftragte, falls benannt]"
+        },
+        "data": {
+          "title": "Was {app} speichert",
+          "text": "Dein Konto (E-Mail-Adresse, Anzeigename, Passwort-Hash, Einstellungen der Zwei-Faktor-Anmeldung, Sprache und Zeitzone); die Kalender, Termine, Berechtigungen, Mitgliedschaften und Einladungen, die du anlegst oder die mit dir geteilt werden; geheime Links zu deinen persönlichen Kalender-Feeds; die Adressen externer Kalender, die du abonnierst; Server, Benutzername und verschlüsseltes Passwort verbundener Kalender-Konten; Namen und Nutzungszeiten deiner App-Passwörter und API-Tokens; Sicherheitsaufzeichnungen wie Anmeldungen und den Änderungsverlauf geteilter Kalender."
+        },
+        "cookies": {
+          "title": "Cookies und Browser-Speicher",
+          "text": "Ein Sitzungs-Cookie hält dich angemeldet. Deine Wahl von Sprache und Design sowie ausgeblendete Hinweise werden in deinem Browser gespeichert. {app} verwendet keine Tracking- oder Werbe-Cookies."
+        },
+        "emails": {
+          "title": "E-Mails und Nachrichten",
+          "text": "{app} sendet E-Mails, um deine Adresse zu bestätigen, dein Passwort zurückzusetzen und dir Einladungen zuzustellen. Wenn du einen Telegram-Chat verknüpfst, gehen Benachrichtigungen auch dorthin; Telegram erhält dann ihren Text und die Kennung deines Chats, es gilt die Datenschutzerklärung von Telegram."
+        },
+        "calendarApps": {
+          "title": "Verbundene Kalender-Apps",
+          "text": "Wenn du einen Feed in einer anderen Kalender-App abonnierst (zum Beispiel Google Kalender oder Outlook), erhält und speichert dieser Anbieter eine Kopie dessen, was du sehen darfst, nach seiner eigenen Datenschutzerklärung. Wenn du ein Kalender-Konto verbindest (zum Beispiel iCloud oder Nextcloud), tauscht {app} die Termine der gewählten Kalender mit diesem Anbieter aus."
+        },
+        "rights": {
+          "title": "Deine Rechte",
+          "text": "Du kannst deine Daten einsehen, berichtigen und exportieren, dein Konto löschen, der Verarbeitung widersprechen und dich bei einer Datenschutz-Aufsichtsbehörde beschweren."
+        },
+        "operator": {
+          "title": "Vom Betreiber zu ergänzen",
+          "text": "[Zwecke und Rechtsgrundlagen, Speicherdauer, Hosting-Anbieter und weitere Empfänger, Übermittlungen außerhalb der EU, Kontakt für Datenschutzanfragen]"
+        }
+      },
+      "terms": {
+        "title": "Nutzungsbedingungen",
+        "variable": "PUBLIC_BRAND_TERMS_URL",
+        "service": {
+          "title": "Der Dienst",
+          "text": "[Anbieter von {app}] stellt geteilte Kalender mit Berechtigungen pro Termin bereit, nutzbar im Browser und über Kalender-Feeds."
+        },
+        "account": {
+          "title": "Dein Konto",
+          "text": "Mache zutreffende Angaben, schütze dein Passwort und deinen zweiten Faktor und behandle deine Feed-Links wie Passwörter."
+        },
+        "use": {
+          "title": "Zulässige Nutzung",
+          "text": "Keine rechtswidrigen Inhalte, keine Belästigung oder Spam, keine Versuche, auf Daten anderer zuzugreifen oder den Dienst zu stören."
+        },
+        "content": {
+          "title": "Deine Inhalte",
+          "text": "Was du einträgst, bleibt deins und liegt in deiner Verantwortung. Du erlaubst dem Betreiber, es zu speichern und den Personen zu zeigen, mit denen du es teilst."
+        },
+        "plans": {
+          "title": "Tarife und Zahlung",
+          "text": "[Tarife, Preise, Abrechnung und Kündigung, falls kostenpflichtige Tarife angeboten werden]"
+        },
+        "end": {
+          "title": "Ende der Nutzung",
+          "text": "Du kannst dein Konto jederzeit löschen. [Bedingungen, unter denen der Betreiber Konten sperren oder beenden darf]"
+        },
+        "operator": {
+          "title": "Vom Betreiber zu ergänzen",
+          "text": "[Verfügbarkeit, Änderungen dieser Bedingungen, Haftung, anwendbares Recht und Gerichtsstand]"
+        }
+      }
+    }
   },
   "environment": "Umgebung: {name}",
   "common": {
@@ -30,12 +126,12 @@
     "openMenu": "Navigation öffnen",
     "closeMenu": "Navigation schließen",
     "calendar": "Kalender",
-    "booking": "Terminbuchung",
     "groups": "Gruppen",
     "settings": "Einstellungen",
     "language": "Sprache",
     "languageLabel": "Sprache: {current}",
-    "userMenu": "Kontomenü von {name}"
+    "userMenu": "Kontomenü von {name}",
+    "booking": "Terminbuchung"
   },
   "theme": {
     "title": "Darstellung",
@@ -672,7 +768,8 @@
       "ics_too_complex": "Die Datei ist zu aufwendig zu verarbeiten. Teile sie in kleinere Dateien auf (zum Beispiel nach Jahren).",
       "ics_too_many_events": "Die Datei enthält mehr als 5.000 Termine. Teile sie in kleinere Dateien auf.",
       "transfer_would_freeze": "Im Tarif des neuen Eigentümers ist kein Platz für diesen Kalender; er würde eingefroren.",
-      "ics_fetch_failed": "Der Kalender konnte von dieser Adresse nicht geladen werden."
+      "ics_fetch_failed": "Der Kalender konnte von dieser Adresse nicht geladen werden.",
+      "caldav_failed": "Der andere Kalenderserver konnte nicht verwendet werden."
     }
   },
   "notFound": {
@@ -1450,6 +1547,134 @@
       "text": "Die App kann nicht mehr synchronisieren. Bereits geladene Termine bleiben auf dem Gerät.",
       "done": "{name} widerrufen."
     }
+  },
+  "caldavAccounts": {
+    "title": "Andere Kalenderkonten",
+    "description": "Synchronisiere Kalender von Zoho, iCloud, Fastmail, Nextcloud oder einem anderen CalDAV-Server mit {app}.",
+    "empty": "Kein Konto verbunden.",
+    "verifyFirst": "Bestätige deine E-Mail-Adresse, um Konten zu verbinden.",
+    "noLinks": "Noch kein Kalender dieses Kontos wird synchronisiert.",
+    "syncedWith": "Mit „{name}“ · {mode}",
+    "skipped": "1 Termin kann nicht synchronisiert werden. | {n} Termine können nicht synchronisiert werden.",
+    "modes": {
+      "two_way": "Änderungen in beide Richtungen",
+      "pull_only": "Änderungen nur empfangen",
+      "live_only": "Nur für Buchungsseiten, nicht kopiert"
+    },
+    "status": {
+      "waiting": "Erste Synchronisation läuft",
+      "synced": "Synchronisiert {when}",
+      "stopped": "Synchronisation angehalten",
+      "problem": "Problem bei der letzten Synchronisation: {reason}"
+    },
+    "providers": {
+      "zoho": "Zoho Calendar",
+      "icloud": "iCloud",
+      "fastmail": "Fastmail",
+      "other": "Nextcloud oder anderer Server"
+    },
+    "serverHints": {
+      "zoho": "Verwende die Endung deiner Zoho-Adresse, zum Beispiel calendar.zoho.eu für Konten in der EU.",
+      "icloud": "Du brauchst ein anwendungsspezifisches Passwort aus deinem Apple-Account.",
+      "fastmail": "Du brauchst ein App-Passwort aus den Fastmail-Einstellungen.",
+      "other": "Die CalDAV-Adresse aus der Hilfe des Anbieters. Bei Nextcloud endet sie auf /remote.php/dav."
+    },
+    "connect": {
+      "action": "Konto verbinden",
+      "title": "Kalenderkonto verbinden",
+      "description": "Die Anmeldung wird vor dem Speichern geprüft. Das Passwort wird verschlüsselt gespeichert.",
+      "provider": "Anbieter",
+      "server": "Serveradresse",
+      "username": "Benutzername",
+      "usernameHint": "Meist die E-Mail-Adresse des Kontos.",
+      "password": "Passwort",
+      "passwordHint": "Bei Zwei-Faktor-Anmeldung musst du beim Anbieter ein App-Passwort erstellen.",
+      "submit": "Verbinden"
+    },
+    "password": {
+      "needed": "Der Server nimmt das gespeicherte Passwort nicht mehr an. Bis du das aktuelle eingibst, wird nichts synchronisiert.",
+      "action": "Passwort eingeben",
+      "title": "Neues Passwort für {name}",
+      "text": "Das Passwort wird vor dem Speichern geprüft. Danach läuft die Synchronisation weiter.",
+      "submit": "Speichern",
+      "done": "{name} ist wieder verbunden."
+    },
+    "link": {
+      "action": "Kalender hinzufügen",
+      "actionFor": "Kalender von {name} hinzufügen",
+      "title": "Kalender von {name} hinzufügen",
+      "description": "Wähle einen Kalender und wo seine Termine in {app} erscheinen.",
+      "loading": "Kalender werden geladen",
+      "none": "Es gibt keinen weiteren Kalender. Fehlt einer, prüfe beim Anbieter, ob die CalDAV-Synchronisation für ihn eingeschaltet ist.",
+      "remote": "Kalender",
+      "remoteHint": "Fehlt einer? Zoho zum Beispiel bietet nur den Hauptkalender an, bis du CalDAV in den Einstellungen dort für weitere einschaltest.",
+      "target": "Kalender in {app}",
+      "newCalendar": "Neuer Kalender „{name}“",
+      "mode": "Richtung",
+      "readOnly": "Auf dem anderen Server darfst du diesen Kalender nur lesen.",
+      "restricted": "Auch Termine mit eigenen Berechtigungen senden",
+      "restrictedHint": "Sonst bleiben sie hier. {account} kennt diese Berechtigungen nicht.",
+      "visibility": "Berechtigungen aus {app} gelten dort nicht: Wer den Kalender in {account} sieht, sieht jeden Termin, der dorthin gesendet wird. Erinnerungen werden nicht synchronisiert.",
+      "submit": "Synchronisieren",
+      "done": "{name} wird synchronisiert. Das kann einen Moment dauern."
+    },
+    "sync": {
+      "action": "Jetzt synchronisieren",
+      "actionFor": "{name} jetzt synchronisieren",
+      "started": "{name} wird synchronisiert."
+    },
+    "unlink": {
+      "action": "Entfernen",
+      "actionFor": "{name} entfernen",
+      "title": "{name} nicht mehr synchronisieren?",
+      "text": "Die Termine bleiben in beiden Kalendern. Spätere Änderungen werden nicht mehr ausgetauscht.",
+      "confirm": "Synchronisation beenden",
+      "done": "{name} wird nicht mehr synchronisiert."
+    },
+    "disconnect": {
+      "action": "Trennen",
+      "actionFor": "{name} trennen",
+      "title": "{name} trennen?",
+      "text": "{app} löscht das gespeicherte Passwort und beendet die Synchronisation aller Kalender dieses Kontos. Die Termine bleiben auf beiden Seiten.",
+      "confirm": "Trennen",
+      "done": "{name} ist getrennt."
+    },
+    "deletions": {
+      "action": "Löschungen prüfen",
+      "title": "Termine von {name} auch hier löschen?",
+      "text": "Auf dem anderen Server sind ungewöhnlich viele Termine ({count}) verschwunden. Hier bleiben sie, bis du zustimmst. War das ein Versehen, stelle sie zuerst dort wieder her.",
+      "confirm": "Auch hier löschen",
+      "done": "Die Termine von {name} werden gelöscht."
+    },
+    "errors": {
+      "failed": "Das hat nicht geklappt: {reason}",
+      "address": "Gib die https://-Adresse des Servers und den Benutzernamen ohne Doppelpunkt ein.",
+      "exists": "Dieses Konto ist bereits verbunden, oder du hast schon 10 Konten.",
+      "linked": "Einer der beiden Kalender wird bereits synchronisiert.",
+      "plan": "Die Synchronisation in beide Richtungen ist im Free-Tarif nicht enthalten. Wähle „Änderungen nur empfangen“ oder erweitere den Tarif des Kalendereigentümers."
+    },
+    "reasons": {
+      "unreachable": "Der Server ist nicht erreichbar.",
+      "timeout": "Der Server hat zu lange nicht geantwortet.",
+      "blocked_address": "Dieser Server ist nicht öffentlich im Internet.",
+      "redirect": "Die Adresse leitet an eine nicht nutzbare Stelle weiter.",
+      "access_denied": "Der Server lehnt Benutzername oder Passwort ab. Bei Zwei-Faktor-Anmeldung brauchst du ein App-Passwort.",
+      "forbidden": "Der Server verweigert den Zugriff auf diesen Kalender.",
+      "http_error": "Der Server hat einen Fehler gemeldet.",
+      "too_large": "Der Kalender hat mehr als 10.000 Termine oder die Antworten sind zu groß.",
+      "not_caldav": "Unter dieser Adresse gibt es keinen CalDAV-Kalender.",
+      "calendar_gone": "Den Kalender gibt es dort nicht mehr.",
+      "calendar_frozen": "Der Kalender hier ist wegen des Tariflimits eingefroren.",
+      "lost_access": "Du darfst den Kalender hier nicht mehr verwalten.",
+      "plan_read_only": "Der Tarif erlaubt nur das Empfangen; deine Änderungen werden nicht gesendet.",
+      "many_deletions": "Dort wurden ungewöhnlich viele Termine gelöscht.",
+      "unknown": "Etwas Unerwartetes ist passiert."
+    }
+  },
+  "pwa": {
+    "updateAvailable": "Eine neue Version ist verfügbar.",
+    "reload": "Neu laden",
+    "later": "Später"
   },
   "booking": {
     "title": "Termin buchen",

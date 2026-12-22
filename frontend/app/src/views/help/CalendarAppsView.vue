@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { Info, RefreshCw } from '@lucide/vue'
+import { useBrand } from '@/config'
 import PageHeader from '@/components/PageHeader.vue'
 
 /**
@@ -9,7 +10,7 @@ import PageHeader from '@/components/PageHeader.vue'
  * content). The feed UI links here.
  */
 const { t } = useI18n()
-const app = t('app.name')
+const app = useBrand().name
 
 const apps = [
   { id: 'apple', items: ['mac', 'ios'] },

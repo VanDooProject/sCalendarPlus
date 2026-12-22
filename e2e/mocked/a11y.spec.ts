@@ -20,6 +20,8 @@ const signedOutPages = [
   ['booking page', `/book/${booking.slug}`, 'First call'],
   ['embedded booking page', `/embed/book/${booking.slug}`, 'First call'],
   ['appointment', `/appointment?token=${booking.token}`, 'First call'],
+  ['imprint', '/legal/imprint', 'Imprint'],
+  ['privacy policy', '/legal/privacy', 'Privacy policy'],
 ] as const
 
 const signedInPages = [
