@@ -5819,7 +5819,8 @@
           "lastError",
           "pendingDeletions",
           "eventCount",
-          "skippedCount"
+          "skippedCount",
+          "bookingPageCount"
         ],
         "type": "object",
         "properties": {
@@ -5876,6 +5877,10 @@
             "format": "int32"
           },
           "skippedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookingPageCount": {
             "type": "integer",
             "format": "int32"
           }

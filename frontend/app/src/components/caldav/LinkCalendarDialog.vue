@@ -24,10 +24,10 @@ import { call } from '@/lib/apiError'
 import { calendarErrorMessage } from '@/lib/calendarLevels'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 
-/** Picks a calendar of a connected account and the calendar here that it is synced with. */
+/** Picks a calendar of a connected account, and the calendar here that it is synced with or live access for booking pages. */
 const props = defineProps<{ account: CalDavAccount; linkedCalendarIds: readonly string[] }>()
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ linked: [name: string] }>()
+const emit = defineEmits<{ linked: [name: string, live: boolean] }>()
 
 const newCalendar = 'new'
 const { t } = useI18n()
@@ -39,7 +39,8 @@ const { user } = useSession()
 const remote = ref<RemoteCalendar[] | null>(null)
 const url = ref<string>()
 const target = ref<string>(newCalendar)
-const mode = ref<'two_way' | 'pull_only'>('two_way')
+const mode = ref<'two_way' | 'pull_only' | 'live_only'>('two_way')
+const live = computed(() => mode.value === 'live_only')
 const sendRestricted = ref(false)
 const busy = ref(false)
 const error = ref<string | null>(null)
@@ -64,10 +65,15 @@ const targetOptions = computed(() => [
     .map((c) => ({ value: c.id, label: c.name })),
 ])
 const modeOptions = computed(() =>
-  (chosen.value?.readOnly ? (['pull_only'] as const) : (['two_way', 'pull_only'] as const)).map(
-    (value) => ({ value, label: t(`caldavAccounts.modes.${value}`) }),
-  ),
+  (chosen.value?.readOnly
+    ? (['pull_only'] as const)
+    : (['two_way', 'pull_only', 'live_only'] as const)
+  ).map((value) => ({ value, label: t(`caldavAccounts.modes.${value}`) })),
 )
+const modeHint = computed(() => {
+  if (chosen.value?.readOnly) return t('caldavAccounts.link.readOnly')
+  return live.value ? t('caldavAccounts.link.liveHint', { app }) : undefined
+})
 watch(chosen, (c) => {
   if (c?.readOnly) mode.value = 'pull_only'
 })
@@ -114,7 +120,7 @@ async function submit() {
   busy.value = true
   error.value = null
   try {
-    if (target.value === newCalendar) {
+    if (!live.value && target.value === newCalendar) {
       try {
         const { data } = await call(
           api.POST('/api/v1/calendars', {
@@ -137,13 +143,13 @@ async function submit() {
         body: {
           url: calendar.url,
           mode: mode.value,
-          calendarId: target.value,
+          calendarId: live.value ? null : target.value,
           sendRestricted: mode.value === 'two_way' && sendRestricted.value,
         },
       }),
     )
     open.value = false
-    emit('linked', calendar.name)
+    emit('linked', calendar.name, live.value)
   } catch (e) {
     error.value = isApiError(e, 'plan_limit_reached') ? t('caldavAccounts.errors.plan') : message(e)
   } finally {
@@ -182,14 +188,11 @@ async function submit() {
         >
           <UiSelect v-model="url" :options="remoteOptions" testid="caldav-link-remote" />
         </UiField>
-        <UiField :label="t('caldavAccounts.link.target', { app })">
-          <UiSelect v-model="target" :options="targetOptions" testid="caldav-link-target" />
-        </UiField>
-        <UiField
-          :label="t('caldavAccounts.link.mode')"
-          :hint="chosen?.readOnly ? t('caldavAccounts.link.readOnly') : undefined"
-        >
+        <UiField :label="t('caldavAccounts.link.mode')" :hint="modeHint">
           <UiSelect v-model="mode" :options="modeOptions" testid="caldav-link-mode" />
+        </UiField>
+        <UiField v-if="!live" :label="t('caldavAccounts.link.target', { app })">
+          <UiSelect v-model="target" :options="targetOptions" testid="caldav-link-target" />
         </UiField>
         <template v-if="mode === 'two_way'">
           <UiCheckbox
@@ -216,7 +219,7 @@ async function submit() {
         :disabled="!chosen"
         data-testid="caldav-link-submit"
       >
-        {{ t('caldavAccounts.link.submit') }}
+        {{ t(live ? 'caldavAccounts.link.submitLive' : 'caldavAccounts.link.submit') }}
       </UiButton>
     </template>
   </UiDialog>

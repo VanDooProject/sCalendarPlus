@@ -252,10 +252,8 @@ public sealed class RemoteBookingTests(PostgresFixture postgres) : IAsyncLifetim
     {
         var page = await CreatePageAsync();
         var token = (string)(await BookedAsync(page, "09:00"))["token"]!;
-        await using (var scope = _host.Api.Services.CreateAsyncScope())
-        {
-            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<RemoteBookings>().PageCountAsync([_link], Ct));
-        }
+        using var accounts = await _olga.GetAsync("/api/v1/caldav-connections", Ct);
+        Assert.Equal(1, (int)(await accounts.JsonAsync())["items"]![0]!["links"]![0]!["bookingPageCount"]!);
 
         await _host.QueryAsync(db => db.CalDavConnections.ExecuteDeleteAsync(Ct));
 

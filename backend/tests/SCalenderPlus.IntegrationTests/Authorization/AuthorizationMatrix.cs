@@ -726,7 +726,7 @@ public static class AuthorizationMatrix
             .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
             .Expect(Actors.User, HttpStatusCode.Conflict, "conflict"),
         .. For("DELETE", "/api/v1/caldav-links/{id}")
-            .WithRoute(s => Route(s, "caldav-link:user"))
+            .WithRoute(s => Route(s, "caldav-link:user-unlinked"))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
             .Expect(Actors.OtherUser, HttpStatusCode.NotFound)

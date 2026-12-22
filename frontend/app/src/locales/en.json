@@ -1067,7 +1067,9 @@
       "list": "Names, answers and later changes of the time are only in the remote calendar. The times below are as booked.",
       "guest": "Appointment in the remote calendar",
       "cancelText": "The event is removed from the remote calendar. The guest is not told, because their address is not stored here. Look it up there first if you want to tell them.",
-      "cannotCancel": "The remote calendar is no longer connected. Cancel the appointment there."
+      "cannotCancel": "The remote calendar is no longer connected. Cancel the appointment there.",
+      "connectHint": "Appointments can also be stored only in a calendar on another server. Add it there with “{mode}”.",
+      "connect": "Connect a calendar"
     }
   },
   "icsImport": {
@@ -1543,7 +1545,10 @@
       "restrictedHint": "Otherwise they stay here. {account} doesn't know these permissions.",
       "visibility": "Permissions from {app} don't apply there: everyone who can see the calendar in {account} sees every event sent to it. Reminders are not synced.",
       "submit": "Sync",
-      "done": "{name} is being synced. This can take a moment."
+      "done": "{name} is being synced. This can take a moment.",
+      "liveHint": "Booking pages can look up free times in this calendar and store appointments only there. Its events don't appear in {app}.",
+      "submitLive": "Add",
+      "doneLive": "{name} can now be chosen in the settings of a booking page."
     },
     "sync": {
       "action": "Sync now",
@@ -1596,6 +1601,13 @@
       "plan_read_only": "the plan only allows receiving changes; your changes are not sent.",
       "many_deletions": "unusually many events were deleted there.",
       "unknown": "something unexpected happened."
+    },
+    "bookingPages": "1 booking page stores its appointments only there. It will offer no more times, and its guests can no longer cancel online. | {n} booking pages store their appointments only there. They will offer no more times, and their guests can no longer cancel online.",
+    "unlinkLive": {
+      "title": "Remove {name}?",
+      "text": "Booking pages can no longer use this calendar. Its events stay on the other server.",
+      "confirm": "Remove",
+      "done": "{name} was removed."
     }
   }
 }

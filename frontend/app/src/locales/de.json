@@ -1067,7 +1067,9 @@
       "list": "Namen, Antworten und spätere Änderungen der Zeit stehen nur im externen Kalender. Die Zeiten unten sind die gebuchten.",
       "guest": "Termin im externen Kalender",
       "cancelText": "Das Ereignis wird aus dem externen Kalender entfernt. Der Gast wird nicht informiert, weil die Adresse hier nicht gespeichert ist. Sieh vorher dort nach, wenn du Bescheid geben möchtest.",
-      "cannotCancel": "Der externe Kalender ist nicht mehr verbunden. Sage den Termin dort ab."
+      "cannotCancel": "Der externe Kalender ist nicht mehr verbunden. Sage den Termin dort ab.",
+      "connectHint": "Termine können auch nur in einem Kalender auf einem anderen Server gespeichert werden. Füge ihn dort mit „{mode}“ hinzu.",
+      "connect": "Kalender verbinden"
     }
   },
   "icsImport": {
@@ -1543,7 +1545,10 @@
       "restrictedHint": "Sonst bleiben sie hier. {account} kennt diese Berechtigungen nicht.",
       "visibility": "Berechtigungen aus {app} gelten dort nicht: Wer den Kalender in {account} sieht, sieht jeden Termin, der dorthin gesendet wird. Erinnerungen werden nicht synchronisiert.",
       "submit": "Synchronisieren",
-      "done": "{name} wird synchronisiert. Das kann einen Moment dauern."
+      "done": "{name} wird synchronisiert. Das kann einen Moment dauern.",
+      "liveHint": "Buchungsseiten können in diesem Kalender freie Zeiten nachsehen und Termine nur dort speichern. Seine Termine erscheinen nicht in {app}.",
+      "submitLive": "Hinzufügen",
+      "doneLive": "{name} kann jetzt in den Einstellungen einer Buchungsseite gewählt werden."
     },
     "sync": {
       "action": "Jetzt synchronisieren",
@@ -1596,6 +1601,13 @@
       "plan_read_only": "Der Tarif erlaubt nur das Empfangen; deine Änderungen werden nicht gesendet.",
       "many_deletions": "Dort wurden ungewöhnlich viele Termine gelöscht.",
       "unknown": "Etwas Unerwartetes ist passiert."
+    },
+    "bookingPages": "1 Buchungsseite speichert ihre Termine nur dort. Sie bietet dann keine Zeiten mehr an, und ihre Gäste können nicht mehr online absagen. | {n} Buchungsseiten speichern ihre Termine nur dort. Sie bieten dann keine Zeiten mehr an, und ihre Gäste können nicht mehr online absagen.",
+    "unlinkLive": {
+      "title": "{name} entfernen?",
+      "text": "Buchungsseiten können diesen Kalender dann nicht mehr verwenden. Seine Termine bleiben auf dem anderen Server.",
+      "confirm": "Entfernen",
+      "done": "{name} wurde entfernt."
     }
   }
 }

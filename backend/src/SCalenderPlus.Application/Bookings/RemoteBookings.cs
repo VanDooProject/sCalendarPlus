@@ -53,10 +53,6 @@ public sealed class RemoteBookings(IAppDbContext db, IRemoteCalendars remote, Ca
         return visible.Any(v => AccessPolicy.Check(v.Level, CalendarAction.ManageSharing) == AccessCheck.Allowed) ? link : null;
     }
 
-    /// <summary>How many booking pages stop offering times when these links are removed.</summary>
-    public Task<int> PageCountAsync(IReadOnlyCollection<Guid> linkIds, CancellationToken cancellationToken = default) =>
-        db.BookingPages.CountAsync(p => p.RemoteLinkId != null && linkIds.Contains(p.RemoteLinkId.Value), cancellationToken);
-
     /// <summary>Reads the busy times now. Anything but a complete answer is an error: a taken time must not be offered.</summary>
     public async Task<RemoteSnapshot> SnapshotAsync(BookingPage page, Instant start, Instant end, CancellationToken cancellationToken)
     {

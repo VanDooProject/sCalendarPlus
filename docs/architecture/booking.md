@@ -60,7 +60,7 @@ An appointment is an ordinary event of the calendar plus a `bookings` row. The e
 
 ## 5. Appointments only in a remote calendar
 
-A page can store its appointments in a calendar connected by CalDAV for live access instead of here (`remoteOnly`, `remoteCalendarId`). Only whoever connected the calendar can choose it; the page stops offering times when that person no longer manages the page's calendar. Code: `RemoteBookings`.
+A page can store its appointments in a calendar connected by CalDAV for live access instead of here (`remoteOnly`, `remoteCalendarId`). It is added in the settings under "Other calendar accounts" with "For booking pages only, not copied". Only whoever connected the calendar can choose it; the page stops offering times when that person no longer manages the page's calendar. Code: `RemoteBookings`.
 
 | | Stored here | Only in the remote calendar |
 |---|---|---|
@@ -77,7 +77,7 @@ With mail on, the confirmation is sent from the request's data, so name and addr
 
 **Unreachable, or an incomplete answer**: no times are offered and nothing is booked, because a taken time could not be told from a free one. Cancelling still works; the job deletes the event with retries for several days.
 
-**Disconnected** (the link was removed): the page stays remote-only and offers nothing until a manager chooses another place, so guests' data never silently ends up here. Guests with an earlier appointment are asked to contact the host. Changing the place affects new appointments only; earlier ones keep blocking their time as booked.
+**Disconnected** (the link was removed; the settings ask first and name the number of affected pages): the page stays remote-only and offers nothing until a manager chooses another place, so guests' data never silently ends up here. Guests with an earlier appointment are asked to contact the host. Changing the place affects new appointments only; earlier ones keep blocking their time as booked.
 
 Limits: events other people add to the remote calendar between steps 1 and 3 are not noticed. Two accounts that connect the same remote calendar have separate links, so their pages do not lock each other out during these seconds.
 

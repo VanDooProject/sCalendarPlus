@@ -14,6 +14,7 @@ import {
 } from '@scalenderplus/ui'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
+import TextLink from '@/components/TextLink.vue'
 import TimeZonePicker from '@/components/TimeZonePicker.vue'
 import { useRemoteCalendars } from '@/composables/booking'
 import { useCalendars } from '@/composables/calendars'
@@ -178,6 +179,16 @@ const groups = ['time', 'buffer', 'limit'] as const
             {{ storageWarning }}
           </UiAlert>
         </div>
+        <p
+          v-else-if="remoteCalendars.isSuccess.value"
+          class="text-sm text-on-surface-muted"
+          data-testid="booking-storage-connect"
+        >
+          {{ t('bookingPages.storage.connectHint', { mode: t('caldavAccounts.modes.live_only') }) }}
+          <TextLink :to="{ name: 'settings-feeds' }">{{
+            t('bookingPages.storage.connect')
+          }}</TextLink>
+        </p>
         <UiField
           :label="t('bookingPages.languages.pageLanguage')"
           :hint="t('bookingPages.languages.pageLanguageHint')"

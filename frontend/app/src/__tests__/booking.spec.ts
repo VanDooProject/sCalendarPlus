@@ -380,6 +380,7 @@ describe('appointments only in a remote calendar', () => {
     await mountApp(`${pagePath}/settings`)
     await until(() => queryTestId('booking-page-form') !== null)
     expect(queryTestId('booking-page-storage')).toBeNull()
+    await until(() => queryTestId('booking-storage-connect') !== null)
     resetDom()
 
     mockBookings.remoteCalendars = [mockRemoteCalendar]

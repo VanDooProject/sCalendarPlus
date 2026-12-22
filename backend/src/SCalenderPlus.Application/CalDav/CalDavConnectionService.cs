@@ -16,8 +16,8 @@ using SCalenderPlus.Core.Permissions;
 
 namespace SCalenderPlus.Application.CalDav;
 
-/// <summary>How many events of a link are synced, and how many cannot be.</summary>
-public sealed record CalDavLinkView(CalDavLink Link, int EventCount, int SkippedCount);
+/// <summary>How many events of a link are synced, how many cannot be, and how many booking pages store their appointments there.</summary>
+public sealed record CalDavLinkView(CalDavLink Link, int EventCount, int SkippedCount, int BookingPageCount);
 
 public sealed record CalDavConnectionView(CalDavConnection Connection, IReadOnlyList<CalDavLinkView> Links);
 
@@ -211,7 +211,7 @@ public sealed class CalDavConnectionService(
             }
 
             await SaveAsync(ct).ConfigureAwait(false);
-            return new CalDavLinkView(link, 0, 0);
+            return new CalDavLinkView(link, 0, 0, 0);
         }, cancellationToken).ConfigureAwait(false);
     }
 
@@ -383,7 +383,10 @@ public sealed class CalDavConnectionService(
         var counts = await db.CalDavLinkedEvents.Where(e => ids.Contains(e.LinkId)).GroupBy(e => e.LinkId)
             .Select(g => new { g.Key, Synced = g.Count(e => e.EventId != null && e.Skipped == null), Skipped = g.Count(e => e.Skipped != null) })
             .ToDictionaryAsync(g => g.Key, cancellationToken).ConfigureAwait(false);
-        return [.. links.Select(l => new CalDavLinkView(l, counts.GetValueOrDefault(l.Id)?.Synced ?? 0, counts.GetValueOrDefault(l.Id)?.Skipped ?? 0))];
+        var pages = await db.BookingPages.Where(p => p.RemoteLinkId != null && ids.Contains(p.RemoteLinkId.Value)).GroupBy(p => p.RemoteLinkId!.Value)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken).ConfigureAwait(false);
+        return [.. links.Select(l => new CalDavLinkView(l, counts.GetValueOrDefault(l.Id)?.Synced ?? 0, counts.GetValueOrDefault(l.Id)?.Skipped ?? 0, pages.GetValueOrDefault(l.Id)))];
     }
 
     private static ConnectionState State(CalDavConnection c) => new(c.Name, new Uri(c.ServerUrl).Host);
