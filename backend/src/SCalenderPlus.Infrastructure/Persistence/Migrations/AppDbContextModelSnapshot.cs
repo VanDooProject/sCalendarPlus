@@ -1083,6 +1083,53 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.ToTable("telegram_links", (string)null);
                 });
 
+            modelBuilder.Entity("SCalenderPlus.Core.Users.DataExport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Instant?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<byte[]>("Content")
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.Property<Instant?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Instant>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<long?>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_data_exports");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_data_exports_user_id");
+
+                    b.ToTable("data_exports", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_data_exports_ready", "(status = 1) = (content IS NOT NULL) AND (status = 1) = (expires_at IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("SCalenderPlus.Infrastructure.Auditing.AuditEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1551,6 +1598,16 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_telegram_links_users_user_id");
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Users.DataExport", b =>
+                {
+                    b.HasOne("SCalenderPlus.Infrastructure.Identity.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("SCalenderPlus.Core.Users.DataExport", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_data_exports_users_user_id");
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Events.Event", b =>

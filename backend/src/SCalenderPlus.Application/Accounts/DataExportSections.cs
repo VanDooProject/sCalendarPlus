@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Permissions;
 
@@ -151,5 +152,31 @@ internal sealed class TelegramExportSection(IAppDbContext db) : IDataExportSecti
                 link.OffTypes,
                 UpdatedAt = link.UpdatedAt.ToDateTimeOffset(),
             };
+    }
+}
+
+/// <summary><c>eventInvitations</c>: the events the user is invited to and their answers, by event id (other invitees are not the user's data).</summary>
+internal sealed class EventInvitationsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "eventInvitations";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.EventAttendees.AsNoTracking().Where(a => a.UserId == user.UserId)
+            .OrderBy(a => a.InvitedAt).ThenBy(a => a.EventId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(a => new
+        {
+            a.EventId,
+            a.Optional,
+            Answer = a.Status switch
+            {
+                AttendeeStatus.Accepted => "accepted",
+                AttendeeStatus.Declined => "declined",
+                AttendeeStatus.Tentative => "tentative",
+                _ => null,
+            },
+            InvitedAt = a.InvitedAt.ToDateTimeOffset(),
+            RespondedAt = a.RespondedAt?.ToDateTimeOffset(),
+        });
     }
 }

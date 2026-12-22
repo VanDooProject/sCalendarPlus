@@ -10,6 +10,7 @@ using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Permissions;
@@ -125,6 +126,23 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("example", (string)Assert.Single(telegram["silentTypes"]!.AsArray())!);
         Assert.DoesNotContain(Convert.ToBase64String(code), json, StringComparison.Ordinal);
         Assert.Null(JsonNode.Parse((await ExportAsync(_olga))["data.json"])!["telegram"]);
+    }
+
+    [Fact]
+    public async Task Invitations_are_exported_with_the_answer_and_only_to_the_invited_user()
+    {
+        var calendar = await _olga.CreateCalendarAsync("Club");
+        var party = await _olga.CreateEventIdAsync(EventApi.Timed(calendar, "Party"));
+        await _host.QueryAsync(async db =>
+        {
+            var now = SystemClock.Instance.GetCurrentInstant();
+            db.EventAttendees.Add(new EventAttendee { EventId = party, UserId = _miaId, Status = AttendeeStatus.Accepted, InvitedBy = _miaId, InvitedAt = now, RespondedAt = now });
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var invitation = Assert.Single(JsonNode.Parse((await ExportAsync(_mia))["data.json"])!["eventInvitations"]!.AsArray())!;
+        Assert.Equal((party, "accepted"), ((Guid)invitation["eventId"]!, (string)invitation["answer"]!));
+        Assert.Empty(JsonNode.Parse((await ExportAsync(_olga))["data.json"])!["eventInvitations"]!.AsArray());
     }
 
     [Fact]
