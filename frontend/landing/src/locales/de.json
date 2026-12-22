@@ -170,6 +170,7 @@
       "overridesPerEvent": "Berechtigungsregeln pro Termin",
       "icsSubscriptions": "Abonnierte externe Kalender",
       "minIcsSyncMinutes": "Deren Aktualisierung",
+      "embeddedCalendars": "Kalender auf der eigenen Website",
       "importSources": "Importquellen (Webseiten)",
       "importInterval": "Import-Rhythmus",
       "llmRunsPerMonth": "Webseiten-Importe pro Monat",
