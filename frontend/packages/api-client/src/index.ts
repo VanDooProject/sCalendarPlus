@@ -59,6 +59,10 @@ export type TwoFactorStatus = components['schemas']['TwoFactorStatusResponse']
 /** An entry of the notification list (`GET /api/v1/notifications`). */
 export type NotificationResponse = components['schemas']['NotificationResponse']
 
+/** Body of `PATCH /api/v1/me/notifications`; members left out stay unchanged. */
+export type UpdateNotificationSettingsRequest =
+  components['schemas']['UpdateNotificationSettingsRequest']
+
 /** A personal API token (`GET /api/v1/api-tokens`); never contains the secret. */
 export type ApiTokenResponse = components['schemas']['ApiTokenResponse']
 

@@ -1455,7 +1455,7 @@ export interface paths {
     }
     /**
      * My notification settings and linked Telegram chat (with ETag)
-     * @description telegram.available: the instance has a Telegram bot. The ETag covers the types only, not the chat.
+     * @description telegram.available: the instance has a Telegram bot. The ETag does not cover the chat.
      */
     get: operations['GetNotificationSettings']
     put?: never
@@ -1465,7 +1465,7 @@ export interface paths {
     head?: never
     /**
      * Change which notification types arrive by email and in Telegram (requires If-Match)
-     * @description Only the listed types change. telegram: on, silent (no sound) or off. email: true or false.
+     * @description Only the listed types change. telegram: on, silent (no sound) or off. email: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.
      */
     patch: operations['UpdateNotificationSettings']
     trace?: never
@@ -2581,6 +2581,7 @@ export interface components {
     NotificationSettingsResponse: {
       telegram: components['schemas']['TelegramStatusResponse']
       types: components['schemas']['NotificationTypeResponse'][]
+      digest: string
     }
     NotificationTypeResponse: {
       type: string
@@ -2842,7 +2843,8 @@ export interface components {
       enabled?: null | boolean
     }
     UpdateNotificationSettingsRequest: {
-      types: null | components['schemas']['NotificationTypeUpdate'][]
+      types?: null | components['schemas']['NotificationTypeUpdate'][]
+      digest?: null | string
     }
     UpdateOccurrenceRequest: {
       title?: null | string

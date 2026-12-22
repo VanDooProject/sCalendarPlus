@@ -7,6 +7,7 @@ using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
+using SCalenderPlus.Application.Digests;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Events;
@@ -102,6 +103,8 @@ public static class DependencyInjection
         services.AddScoped<EventAttendeeService>();
         services.AddScoped<EventAccessExplainer>();
         services.AddScoped<ReminderService>();
+        services.AddScoped<DigestService>();
+        services.AddSingleton<DigestNotice>();
         services.AddSingleton<ReminderNotice>();
         services.AddScoped<EventMoveService>();
         services.AddScoped<EventOccurrenceService>();
@@ -154,6 +157,7 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
         services.AddScoped<IJobHandler, SendTelegramJobHandler>();
         services.AddScoped<IJobHandler, ProcessRemindersJobHandler>();
+        services.AddScoped<IJobHandler, BuildDigestJobHandler>();
         services.AddScoped<IJobHandler, CalDavSyncJobHandler>();
 
         return services;

@@ -7,7 +7,7 @@ using SCalenderPlus.Core.Notifications;
 
 namespace SCalenderPlus.Application.Notifications;
 
-/// <summary>The app's own list (<see cref="NotificationService"/>): always on, so everybody is reached without any setup.</summary>
+/// <summary>The app's own list (<see cref="NotificationService"/>): always on, so everybody is reached without any setup. Digests are left out: they name many events, whose access could not be checked again when the list is read.</summary>
 internal sealed class InAppNotificationChannel(IAppDbContext db, IClock clock) : INotificationChannel
 {
     public Task QueueAsync(
@@ -17,7 +17,7 @@ internal sealed class InAppNotificationChannel(IAppDbContext db, IClock clock) :
         NotificationSubject? subject,
         CancellationToken cancellationToken)
     {
-        foreach (var user in users)
+        foreach (var user in type == NotificationType.Digest ? [] : users)
         {
             var content = render(user);
             db.Notifications.Add(new Notification
