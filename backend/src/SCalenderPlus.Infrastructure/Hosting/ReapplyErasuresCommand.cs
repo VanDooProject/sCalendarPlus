@@ -30,7 +30,7 @@ public static partial class ReapplyErasuresCommand
         {
             host.Services.GetRequiredService<IStartupValidator>().Validate();
             var result = await host.Services.GetRequiredService<ErasureReplay>().RunAsync(cancellationToken).ConfigureAwait(false);
-            LogDone(logger, result.Accounts, result.Groups, result.Calendars, result.Events);
+            LogDone(logger, result.Accounts, result.Groups, result.Calendars, result.Events, result.Bookings);
             if (result.KeptBack.Count > 0)
             {
                 LogKeptBack(logger, string.Join(", ", result.KeptBack));
@@ -47,8 +47,8 @@ public static partial class ReapplyErasuresCommand
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Deletions repeated: {Accounts} accounts, {Groups} groups, {Calendars} calendars, {Events} events")]
-    private static partial void LogDone(ILogger logger, int accounts, int groups, int calendars, int events);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Deletions repeated: {Accounts} accounts, {Groups} groups, {Calendars} calendars, {Events} events, {Bookings} bookings")]
+    private static partial void LogDone(ILogger logger, int accounts, int groups, int calendars, int events, int bookings);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Not deleted, because they own calendars or groups in this backup that were not deleted: {Subjects}. See docs/deployment/runbook.md, Restore")]
     private static partial void LogKeptBack(ILogger logger, string subjects);

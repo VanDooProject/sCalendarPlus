@@ -30,7 +30,7 @@ If you can't tell, leave the report open rather than dismissing it. Reports abou
 |---|---|
 | Nothing wrong | Dismiss |
 | One bad calendar | Take down: the link stops at once and for good |
-| The account exists for abuse | Take down, then open the creator's account and suspend it. This stops all its links and feeds and ends its sessions within a minute |
+| The account exists for abuse | Take down, then open the creator's account and suspend it. This stops all its links, feeds and booking pages and ends its sessions within a minute |
 | Many new accounts do the same | Turn off "Sign-up" or "Share links" under Features until it is over |
 
 Calendar apps and Google keep what they already loaded until their next refresh.

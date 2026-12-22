@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
@@ -20,6 +21,8 @@ using SCalenderPlus.Application.Push;
 using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Telegram;
+using SCalenderPlus.Application.Webhooks;
+using SCalenderPlus.Application.WebImport;
 
 namespace SCalenderPlus.Application;
 
@@ -62,6 +65,11 @@ public static class DependencyInjection
 
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))
+            .ValidateOnStart();
+
+        services.AddOptions<BookingPrivacyOptions>()
+            .Bind(configuration.GetSection(BookingPrivacyOptions.SectionName))
+            .ValidateDataAnnotations()
             .ValidateOnStart();
 
         services.AddSingleton<AccountEmails>();
@@ -107,10 +115,14 @@ public static class DependencyInjection
         services.AddScoped<EventFilterService>();
         services.AddScoped<CalendarGroupLifecycle>();
         services.AddScoped<ShareLinkService>();
+        services.AddScoped<EmbeddedCalendarService>();
 
         services.TryAddScoped<IEventOverrideSource, EventOverrideSource>();
         services.AddScoped<EventQueryService>();
         services.AddScoped<EventWriter>();
+        services.AddScoped<EventChangeFeed>();
+        services.AddScoped<EventRevisionService>();
+        services.AddScoped<AvailabilityService>();
         services.AddScoped<EventService>();
         services.AddScoped<EventOverrideService>();
         services.AddScoped<EventAttendeeService>();
@@ -131,8 +143,29 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddScoped<IcsSubscriptionService>();
         services.AddScoped<IcsSyncService>();
+        services.AddOptions<WebhookOptions>()
+            .Bind(configuration.GetSection(WebhookOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<WebhookService>();
+        services.AddScoped<WebhookDispatcher>();
         services.AddScoped<IGroupMembershipObserver>(sp => sp.GetRequiredService<EventShareRevocation>());
 
+        services.AddOptions<ImportOptions>()
+            .Bind(configuration.GetSection(ImportOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<ImportSourceService>();
+        services.AddScoped<ImportReviewService>();
+        services.AddScoped<ImportPublisher>();
+        services.AddScoped<ImportApprovers>();
+
+        services.AddScoped<BookingPageService>();
+        services.AddScoped<BookingService>();
+        services.AddScoped<RemoteBookings>();
+        services.AddScoped<BookingEvents>();
+        services.AddScoped<BookingGuestData>();
+        services.AddSingleton<BookingEmails>();
         services.AddOptions<FeedOptions>()
             .Bind(configuration.GetSection(FeedOptions.SectionName))
             .ValidateDataAnnotations()
@@ -170,9 +203,12 @@ public static class DependencyInjection
     {
         services.AddScoped<RecurringJobScheduler>();
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
+        services.AddScoped<IJobHandler, BookingRetentionJobHandler>();
+        services.AddScoped<IJobHandler, RemoteBookingCleanupHandler>();
         services.AddScoped<IJobHandler, AccountPurgeJobHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
         services.AddScoped<IJobHandler, SendTelegramJobHandler>();
+        services.AddScoped<IJobHandler, ImportRunJobHandler>();
         services.AddScoped<IJobHandler, SendPushJobHandler>();
         services.AddScoped<IJobHandler, ProcessRemindersJobHandler>();
         services.AddScoped<IJobHandler, BuildDigestJobHandler>();
@@ -195,7 +231,12 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, AppPasswordsExportSection>();
         services.AddScoped<IDataExportSection, CalDavAccountsExportSection>();
         services.AddScoped<IDataExportSection, IcsSubscriptionsExportSection>();
+        services.AddScoped<IDataExportSection, WebhooksExportSection>();
         services.AddScoped<IDataExportSection, EventFilterExportSection>();
+        services.AddScoped<IDataExportSection, WebImportsExportSection>();
+        services.AddScoped<IDataExportSection, BookingPagesExportSection>();
+        services.AddScoped<IJobHandler, WebhookFanOutJobHandler>();
+        services.AddScoped<IJobHandler, WebhookDeliverJobHandler>();
 
         return services;
     }

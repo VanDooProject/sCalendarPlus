@@ -10,8 +10,10 @@
     "overridesPerEvent",
     "icsSubscriptions",
     "minIcsSyncMinutes",
+    "embeddedCalendars",
     "apiTokens",
-    "readOnlyApiTokens"
+    "readOnlyApiTokens",
+    "webhooks"
   ],
   "plans": [
     {
@@ -25,6 +27,7 @@
         "overridesPerEvent": 3,
         "icsSubscriptions": 1,
         "minIcsSyncMinutes": 1440,
+        "embeddedCalendars": 1,
         "importSources": 1,
         "importInterval": "weekly",
         "llmRunsPerMonth": 8,
@@ -47,6 +50,7 @@
         "overridesPerEvent": 25,
         "icsSubscriptions": 20,
         "minIcsSyncMinutes": 60,
+        "embeddedCalendars": null,
         "importSources": 10,
         "importInterval": "daily",
         "llmRunsPerMonth": 300,
@@ -69,6 +73,7 @@
         "overridesPerEvent": 100,
         "icsSubscriptions": 100,
         "minIcsSyncMinutes": 15,
+        "embeddedCalendars": null,
         "importSources": 50,
         "importInterval": "hourly",
         "llmRunsPerMonth": 2000,

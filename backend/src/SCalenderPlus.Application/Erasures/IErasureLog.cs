@@ -7,6 +7,9 @@ public static class ErasureKinds
     public const string Group = "group";
     public const string Calendar = "calendar";
     public const string Event = "event";
+
+    /// <summary>A booking whose guest's data was deleted.</summary>
+    public const string Booking = "booking";
 }
 
 /// <summary>

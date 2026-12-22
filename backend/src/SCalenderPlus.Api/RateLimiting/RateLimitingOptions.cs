@@ -31,6 +31,14 @@ public sealed class RateLimitingOptions
     [Required]
     public WindowLimit AbuseReport { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromHours(1) };
 
+    /// <summary>Per client IP: public booking pages, free times, and viewing or cancelling an appointment (fixed window).</summary>
+    [Required]
+    public WindowLimit BookingRead { get; set; } = new() { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) };
+
+    /// <summary>Per client IP: booking attempts, invalid ones included (fixed window); stops filling up calendars.</summary>
+    [Required]
+    public WindowLimit BookingCreate { get; set; } = new() { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) };
+
     /// <summary>
     /// Per signed-in user of a cookie session, all requests (sliding window): an abuse limit generous enough that
     /// normal use of the web app never reaches it (api.md §1: web sessions are exempt from plan limits).
@@ -66,6 +74,10 @@ public sealed class RateLimitingOptions
     /// </summary>
     [Required]
     public WindowLimit CalDav { get; set; } = new() { PermitLimit = 1200, Window = TimeSpan.FromMinutes(1) };
+
+    /// <summary>Per client IP: reading embedded calendars (fixed window; each month a visitor opens is one request).</summary>
+    [Required]
+    public WindowLimit EmbedRead { get; set; } = new() { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) };
 
     /// <summary>Per API token and minute, by plan (plans.md "API rate limit").</summary>
     [Required]

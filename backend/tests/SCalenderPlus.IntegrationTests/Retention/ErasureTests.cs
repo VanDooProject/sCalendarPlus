@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Permissions;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.Infrastructure.Erasures;
 using SCalenderPlus.Infrastructure.Retention;
 using SCalenderPlus.IntegrationTests.Auth;
@@ -100,7 +102,7 @@ public sealed class ErasureTests(PostgresFixture postgres) : IAsyncLifetime
         var run = await BackendProcess.RunAsync(BackendProcess.Api, ["migrate"], environment, TimeSpan.FromSeconds(90));
 
         Assert.True(run.ExitCode == 0, run.Output);
-        Assert.Contains("1 accounts, 1 groups, 2 calendars, 1 events", run.Output, StringComparison.Ordinal);
+        Assert.Contains("1 accounts, 1 groups, 2 calendars, 1 events, 0 bookings", run.Output, StringComparison.Ordinal);
         Assert.DoesNotContain(_miaEmail, run.Output, StringComparison.OrdinalIgnoreCase);
         Assert.False(await _host.QueryAsync(db => ErasureReplay.IsNeededAsync(db, Ct)));
         Assert.Equal([vicId], await _host.QueryAsync(db => db.Users.Select(u => u.Id).ToListAsync(Ct)));
@@ -112,7 +114,28 @@ public sealed class ErasureTests(PostgresFixture postgres) : IAsyncLifetime
 
         var again = await BackendProcess.RunAsync(BackendProcess.Api, ["reapply-erasures"], environment, TimeSpan.FromSeconds(90));
         Assert.True(again.ExitCode == 0, again.Output);
-        Assert.Contains("0 accounts, 0 groups, 0 calendars, 0 events", again.Output, StringComparison.Ordinal);
+        Assert.Contains("0 accounts, 0 groups, 0 calendars, 0 events, 0 bookings", again.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_deleted_account_no_longer_approves_imports()
+    {
+        var vicEmail = ApiTestHost.UniqueEmail("vic");
+        await _host.CreateUserAsync(vicEmail);
+        using var vic = await _host.SignedInClientAsync(vicEmail);
+        var source = new WebImportSource { Id = Guid.CreateVersion7(), CalendarId = await vic.CreateCalendarAsync(), Name = "Club", Url = "https://club.example/events", TimeZone = "Europe/Vienna", IntervalHours = 24 };
+        source.Approvers.Add(ImportApprover.For(source.Id, Principal.User(_miaId), notify: true));
+        await _host.QueryAsync(async db =>
+        {
+            db.Add(source);
+            return await db.SaveChangesAsync(Ct);
+        });
+        await _host.ExecuteSqlAsync($"INSERT INTO erasures (kind, subject_id, erased_at) VALUES ('account', {_miaId}, now())");
+
+        Assert.Equal(1, (await _host.Api.Services.GetRequiredService<ErasureReplay>().RunAsync(Ct)).Accounts);
+
+        Assert.Empty(await _host.QueryAsync(db => db.ImportApprovers.ToListAsync(Ct)));
+        Assert.Single(await _host.QueryAsync(db => db.WebImportSources.ToListAsync(Ct)));
     }
 
     [Fact]

@@ -15,8 +15,8 @@ using SCalenderPlus.Infrastructure.Persistence;
 namespace SCalenderPlus.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261222170619_AddErasures")]
-    partial class AddErasures
+    [Migration("20261222161636_AddChangeFeed")]
+    partial class AddChangeFeed
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -955,6 +955,16 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("event_id");
 
+                    b.Property<string>("OverridesBefore")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("overrides_before");
+
+                    b.Property<ulong>("Xid")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("xid8")
+                        .HasColumnName("xid")
+                        .HasDefaultValueSql("pg_current_xact_id()");
+
                     b.HasKey("Seq")
                         .HasName("pk_calendar_changes");
 
@@ -963,6 +973,12 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EventId", "Seq")
                         .HasDatabaseName("ix_calendar_changes_event_id_seq");
+
+                    b.HasIndex("CalendarId", "Xid", "Seq")
+                        .HasDatabaseName("ix_calendar_changes_calendar_id_xid_seq");
+
+                    b.HasIndex("EventId", "Xid", "Seq")
+                        .HasDatabaseName("ix_calendar_changes_event_id_xid_seq");
 
                     b.ToTable("calendar_changes", (string)null);
                 });
@@ -2022,30 +2038,6 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_audit_events_resource_type_resource_id_at");
 
                     b.ToTable("audit_events", (string)null);
-                });
-
-            modelBuilder.Entity("SCalenderPlus.Infrastructure.Erasures.Erasure", b =>
-                {
-                    b.Property<string>("Kind")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("kind");
-
-                    b.Property<Guid>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("subject_id");
-
-                    b.Property<Instant>("ErasedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("erased_at");
-
-                    b.HasKey("Kind", "SubjectId")
-                        .HasName("pk_erasures");
-
-                    b.HasIndex("ErasedAt")
-                        .HasDatabaseName("ix_erasures_erased_at");
-
-                    b.ToTable("erasures", (string)null);
                 });
 
             modelBuilder.Entity("SCalenderPlus.Infrastructure.Identity.AppUser", b =>

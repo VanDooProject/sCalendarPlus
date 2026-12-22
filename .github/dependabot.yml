@@ -79,7 +79,8 @@ updates:
         update-types: [minor, patch]
     ignore:
       # Runtime majors are deliberate upgrades (global.json, NODE_VERSION in ci.yml, engines in package.json).
-      - dependency-name: mcr.microsoft.com/dotnet/*
+      # Dependabot names images without their registry: `dotnet/sdk`, not `mcr.microsoft.com/dotnet/sdk`.
+      - dependency-name: dotnet/*
         update-types: [version-update:semver-major]
       - dependency-name: node
         update-types: [version-update:semver-major]

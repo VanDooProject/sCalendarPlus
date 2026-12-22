@@ -7,6 +7,9 @@
   } catch {
     // Storage unavailable: follow the system.
   }
+  if (location.pathname.indexOf('/embed/') === 0) {
+    preference = new URLSearchParams(location.search).get('theme') || preference
+  }
   var dark =
     preference === 'dark' ||
     (preference !== 'light' &&

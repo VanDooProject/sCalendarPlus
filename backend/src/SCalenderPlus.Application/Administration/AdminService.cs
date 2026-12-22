@@ -47,8 +47,8 @@ public sealed class AdminService(
     }
 
     /// <summary>
-    /// Suspends an account: no sign-in, sessions end within a minute, its feeds and share links answer 404. Its
-    /// data stays, and so does what others see of it inside the app. Admins cannot be suspended (409).
+    /// Suspends an account: no sign-in, sessions end within a minute, its feeds, share links and booking pages
+    /// answer 404. Its data stays, and so does what others see of it inside the app. Admins cannot be suspended (409).
     /// </summary>
     public async Task<AdminUser> SuspendAsync(Guid id, string reason, CancellationToken cancellationToken = default)
     {

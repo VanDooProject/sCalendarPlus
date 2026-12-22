@@ -136,15 +136,17 @@ Later in this track:
 
 ## M6 — LLM import
 
+State and gaps: [llm-import.md §9](architecture/llm-import.md#9-not-implemented). Sources, fetcher and extractor exist; their open parts (cron, per-domain throttle, cost in money, fake LLM server) keep the items below unticked.
+
 - [ ] **feat(import): import sources CRUD and scheduling** — Cron clamped to plan, next run calc (Cronos), ToS attestation, verified email required. *AC:* Free cannot set daily (402).
 - [ ] **feat(import): SSRF-safe fetcher with robots.txt and politeness** — IP range blocking, DNS pinning, redirects, size/time caps, per-domain throttle, conditional GET. *AC:* unit tests for private ranges (v4/v6), rebinding; robots disallow → source error.
 - [ ] **feat(import): ICS and JSON-LD fast paths** — Detect `text/calendar` and schema.org Event. *AC:* fixtures import without LLM call.
-- [ ] **feat(import): HTML sanitizer and change detection** — AngleSharp cleaning, token budget truncation, content hash skip. *AC:* unchanged page → `skipped_unchanged`, no quota used.
+- [x] **feat(import): HTML sanitizer and change detection** — AngleSharp cleaning, token budget truncation, content hash skip. *AC:* unchanged page → `skipped_unchanged`, no quota used.
 - [ ] **feat(import): LLM extractor abstraction with Anthropic and OpenAI-compatible providers** — Structured output schema, prompt versioning, usage/cost recording, fake extractor + fake LLM server for compose. *AC:* fixture corpus passes with recorded responses.
 - [ ] **feat(import): LLM cost guards** — Per-subject quotas (Free values during the reverse trial, plans.md principle 1), dry-run caps per user and subject, global daily Free budget, cost alerting. *AC:* exhausted Free budget defers HTML runs, ICS runs still execute; a trialing account gets the Free LLM runs per month.
-- [ ] **feat(import): validation, dedupe and update detection** — Import keys, pg_trgm fuzzy duplicates, local-edits-win, removal after 2 misses. *AC:* re-running same page creates 0 new events; moved event updates.
-- [ ] **feat(import): review queue API and UI** — Pending candidates, diff view, bulk accept/reject, edit-then-accept. *AC:* fullstack e2e with fake LLM: dry run → review → events appear.
-- [ ] **feat(import): auto-publish with confidence threshold and anomaly guard** — Pro/Team only. *AC:* anomaly (3× count) forces review.
+- [x] **feat(import): validation, dedupe and update detection** — Import keys, pg_trgm fuzzy duplicates, local-edits-win, removal after 2 misses. *AC:* re-running same page creates 0 new events; moved event updates.
+- [x] **feat(import): review queue API and UI** — Pending candidates, diff view, bulk accept/reject, edit-then-accept. *AC:* fullstack e2e with fake LLM: dry run → review → events appear.
+- [x] **feat(import): auto-publish with confidence threshold and anomaly guard** — Pro/Team only. *AC:* anomaly (3× count) forces review.
 - [x] **feat(import): ICS subscription import** — Scheduled `ics.sync` reusing upload parser and dedupe. *AC:* changed upstream event updates, removed one is cancelled after 2 misses.
 - [ ] **ci: import evaluation workflow** — Manual/weekly real-provider run reporting precision/recall. *AC:* report artifact uploaded.
 
@@ -163,11 +165,11 @@ Later in this track:
 - [x] **feat(web): full-text search** — Within permissions, `Le ≥ read` only. *AC:* search never matches `none` or `free_busy` events (authz test).
 - [x] **feat(web): categories and filters** — *AC:* category filter persists per user and appears in feeds as CATEGORIES.
 - [x] **feat(api): personal API tokens** — Scoped PATs, plan limits. *AC:* scope without `events:write` → 403 on POST /events.
-- [ ] **feat(api): webhooks** — Signed webhooks with retries and delivery log, evaluated as owner. *AC:* signature verification sample passes; plan limits enforced.
+- [x] **feat(api): webhooks** — Signed webhooks with retries and delivery log, evaluated as owner. *AC:* signature verification sample passes; plan limits enforced.
 - [ ] **feat(auth): passkeys** — .NET 10 Identity passkeys. *AC:* Playwright virtual authenticator test passes.
 - [ ] **feat(auth): session management** — List/revoke sessions, "sign out everywhere" (the feed-token rotation option is still open). *AC:* revoked session cookie → 401.
 - [ ] **feat(auth): OAuth login (Google, Microsoft, Apple)** — Hosted service only, off unless configured; Apple follows with the iOS app. *AC:* account linking to existing email requires verification.
-- [ ] **feat(web): embeddable calendar widget** — Share-link based iframe, "Powered by" on Free, abuse report link. *AC:* widget shows only what the link level allows.
+- [x] **feat(web): embeddable calendar widget** — Share-link based iframe, "Powered by" on Free, abuse report link. *AC:* widget shows only what the link level allows.
 
 **→ Paid launch (v1).**
 
@@ -177,9 +179,9 @@ Later in this track:
 - [x] **feat(caldav): read-only sync** — PROPFIND, calendar-query, multiget, sync-collection (incl. deletes when access drops). *AC:* free/busy stripping identical to feeds (shared golden files). *Status:* done, same renderer as the feeds.
 - [x] **feat(caldav): write support with per-event ACL enforcement** — PUT/DELETE with If-Match, privilege sets, 403 need-privileges, plan gate. *AC:* fixture tests per client; read-only event PUT → 403. *Status:* done; protocol tests instead of recorded fixtures per client.
 - [x] **feat(caldav): client for external calendars** — Connect accounts (Zoho, iCloud, Fastmail, Nextcloud, …), sync calendars both ways or receive only, live access for booking pages. *AC:* changes and deletions arrive on both sides without echo; data we don't store survives. *Status:* done; tested with Radicale, real accounts still to be checked.
-- [ ] **feat(api): incremental changes endpoint** — `/changes?since=` with access-loss deletes. *AC:* event restricted to `none` appears as delete for that user.
-- [ ] **feat(web): availability view and conflict warnings** — *AC:* busy blocks respect permissions.
-- [ ] **feat(api): event revisions and restore** — *AC:* restore creates new revision and audit entry.
+- [x] **feat(api): incremental changes endpoint** — `/changes?since=` with access-loss deletes. *AC:* event restricted to `none` appears as delete for that user.
+- [x] **feat(web): availability view and conflict warnings** — *AC:* busy blocks respect permissions.
+- [x] **feat(api): event revisions and restore** — *AC:* restore creates new revision and audit entry.
 - [x] **feat(web): offline read cache** — *AC:* agenda of next 14 days visible offline.
 - [x] **feat(api): admin console** — Users, subscriptions, abuse flags, feature flags, import cost dashboard. *AC:* admin-only authz tested. (Import cost dashboard and subscriptions follow with M6 and M5; the console shows the plan.)
 - [x] **perf: load tests for feeds and window queries** — k6 scenarios ([load-tests.md](development/load-tests.md)). *AC:* 200 feed req/s with 90 % 304 on 2 vCPU api.
@@ -190,7 +192,8 @@ Later in this track:
 - Native iOS/Android apps on OAuth2 PKCE (OpenIddict); `Idempotency-Key`.
 - Custom roles, nested groups, SSO (Team).
 - Per-occurrence permission overrides; event share links (anonymous single-event sharing).
-- Attachments (S3), event comments, booking pages, calendar archive, iTIP for external attendees.
+- Attachments (S3), event comments, calendar archive, iTIP for external attendees.
+- Booking pages (the basics are implemented, architecture/booking.md): approval, reminders, rescheduling by the guest, plan limits.
 - Headless rendering for JS-heavy import sources; multi-page imports.
 
 ---

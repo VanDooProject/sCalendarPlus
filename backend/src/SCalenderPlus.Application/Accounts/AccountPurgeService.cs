@@ -10,6 +10,7 @@ using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
+using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Permissions;
@@ -136,6 +137,7 @@ public sealed class AccountPurgeService(
         await LeaveGroupsAsync(userId, summary, ct).ConfigureAwait(false);
         await DeletePersonalCalendarsAsync(userId, summary, ct).ConfigureAwait(false);
         await RemoveGrantsAsync(userId, summary, ct).ConfigureAwait(false);
+        await RemoveApproverAsync(userId, ct).ConfigureAwait(false);
         await shares.RemoveUserOverridesAsync(userId, ct).ConfigureAwait(false);
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
@@ -262,6 +264,20 @@ public sealed class AccountPurgeService(
 
         db.CalendarGrants.RemoveRange(grants);
         summary.GrantsRemoved = grants.Count;
+    }
+
+    /// <summary>The account as approver of web page imports (no foreign key). An import without approvers left falls back to the calendar's managers.</summary>
+    private async Task RemoveApproverAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var approvers = await db.ImportApprovers
+            .Where(a => a.PrincipalType == PrincipalType.User && a.PrincipalId == userId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var approver in approvers)
+        {
+            audit.Record(ImportAuditActions.ApproverRemovedWithUser, ImportAuditActions.ResourceType, approver.SourceId.ToString(), approver.Principal.ToString(), null);
+        }
+
+        db.ImportApprovers.RemoveRange(approvers);
     }
 
     /// <summary>The <c>user.deleted</c> audit snapshot: counts only.</summary>

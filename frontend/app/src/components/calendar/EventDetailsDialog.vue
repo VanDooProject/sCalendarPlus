@@ -24,6 +24,7 @@ import { useClock } from '@/composables/timeFormat'
 import { levelAtLeast } from '@/lib/calendarLevels'
 import { isEditable } from '@/lib/calendarView'
 import { originalStart } from '@/lib/eventForm'
+import { formatWhen } from '@/lib/eventTimes'
 import { describeRule } from '@/lib/recurrenceText'
 
 /** Details of an event; `edit` opens the event dialog when the user may change it. */
@@ -41,34 +42,10 @@ const emit = defineEmits<{ edit: []; move: [] }>()
 const { t, locale } = useI18n()
 const clock = useClock()
 
-/** "Mon, 2 Nov · 18:00 – 20:00" in the user's zone; all-day events as dates (end exclusive). */
-const when = computed(() => {
-  const e = props.event
-  if (!e) return ''
-  if (e.allDay && e.start.date && e.end.date) {
-    const format = new Intl.DateTimeFormat(locale.value, {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    })
-    const start = new Date(`${e.start.date}T00:00:00Z`)
-    const last = new Date(Date.parse(`${e.end.date}T00:00:00Z`) - 86_400_000)
-    return last > start ? format.formatRange(start, last) : format.format(start)
-  }
-  if (!e.start.utc || !e.end.utc) return ''
-  const format = new Intl.DateTimeFormat(locale.value, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'long',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: props.timeZone,
-    ...clock.value,
-  })
-  return format.formatRange(new Date(e.start.utc), new Date(e.end.utc))
-})
+/** In the user's zone and clock. */
+const when = computed(() =>
+  props.event ? formatWhen(props.event, props.timeZone, locale.value, clock.value) : '',
+)
 
 const level = computed(() => {
   const e = props.event

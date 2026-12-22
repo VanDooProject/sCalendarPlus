@@ -34,6 +34,12 @@ export const groups = {
   fullEmail: 'full@example.com',
 } as const
 
+/** Secrets of the website links the MSW embed mocks always know (`mockEmbedTokens` in mocks/embed.ts). */
+export const embedTokens = {
+  read: 'mockEmbedRead'.padEnd(43, 'x'),
+  busy: 'mockEmbedBusy'.padEnd(43, 'x'),
+} as const
+
 /** Mock mode starts signed in; this makes every page load of `page` start signed out. */
 export async function startSignedOut(page: Page) {
   await page.addInitScript(() => localStorage.setItem('scal.mock.session', 'signed-out'))
@@ -56,6 +62,24 @@ export const calendars = {
   frozen: '0192f2c4-0000-7000-8000-000000000305',
   eve: '0192f2c4-0000-7000-8000-000000000005',
   planLimitName: 'Over the limit',
+} as const
+
+/** The booking page and appointment of the MSW booking mocks (frontend/packages/api-client/src/mocks/bookings.ts). */
+export const booking = {
+  pageId: '0192f2c4-0000-7000-8000-000000000801',
+  slug: 'first-call',
+  token: 'mock-booking-token',
+} as const
+
+/**
+ * Web page imports of the MSW mocks (frontend/packages/api-client/src/mocks/webImports.ts):
+ * "League fixtures" of "FC Lions – Club" with three entries that wait for approval.
+ */
+export const webImports = {
+  fixtures: '0192f2c4-0000-7000-8000-000000000701',
+} as const
+export const approvals = {
+  created: '0192f2c4-0000-7000-8000-000000000721',
 } as const
 
 /**

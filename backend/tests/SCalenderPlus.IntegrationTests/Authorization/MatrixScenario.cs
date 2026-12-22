@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
@@ -7,8 +8,10 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using NodaTime.Text;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Events;
@@ -16,14 +19,19 @@ using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Subscriptions;
+using SCalenderPlus.Application.Webhooks;
+using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Core.Administration;
+using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
+using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.Core.Users;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Persistence;
 using SCalenderPlus.IntegrationTests.Infrastructure;
@@ -83,7 +91,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _api = new HostFactory<ApiProgram>(TestSettings.For(await postgres.CreateDatabaseAsync(), autoMigrate: true));
+        _api = new HostFactory<ApiProgram>(TestSettings.For(await postgres.CreateMigratedDatabaseAsync(), autoMigrate: true));
         using var _ = _api.CreateClient(); // start the host: migrations run before it serves
         await SeedAsync();
     }
@@ -96,7 +104,8 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedUserAsync(Actors.OtherUser.Name, emailConfirmed: true);
         await SeedUserAsync(Actors.FreshSession.Name, emailConfirmed: true, signIn: false);
         await SeedUserAsync(Actors.Leaver.Name, emailConfirmed: true);
-        await SeedSessionAsync(Actors.FreshSession.Name);
+        await SeedUserAsync(Actors.SessionOwner.Name, emailConfirmed: true, signIn: false);
+        await SeedSessionAsync(Actors.SessionOwner.Name);
         await SeedPasskeyAsync(Actors.FreshSession.Name);
         await SeedExternalLoginAsync(Actors.FreshSession.Name);
         await SeedUserAsync(Actors.TwoFactorUser.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
@@ -176,6 +185,16 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
             await SeedEventAsync(name, "lions", Actors.GroupAdmin.Name, new EventRecurrenceInput("FREQ=WEEKLY;COUNT=10"));
         }
 
+        // Imports from web pages: "lions" with one waiting entry, approved by the viewer besides the managers.
+        await SeedWebImportAsync("lions");
+        await SeedWebImportAsync("lions-doomed");
+
+        // Booking pages: "lions" (admin and owner manage the calendar) with one appointment per successful cancel,
+        // and one page per successful delete.
+        await SeedBookingPageAsync("lions", "lions", Actors.GroupAdmin.Name, "kept", "cancelled-by-admin", "cancelled-by-owner", "cancelled-by-guest", "deleted-by-admin", "deleted-by-owner");
+        await SeedBookingPageAsync("lions-deleted-by-admin", "lions", Actors.GroupAdmin.Name);
+        await SeedBookingPageAsync("lions-deleted-by-owner", "lions", Actors.GroupAdmin.Name);
+
         // Feeds (M4): feed links of "user" (one read by the anonymous feed case, one each for revoke and rotate) and
         // share links of "lions" (one read by the anonymous share-link feed case, one per successful revoke).
         foreach (var name in new[] { "user", "user-revoked", "user-rotated" })
@@ -207,6 +226,79 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         {
             await SeedIcsSubscriptionAsync(name, "lions");
         }
+
+        foreach (var name in new[] { "lions", "lions-removed" })
+        {
+            await SeedWebhookAsync(name, "lions");
+        }
+
+        await SeedShareLinkAsync("lions-website", "lions", embed: true);
+    }
+
+    /// <summary>An import of the calendar "lions" with an entry that waits for approval; resources <c>web-import:{name}</c> and <c>approval:{name}</c>.</summary>
+    private async Task SeedWebImportAsync(string name)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var viewer = Principal.User(Guid.Parse(Get("user:" + Actors.GroupViewer.Name)));
+        var view = await scope.ServiceProvider.GetRequiredService<ImportSourceService>().CreateAsync(
+            Guid.Parse(Get("user:" + Actors.GroupOwner.Name)),
+            Guid.Parse(Get("calendar:lions")),
+            new ImportSourceInput(Name: name, Url: "https://club.example/events", Approvers: [new ApproverInput(viewer, Notify: false)]),
+            termsAccepted: true);
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        var now = SystemClock.Instance.GetCurrentInstant();
+        var day = LocalDatePattern.Iso.Format(now.InUtc().Date.PlusDays(30));
+        var content = new ImportedEvent("Cup", false, day + "T18:00:00", day + "T20:00:00", "Europe/Berlin", null, null, null, EventStatus.Confirmed);
+        var candidate = new ImportCandidate
+        {
+            Id = Guid.CreateVersion7(),
+            SourceId = view.Source.Id,
+            Key = "cup",
+            Proposed = content,
+            Original = content,
+            Fields = ImportFields.All,
+            Confidence = 1,
+            EndsAt = content.ToTimes()!.EndUtc,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.ImportCandidates.Add(candidate);
+        await db.SaveChangesAsync();
+        Set("web-import:" + name, view.Source.Id.ToString());
+        Set("approval:" + name, candidate.Id.ToString());
+    }
+
+    /// <summary>
+    /// A booking page of a seeded calendar, open around the clock, with one appointment per name: resources
+    /// <c>booking-page:{calendar}{suffix}</c>, <c>booking-slug:…</c>, <c>booking-slot:…</c> (a time that stays free),
+    /// <c>booking:{name}</c> and <c>booking-token:{name}</c>.
+    /// </summary>
+    private async Task SeedBookingPageAsync(string name, string calendar, string actor, params string[] bookings)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var page = (await scope.ServiceProvider.GetRequiredService<BookingPageService>().CreateAsync(
+            Guid.Parse(Get("user:" + actor)),
+            Guid.Parse(Get("calendar:" + calendar)),
+            new BookingPageSettings(
+                name,
+                "Europe/Berlin",
+                DurationMinutes: 60,
+                new BookingHours(Enum.GetValues<IsoDayOfWeek>().Where(d => d != IsoDayOfWeek.None).ToDictionary(d => d, _ => (IReadOnlyList<MinuteRange>)[new MinuteRange(0, 1440)]), []),
+                new BookingForm([])))).Page;
+        Set("booking-page:" + name, page.Id.ToString());
+        Set("booking-slug:" + name, page.Slug);
+
+        var service = scope.ServiceProvider.GetRequiredService<BookingService>();
+        var tomorrow = SystemClock.Instance.GetCurrentInstant().InZone(DateTimeZoneProviders.Tzdb["Europe/Berlin"]).Date.PlusDays(1);
+        var slots = (await service.SlotsAsync(page.Slug, tomorrow, tomorrow)).Slots;
+        for (var i = 0; i < bookings.Length; i++)
+        {
+            var created = await service.BookAsync(page.Slug, new NewBooking(slots[i].Start, "Guest", new Dictionary<string, JsonElement>()));
+            Set("booking:" + bookings[i], created.View.Booking.Id.ToString());
+            Set("booking-token:" + bookings[i], created.Token);
+        }
+
+        Set("booking-slot:" + name, slots[^1].Start.ToString());
     }
 
     /// <summary>An aggregate feed link of <paramref name="actor"/>: resources <c>feed-token:{name}</c> and <c>feed-secret:{name}</c>.</summary>
@@ -263,15 +355,24 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
     }
 
     /// <summary>A read share link of the calendar, created by the group admin: resources <c>share-link:{name}</c> and <c>share-secret:{name}</c>.</summary>
-    private async Task SeedShareLinkAsync(string name, string calendar)
+    private async Task SeedShareLinkAsync(string name, string calendar, bool embed = false)
     {
         await using var scope = Api.Services.CreateAsyncScope();
         var issued = await scope.ServiceProvider.GetRequiredService<ShareLinkService>()
-            .CreateAsync(Guid.Parse(Get("user:" + Actors.GroupAdmin.Name)), Guid.Parse(Get("calendar:" + calendar)), CalendarLevel.Read, name, null);
+            .CreateAsync(Guid.Parse(Get("user:" + Actors.GroupAdmin.Name)), Guid.Parse(Get("calendar:" + calendar)), CalendarLevel.Read, name, null, embed);
         Set("share-link:" + name, issued.Link.Id.ToString());
         Set("share-secret:" + name, issued.Secret);
     }
 
+    /// <summary>A webhook of the group member on the calendar: resource <c>webhook:{name}</c>.</summary>
+    private async Task SeedWebhookAsync(string name, string calendar)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var (view, _) = await scope.ServiceProvider.GetRequiredService<WebhookService>().CreateAsync(
+            Guid.Parse(Get("user:" + Actors.GroupMember.Name)),
+            new WebhookInput(name, "https://example.test/hook", [Guid.Parse(Get("calendar:" + calendar))], [Core.Webhooks.WebhookEventTypes.EventCreated], null));
+        Set("webhook:" + name, view.Webhook.Id.ToString());
+    }
 
     /// <summary>A subscription of the calendar, added by the group admin: resource <c>ics-subscription:{name}</c>.</summary>
     private async Task SeedIcsSubscriptionAsync(string name, string calendar)

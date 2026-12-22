@@ -5,6 +5,7 @@ using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Configuration;
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Persistence;
@@ -20,6 +21,7 @@ public sealed record IssuedShareLink(ShareLink Link, string Secret, Uri Url, Uri
 /// Anonymous share links of calendars (permissions.md §3, api.md "Share links"): calendar managers create links with
 /// level <c>free_busy</c> or <c>read</c> (<see cref="AccessPolicy.CanCreateShareLink"/>), which act as a ceiling for
 /// their holders in the feed <c>/ical/v1/s/{token}.ics</c>. The secret is shown once and stored as SHA-256 only;
+/// links made for websites (<see cref="ShareLink.Embed"/>) also open the widget and count against the plan;
 /// revoking keeps the row and the feed answers 404 at once. Changes of links are changes of access: they take
 /// <see cref="AccessFence"/> before the caller's level is read. Every change bumps the calendar's <c>acl_version</c>
 /// and is audited on the calendar.
@@ -31,6 +33,7 @@ public sealed class ShareLinkService(
     AclVersions versions,
     IAuditLog audit,
     FeatureFlagService features,
+    IEntitlementService entitlements,
     IOptions<FeedOptions> options,
     IOptions<AppOptions> app,
     IClock clock)
@@ -47,6 +50,10 @@ public sealed class ShareLinkService(
     /// Creates a link (<c>manage</c>; level <c>free_busy</c> or <c>read</c>, else 400; frozen calendars 409; at most
     /// <see cref="FeedOptions.MaxShareLinksPerCalendar"/> active links, 409).
     /// </summary>
+    /// <param name="embed">
+    /// For a website: also opens in the widget. The first one of a calendar needs room in the plan
+    /// (<see cref="Core.Entitlements.PlanLimit.EmbeddedCalendars"/>, 402).
+    /// </param>
     /// <param name="expiresInDays">1 … <see cref="ShareLink.MaxExpiryDays"/>; null = never expires.</param>
     public async Task<IssuedShareLink> CreateAsync(
         Guid actorId,
@@ -54,6 +61,7 @@ public sealed class ShareLinkService(
         CalendarLevel level,
         string? label,
         int? expiresInDays,
+        bool embed = false,
         CancellationToken cancellationToken = default)
     {
         await features.RequireAsync(Features.ShareLinks, cancellationToken).ConfigureAwait(false);
@@ -82,6 +90,13 @@ public sealed class ShareLinkService(
                 throw CalendarErrors.Frozen();
             }
 
+            // Always subject before calendar: concurrent creations for two calendars of one subject cannot deadlock.
+            var subject = await CalendarAudit.PlanSubjectAsync(db, loaded.Calendar, ct).ConfigureAwait(false);
+            if (embed)
+            {
+                await db.LockAsync(subject.BillingOwnerId, ct).ConfigureAwait(false);
+            }
+
             await db.LockAsync(calendarId, ct).ConfigureAwait(false);
             var active = await db.ShareLinks.CountAsync(l => l.CalendarId == calendarId && l.RevokedAt == null, ct).ConfigureAwait(false);
             if (active >= options.Value.MaxShareLinksPerCalendar)
@@ -90,6 +105,15 @@ public sealed class ShareLinkService(
             }
 
             var now = clock.Now();
+            if (embed)
+            {
+                var embedded = await EmbeddedCalendarsAsync(subject.BillingOwnerId, now, ct).ConfigureAwait(false);
+                if (!embedded.Contains(calendarId))
+                {
+                    await entitlements.EnsureCanEmbedCalendarAsync(subject, embedded.Count, ct).ConfigureAwait(false);
+                }
+            }
+
             var secret = SecretTokens.Generate();
             var link = new ShareLink
             {
@@ -97,6 +121,7 @@ public sealed class ShareLinkService(
                 CalendarId = calendarId,
                 TokenHash = SecretTokens.Hash(secret),
                 Level = level,
+                Embed = embed,
                 Label = trimmed,
                 ExpiresAt = expiresInDays is { } days ? now + Duration.FromDays(days) : null,
                 CreatedBy = actorId,
@@ -104,7 +129,7 @@ public sealed class ShareLinkService(
             };
             db.ShareLinks.Add(link);
             await versions.BumpCalendarAsync(calendarId, ct).ConfigureAwait(false);
-            audit.Record(ShareLinkAuditActions.Created, CalendarAuditActions.ResourceType, calendarId.ToString(), null, State(link), await CalendarAudit.BillingSubjectAsync(db, loaded.Calendar, ct).ConfigureAwait(false));
+            audit.Record(ShareLinkAuditActions.Created, CalendarAuditActions.ResourceType, calendarId.ToString(), null, State(link), subject.BillingOwnerId);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             var url = FeedUrls.ShareLink(app.Value.PublicBaseUrl, secret);
             return new IssuedShareLink(link, secret, url, FeedUrls.Webcal(url));
@@ -135,11 +160,21 @@ public sealed class ShareLinkService(
             return await db.SaveChangesAsync(ct).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
 
+    /// <summary>The calendars of a plan subject that have an active website link.</summary>
+    private async Task<List<Guid>> EmbeddedCalendarsAsync(Guid billingOwnerId, Instant now, CancellationToken cancellationToken) =>
+        await db.ShareLinks
+            .Where(l => l.Embed && l.RevokedAt == null && (l.ExpiresAt == null || l.ExpiresAt > now)
+                && db.Calendars.Any(c => c.Id == l.CalendarId
+                    && (c.OwnerUserId == billingOwnerId || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == billingOwnerId))))
+            .Select(l => l.CalendarId).Distinct()
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     private static object State(ShareLink link) => new
     {
         ShareLinkId = link.Id,
         Level = PermissionLevels.Format(link.Level),
         link.Label,
+        link.Embed,
         link.ExpiresAt,
     };
 }

@@ -19,12 +19,14 @@ namespace SCalenderPlus.Api.RateLimiting;
 /// IPv6 grouped by /64), fixed windows, on the anonymous auth endpoints.</item>
 /// <item><see cref="InviteCreate"/> and <see cref="InviteAccept"/> policies: per signed-in user, fixed windows
 /// (invite-email spam, invite-token guessing); <see cref="InvitePreview"/> per client IP (anonymous token guessing).</item>
+/// <item><see cref="BookingRead"/> and <see cref="BookingCreate"/> policies: per client IP on the public booking endpoints.</item>
 /// <item><see cref="ExternalFetch"/> policy: per signed-in user, fixed window, on the endpoints that fetch external calendars.</item>
 /// <item><see cref="CalDav"/> policy: per client IP; syncing devices make bursts of requests, so it only stops abuse.</item>
 /// <item><see cref="Feed"/> policy: per feed token (the <c>{token}</c> route value, hashed, <c>u:</c>/<c>s:</c> for
 /// personal and share-link feeds), token bucket (60/h, burst 10); and, as part of the global limiter, per client
 /// IP over all feed requests (<see cref="RateLimitingOptions.FeedPerClient"/>, 600/h), which also throttles
 /// requests for unknown tokens.</item>
+/// <item><see cref="EmbedRead"/> policy: per client IP on the public endpoints of embedded calendars.</item>
 /// <item>Global limiter: per signed-in user for cookie sessions (generous sliding window); per API token by
 /// plan (<see cref="ApiTokenAuthenticationType"/>), with <c>RateLimit-Limit</c> and <c>RateLimit-Remaining</c> headers; anonymous requests are only limited by
 /// the endpoint policies.</item>
@@ -38,10 +40,13 @@ public static class RateLimitingSetup
     public const string InviteCreate = "invite-create";
     public const string InviteAccept = "invite-accept";
     public const string InvitePreview = "invite-preview";
+    public const string BookingRead = "booking-read";
+    public const string BookingCreate = "booking-create";
     public const string AbuseReport = "abuse-report";
     public const string Feed = "feed";
     public const string ExternalFetch = "external-fetch";
     public const string CalDav = "caldav";
+    public const string EmbedRead = "embed-read";
 
     /// <summary>
     /// <see cref="ClaimsIdentity.AuthenticationType"/> of API token identities; they also have a <see cref="PlanClaim"/> and a <see cref="TokenIdClaim"/>.
@@ -56,7 +61,7 @@ public static class RateLimitingSetup
             .Bind(configuration.GetSection(RateLimitingOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(
-                o => Valid(o.Auth) && Valid(o.SignUp) && Valid(o.Session) && Valid(o.InviteCreate) && Valid(o.InviteAccept) && Valid(o.InvitePreview) && Valid(o.AbuseReport) && Valid(o.FeedPerClient) && Valid(o.CalDav) && Valid(o.ExternalFetch)
+                o => Valid(o.Auth) && Valid(o.SignUp) && Valid(o.Session) && Valid(o.InviteCreate) && Valid(o.InviteAccept) && Valid(o.InvitePreview) && Valid(o.BookingRead) && Valid(o.BookingCreate) && Valid(o.AbuseReport) && Valid(o.FeedPerClient) && Valid(o.CalDav) && Valid(o.ExternalFetch) && Valid(o.EmbedRead)
                     && o.Feed is { TokenLimit: >= 1, TokensPerPeriod: >= 1 } && o.Feed.ReplenishmentPeriod >= TimeSpan.FromSeconds(1) && o.Feed.ReplenishmentPeriod <= TimeSpan.FromDays(1),
                 "RateLimiting: every PermitLimit/TokenLimit must be ≥ 1 and every Window/ReplenishmentPeriod between 1 second and 1 day.")
             .ValidateOnStart();
@@ -72,9 +77,12 @@ public static class RateLimitingSetup
             options.AddPolicy(InviteCreate, context => FixedWindowPerUser(context, InviteCreate, settings.InviteCreate));
             options.AddPolicy(InviteAccept, context => FixedWindowPerUser(context, InviteAccept, settings.InviteAccept));
             options.AddPolicy(InvitePreview, context => FixedWindowPerClient(context, InvitePreview, settings.InvitePreview));
+            options.AddPolicy(BookingRead, context => FixedWindowPerClient(context, BookingRead, settings.BookingRead));
+            options.AddPolicy(BookingCreate, context => FixedWindowPerClient(context, BookingCreate, settings.BookingCreate));
             options.AddPolicy(AbuseReport, context => FixedWindowPerClient(context, AbuseReport, settings.AbuseReport));
             options.AddPolicy(ExternalFetch, context => FixedWindowPerUser(context, ExternalFetch, settings.ExternalFetch));
             options.AddPolicy(CalDav, context => FixedWindowPerClient(context, CalDav, settings.CalDav));
+            options.AddPolicy(EmbedRead, context => FixedWindowPerClient(context, EmbedRead, settings.EmbedRead));
             options.AddPolicy(Feed, context => BucketPerFeed(context, settings.Feed));
             options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
                 PartitionedRateLimiter.Create<HttpContext, string>(context => GlobalPartition(context.User, settings)),

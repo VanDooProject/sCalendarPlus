@@ -38,13 +38,20 @@ function limitProperties(): string[] {
   )
 }
 
-/** `public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, … };` per plan. */
-function planDefaults(): Map<string, Map<string, number | boolean>> {
-  const plans = new Map<string, Map<string, number | boolean>>()
-  const pattern = /public PlanLimitOptions (\w+) \{ get; set; \} = new\(\)\s*(?:\{([^}]*)\})?\s*;/g
-  for (const [, plan, initializer] of source.matchAll(pattern)) {
-    const values = new Map<string, number | boolean>()
-    for (const assignment of (initializer ?? '').split(',')) {
+type Defaults = Map<string, number | boolean>
+
+/**
+ * `public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, …, Import = new() { … } };`
+ * per plan: its own limits and those of web page imports.
+ */
+function planDefaults(): Map<string, { limits: Defaults; imports: Defaults }> {
+  const plans = new Map<string, { limits: Defaults; imports: Defaults }>()
+  const pattern =
+    /public PlanLimitOptions (\w+) \{ get; set; \} = new\(\)\s*(?:\{((?:[^{}]|\{[^{}]*\})*)\})?\s*;/g
+  const nested = /,?\s*Import = new\(\) \{([^{}]*)\}/
+  const parse = (plan: string, initializer: string) => {
+    const values: Defaults = new Map()
+    for (const assignment of initializer.split(',')) {
       if (assignment.trim() === '') continue
       const match = /^\s*(\w+)\s*=\s*(?:(true|false)|(\d+)(?:\s*\*\s*(\d+))?)\s*$/.exec(assignment)
       if (match === null) throw new Error(`Unexpected initializer of ${plan}: "${assignment}"`)
@@ -54,7 +61,13 @@ function planDefaults(): Map<string, Map<string, number | boolean>> {
         flag === undefined ? Number(factor) * Number(times ?? 1) : flag === 'true',
       )
     }
-    plans.set(camel(plan!), values)
+    return values
+  }
+  for (const [, plan, initializer = ''] of source.matchAll(pattern)) {
+    plans.set(camel(plan!), {
+      limits: parse(plan!, initializer.replace(nested, '')),
+      imports: parse(plan!, nested.exec(initializer)?.[1] ?? ''),
+    })
   }
   return plans
 }
@@ -75,7 +88,7 @@ describe('plans.json matches the backend defaults (PlansOptions)', () => {
     const defaults = planDefaults()
     expect([...defaults.keys()].sort()).toEqual(['free', 'pro', 'selfHost', 'team'])
     for (const plan of catalogue.plans) {
-      const backend = defaults.get(plan.id)
+      const backend = defaults.get(plan.id)?.limits
       expect(backend, plan.id).toBeDefined()
       for (const key of catalogue.backendLimits) {
         expect(plan.limits[key], `${plan.id}.${key}`).toBe(backend!.get(key) ?? missing(key))
@@ -85,7 +98,20 @@ describe('plans.json matches the backend defaults (PlansOptions)', () => {
       }
     }
     // Self-host is unlimited by default and not on the pricing table.
-    expect(defaults.get('selfHost')!.size).toBe(0)
+    expect(defaults.get('selfHost')!.limits.size).toBe(0)
+    expect(defaults.get('selfHost')!.imports.size).toBe(0)
+  })
+
+  it('has the backend defaults of web page imports', () => {
+    const hours = { weekly: 168, daily: 24, hourly: 1 }
+    const defaults = planDefaults()
+    for (const { id, limits } of catalogue.plans) {
+      const imports = defaults.get(id)!.imports
+      expect(limits.importSources, id).toBe(imports.get('sources') ?? null)
+      expect(limits.llmRunsPerMonth, id).toBe(imports.get('llmRunsPerMonth') ?? null)
+      expect(hours[limits.importInterval], id).toBe(imports.get('minIntervalHours') ?? 1)
+      expect(limits.autoPublish, id).toBe(imports.get('autoPublish') ?? true)
+    }
   })
 
   it('has the backend default trial length', () => {
