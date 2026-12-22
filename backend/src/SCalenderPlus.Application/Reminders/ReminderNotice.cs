@@ -26,7 +26,7 @@ public sealed class ReminderNotice(IOptions<AppOptions> options, IOptions<BrandO
         ArgumentNullException.ThrowIfNull(due);
         var german = IsGerman(user);
         var zone = ZoneOf(user);
-        List<string> paragraphs = [When(due.Times, zone, german)];
+        List<string> paragraphs = [When(due.Times, user)];
         if (!string.IsNullOrWhiteSpace(due.Location))
         {
             paragraphs.Add(due.Location);
@@ -44,10 +44,14 @@ public sealed class ReminderNotice(IOptions<AppOptions> options, IOptions<BrandO
     public Uri DayLink(LocalDate day) =>
         new($"{options.Value.PublicBaseUrl.TrimEnd('/')}/calendar?view=day&date={day.ToString("uuuu-MM-dd", CultureInfo.InvariantCulture)}");
 
-    /// <summary><c>Mon, 2 Nov 2026, 18:00 – 20:00</c> in the user's zone; all-day events as dates.</summary>
-    public static string When(EventTimes times, DateTimeZone zone, bool german)
+    /// <summary><c>Mon, 2 Nov 2026, 18:00 – 20:00</c> in the user's zone, on the 12-hour clock only if chosen in the profile; all-day events as dates.</summary>
+    public static string When(EventTimes times, UserSummary user)
     {
         ArgumentNullException.ThrowIfNull(times);
+        ArgumentNullException.ThrowIfNull(user);
+        var german = IsGerman(user);
+        var zone = ZoneOf(user);
+        var twelveHours = user.TimeFormat == "12h";
         if (times.AllDay)
         {
             var first = times.StartDate!.Value;
@@ -57,10 +61,10 @@ public sealed class ReminderNotice(IOptions<AppOptions> options, IOptions<BrandO
 
         var start = times.StartUtc.InZone(zone).LocalDateTime;
         var end = times.EndUtc.InZone(zone).LocalDateTime;
-        var from = $"{Date(start.Date, german)}, {Time(start)}";
+        var from = $"{Date(start.Date, german)}, {Time(start, twelveHours)}";
         return start == end ? from
-            : start.Date == end.Date ? $"{from} – {Time(end)}"
-            : $"{from} – {Date(end.Date, german)}, {Time(end)}";
+            : start.Date == end.Date ? $"{from} – {Time(end, twelveHours)}"
+            : $"{from} – {Date(end.Date, german)}, {Time(end, twelveHours)}";
     }
 
     public static bool IsGerman(UserSummary user) => string.Equals(user?.Locale, "de", StringComparison.Ordinal);
@@ -76,5 +80,6 @@ public sealed class ReminderNotice(IOptions<AppOptions> options, IOptions<BrandO
             : string.Create(CultureInfo.InvariantCulture, $"{_weekdaysEn[weekday]}, {date.Day} {_monthsEn[date.Month - 1]} {date.Year}");
     }
 
-    private static string Time(LocalDateTime time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);
+    private static string Time(LocalDateTime time, bool twelveHours) =>
+        time.ToString(twelveHours ? "h:mm tt" : "HH:mm", CultureInfo.InvariantCulture);
 }

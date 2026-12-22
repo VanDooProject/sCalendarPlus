@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { CloudOff, MapPin } from '@lucide/vue'
 import { UiButton } from '@scalenderplus/ui'
 import { offlineAgendaDays, type OfflineAgenda, type OfflineEvent } from '@/lib/offlineAgenda'
+import { clockOptions } from '@/lib/timeFormat'
 
 /** The agenda stored on this device (read-only), shown while the server can't be reached. */
 const props = defineProps<{
@@ -15,6 +16,8 @@ const props = defineProps<{
 defineEmits<{ retry: [] }>()
 
 const { t, locale } = useI18n()
+/** From the stored agenda: opened offline, there is no profile to ask. */
+const clock = computed(() => clockOptions(props.agenda.timeFormat))
 
 const days = computed(() => offlineAgendaDays(props.agenda).filter((d) => d.events.length > 0))
 const savedAt = computed(() =>
@@ -22,6 +25,7 @@ const savedAt = computed(() =>
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: props.agenda.timeZone,
+    ...clock.value,
   }).format(new Date(props.agenda.savedAt)),
 )
 const dayTitle = (date: string) =>
@@ -42,6 +46,7 @@ function timeOf(event: OfflineEvent, date: string): string {
     hour: 'numeric',
     minute: '2-digit',
     timeZone: zone,
+    ...clock.value,
   })
   const start = new Date(event.start)
   const end = new Date(event.end)

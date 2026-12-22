@@ -1,4 +1,5 @@
 import type { useI18n } from 'vue-i18n'
+import type { ClockOptions } from '@/lib/timeFormat'
 
 type Translate = ReturnType<typeof useI18n>['t']
 
@@ -17,6 +18,7 @@ export function describeReminder(
   locale: string,
   minutes: number,
   allDay: boolean,
+  clock: ClockOptions = {},
 ): string {
   if (allDay) {
     const days = Math.max(0, Math.ceil(minutes / day))
@@ -24,6 +26,7 @@ export function describeReminder(
       hour: 'numeric',
       minute: '2-digit',
       timeZone: 'UTC',
+      ...clock,
     }).format(new Date((days * day - minutes) * 60_000))
     if (days === 0) return t('reminders.sameDay', { time })
     if (days === 1) return t('reminders.dayBefore', { time })

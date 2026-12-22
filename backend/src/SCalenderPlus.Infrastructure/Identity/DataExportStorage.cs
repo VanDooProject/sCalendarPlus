@@ -42,6 +42,7 @@ internal sealed class AccountExportSection(AppDbContext db) : IDataExportSection
             account.Locale,
             account.TimeZone,
             WeekStart = UserPreferences.FormatWeekStart(account.WeekStart),
+            account.TimeFormat,
             account.TwoFactorEnabled,
             SignInProviders = logins,
             CreatedAt = account.CreatedAt.ToDateTimeOffset(),
