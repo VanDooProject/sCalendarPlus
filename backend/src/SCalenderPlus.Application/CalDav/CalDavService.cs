@@ -238,7 +238,7 @@ public sealed class CalDavService(
             if (!existing.CanEdit)
             {
                 // Before looking at the content: whatever a client sends for an event it may not edit is refused.
-                await events.RequireAsync(userId, existing.View.Event.Id, EventAction.Edit, null, cancellationToken).ConfigureAwait(false);
+                await db.InTransactionAsync(ct => events.RequireAsync(userId, existing.View.Event.Id, EventAction.Edit, null, ct), cancellationToken).ConfigureAwait(false);
             }
 
             CheckMatch(conditions, existing.ETag);
