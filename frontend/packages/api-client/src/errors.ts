@@ -21,6 +21,7 @@ const errorCodeSet = {
   feature_not_in_plan: true,
   group_frozen: true,
   group_has_calendars: true,
+  ics_fetch_failed: true,
   ics_invalid: true,
   ics_too_complex: true,
   ics_too_many_events: true,

@@ -154,7 +154,7 @@ Queue mechanics (`Application/Jobs`, `Infrastructure/Jobs`, data-model.md §8): 
 | Job | Trigger | Notes |
 |---|---|---|
 | `import.run` | cron per import source | See llm-import.md. |
-| `ics.sync` | cron per ICS subscription | Conditional GET. |
+| `ics.sync` | interval per ICS subscription, queued by the worker's minute tick | Conditional GET. |
 | `reminder.dispatch` | every minute: due reminders | Email + web push. |
 | `email.send` | enqueued (`IEmailOutbox`) | Retries with backoff (8 attempts); invalid/rejected recipient → dead letter. |
 | `webhook.deliver` | enqueued on change | HMAC-signed, exponential backoff up to 24 h, auto-disable after 50 consecutive failures. |

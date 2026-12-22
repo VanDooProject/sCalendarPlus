@@ -23,6 +23,7 @@ import TimeZonePicker from '@/components/TimeZonePicker.vue'
 import CalendarColorPicker from '@/components/calendar/CalendarColorPicker.vue'
 import GrantsCard from '@/components/calendar/GrantsCard.vue'
 import IcsImportCard from '@/components/calendar/IcsImportCard.vue'
+import IcsSubscriptionsCard from '@/components/calendar/IcsSubscriptionsCard.vue'
 import LevelHelp from '@/components/calendar/LevelHelp.vue'
 import CalendarAppsCard from '@/components/feeds/CalendarAppsCard.vue'
 import ShareLinksCard from '@/components/feeds/ShareLinksCard.vue'
@@ -459,6 +460,7 @@ async function deleteCalendar() {
       <ShareLinksCard v-if="manageable" :calendar-id="calendar.id" :frozen="frozen" />
       <CalendarAppsCard :calendar-id="calendar.id" :calendar-name="calendar.name" />
 
+      <IcsSubscriptionsCard v-if="manageable" :calendar-id="calendar.id" :frozen="frozen" />
       <IcsImportCard v-if="levelAtLeast(myLevel, 'contribute')" :calendar="calendar" />
 
       <SettingsCard
