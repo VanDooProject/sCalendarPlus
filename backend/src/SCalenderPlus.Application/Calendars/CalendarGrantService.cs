@@ -28,6 +28,7 @@ public sealed record GrantView(CalendarGrantEntry Grant, string PrincipalName);
 public sealed class CalendarGrantService(
     IAppDbContext db,
     CalendarAccessLoader access,
+    AccessFence fence,
     AclVersions aclVersions,
     EventShareRevocation shares,
     IUserDirectory users,
@@ -59,6 +60,7 @@ public sealed class CalendarGrantService(
         ArgumentNullException.ThrowIfNull(principal);
         return await db.InTransactionAsync(async ct =>
         {
+            await LockAsync(actorId, calendarId, principal, ct).ConfigureAwait(false);
             var loaded = await access.RequireAsync(actorId, calendarId, CalendarAction.ManageSharing, forUpdate: true, ct).ConfigureAwait(false);
             EnsureNotFrozen(loaded);
             EnsureCanGrant(loaded, level);
@@ -168,11 +170,21 @@ public sealed class CalendarGrantService(
         Action<CalendarGrantEntry>? precondition,
         CancellationToken cancellationToken)
     {
+        // A grant's principal never changes, so it can be read before the locks; an unknown grant answers 404 below.
+        var principal = (await db.CalendarGrants.AsNoTracking().SingleOrDefaultAsync(g => g.Id == grantId && g.CalendarId == calendarId, cancellationToken).ConfigureAwait(false))?.Principal;
+        await LockAsync(actorId, calendarId, principal, cancellationToken).ConfigureAwait(false);
         var loaded = await access.RequireAsync(actorId, calendarId, CalendarAction.ManageSharing, forUpdate: true, cancellationToken).ConfigureAwait(false);
         var grant = loaded.Grants.SingleOrDefault(g => g.Id == grantId) ?? throw CalendarErrors.GrantNotFound();
         precondition?.Invoke(grant);
         return (loaded, grant);
     }
+
+    private Task LockAsync(Guid actorId, Guid calendarId, Principal? grantee, CancellationToken cancellationToken) =>
+        fence.ForChangeAsync(
+            [calendarId],
+            grantee is { Type: PrincipalType.Group } ? [grantee.Id!.Value] : [],
+            grantee is { Type: PrincipalType.User } ? [actorId, grantee.Id!.Value] : [actorId],
+            cancellationToken);
 
     private static void EnsureNotFrozen(CalendarAccess loaded)
     {

@@ -129,5 +129,15 @@
       "group_not_selectable": "You can only choose constellations you belong to or that already have access to the calendar.",
       "user_not_selectable": "You can only choose people who share a constellation or this calendar with you."
     }
+  },
+  "settings": {
+    "notifications": {
+      "types": {
+        "group_invite": "Constellation invitations"
+      },
+      "telegram": {
+        "openGroup": "Use a shared chat instead (all its members see your notifications)"
+      }
+    }
   }
 }

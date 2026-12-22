@@ -129,5 +129,15 @@
       "group_not_selectable": "Du kannst nur Konstellationen wählen, in denen du bist oder die schon Zugriff auf den Kalender haben.",
       "user_not_selectable": "Du kannst nur Personen wählen, die eine Konstellation oder diesen Kalender mit dir teilen."
     }
+  },
+  "settings": {
+    "notifications": {
+      "types": {
+        "group_invite": "Einladungen in Konstellationen"
+      },
+      "telegram": {
+        "openGroup": "Stattdessen einen gemeinsamen Chat verwenden (alle Mitglieder sehen deine Benachrichtigungen)"
+      }
+    }
   }
 }
