@@ -28,6 +28,7 @@ const signedInPages = [
   ['groups', '/groups', 'Groups'],
   ['profile', '/settings/profile', 'Settings'],
   ['security', '/settings/security', 'Settings'],
+  ['calendar feeds', '/settings/feeds', 'Settings'],
   ['notifications', '/settings/notifications', 'Settings'],
   ['group members', `/groups/${groups.lions}/members`, 'FC Lions'],
   ['group invites', `/groups/${groups.lions}/invites`, 'FC Lions'],
@@ -35,6 +36,7 @@ const signedInPages = [
   ['invite (signed in)', `/invite?token=${groups.inviteToken}`, 'Join Choir'],
   ['calendar settings', `/calendars/${calendars.lions}/settings`, 'FC Lions – Club: settings'],
   ['frozen calendar settings', `/calendars/${calendars.frozen}/settings`, 'Old team: settings'],
+  ['calendar apps help', '/help/calendar-apps', 'Calendar apps'],
 ] as const
 
 for (const scheme of ['light', 'dark'] as const) {
