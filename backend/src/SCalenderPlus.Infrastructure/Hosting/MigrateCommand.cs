@@ -49,7 +49,8 @@ public static partial class MigrateCommand
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            LogFailed(logger, ex);
+            var hint = DatabaseFailureHint.For(ex);
+            LogFailed(logger, ex, hint);
             return HostRunner.Failure;
         }
     }
@@ -57,6 +58,6 @@ public static partial class MigrateCommand
     [LoggerMessage(Level = LogLevel.Critical, Message = "Invalid configuration; cannot migrate")]
     private static partial void LogInvalidConfiguration(ILogger logger, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Critical, Message = "Database migration failed")]
-    private static partial void LogFailed(ILogger logger, Exception exception);
+    [LoggerMessage(Level = LogLevel.Critical, Message = "Database migration failed: {Hint}")]
+    private static partial void LogFailed(ILogger logger, Exception exception, string hint);
 }

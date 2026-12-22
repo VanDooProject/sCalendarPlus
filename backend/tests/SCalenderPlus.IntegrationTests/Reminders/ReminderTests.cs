@@ -121,6 +121,24 @@ public sealed class ReminderTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Suspended_accounts_get_nothing()
+    {
+        var ev = await CreateAsync(Duration.FromHours(5));
+        await SetAsync(_mia, ev, 60);
+        await SetAsync(_vic, ev, 60);
+        await using (var scope = _worker.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users.Where(u => u.Id == _vicId)
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.SuspendedAt, _clock.GetCurrentInstant()), Ct);
+        }
+
+        await PassAsync(Duration.FromHours(4));
+
+        Assert.Single(await SentAsync(_miaEmail));
+        Assert.Empty(await SentAsync(_vicEmail));
+    }
+
+    [Fact]
     public async Task Reminders_follow_a_moved_event_and_end_with_a_deleted_one()
     {
         var ev = await CreateAsync(Duration.FromHours(5));
