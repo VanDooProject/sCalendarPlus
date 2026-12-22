@@ -123,6 +123,7 @@ describe('free times', () => {
     })
     expect(ics).toContain('DTSTART:20261102T080000Z\r\n')
     expect(ics).toContain('SUMMARY:Call\\; with\\, comma\r\n')
+    expect(ics.toLowerCase()).not.toContain('scalender')
     for (const line of ics.split('\r\n'))
       expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75)
   })

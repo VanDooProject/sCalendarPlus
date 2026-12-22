@@ -14,6 +14,26 @@
     font-feature-settings: 'cv11', 'ss01';
   }
 
+  /*
+   * Embedded pages of a brand with a transparent background. Browsers paint an iframe opaque when its
+   * color scheme differs from that of the element around it. embed.js sets `normal` there, which is
+   * light; `normal` here would follow the visitor because of the meta tag in index.html. So the
+   * document is always light and only its content follows the theme.
+   */
+  html.embed-transparent,
+  html.embed-transparent body {
+    background: transparent;
+  }
+  html.embed-transparent {
+    color-scheme: light !important;
+  }
+  html.embed-transparent #app {
+    color-scheme: light;
+  }
+  html.embed-transparent.dark #app {
+    color-scheme: dark;
+  }
+
   /* Headings receive focus programmatically after navigation (App.vue); no ring for that. */
   h1[tabindex='-1']:focus {
     outline: none;

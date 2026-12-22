@@ -7,6 +7,7 @@ import PaywallDialog from '@/components/PaywallDialog.vue'
 import UpdatePrompt from '@/components/UpdatePrompt.vue'
 import QuickHideScreen from '@/components/QuickHideScreen.vue'
 import { useQuickHide } from '@/composables/quickHide'
+import { useGuestLook } from '@/composables/guestLook'
 import { useBrand } from '@/config'
 
 const { t, locale } = useI18n()
@@ -14,17 +15,19 @@ const route = useRoute()
 const router = useRouter()
 const brand = useBrand()
 const { hidden } = useQuickHide({ listen: true })
+const guestLook = useGuestLook()
 
 // Page title per route and language.
 watch(
-  [() => route.meta.title, locale, hidden],
+  [() => route.meta.title, locale, hidden, guestLook],
   ([title]) => {
     if (hidden.value) {
       document.title = t('quickHide.title')
       return
     }
-    const name = brand.name
-    document.title = title ? `${t(title)} · ${name}` : name
+    // A customer's page has their name, and none while it is not known yet.
+    const name = guestLook.value === undefined ? '' : (guestLook.value?.brand?.name ?? brand.name)
+    document.title = [title && t(title), name].filter(Boolean).join(' · ')
   },
   { immediate: true },
 )

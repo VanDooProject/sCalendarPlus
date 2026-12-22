@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Core.Administration;
 using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Bookings;
+using SCalenderPlus.Core.Branding;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
@@ -160,6 +161,12 @@ public interface IAppDbContext
 
     /// <summary>Messages to webhooks, waiting or done (the delivery log).</summary>
     DbSet<WebhookDelivery> WebhookDeliveries { get; }
+
+    /// <summary>Customers' own brands (<c>brands</c>), changed only by <c>Branding.BrandService</c>.</summary>
+    DbSet<Brand> Brands { get; }
+
+    /// <summary>The brands' logos, apart so that reading a brand does not load them.</summary>
+    DbSet<BrandLogo> BrandLogos { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

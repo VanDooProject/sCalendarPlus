@@ -59,6 +59,9 @@ internal static class OrganizationEndpoints
         orgs.MapPost("/{id:guid}/checkout-session", CheckoutAsync).WithName("CreateOrganizationCheckoutSession").RequireVerifiedEmail()
             .WithSummary("Start a Team subscription on the payment provider's checkout page (owners)")
             .WithDescription("Like POST /billing/checkout-session.");
+        orgs.MapPost("/{id:guid}/branding/checkout-session", CheckoutBrandingAsync).WithName("CreateOrganizationBrandingCheckoutSession").RequireVerifiedEmail()
+            .WithSummary("Subscribe to own branding on the payment provider's checkout page (owners)")
+            .WithDescription("Like POST /billing/branding/checkout-session, on top of Team.");
         orgs.MapPost("/{id:guid}/portal-session", PortalAsync).WithName("CreateOrganizationPortalSession")
             .WithSummary("Manage payment method, invoices and cancellation on the payment provider's portal (owners)")
             .WithDescription("404 before the first checkout.");
@@ -150,6 +153,9 @@ internal static class OrganizationEndpoints
 
     private static async Task<Ok<HostedPageResponse>> CheckoutAsync(Guid id, CheckoutSessionRequest request, ClaimsPrincipal principal, OrganizationService orgs, CancellationToken cancellationToken) =>
         TypedResults.Ok(new HostedPageResponse(await orgs.CheckoutAsync(principal.UserId(), id, request.ParseInterval(), cancellationToken).ConfigureAwait(false)));
+
+    private static async Task<Ok<HostedPageResponse>> CheckoutBrandingAsync(Guid id, ClaimsPrincipal principal, OrganizationService orgs, CancellationToken cancellationToken) =>
+        TypedResults.Ok(new HostedPageResponse(await orgs.CheckoutBrandingAsync(principal.UserId(), id, cancellationToken).ConfigureAwait(false)));
 
     private static async Task<Ok<HostedPageResponse>> PortalAsync(Guid id, ClaimsPrincipal principal, OrganizationService orgs, CancellationToken cancellationToken) =>
         TypedResults.Ok(new HostedPageResponse(await orgs.PortalAsync(principal.UserId(), id, cancellationToken).ConfigureAwait(false)));

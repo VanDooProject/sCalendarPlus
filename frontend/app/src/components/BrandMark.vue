@@ -1,8 +1,14 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useBrand } from '@/config'
 
-withDefaults(defineProps<{ showName?: boolean }>(), { showName: true })
-const brand = useBrand()
+/** `brand`: a customer's instead of the deployment's (guest pages). */
+const props = withDefaults(
+  defineProps<{ showName?: boolean; brand?: { name: string; logoUrl: string | null } | null }>(),
+  { showName: true, brand: null },
+)
+const product = useBrand()
+const brand = computed(() => props.brand ?? product)
 </script>
 
 <template>
@@ -15,7 +21,7 @@ const brand = useBrand()
       class="h-8 w-auto max-w-32 shrink-0 object-contain"
       data-testid="brand-logo"
     />
-    <svg v-else viewBox="0 0 32 32" class="size-8 shrink-0" aria-hidden="true">
+    <svg v-else-if="!props.brand" viewBox="0 0 32 32" class="size-8 shrink-0" aria-hidden="true">
       <rect width="32" height="32" rx="8" class="fill-brand-600" />
       <rect
         x="7"

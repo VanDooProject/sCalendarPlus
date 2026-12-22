@@ -12,6 +12,7 @@ using NodaTime.Text;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Bookings;
+using SCalenderPlus.Application.Branding;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Events;
@@ -24,6 +25,7 @@ using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Core.Administration;
 using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Bookings;
+using SCalenderPlus.Core.Branding;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Entitlements;
@@ -244,6 +246,13 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         }
 
         await SeedShareLinkAsync("lions-website", "lions", embed: true);
+
+        // Brands: one of "acme" (its admin and owner manage it), one per successful delete, and one of the user.
+        await SeedBrandAsync("acme", Actors.GroupOwner.Name, "acme");
+        await SeedBrandAsync("acme-deleted-by-admin", Actors.GroupOwner.Name, "acme");
+        await SeedBrandAsync("acme-deleted-by-owner", Actors.GroupOwner.Name, "acme");
+        await SeedBrandAsync("public", Actors.OtherUser.Name, organization: null);
+        await SeedBrandAsync("user", Actors.User.Name, organization: null);
     }
 
     /// <summary>An import of the calendar "lions" with an entry that waits for approval; resources <c>web-import:{name}</c> and <c>approval:{name}</c>.</summary>
@@ -277,6 +286,21 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await db.SaveChangesAsync();
         Set("web-import:" + name, view.Source.Id.ToString());
         Set("approval:" + name, candidate.Id.ToString());
+    }
+
+    /// <summary>A brand with a logo: resources <c>brand:{name}</c> and <c>brand-logo:{name}</c> (its hash).</summary>
+    private async Task SeedBrandAsync(string name, string actor, string? organization)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var brands = scope.ServiceProvider.GetRequiredService<BrandService>();
+        var actorId = Guid.Parse(Get("user:" + actor));
+        var brand = await brands.CreateAsync(
+            actorId,
+            organization is null ? null : Guid.Parse(Get("org:" + organization)),
+            new BrandSettings(name, Color: null, BrandTheme.System, TransparentBackground: false, ImprintUrl: null, ReplyTo: null));
+        brand = await brands.SetLogoAsync(actorId, brand.Id, Branding.BrandTests.Png(1, 1));
+        Set("brand:" + name, brand.Id.ToString());
+        Set("brand-logo:" + name, brand.LogoHash!);
     }
 
     /// <summary>

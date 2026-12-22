@@ -8,6 +8,7 @@ using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Bookings;
+using SCalenderPlus.Application.Branding;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
@@ -177,6 +178,8 @@ public static class DependencyInjection
         services.AddScoped<ImportPublisher>();
         services.AddScoped<ImportApprovers>();
 
+        services.AddScoped<BrandService>();
+        services.AddScoped<PageBranding>();
         services.AddScoped<BookingPageService>();
         services.AddScoped<BookingService>();
         services.AddScoped<RemoteBookings>();
@@ -256,6 +259,7 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, EventFilterExportSection>();
         services.AddScoped<IDataExportSection, WebImportsExportSection>();
         services.AddScoped<IDataExportSection, BookingPagesExportSection>();
+        services.AddScoped<IDataExportSection, BrandsExportSection>();
         services.AddScoped<IJobHandler, WebhookFanOutJobHandler>();
         services.AddScoped<IJobHandler, WebhookDeliverJobHandler>();
         services.AddScoped<IDataExportSection, SubscriptionsExportSection>();

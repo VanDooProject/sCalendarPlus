@@ -291,13 +291,23 @@ public sealed class OrganizationService(
         return await billing.CheckoutAsync(BillingAccount.Organization(organizationId), actorId, interval, seats, name, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>The checkout page for own branding, on top of Team.</summary>
+    public async Task<Uri> CheckoutBrandingAsync(Guid actorId, Guid organizationId, CancellationToken cancellationToken = default)
+    {
+        await RequireAsync(actorId, organizationId, OrganizationAction.ManageBilling, cancellationToken).ConfigureAwait(false);
+        var name = await db.Organizations.Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync(cancellationToken).ConfigureAwait(false);
+        return await billing.CheckoutAddOnAsync(BillingAccount.Organization(organizationId), actorId, AddOn.Branding, name, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<Uri> PortalAsync(Guid actorId, Guid organizationId, CancellationToken cancellationToken = default)
     {
         await RequireAsync(actorId, organizationId, OrganizationAction.ManageBilling, cancellationToken).ConfigureAwait(false);
         return await billing.PortalAsync(BillingAccount.Organization(organizationId), actorId, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<OrganizationRole> RequireAsync(Guid actorId, Guid organizationId, OrganizationAction action, CancellationToken cancellationToken)
+    /// <summary>The actor's role, when it allows <paramref name="action"/>.</summary>
+    /// <exception cref="AppException"><c>not_found</c> for everyone who is no member, <c>insufficient_permission</c>.</exception>
+    internal async Task<OrganizationRole> RequireAsync(Guid actorId, Guid organizationId, OrganizationAction action, CancellationToken cancellationToken)
     {
         var role = await db.OrganizationMembers.AsNoTracking().Where(m => m.OrganizationId == organizationId && m.UserId == actorId)
             .Select(m => (OrganizationRole?)m.Role).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false)
