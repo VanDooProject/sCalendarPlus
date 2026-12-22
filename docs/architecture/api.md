@@ -304,7 +304,7 @@ Anonymous links to a calendar (permissions.md §3, `Application/Calendars/ShareL
 The widget on other websites ([embed.md](embed.md), `Application/Calendars/EmbeddedCalendarService`). Anonymous; the secret of a share link created with `embed: true` goes into the header `X-Share-Token` (never a URL). Unknown, revoked and expired links and links without `embed`: `404`. Creating such a link: the calendar's first one counts against `embedded_calendars` (`402 plan_limit_reached`). Per client IP: 120 reads/min.
 
 - `GET /embed/calendar` → `{ name, color, timeZone, level, poweredBy }`.
-- `GET /embed/calendar/events?from&to&timeZone?` → `{ items: [{ id, title, description, location, url, status, color, start, end, allDay }], truncated }`: occurrences, at most 62 days, as the `anonymous` principal sees them with the link's level as ceiling; `title: null` = busy, then only times are sent.
+- `GET /embed/calendar/events?from&to&timeZone?` → `{ items: [{ id, title, description, location, url, status, color, start, end, allDay, registration }], truncated }`: occurrences, at most 62 days, as the `anonymous` principal sees them with the link's level as ceiling; `title: null` = busy, then only times are sent. `registration` `{ slug, state, seatsLeft, requiresApproval }`: visitors can register on that booking page with the event's `id` as `date`; null otherwise.
 
 ### Events (implemented, M2)
 

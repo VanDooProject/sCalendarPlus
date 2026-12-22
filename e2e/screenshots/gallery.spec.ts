@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { booking, calendars, groups, mock, workshop } from '../mocked/fixtures'
+import { booking, calendars, embedTokens, groups, mock, workshop } from '../mocked/fixtures'
 
 /**
  * Generates the screenshot gallery in docs/screenshots/ (see docs/screenshots.md).
@@ -307,6 +307,17 @@ test.describe('booking a workshop on a phone', () => {
     await expect(page.getByTestId('booking-event-dates')).toBeVisible()
     await shot(page, 'booking-event-page-mobile')
   })
+})
+
+test('event calendar for websites', async ({ page }) => {
+  await prepare(page, { signedOut: true })
+  await page.goto(`/embed/calendar?view=month#${embedTokens.read}`)
+  const event = page.getByTestId('widget-event').filter({ hasText: 'Pottery workshop' })
+  await expect(event).toBeVisible()
+  await shot(page, 'embed-calendar', page.getByTestId('embed'))
+  await event.click()
+  await expect(page.getByTestId('widget-register')).toBeVisible()
+  await shot(page, 'embed-calendar-event', page.getByTestId('embed'))
 })
 
 test('booking calendar on another server', async ({ page }) => {

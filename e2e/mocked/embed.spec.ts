@@ -26,6 +26,28 @@ test("visitors browse an embedded calendar and open an event", async ({
   await expect(title).not.toHaveText(month); // still the month they were in
 });
 
+test("visitors register for an event without leaving the frame", async ({
+  page,
+}) => {
+  await startSignedOut(page);
+  await page.goto(`/embed/calendar?view=month&theme=dark#${embedTokens.read}`);
+  await page.getByTestId("widget-next").click();
+  await page
+    .getByTestId("widget-event")
+    .filter({ hasText: "Pottery workshop" })
+    .click();
+  await expect(page.getByTestId("widget-registration")).toBeVisible();
+  await expectAccessible(page, "embedded event with registration");
+  await page.getByTestId("widget-register").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expectAccessible(page, "registration from the embedded calendar");
+  await page.getByTestId("booking-to-calendar").click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Pottery workshop" }),
+  ).toBeFocused();
+});
+
 test("a narrow frame starts with the agenda and never scrolls sideways", async ({
   page,
 }) => {

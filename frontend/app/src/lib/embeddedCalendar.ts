@@ -1,4 +1,5 @@
 import type { EmbeddedCalendarResponse, EmbeddedEventResponse } from '@scalenderplus/api-client'
+import type { RouteLocationNormalized } from 'vue-router'
 import type { IssuedShareLink } from '@/composables/feeds'
 import { contrastText } from './calendarView'
 
@@ -26,6 +27,29 @@ export function toWidgetEvent(event: EmbeddedEventResponse, calendar: EmbeddedCa
     interactive: !busy,
     extendedProps: { source: event, busy },
   }
+}
+
+/** Registration can still be made: a place, or one on the waiting list. */
+export const canRegister = (event: EmbeddedEventResponse) =>
+  event.registration?.state === 'open' || event.registration?.state === 'waitlist'
+
+/** The booking page of an event inside the frame; the calendar's secret stays the fragment, for the way back. */
+export const registrationRoute = (
+  event: EmbeddedEventResponse,
+  route: RouteLocationNormalized,
+) => ({
+  name: 'embed-book',
+  params: { slug: event.registration!.slug },
+  query: { ...route.query, date: event.id },
+  hash: route.hash,
+})
+
+/** Back to the calendar from {@link registrationRoute}; null on booking pages embedded on their own. */
+export function calendarRoute(route: RouteLocationNormalized) {
+  if (route.name !== 'embed-book' || !/^#[\w-]+$/.test(route.hash)) return null
+  const query = { ...route.query }
+  delete query.date
+  return { name: 'embed-calendar', query, hash: route.hash }
 }
 
 /** The widget's address: the secret is the fragment, which browsers never send to a server. */

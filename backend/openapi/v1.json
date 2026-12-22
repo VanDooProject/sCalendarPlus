@@ -7126,7 +7126,7 @@
           "Embed"
         ],
         "summary": "Events behind a website link in a window (X-Share-Token)",
-        "description": "Occurrences overlapping [from, to) (at most 62 days), ordered by start, as the anonymous principal sees them with the link's level as ceiling: with free_busy, or when an event restricts link holders to it, title is null and no details are sent; hidden events never appear. No creators, permissions or other internals.",
+        "description": "Occurrences overlapping [from, to) (at most 62 days), ordered by start, as the anonymous principal sees them with the link's level as ceiling: with free_busy, or when an event restricts link holders to it, title is null and no details are sent; hidden events never appear. registration: visitors can register for the coming event on a booking page. No creators, permissions or other internals.",
         "operationId": "ListEmbeddedEvents",
         "parameters": [
           {
@@ -11978,7 +11978,8 @@
           "color",
           "start",
           "end",
-          "allDay"
+          "allDay",
+          "registration"
         ],
         "type": "object",
         "properties": {
@@ -12029,6 +12030,16 @@
           },
           "allDay": {
             "type": "boolean"
+          },
+          "registration": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EmbeddedRegistrationResponse"
+              }
+            ]
           }
         }
       },
@@ -12046,6 +12057,33 @@
             }
           },
           "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmbeddedRegistrationResponse": {
+        "required": [
+          "slug",
+          "state",
+          "seatsLeft",
+          "requiresApproval"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "seatsLeft": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "requiresApproval": {
             "type": "boolean"
           }
         }

@@ -153,6 +153,7 @@ Security:
 - The session cookie is `SameSite=Lax`, so a page framed by another site is never signed in, and the SPA doesn't navigate from `/embed/*` to other routes.
 - Messages to the website carry the height or "booked", no personal data.
 - Any website can embed any public page; there is no list of allowed domains.
+- An embedded calendar offers registration for its linked events by itself, without embedding the booking page: [embed.md](embed.md) "Registration for events".
 
 ## 9. Abuse
 

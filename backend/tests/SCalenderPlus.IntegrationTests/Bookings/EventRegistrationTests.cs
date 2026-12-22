@@ -260,6 +260,34 @@ public sealed class EventRegistrationTests(PostgresFixture postgres) : IAsyncLif
     }
 
     [Fact]
+    public async Task The_calendar_on_a_website_offers_registration_for_events_whose_details_it_shows()
+    {
+        var page = await CreatePageAsync(new { maxDaysAhead = 10, maxAttendees = 1 });
+        var series = await WorkshopAsync("FREQ=WEEKLY;COUNT=2"); // the second one is beyond the ten days
+        var restricted = await WorkshopAsync(title: "Internal");
+        await WorkshopAsync(title: "Without registration");
+        await LinkAsync(page, series);
+        await LinkAsync(page, restricted);
+        await _olga.SetOverridesAsync(restricted, new { principal = new { type = "anonymous" }, level = "free_busy" });
+
+        var items = await WebsiteEventsAsync("read");
+        Assert.Equal(4, items.Count);
+        var offered = Assert.Single(items, e => e!["registration"] is not null)!;
+        Assert.Equal(At(Day, "10:00"), Instant.FromDateTimeOffset((DateTimeOffset)offered["start"]!["utc"]!));
+        var registration = offered["registration"]!;
+        Assert.Equal((page.Slug, "open", 1, false), ((string)registration["slug"]!, (string)registration["state"]!, (int)registration["seatsLeft"]!, (bool)registration["requiresApproval"]!));
+
+        await RegisteredAsync(page, (string)offered["id"]!, "Ada"); // the id is the date
+        items = await WebsiteEventsAsync("read");
+        Assert.Equal("full", (string?)Assert.Single(items, e => e!["registration"] is not null)!["registration"]!["state"]);
+        Assert.DoesNotContain("Ada", items.ToJsonString(), StringComparison.Ordinal);
+        Assert.All(await WebsiteEventsAsync("free_busy"), e => Assert.Null(e!["registration"]));
+
+        await UpdatePageAsync(page, new { maxDaysAhead = 10, maxAttendees = 1, active = false });
+        Assert.All(await WebsiteEventsAsync("read"), e => Assert.Null(e!["registration"]));
+    }
+
+    [Fact]
     public async Task Registration_ends_with_the_notice_period()
     {
         var page = await CreatePageAsync(new { minNoticeMinutes = 8 * 24 * 60 });
@@ -289,6 +317,17 @@ public sealed class EventRegistrationTests(PostgresFixture postgres) : IAsyncLif
 
         Assert.Equal(["Ben"], await _host.QueryAsync(db => db.Bookings.Select(b => b.Name).ToListAsync(Ct)));
         Assert.Equal("Workshop with Ada", (await _host.StoredEventAsync(series))!.Title);
+    }
+
+    /// <summary>What a new website link of the calendar shows visitors in the coming weeks.</summary>
+    private async Task<JsonArray> WebsiteEventsAsync(string level)
+    {
+        using var link = await _olga.SendJsonAsync(HttpMethod.Post, $"/api/v1/calendars/{_calendar}/share-links", new { level, embed = true });
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/embed/calendar/events?from={Iso(Day.PlusDays(-7))}T00:00:00Z&to={Iso(Day.PlusDays(21))}T00:00:00Z");
+        request.Headers.Add("X-Share-Token", (string)(await link.JsonAsync())["token"]!);
+        using var response = await _guest.SendAsync(request, Ct);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        return (await response.JsonAsync())["items"]!.AsArray();
     }
 
     private static string Iso(LocalDate date) => LocalDatePattern.Iso.Format(date);

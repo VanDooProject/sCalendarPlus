@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { ArrowLeft, CalendarX, CircleCheck, Clock, Download, MapPin } from '@lucide/vue'
 import type {
@@ -22,6 +22,7 @@ import { ApiError, call } from '@/lib/apiError'
 import { emptyAnswers, type AnswerValues } from '@/lib/bookingAnswers'
 import { appointmentIcs } from '@/lib/bookingSlots'
 import { localizePage } from '@/lib/bookingTexts'
+import { calendarRoute } from '@/lib/embeddedCalendar'
 import { postToHost } from '@/lib/embed'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { browserTimeZone } from '@/lib/timeZones'
@@ -33,6 +34,8 @@ import { browserTimeZone } from '@/lib/timeZones'
 const { t, locale } = useI18n()
 const route = useRoute()
 const queryClient = useQueryClient()
+/** Opened from the calendar of the same frame. */
+const toCalendar = calendarRoute(route)
 const slug = computed(() => String(route.params.slug ?? ''))
 
 const query = useQuery(
@@ -81,6 +84,7 @@ const datesQuery = useQuery(
 )
 const dates = computed(() => datesQuery.data.value ?? [])
 const linked = computed(() => (typeof route.query.date === 'string' ? route.query.date : null))
+const unavailable = ref(false)
 /** The date of the link, once: afterwards the guest may look at the others. */
 watch(
   () => datesQuery.data.value,
@@ -90,8 +94,8 @@ watch(
     if (date?.state === 'open' || date?.state === 'waitlist') slot.value = date
     else unavailable.value = true
   },
+  { immediate: true }, // the dates may be known already: a second registration in the same frame
 )
-const unavailable = ref(false)
 
 const submitLabel = computed(() =>
   !isEvent.value
@@ -161,6 +165,11 @@ function download() {
 
 <template>
   <div ref="content">
+    <UiButton v-if="toCalendar" as-child variant="ghost" size="sm" class="mb-4">
+      <RouterLink :to="toCalendar" data-testid="booking-to-calendar">
+        <ArrowLeft class="size-4" aria-hidden="true" />{{ t('widget.back') }}
+      </RouterLink>
+    </UiButton>
     <div v-if="query.isPending.value" class="flex flex-col items-center gap-4 py-12">
       <UiSpinner class="size-8 text-primary" :label="t('common.loading')" />
       <h1 class="text-lg font-semibold">{{ t('booking.title') }}</h1>

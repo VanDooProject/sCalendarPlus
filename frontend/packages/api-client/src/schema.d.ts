@@ -2139,7 +2139,7 @@ export interface paths {
     }
     /**
      * Events behind a website link in a window (X-Share-Token)
-     * @description Occurrences overlapping [from, to) (at most 62 days), ordered by start, as the anonymous principal sees them with the link's level as ceiling: with free_busy, or when an event restricts link holders to it, title is null and no details are sent; hidden events never appear. No creators, permissions or other internals.
+     * @description Occurrences overlapping [from, to) (at most 62 days), ordered by start, as the anonymous principal sees them with the link's level as ceiling: with free_busy, or when an event restricts link holders to it, title is null and no details are sent; hidden events never appear. registration: visitors can register for the coming event on a booking page. No creators, permissions or other internals.
      */
     get: operations['ListEmbeddedEvents']
     put?: never
@@ -3489,10 +3489,18 @@ export interface components {
       start: components['schemas']['EventTimeResponse']
       end: components['schemas']['EventTimeResponse']
       allDay: boolean
+      registration: null | components['schemas']['EmbeddedRegistrationResponse']
     }
     EmbeddedEventsResponse: {
       items: components['schemas']['EmbeddedEventResponse'][]
       truncated: boolean
+    }
+    EmbeddedRegistrationResponse: {
+      slug: string
+      state: string
+      /** Format: int32 */
+      seatsLeft: null | number
+      requiresApproval: boolean
     }
     EnableTwoFactorRequest: {
       code: string
