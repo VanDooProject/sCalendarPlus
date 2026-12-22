@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Notifications;
@@ -147,7 +148,7 @@ public sealed class NotificationTests(PostgresFixture postgres) : IAsyncLifetime
         await scope.ServiceProvider.GetRequiredService<IUserNotifier>().QueueAsync(
             [userId],
             NotificationType.EventReminder,
-            _ => new EmailTemplate(title, ["a", "b"], new EmailAction("Open", new Uri("https://app.example.test/calendar?view=day"))),
+            _ => new EmailTemplate(new BrandOptions(), title, ["a", "b"], new EmailAction("Open", new Uri("https://app.example.test/calendar?view=day"))),
             new NotificationSubject(EventId: eventId),
             Ct);
         await scope.ServiceProvider.GetRequiredService<IAppDbContext>().SaveChangesAsync(Ct);

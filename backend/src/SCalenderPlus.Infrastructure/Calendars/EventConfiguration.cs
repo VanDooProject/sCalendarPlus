@@ -47,6 +47,7 @@ internal sealed class EventConfiguration :
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Uid).HasMaxLength(Event.UidMaxLength);
         builder.Property(e => e.Title).HasMaxLength(Event.TitleMaxLength);
+        builder.Property(e => e.CoverTitle).HasMaxLength(Event.CoverTitleMaxLength);
         builder.Property(e => e.Description).HasMaxLength(Event.DescriptionMaxLength);
         builder.Property(e => e.Location).HasMaxLength(Event.LocationMaxLength);
         builder.Property(e => e.Url).HasMaxLength(Event.UrlMaxLength);
@@ -79,6 +80,12 @@ internal sealed class EventConfiguration :
         // Events go with their calendar (calendars are hard-deleted, permissions.md §4.6).
         builder.HasOne<Calendar>().WithMany().HasForeignKey(e => e.CalendarId).OnDelete(DeleteBehavior.Cascade);
 
+        // One event per UID and subscription, deleted ones included: they are not imported again.
+        builder.HasIndex(e => new { e.IcsSubscriptionId, e.Uid }).IsUnique().HasFilter("ics_subscription_id IS NOT NULL");
+
+        // What remains of a removed subscription becomes ordinary events.
+        builder.HasOne<IcsSubscription>().WithMany().HasForeignKey(e => e.IcsSubscriptionId).OnDelete(DeleteBehavior.SetNull);
+
         // Exceptions go with their series (soft-deleted masters keep them for a restore).
         builder.HasMany(e => e.Exceptions).WithOne().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
     }
@@ -95,6 +102,7 @@ internal sealed class EventConfiguration :
         });
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.Title).HasMaxLength(Event.TitleMaxLength);
+        builder.Property(x => x.CoverTitle).HasMaxLength(Event.CoverTitleMaxLength);
         builder.Property(x => x.Description).HasMaxLength(Event.DescriptionMaxLength);
         builder.Property(x => x.Location).HasMaxLength(Event.LocationMaxLength);
         builder.Property(x => x.Status).HasConversion<short?>();
@@ -113,6 +121,9 @@ internal sealed class EventConfiguration :
         builder.Property(c => c.Seq).UseIdentityByDefaultColumn();
         builder.Property(c => c.Change).HasConversion<short>();
         builder.HasIndex(c => new { c.CalendarId, c.Seq });
+
+        // ETag of "Shared with me" feeds: the latest change of the events shared with a user (ical-caldav.md §1.4).
+        builder.HasIndex(c => new { c.EventId, c.Seq });
 
         // The log of a deleted calendar goes with it; event ids stay without FK (events are soft-deleted, then purged).
         builder.HasOne<Calendar>().WithMany().HasForeignKey(c => c.CalendarId).OnDelete(DeleteBehavior.Cascade);
