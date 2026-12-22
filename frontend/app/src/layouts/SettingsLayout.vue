@@ -8,6 +8,11 @@ const tabs = [
   { to: { name: 'settings-profile' }, label: 'settings.profile.title', testid: 'tab-profile' },
   { to: { name: 'settings-security' }, label: 'settings.security.title', testid: 'tab-security' },
   { to: { name: 'settings-feeds' }, label: 'feeds.title', testid: 'tab-feeds' },
+  {
+    to: { name: 'settings-notifications' },
+    label: 'settings.notifications.title',
+    testid: 'tab-notifications',
+  },
 ] as const
 </script>
 

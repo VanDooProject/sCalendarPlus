@@ -8,6 +8,7 @@ using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Subscriptions;
+using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Infrastructure.Auditing;
 using SCalenderPlus.Infrastructure.Email;
@@ -16,6 +17,7 @@ using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.Infrastructure.Net;
 using SCalenderPlus.Infrastructure.Persistence;
 using SCalenderPlus.Infrastructure.Security;
+using SCalenderPlus.Infrastructure.Telegram;
 
 namespace SCalenderPlus.Infrastructure;
 
@@ -31,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddSingleton<ICalendarFetcher, CalendarFetcher>();
+        services.AddTelegram();
         services.TryAddScoped<IActorContext, SystemActorContext>(); // the api registers the HTTP request's actor
 
         return services;
@@ -72,7 +75,22 @@ public static class DependencyInjection
             services.AddSingleton<IEmailSender, DiscardingEmailSender>();
         }
 
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddHostedService<TelegramWebhookRegistration>();
+
         return services;
+    }
+
+    /// <summary>
+    /// The Bot API client of api (bot name for links) and worker (messages, webhook). The bot token is part of every
+    /// URL, so this client writes no request logs and starts no HTTP activity (a null propagator turns those off).
+    /// </summary>
+    private static void AddTelegram(this IServiceCollection services)
+    {
+        services.AddSingleton<TelegramBotIdentity>();
+        services.AddHttpClient<ITelegramBot, TelegramBot>(http => http.Timeout = TelegramBot.Timeout)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { ActivityHeadersPropagator = null })
+            .RemoveAllLoggers();
     }
 
     /// <summary>Registers <see cref="AppDbContext"/> (Npgsql, NodaTime, snake_case) and the migrator.</summary>

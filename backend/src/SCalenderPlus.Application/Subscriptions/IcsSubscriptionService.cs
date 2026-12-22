@@ -33,6 +33,7 @@ public sealed record IcsSubscriptionChanges(string? Name, int? IntervalMinutes, 
 public sealed class IcsSubscriptionService(
     IAppDbContext db,
     CalendarAccessLoader access,
+    AccessFence fence,
     EventQueryService queries,
     EventWriter writer,
     IcsImportService imports,
@@ -80,6 +81,7 @@ public sealed class IcsSubscriptionService(
         var parsed = ParseUrl(url);
         return await db.InTransactionAsync(async ct =>
         {
+            await fence.ForWriteAsync(actorId, calendarId, ct).ConfigureAwait(false);
             var loaded = await access.RequireAsync(actorId, calendarId, CalendarAction.ConfigureImport, cancellationToken: ct).ConfigureAwait(false);
             if (loaded.Calendar.FrozenAt is not null)
             {
@@ -226,11 +228,15 @@ public sealed class IcsSubscriptionService(
 
     private Uri ParseUrl(string? url) => IcsUrl.Parse(url, app.Value.PublicBaseUrl, outbound.Value.AllowPrivateNetworks);
 
+    /// <summary>For changes, inside their transaction: takes <see cref="AccessFence"/>, then loads the subscription and checks <c>manage</c>.</summary>
     private async Task<(IcsSubscription Subscription, Calendar Calendar)> RequireAsync(Guid actorId, Guid subscriptionId, CancellationToken cancellationToken)
     {
+        var calendarId = await db.IcsSubscriptions.Where(s => s.Id == subscriptionId).Select(s => (Guid?)s.CalendarId).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+            ?? throw SubscriptionNotFound();
+        await fence.ForWriteAsync(actorId, calendarId, cancellationToken).ConfigureAwait(false);
         var subscription = await db.IcsSubscriptions.SingleOrDefaultAsync(s => s.Id == subscriptionId, cancellationToken).ConfigureAwait(false)
-            ?? throw new AppException(ErrorCodes.NotFound, "Subscription not found.");
-        var loaded = await access.RequireAsync(actorId, subscription.CalendarId, CalendarAction.ConfigureImport, cancellationToken: cancellationToken).ConfigureAwait(false);
+            ?? throw SubscriptionNotFound(); // removed meanwhile
+        var loaded = await access.RequireAsync(actorId, calendarId, CalendarAction.ConfigureImport, cancellationToken: cancellationToken).ConfigureAwait(false);
         return (subscription, loaded.Calendar);
     }
 
@@ -251,6 +257,8 @@ public sealed class IcsSubscriptionService(
             throw new AppException(ErrorCodes.Conflict, "The subscription was synced or changed meanwhile. Try again.");
         }
     }
+
+    private static AppException SubscriptionNotFound() => new(ErrorCodes.NotFound, "Subscription not found.");
 
     private static string CheckName(string name)
     {

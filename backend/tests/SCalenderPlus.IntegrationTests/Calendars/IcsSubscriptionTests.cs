@@ -111,6 +111,27 @@ public sealed class IcsSubscriptionTests(PostgresFixture postgres) : IAsyncLifet
     }
 
     [Fact]
+    public async Task A_sync_that_starts_while_its_creator_is_removed_writes_nothing()
+    {
+        _fetcher.Serve(Event("a", "A"));
+        var id = (Guid)(await SubscribeAsync(_ada))["id"]!;
+        await using var blocker = await _host.BlockAsync("LOCK TABLE audit_events IN SHARE MODE"); // stops the removal just before its commit
+        using var request = Request(HttpMethod.Delete, $"/api/v1/groups/{_lions}/members/{_adaId}");
+        var removing = _olga.SendAsync(request, Ct);
+        await _host.WaitForLockWaitsAsync(1);
+        var syncing = SyncAsync(id);
+        await _host.WaitForLockWaitsAsync(2);
+        await blocker.CommitAsync();
+
+        using var removed = await removing;
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        await syncing;
+        Assert.Empty(await EventsAsync());
+        var listed = await ListedAsync();
+        Assert.Equal((false, IcsSyncErrors.CreatorLostAccess), ((bool)listed["enabled"]!, (string?)listed["lastError"]));
+    }
+
+    [Fact]
     public async Task Events_edited_or_deleted_here_are_left_alone()
     {
         _fetcher.Serve(Event("a", "A"), Event("b", "B"));

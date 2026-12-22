@@ -7,6 +7,7 @@ import { feedHandlers } from './feeds'
 import { groupHandlers } from './groups'
 import { importHandlers } from './imports'
 import { subscriptionHandlers } from './subscriptions'
+import { notificationHandlers } from './notifications'
 import { overrideHandlers } from './overrides'
 
 export {
@@ -35,6 +36,11 @@ export {
   resetMockCalendars,
   type MockCalendarsState,
 } from './calendars'
+export {
+  mockNotifications,
+  resetMockNotifications,
+  type MockNotificationsState,
+} from './notifications'
 export { mockConflictTitle } from './events'
 export {
   mockFeedToken,
@@ -46,6 +52,7 @@ export {
 } from './feeds'
 export { mockIcsReport, mockImports, resetMockImports } from './imports'
 export { mockSubscription, mockSubscriptions, resetMockSubscriptions } from './subscriptions'
+export { mockRuleDates } from './recurrence'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
   mockGroup,
@@ -85,5 +92,8 @@ export const handlers = [
   ...feedHandlers(http),
 
   ...importHandlers(http),
+
   ...subscriptionHandlers(http),
+
+  ...notificationHandlers(http),
 ]

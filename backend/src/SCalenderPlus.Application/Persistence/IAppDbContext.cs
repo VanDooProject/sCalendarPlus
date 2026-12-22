@@ -3,6 +3,7 @@ using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Notifications;
 
 namespace SCalenderPlus.Application.Persistence;
 
@@ -53,6 +54,9 @@ public interface IAppDbContext
     /// <summary>External calendars that calendars subscribe to (<c>ics_subscriptions</c>).</summary>
     DbSet<IcsSubscription> IcsSubscriptions { get; }
 
+    /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
+    DbSet<TelegramLink> TelegramLinks { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -68,4 +72,20 @@ public interface IAppDbContext
     /// <see cref="InTransactionAsync"/>.
     /// </summary>
     Task LockAsync(Guid key, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Locks the existing rows <paramref name="ids"/> of <paramref name="table"/> until the commit or rollback, in id
+    /// order: exclusively (<c>FOR NO KEY UPDATE</c>, the lock of an <c>UPDATE</c>) or shared (<c>FOR SHARE</c>). Call it
+    /// inside <see cref="InTransactionAsync"/>, before reading what the lock protects; use cases go through
+    /// <c>Calendars.AccessFence</c>, which keeps the lock order.
+    /// </summary>
+    Task LockRowsAsync(LockedTable table, IReadOnlyCollection<Guid> ids, bool exclusive, CancellationToken cancellationToken = default);
+}
+
+/// <summary>The tables whose rows fence access (<see cref="IAppDbContext.LockRowsAsync"/>).</summary>
+public enum LockedTable
+{
+    Calendars,
+    Groups,
+    Users,
 }
