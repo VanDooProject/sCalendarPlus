@@ -80,6 +80,31 @@ const json = (body: unknown, status = 200, etag?: string) =>
 const text = (value: string | null | undefined, current: string | null | undefined) =>
   value === '' ? null : (value ?? current ?? null)
 
+/**
+ * The `coverTitle` member after a merge patch, like the api: absent keeps it, `null` or empty
+ * removes it (the member is then left out of the representation).
+ */
+function coverTitle(
+  patch: { coverTitle?: string | null },
+  current: string | null | undefined,
+): { coverTitle?: string } {
+  const value = 'coverTitle' in patch ? patch.coverTitle?.trim() : (current ?? undefined)
+  return { coverTitle: value || undefined }
+}
+
+/**
+ * The `coverTitle` of an occurrence's exception after a patch, like the api: `""` means "no cover
+ * title for this occurrence" (null or empty in the patch), `undefined` inherits the series' (a
+ * value equal to the series' one).
+ */
+function occurrenceCoverTitle(
+  value: string | null | undefined,
+  series: string | null | undefined,
+): string | undefined {
+  const trimmed = value?.trim() ?? ''
+  return trimmed === (series ?? '') ? undefined : trimmed
+}
+
 function findSeries(id: string): SeriesRecord | undefined {
   return mockCalendars.series.find((s) => s.master.id === id)
 }
@@ -198,6 +223,7 @@ export function eventHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
         uid: body.uid ?? `${id}@scalenderplus`,
         calendarId: calendar.id,
         title: body.title ?? '',
+        ...(body.coverTitle?.trim() ? { coverTitle: body.coverTitle.trim() } : {}),
         description: body.description || null,
         location: body.location || null,
         url: body.url ?? null,
@@ -268,6 +294,7 @@ export function eventHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
       const updated: CalendarEvent = {
         ...event,
         title: patch.title ?? event.title,
+        ...coverTitle(patch, event.coverTitle),
         description: text(patch.description, event.description),
         location: text(patch.location, event.location),
         start,
@@ -331,6 +358,11 @@ export function eventHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
         ...(patch.location != null ? { location: patch.location || null } : {}),
         ...(patch.start ? { start: resolveTime(patch.start, zone, 'start', warnings) } : {}),
         ...(patch.end ? { end: resolveTime(patch.end, zone, 'end', warnings) } : {}),
+      }
+      if ('coverTitle' in patch) {
+        const value = occurrenceCoverTitle(patch.coverTitle, series.master.coverTitle)
+        if (value === undefined) delete exception.coverTitle
+        else exception.coverTitle = value
       }
       series.exceptions = { ...series.exceptions, [params.recurrenceId]: exception }
       series.version = (series.version ?? 1) + 1

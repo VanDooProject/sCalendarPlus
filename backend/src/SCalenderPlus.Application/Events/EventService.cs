@@ -21,6 +21,7 @@ public sealed record EventTimeInput(string? DateTime = null, string? TimeZone = 
 /// <param name="Description">Markdown subset, ≤ 20,000 characters; empty removes it on update.</param>
 /// <param name="Color"><c>#rrggbb</c>; empty removes it on update (the calendar's color applies).</param>
 /// <param name="Categories">≤ 20 texts of ≤ 50 characters; an empty list removes them.</param>
+/// <param name="CoverTitle">What <c>free_busy</c> viewers see instead of "Busy", ≤ 200 characters; empty removes it on update.</param>
 public sealed record EventDetails(
     string? Title = null,
     string? Description = null,
@@ -29,7 +30,8 @@ public sealed record EventDetails(
     EventStatus? Status = null,
     EventTransparency? Transparency = null,
     string? Color = null,
-    IReadOnlyList<string>? Categories = null);
+    IReadOnlyList<string>? Categories = null,
+    string? CoverTitle = null);
 
 /// <summary>A new event in <see cref="CalendarId"/>: single, or a series with <paramref name="Recurrence"/>.</summary>
 /// <param name="Uid">iCalendar UID to keep (imports, CalDAV); default <c>{id}@scalenderplus</c>.</param>
@@ -212,7 +214,9 @@ public sealed class EventService(
     /// whose first occurrence moves (in wall clock), RDATEs/EXDATEs (unless the recurrence is given anew) and the
     /// exceptions' keys shift by the same amount (data-model.md §9 "all"); exceptions that no longer match an
     /// occurrence — or all of them when the series switches between timed and all-day or stops recurring — are
-    /// dropped. Moved exceptions keep their times (re-resolved in a new zone). Refreshes the series bounds.
+    /// dropped. Moved exceptions keep their times (re-resolved in a new zone). Exception values that now equal the
+    /// series' inherit again (<see cref="EventExceptionEntry.InheritEqualValues"/>); exceptions left empty are removed
+    /// (not reported as dropped: the occurrence looks the same). Refreshes the series bounds.
     /// </summary>
     internal ChangeOutcome Apply(Event ev, EventChanges changes, string defaultZone)
     {
@@ -275,6 +279,17 @@ public sealed class EventService(
                 if (exception.IsMoved && !ev.AllDay && ev.TimeZone != oldZone)
                 {
                     exception.Move(EventTimes.Timed(exception.StartLocal!.Value, exception.EndLocal!.Value, DateTimeZoneProviders.Tzdb[ev.TimeZone!]));
+                }
+
+                // Values the series now has itself inherit again (e.g. an occurrence's "no cover title" once the
+                // series has none either); an exception left with nothing of its own goes.
+                if (exception.InheritEqualValues(ev))
+                {
+                    exception.UpdatedAt = clock.Now();
+                    if (exception.IsEmpty)
+                    {
+                        writer.RemoveException(ev, exception);
+                    }
                 }
             }
         }
@@ -383,6 +398,7 @@ public sealed class EventService(
 
     internal static void ApplyOptionalDetails(Event ev, EventDetails details)
     {
+        ev.CoverTitle = details.CoverTitle is null ? ev.CoverTitle : Optional(details.CoverTitle, Event.CoverTitleMaxLength, "coverTitle");
         ev.Description = details.Description is null ? ev.Description : Optional(details.Description, Event.DescriptionMaxLength, "description");
         ev.Location = details.Location is null ? ev.Location : Optional(details.Location, Event.LocationMaxLength, "location");
         ev.Url = details.Url is null ? ev.Url : ValidUrl(details.Url);
@@ -406,6 +422,11 @@ public sealed class EventService(
             : trimmed.Length == 0 ? null : trimmed;
     }
 
+    /// <summary>
+    /// An absolute http(s) URL, stored in its normalized form (<see cref="Uri.AbsoluteUri"/>). Whitespace and
+    /// control characters inside it are refused, not encoded: <see cref="Uri.TryCreate(string, UriKind, out Uri)"/>
+    /// accepts embedded CR/LF, NEL and spaces, and the URL is written as is into iCal feeds and links.
+    /// </summary>
     private static string? ValidUrl(string url)
     {
         var trimmed = url.Trim();
@@ -415,10 +436,13 @@ public sealed class EventService(
         }
 
         return trimmed.Length <= Event.UrlMaxLength
+            && !trimmed.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c is '\u2028' or '\u2029')
             && Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
             && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
-            ? trimmed
-            : throw Validation.Failed("url", "Use an absolute http(s) URL.");
+            && !string.IsNullOrEmpty(uri.Host)
+            && uri.AbsoluteUri is { Length: <= Event.UrlMaxLength } normalized
+            ? normalized
+            : throw Validation.Failed("url", "Use an absolute http(s) URL without spaces.");
     }
 
     private static string? ValidColor(string color) =>
@@ -448,6 +472,7 @@ internal static class EventAudit
             ev.CalendarId,
             ev.Uid,
             ev.Title,
+            ev.CoverTitle,
             ev.Description,
             ev.Location,
             ev.Url,
@@ -468,6 +493,7 @@ internal static class EventAudit
         Guid CalendarId,
         string Uid,
         string Title,
+        string? CoverTitle,
         string? Description,
         string? Location,
         string? Url,

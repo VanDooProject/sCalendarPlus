@@ -37,13 +37,58 @@ fail() { log "error: $*"; exit 1; }
 need_bucket() { [ -n "$bucket" ] || fail "BACKUP_S3_BUCKET is not set"; }
 number() { case "$2" in '' | *[!0-9]* | 0) fail "$1 must be a positive number" ;; esac; }
 
-# Sets PG* from the application's Npgsql connection string (Host=…;Port=…;Database=…;Username=…;Password=…).
+# Undoes the percent-encoding of a URL part.
+decode() { printf '%b' "$(printf '%s' "$1" | sed 's/\\/\\0134/g; s/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g')"; }
+
+# Sets PG* from the application's connection: a postgres:// URL or an Npgsql connection string
+# (Host=…;Port=…;Database=…;Username=…;Password=…). As variables and not as an argument of pg_dump, because
+# every user of the server can read the arguments of a process.
 connection() {
-  [ -n "${DATABASE_URL:-}" ] || fail "DATABASE_URL is not set"
+  url="$(printf '%s' "${DATABASE_URL:-}" | tr -d '[:space:]')"
+  case "$url" in
+    '') fail "DATABASE_URL is not set" ;;
+    postgres://* | postgresql://*) from_url "${url#*://}" ;;
+    *) from_pairs "$DATABASE_URL" ;;
+  esac
+}
+
+# user:password@host:port/database?sslmode=…
+from_url() {
+  query=''
+  case "$1" in *\?*) query="${1#*\?}" ;; esac
+  address="${1%%\?*}"
+  case "$address" in
+    */*) PGDATABASE="$(decode "${address#*/}")"; export PGDATABASE; address="${address%%/*}" ;;
+  esac
+  case "$address" in
+    *@*)
+      user="${address%@*}"
+      address="${address##*@}"
+      PGUSER="$(decode "${user%%:*}")"
+      export PGUSER
+      case "$user" in *:*) PGPASSWORD="$(decode "${user#*:}")"; export PGPASSWORD ;; esac
+      ;;
+  esac
+  case "$address" in
+    *:*) export PGHOST="${address%:*}" PGPORT="${address##*:}" ;;
+    *) export PGHOST="$address" ;;
+  esac
+  [ -n "$PGHOST" ] || fail "DATABASE_URL has no host"
+  old_ifs="$IFS"; IFS='&'; set -f
+  for pair in $query; do
+    case "$pair" in sslmode=*) export PGSSLMODE="${pair#*=}" ;; esac
+  done
+  IFS="$old_ifs"; set +f
+}
+
+from_pairs() {
   old_ifs="$IFS"; IFS=';'; set -f
-  for pair in $DATABASE_URL; do
+  for pair in $1; do
     value="${pair#*=}"
-    case "$value" in \"* | \'*) fail "quoted values in DATABASE_URL are not supported" ;; esac
+    case "$value" in
+      \'*\' | \"*\") value="${value#?}"; value="${value%?}" ;;
+      \"* | \'*) fail "a quoted value with ; in DATABASE_URL is not supported, use a postgres:// URL" ;;
+    esac
     case "$(echo "${pair%%=*}" | tr -d ' ' | tr '[:upper:]' '[:lower:]')" in
       host | server) export PGHOST="$value" ;;
       port) export PGPORT="$value" ;;

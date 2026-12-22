@@ -319,6 +319,169 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.ToTable("user_calendar_prefs", (string)null);
                 });
 
+            modelBuilder.Entity("SCalenderPlus.Core.Calendars.IcsSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CalendarId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calendar_id");
+
+                    b.Property<int>("ConsecutiveFailures")
+                        .HasColumnType("integer")
+                        .HasColumnName("consecutive_failures");
+
+                    b.Property<byte[]>("ContentHash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("content_hash");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.Property<bool>("HasMissingEvents")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_missing_events");
+
+                    b.Property<string>("HttpEtag")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("http_etag");
+
+                    b.Property<string>("HttpLastModified")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("http_last_modified");
+
+                    b.Property<int>("IntervalMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("interval_minutes");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("last_error");
+
+                    b.Property<Instant?>("LastRunAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_run_at");
+
+                    b.Property<Instant?>("LastSuccessAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_success_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<Instant>("NextRunAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_run_at");
+
+                    b.Property<Instant>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("url");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ics_subscriptions");
+
+                    b.HasIndex("CalendarId")
+                        .HasDatabaseName("ix_ics_subscriptions_calendar_id");
+
+                    b.HasIndex("NextRunAt")
+                        .HasDatabaseName("ix_ics_subscriptions_next_run_at")
+                        .HasFilter("enabled");
+
+                    b.ToTable("ics_subscriptions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ics_subscriptions_interval_minutes", "interval_minutes BETWEEN 1 AND 10080");
+                        });
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Calendars.ShareLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CalendarId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calendar_id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Instant?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Label")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("label");
+
+                    b.Property<Instant?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<short>("Level")
+                        .HasColumnType("smallint")
+                        .HasColumnName("level");
+
+                    b.Property<Instant?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_share_links");
+
+                    b.HasIndex("CalendarId")
+                        .HasDatabaseName("ix_share_links_calendar_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_share_links_token_hash");
+
+                    b.ToTable("share_links", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_share_links_level", "level IN (1, 2)");
+                        });
+                });
+
             modelBuilder.Entity("SCalenderPlus.Core.Events.CalendarChange", b =>
                 {
                     b.Property<long>("Seq")
@@ -350,6 +513,9 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.HasIndex("CalendarId", "Seq")
                         .HasDatabaseName("ix_calendar_changes_calendar_id_seq");
 
+                    b.HasIndex("EventId", "Seq")
+                        .HasDatabaseName("ix_calendar_changes_event_id_seq");
+
                     b.ToTable("calendar_changes", (string)null);
                 });
 
@@ -376,6 +542,11 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasMaxLength(7)
                         .HasColumnType("character varying(7)")
                         .HasColumnName("color");
+
+                    b.Property<string>("CoverTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("cover_title");
 
                     b.Property<Instant>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -415,10 +586,22 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("has_overrides");
 
+                    b.Property<Guid?>("IcsSubscriptionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ics_subscription_id");
+
+                    b.Property<Instant?>("LocallyModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locally_modified_at");
+
                     b.Property<string>("Location")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("location");
+
+                    b.Property<int>("MissedSyncs")
+                        .HasColumnType("integer")
+                        .HasColumnName("missed_syncs");
 
                     b.Property<Interval>("OccursRange")
                         .ValueGeneratedOnAddOrUpdate()
@@ -518,12 +701,60 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_events_calendar_id_uid")
                         .HasFilter("deleted_at IS NULL");
 
+                    b.HasIndex("IcsSubscriptionId", "Uid")
+                        .IsUnique()
+                        .HasDatabaseName("ix_events_ics_subscription_id_uid")
+                        .HasFilter("ics_subscription_id IS NOT NULL");
+
                     b.ToTable("events", null, t =>
                         {
                             t.HasCheckConstraint("ck_events_times", "(all_day AND start_date IS NOT NULL AND end_date > start_date AND start_local IS NULL AND end_local IS NULL AND time_zone IS NULL) OR (NOT all_day AND start_local IS NOT NULL AND end_local IS NOT NULL AND time_zone IS NOT NULL AND start_date IS NULL AND end_date IS NULL)");
 
                             t.HasCheckConstraint("ck_events_utc_order", "end_utc >= start_utc");
                         });
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Events.EventAttendee", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Instant>("InvitedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("invited_at");
+
+                    b.Property<Guid>("InvitedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invited_by");
+
+                    b.Property<bool>("Optional")
+                        .HasColumnType("boolean")
+                        .HasColumnName("optional");
+
+                    b.Property<Instant?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("responded_at");
+
+                    b.Property<bool>("SharedByInvite")
+                        .HasColumnType("boolean")
+                        .HasColumnName("shared_by_invite");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status");
+
+                    b.HasKey("EventId", "UserId")
+                        .HasName("pk_event_attendees");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_event_attendees_user_id");
+
+                    b.ToTable("event_attendees", (string)null);
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Events.EventExceptionEntry", b =>
@@ -535,6 +766,11 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Cancelled")
                         .HasColumnType("boolean")
                         .HasColumnName("cancelled");
+
+                    b.Property<string>("CoverTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("cover_title");
 
                     b.Property<Instant>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -663,6 +899,87 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_event_overrides_level", "level BETWEEN 0 AND 3");
 
                             t.HasCheckConstraint("ck_event_overrides_principal", "(principal_type = 0 AND principal_id IS NOT NULL AND min_role IS NULL) OR (principal_type = 1 AND principal_id IS NOT NULL AND min_role IS NOT NULL) OR (principal_type IN (2, 3) AND principal_id IS NULL AND min_role IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Feeds.FeedToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CalendarId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calendar_id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("IncludePastDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("include_past_days");
+
+                    b.Property<short>("LabelMode")
+                        .HasColumnType("smallint")
+                        .HasColumnName("label_mode");
+
+                    b.Property<Instant?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<bool>("NeedsNewLink")
+                        .HasColumnType("boolean")
+                        .HasColumnName("needs_new_link");
+
+                    b.Property<Instant?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<Instant?>("RotatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rotated_at");
+
+                    b.Property<short>("Scope")
+                        .HasColumnType("smallint")
+                        .HasColumnName("scope");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_hash");
+
+                    b.Property<Instant>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_feed_tokens");
+
+                    b.HasIndex("CalendarId")
+                        .HasDatabaseName("ix_feed_tokens_calendar_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_feed_tokens_token_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_feed_tokens_user_id");
+
+                    b.ToTable("feed_tokens", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_feed_tokens_include_past_days", "include_past_days BETWEEN 0 AND 365");
+
+                            t.HasCheckConstraint("ck_feed_tokens_scope", "(scope = 0 AND calendar_id IS NOT NULL) OR (scope IN (1, 2) AND calendar_id IS NULL)");
                         });
                 });
 
@@ -894,6 +1211,67 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_telegram_links_code_hash");
 
                     b.ToTable("telegram_links", (string)null);
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Users.ApiToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Instant?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Instant?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Prefix")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)")
+                        .HasColumnName("token_prefix");
+
+                    b.Property<Instant?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.PrimitiveCollection<string[]>("Scopes")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("scopes");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_hash");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_api_tokens");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_api_tokens_token_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_api_tokens_user_id");
+
+                    b.ToTable("api_tokens", (string)null);
                 });
 
             modelBuilder.Entity("SCalenderPlus.Infrastructure.Auditing.AuditEvent", b =>
@@ -1236,6 +1614,26 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_user_calendar_prefs_asp_net_users_user_id");
                 });
 
+            modelBuilder.Entity("SCalenderPlus.Core.Calendars.IcsSubscription", b =>
+                {
+                    b.HasOne("SCalenderPlus.Core.Calendars.Calendar", null)
+                        .WithMany()
+                        .HasForeignKey("CalendarId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ics_subscriptions_calendars_calendar_id");
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Calendars.ShareLink", b =>
+                {
+                    b.HasOne("SCalenderPlus.Core.Calendars.Calendar", null)
+                        .WithMany()
+                        .HasForeignKey("CalendarId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_share_links_calendars_calendar_id");
+                });
+
             modelBuilder.Entity("SCalenderPlus.Core.Events.CalendarChange", b =>
                 {
                     b.HasOne("SCalenderPlus.Core.Calendars.Calendar", null)
@@ -1254,6 +1652,29 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_events_calendars_calendar_id");
+
+                    b.HasOne("SCalenderPlus.Core.Calendars.IcsSubscription", null)
+                        .WithMany()
+                        .HasForeignKey("IcsSubscriptionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_events_ics_subscriptions_ics_subscription_id");
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Events.EventAttendee", b =>
+                {
+                    b.HasOne("SCalenderPlus.Core.Events.Event", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_attendees_events_event_id");
+
+                    b.HasOne("SCalenderPlus.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_attendees_asp_net_users_user_id");
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Events.EventExceptionEntry", b =>
@@ -1274,6 +1695,22 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_event_overrides_events_event_id");
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Feeds.FeedToken", b =>
+                {
+                    b.HasOne("SCalenderPlus.Core.Calendars.Calendar", null)
+                        .WithMany()
+                        .HasForeignKey("CalendarId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_feed_tokens_calendars_calendar_id");
+
+                    b.HasOne("SCalenderPlus.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_feed_tokens_users_user_id");
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Groups.Group", b =>
@@ -1321,6 +1758,16 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_telegram_links_users_user_id");
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Users.ApiToken", b =>
+                {
+                    b.HasOne("SCalenderPlus.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_api_tokens_users_user_id");
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Events.Event", b =>

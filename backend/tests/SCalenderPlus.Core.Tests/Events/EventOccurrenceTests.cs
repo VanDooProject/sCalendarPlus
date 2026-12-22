@@ -61,6 +61,21 @@ public sealed class EventOccurrenceTests
     }
 
     [Fact]
+    public void Occurrences_inherit_override_or_remove_the_cover_title()
+    {
+        var series = Series("FREQ=WEEKLY;COUNT=3");
+        series.CoverTitle = "Sports";
+        series.Exceptions.Add(new EventExceptionEntry { RecurrenceId = new(2026, 11, 9, 18, 0), CoverTitle = "Match" });
+        series.Exceptions.Add(new EventExceptionEntry { RecurrenceId = new(2026, 11, 16, 18, 0), CoverTitle = string.Empty });
+
+        var items = series.Occurrences(Instant.FromUtc(2026, 11, 1, 0, 0), Instant.FromUtc(2026, 12, 1, 0, 0)).Items;
+
+        Assert.Equal(["Sports", "Match", null], items.Select(o => o.CoverTitle));
+        Assert.Equal(["Training", "Training", "Training"], items.Select(o => o.Title)); // the real title is untouched
+        Assert.Equal([false, true, true], items.Select(o => o.IsModified));
+    }
+
+    [Fact]
     public void Exceptions_report_whether_they_override_anything()
     {
         var empty = new EventExceptionEntry();
@@ -68,6 +83,7 @@ public sealed class EventOccurrenceTests
         Assert.Null(empty.MovedTimes("Europe/Berlin"));
         Assert.False(new EventExceptionEntry { Cancelled = true }.IsEmpty);
         Assert.False(new EventExceptionEntry { Location = string.Empty }.IsEmpty);
+        Assert.False(new EventExceptionEntry { CoverTitle = "Away" }.IsEmpty);
 
         var allDay = new EventExceptionEntry();
         allDay.Move(EventTimes.AllDayEvent(new LocalDate(2026, 11, 3), new LocalDate(2026, 11, 4)));
@@ -100,6 +116,26 @@ public sealed class EventOccurrenceTests
 
         Assert.True(window.Truncated);
         Assert.Equal(10, window.Items.Count);
+    }
+
+    [Fact]
+    public void Exception_values_equal_to_the_series_inherit_again()
+    {
+        var series = Series("FREQ=WEEKLY");
+        series.CoverTitle = "Sports";
+        var none = new EventExceptionEntry { RecurrenceId = new(2026, 11, 9, 18, 0), CoverTitle = string.Empty };
+        var own = new EventExceptionEntry { RecurrenceId = new(2026, 11, 16, 18, 0), CoverTitle = "Match", Description = string.Empty, Location = "Hall" };
+        Assert.False(none.InheritEqualValues(series)); // the series still has a cover title: "none" is the occurrence's own
+
+        series.CoverTitle = null;
+        series.Location = "Hall";
+
+        Assert.True(none.InheritEqualValues(series)); // "none" where the series has none: inherit
+        Assert.True(none.IsEmpty);
+        Assert.True(own.InheritEqualValues(series));
+        Assert.Equal(("Match", string.Empty, null), (own.CoverTitle, own.Description, own.Location)); // only the equal location inherits
+        Assert.False(own.IsEmpty);
+        Assert.False(own.InheritEqualValues(series));
     }
 
     private static Event Series(string rrule)

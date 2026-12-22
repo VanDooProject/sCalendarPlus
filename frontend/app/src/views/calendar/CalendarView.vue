@@ -31,6 +31,7 @@ import EventDetailsDialog from '@/components/calendar/EventDetailsDialog.vue'
 import EventMoveDialog from '@/components/calendar/EventMoveDialog.vue'
 import EventEditDialog from '@/components/calendar/EventEditDialog.vue'
 import { useCalendarLayers, useSharedWithMe } from '@/composables/calendars'
+import { useLinkedEvent } from '@/composables/eventLink'
 import { useSession } from '@/composables/session'
 import { api } from '@/api'
 import { call } from '@/lib/apiError'
@@ -40,6 +41,7 @@ import { levelAtLeast } from '@/lib/calendarLevels'
 import { droppedTimes, newEventValues, type EventFormValues } from '@/lib/eventForm'
 import {
   calendarViews,
+  isEditable,
   eventsQueryKey,
   eventsQueryParams,
   firstDayOf,
@@ -197,6 +199,18 @@ function openEdit() {
   editOpen.value = true
 }
 
+/** `/e/{id}` and `/e/{id}/edit` (EventLinkView) arrive as `?event={id}[&edit=1]`. */
+useLinkedEvent((event, edit) => {
+  if (edit && isEditable(event)) {
+    editEvent.value = event
+    editInitial.value = null
+    editOpen.value = true
+  } else {
+    selected.value = event
+    detailsOpen.value = true
+  }
+})
+
 const moveOpen = ref(false)
 const moveEvent = ref<EventResponse | null>(null)
 function openMove() {
@@ -304,10 +318,14 @@ const options = computed<CalendarOptions>(() => ({
       parent.removeAttribute('aria-label')
     }
     if (props.busy) {
-      // Not interactive and nothing to open: keep it out of the tab order and name it "Busy".
+      // Not interactive and nothing to open: keep it out of the tab order and name it "Busy" (or
+      // "<cover title> (busy)").
       info.el.removeAttribute('tabindex')
       info.el.removeAttribute('href')
-      info.el.setAttribute('aria-label', busyLabel.value)
+      info.el.setAttribute(
+        'aria-label',
+        info.event.title ? t('calendar.busyCover', { title: info.event.title }) : busyLabel.value,
+      )
       info.el.setAttribute('data-testid', 'busy-event')
       return
     }
@@ -500,7 +518,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <FullCalendar ref="calendarRef" :options="options">
           <template #eventContent="arg">
             <span v-if="arg.event.extendedProps.busy" class="scal-event-busy">
-              {{ busyLabel }}
+              {{ arg.event.title || busyLabel }}
             </span>
             <span
               v-else

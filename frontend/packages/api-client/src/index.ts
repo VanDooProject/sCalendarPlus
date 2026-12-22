@@ -56,6 +56,8 @@ export const API_BASE_PATH = '/api/v1'
 /** Status of two-factor authentication (`GET /api/v1/me/two-factor`). */
 export type TwoFactorStatus = components['schemas']['TwoFactorStatusResponse']
 
+/** A personal API token (`GET /api/v1/api-tokens`); never contains the secret. */
+export type ApiTokenResponse = components['schemas']['ApiTokenResponse']
 /** Notification settings and the linked Telegram chat (`GET /api/v1/me/notifications`, with `ETag`). */
 export type NotificationSettingsResponse = components['schemas']['NotificationSettingsResponse']
 
@@ -75,6 +77,7 @@ export type CalendarPrefsResponse = components['schemas']['CalendarPrefsResponse
 export type GrantResponse = components['schemas']['GrantResponse']
 
 /** An event permission override (`GET/PUT /events/{id}/overrides`). */
+export type AttendeeResponse = components['schemas']['AttendeeResponse']
 export type OverrideResponse = components['schemas']['OverrideResponse']
 
 /** The overrides of an event with their `etag`. */
@@ -85,3 +88,9 @@ export type AccessExplanationResponse = components['schemas']['AccessExplanation
 
 /** One step of the explainer (`kind` in snake case). */
 export type ExplainStepResponse = components['schemas']['ExplainStepResponse']
+
+/** Report of `POST /api/v1/calendars/{id}/ics-upload` (preview with `dryRun=true`, or the import). */
+export type IcsUploadResponse = components['schemas']['IcsUploadResponse']
+
+/** One event of an uploaded file and what the upload does with it (`action`: create, duplicate, skip). */
+export type IcsUploadItem = components['schemas']['IcsUploadItem']

@@ -8,9 +8,11 @@ import PageHeader from '@/components/PageHeader.vue'
 import CreateGroupDialog from '@/components/groups/CreateGroupDialog.vue'
 import RoleBadge from '@/components/groups/RoleBadge.vue'
 import { useGroups } from '@/composables/groups'
+import { useLoadState } from '@/composables/loadState'
 
 const { t } = useI18n()
 const groups = useGroups()
+const groupsState = useLoadState(groups)
 const creating = ref(false)
 </script>
 
@@ -24,17 +26,22 @@ const creating = ref(false)
       </template>
     </PageHeader>
 
-    <ul v-if="groups.isPending.value" class="grid gap-3 sm:grid-cols-2" aria-hidden="true">
+    <ul v-if="groupsState.loading.value" class="grid gap-3 sm:grid-cols-2" aria-hidden="true">
       <li v-for="i in 2" :key="i" class="h-28 animate-pulse rounded-2xl bg-surface-hover" />
     </ul>
 
     <div
-      v-else-if="groups.isError.value"
+      v-else-if="groupsState.failed.value"
       class="flex flex-col items-start gap-3 rounded-2xl border border-border bg-surface-raised p-5 text-sm"
       role="alert"
     >
       <p>{{ t('groups.loadError') }}</p>
-      <UiButton variant="secondary" size="sm" @click="groups.refetch()">
+      <UiButton
+        variant="secondary"
+        size="sm"
+        :loading="groups.isFetching.value"
+        @click="groups.refetch()"
+      >
         {{ t('common.retry') }}
       </UiButton>
     </div>
