@@ -2494,11 +2494,42 @@
     "share": {
       "link": "Link",
       "linkHint": "Share it in mails, messages or on your website.",
-      "script": "Embed in a website",
-      "scriptHint": "Paste this where the booking page should appear. The height adapts to the content.",
-      "iframe": "Embed without a script",
-      "iframeHint": "For website builders that only allow iframes. The height is fixed.",
-      "inactive": "This page is switched off: the link and the embedded page show that it is not available."
+      "inactive": "This page is switched off: the link and the embedded page show that it is not available.",
+      "website": "On your website",
+      "websiteHint": "The booking page appears inside your page, and guests book without leaving it.",
+      "builder": "Your website is made with",
+      "builders": {
+        "squarespace": "Squarespace",
+        "wix": "Wix",
+        "other": "Something else"
+      },
+      "script": "Code",
+      "serverUrl": "Server URL",
+      "tagName": "Tag name",
+      "iframe": "Code with a fixed height",
+      "help": "{builder} help",
+      "squarespace": {
+        "plan": "Squarespace allows this on the Core, Plus and Advanced plans. On other plans, add a button that opens the link above.",
+        "steps": {
+          "1": "Edit the page, choose “Add block” and then “Code”.",
+          "2": "Replace the content of the block with the code below. Leave “Display Source” off.",
+          "3": "Save. If the booking page is missing while you are logged in, choose “Preview in Safe Mode”. Visitors see it either way."
+        }
+      },
+      "wix": {
+        "plan": "Wix shows this only on sites with a Premium plan, their own domain and no Wix ads. For other sites, use the code with a fixed height below.",
+        "steps": {
+          "1": "In the editor choose “Add Elements”, then “Embed Code” (in Wix Studio “Embed & Social”), then “Custom Element”.",
+          "2": "Click “Choose Source”, then “Server URL”, and enter both values below.",
+          "3": "Make the element as wide as the form should be, then publish. Check the height on the published site, the editor can show it differently."
+        }
+      },
+      "other": {
+        "steps": {
+          "1": "Paste the code where the booking page should appear. The height adapts to the content."
+        }
+      },
+      "iframeHint": "For websites that allow no scripts. Long forms scroll inside the frame. In Wix, add it with “Embed Code” as an HTML embed."
     },
     "appointments": {
       "emptyTitle": "No appointments yet",

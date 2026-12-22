@@ -2494,11 +2494,42 @@
     "share": {
       "link": "Link",
       "linkHint": "Zum Teilen in E-Mails, Nachrichten oder auf deiner Website.",
-      "script": "In eine Website einbetten",
-      "scriptHint": "Füge das dort ein, wo die Buchungsseite erscheinen soll. Die Höhe passt sich dem Inhalt an.",
-      "iframe": "Ohne Skript einbetten",
-      "iframeHint": "Für Website-Baukästen, die nur iframes erlauben. Die Höhe ist fest.",
-      "inactive": "Diese Seite ist ausgeschaltet: Der Link und die eingebettete Seite zeigen, dass sie nicht verfügbar ist."
+      "inactive": "Diese Seite ist ausgeschaltet: Der Link und die eingebettete Seite zeigen, dass sie nicht verfügbar ist.",
+      "website": "Auf deiner Website",
+      "websiteHint": "Die Buchungsseite erscheint in deiner Seite, und Gäste buchen, ohne sie zu verlassen.",
+      "builder": "Deine Website ist erstellt mit",
+      "builders": {
+        "squarespace": "Squarespace",
+        "wix": "Wix",
+        "other": "Etwas anderem"
+      },
+      "script": "Code",
+      "serverUrl": "Server-URL",
+      "tagName": "Tag-Name",
+      "iframe": "Code mit fester Höhe",
+      "help": "Hilfe von {builder}",
+      "squarespace": {
+        "plan": "Squarespace erlaubt das in den Tarifen Core, Plus und Advanced. Füge in anderen Tarifen einen Button hinzu, der den Link oben öffnet.",
+        "steps": {
+          "1": "Bearbeite die Seite und füge einen Block vom Typ „Code“ hinzu.",
+          "2": "Ersetze den Inhalt des Blocks durch den Code unten. Lass „Display Source“ (Quelltext anzeigen) ausgeschaltet.",
+          "3": "Speichere. Fehlt die Buchungsseite, während du angemeldet bist, wähle die Vorschau im abgesicherten Modus („Preview in Safe Mode“). Besucher sehen sie in jedem Fall."
+        }
+      },
+      "wix": {
+        "plan": "Wix zeigt das nur auf Websites mit Premiumpaket, eigener Domain und ohne Wix-Werbung. Nimm für andere Websites den Code mit fester Höhe unten.",
+        "steps": {
+          "1": "Wähle im Editor „Add Elements“ (Elemente hinzufügen), dann „Embed Code“ (in Wix Studio „Embed & Social“), dann „Custom Element“.",
+          "2": "Klicke auf „Choose Source“ (Quelle), dann „Server URL“, und trage die beiden Werte unten ein.",
+          "3": "Zieh das Element so breit, wie das Formular sein soll, und veröffentliche. Prüfe die Höhe auf der veröffentlichten Website, der Editor kann sie anders anzeigen."
+        }
+      },
+      "other": {
+        "steps": {
+          "1": "Füge den Code dort ein, wo die Buchungsseite erscheinen soll. Die Höhe passt sich dem Inhalt an."
+        }
+      },
+      "iframeHint": "Für Websites, die keine Skripte erlauben. Lange Formulare scrollen im Rahmen. In Wix fügst du ihn über „Embed Code“ als HTML ein."
     },
     "appointments": {
       "emptyTitle": "Noch keine Termine",
