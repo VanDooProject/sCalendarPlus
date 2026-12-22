@@ -31,6 +31,9 @@ public interface IAppDbContext
     /// <summary>Personal overlays of calendars (<c>user_calendar_prefs</c>): hidden, color.</summary>
     DbSet<CalendarPrefs> CalendarPrefs { get; }
 
+    /// <summary>Personal category filters (<c>user_event_filters</c>).</summary>
+    DbSet<EventFilter> EventFilters { get; }
+
     /// <summary>
     /// Events: read only through <c>Events.EventQueryService</c> (permission-aware) and added only through
     /// <c>Events.EventWriter</c> — an architecture test forbids every other use (tenant isolation, permissions.md §8).

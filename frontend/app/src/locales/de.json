@@ -50,7 +50,8 @@
     "groups": "Meine Gruppen",
     "noGroups": "Noch keine Gruppen.",
     "groupsError": "Gruppen konnten nicht geladen werden.",
-    "newCalendar": "Neuer Kalender"
+    "newCalendar": "Neuer Kalender",
+    "categories": "Kategorien"
   },
   "verifyBanner": {
     "text": "Bitte bestätige deine E-Mail-Adresse {email}, um andere einzuladen und Einladungen anzunehmen.",
@@ -109,10 +110,12 @@
       "access": "Dein Zugriff",
       "description": "Beschreibung",
       "recurring": "Wiederholt sich",
+      "categories": "Kategorien",
       "coverTitle": "Wer nur belegte Zeiten sieht, sieht: {coverTitle}"
     },
     "settings": "Kalendereinstellungen",
-    "settingsOf": "Einstellungen von {name}"
+    "settingsOf": "Einstellungen von {name}",
+    "filteredBy": "Nur Termine in: {categories}"
   },
   "calendarSettings": {
     "title": "{name}: Einstellungen",
@@ -705,6 +708,8 @@
       "timeZone": "Zeitzone",
       "timeZoneHint": "Der Termin behält die Uhrzeit dieser Zone.",
       "endBeforeStart": "Das Ende muss nach dem Beginn liegen.",
+      "categories": "Kategorien",
+      "categoriesHint": "Mehrere mit Enter oder Komma trennen.",
       "coverTitle": "Ersatztitel",
       "coverTitleHint": "Optional. Wird allen statt „Belegt“ angezeigt, die nur sehen dürfen, dass du belegt bist."
     },
@@ -715,6 +720,7 @@
       "all": "Alle Termine",
       "deleteThis": "Nur diesen Termin löschen",
       "deleteAll": "Alle Termine der Serie löschen",
+      "categoriesHint": "Kategorien gelten für die ganze Serie und können nicht für einen einzelnen Termin geändert werden.",
       "ruleHint": "Eine neue Wiederholungsregel kann nicht für einen einzelnen Termin gelten.",
       "countHint": "Die neue Serie hat {n} Termine, ab diesem gezählt.",
       "deleteFollowing": "Diesen und alle folgenden Termine löschen"
@@ -1381,5 +1387,23 @@
       "creator_lost_access": "Wer ihn hinzugefügt hat, kann diesen Kalender nicht mehr verwalten. Setze ihn fort, um ihn zu übernehmen.",
       "unknown": "Unbekannter Grund."
     }
+  },
+  "categories": {
+    "clear": "Filter entfernen",
+    "add": "Kategorie hinzufügen",
+    "remove": "{name} entfernen",
+    "changed": "Dein Filter wurde anderswo geändert. Wir haben den aktuellen Stand geladen; bitte versuche es erneut.",
+    "loadError": "Kategorien konnten nicht geladen werden."
+  },
+  "search": {
+    "open": "Termine suchen",
+    "title": "Termine suchen",
+    "label": "Suche",
+    "placeholder": "Titel, Beschreibung oder Ort",
+    "hint": "Gib mindestens zwei Zeichen ein.",
+    "results": "{n} Termin | {n} Termine",
+    "none": "Keine Termine für „{query}“ gefunden.",
+    "truncated": "Nur die ersten {n} Treffer werden angezeigt. Ergänze ein Wort, um die Suche einzugrenzen.",
+    "error": "Die Suche ist fehlgeschlagen."
   }
 }

@@ -80,6 +80,7 @@ public static class DependencyInjection
         services.AddScoped<CalendarGrantService>();
         services.AddScoped<CalendarTransferService>();
         services.AddScoped<CalendarPrefsService>();
+        services.AddScoped<EventFilterService>();
         services.AddScoped<CalendarGroupLifecycle>();
         services.AddScoped<ShareLinkService>();
 

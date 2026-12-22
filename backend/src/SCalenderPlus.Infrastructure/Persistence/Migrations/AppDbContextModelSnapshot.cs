@@ -24,6 +24,7 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
@@ -317,6 +318,27 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_user_calendar_prefs_calendar_id");
 
                     b.ToTable("user_calendar_prefs", (string)null);
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Calendars.EventFilter", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.PrimitiveCollection<string[]>("Categories")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("categories");
+
+                    b.Property<Instant>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_user_event_filters");
+
+                    b.ToTable("user_event_filters", (string)null);
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Calendars.IcsSubscription", b =>
@@ -1612,6 +1634,16 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_calendar_prefs_asp_net_users_user_id");
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Calendars.EventFilter", b =>
+                {
+                    b.HasOne("SCalenderPlus.Infrastructure.Identity.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("SCalenderPlus.Core.Calendars.EventFilter", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_event_filters_asp_net_users_user_id");
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Calendars.IcsSubscription", b =>
