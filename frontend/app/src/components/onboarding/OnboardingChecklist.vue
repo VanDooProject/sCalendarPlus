@@ -15,7 +15,7 @@ import {
   useOnboardingVisibility,
   type OnboardingStep,
 } from '@/composables/onboarding'
-import { useSession } from '@/composables/session'
+import { useEmailVerified, useSession } from '@/composables/session'
 
 /**
  * First-run checklist above every page of the shell (features.md §5 "Onboarding checklist"): create a
@@ -35,7 +35,7 @@ const feedOpen = ref(false)
 
 const total = requiredSteps.length
 const percent = computed(() => Math.round((doneCount.value / total) * 100))
-const verified = computed(() => user.value?.emailVerified ?? false)
+const verified = useEmailVerified()
 /** Where an invite link is made: the newest group the user manages. */
 const inviteGroup = computed(() => managedGroups.value[0] ?? null)
 
