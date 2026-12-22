@@ -528,6 +528,14 @@
       "useCodeInstead": "Use an authenticator code instead",
       "usePasswordInstead": "Use your password instead"
     },
+    "accessCheck": {
+      "title": "Who can still get in?",
+      "description": "After a breakup or a lost device: take away access that others may still have.",
+      "devices": "No other device is signed in. | One other device is signed in. | {n} other devices are signed in.",
+      "feeds": "There are no calendar links. | One calendar link is active. | {n} calendar links are active.",
+      "more": "Also check your {apps}, your {tokens} and who your calendars are shared with. If someone may know your password, set a new one with “Forgot password?” on the login page.",
+      "apps": "app passwords and connected accounts"
+    },
     "sessions": {
       "title": "Where you're signed in",
       "description": "Browsers with access to your account. Sign out the ones you don't recognize, then change your password.",

@@ -102,7 +102,7 @@ Spec: [product/editions.md](product/editions.md), [architecture/privacy-levels.m
 - [x] **feat(ical): cover titles in feeds** — `free_busy` VEVENTs use `coverTitle` as `SUMMARY` (part of M4 feed rendering). *AC:* golden file for a busy event with cover title.
 - [x] **feat(auth): special-category consent (poly)** — Explicit Art. 9 consent at sign-up, recorded with timestamp and text version. *AC:* sign-up without consent → 422; consent text version stored.
 - [ ] **docs(poly): DPIA and sub-processor list** — Data protection impact assessment and minimal sub-processor list for the poly deployment (draft: [poly-dpia.md](product/poly-dpia.md), open until reviewed). *AC:* reviewed by the DPIA owner (open question 15) before poly launch.
-- [ ] **feat(web): discretion features (poly)** — Neutral app name/icon option (manifest), discreet notification/email texts, quick-hide; prominent session revoke and feed rotation. *AC:* with discreet mode on, no event title or person name appears in push or email payloads (test). Done: name and icon, emails, push, Telegram, reminders and digests, quick-hide. Open: the prominent session and feed settings.
+- [x] **feat(web): discretion features (poly)** — Neutral app name/icon option (manifest), discreet notification/email texts, quick-hide; prominent session revoke and feed rotation. *AC:* with discreet mode on, no event title or person name appears in push or email payloads (test).
 
 Later in this track:
 
