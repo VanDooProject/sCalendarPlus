@@ -3,6 +3,7 @@ using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Bookings;
 using SCalenderPlus.Api.CalDav;
 using SCalenderPlus.Api.Calendars;
+using SCalenderPlus.Api.Embed;
 using SCalenderPlus.Api.Entitlements;
 using SCalenderPlus.Api.Events;
 using SCalenderPlus.Api.Feeds;
@@ -40,6 +41,7 @@ internal static class ApiV1
         group.MapEventFilterEndpoints();
         group.MapEntitlementEndpoints();
         group.MapWebhookEndpoints();
+        group.MapEmbedEndpoints();
         group.MapFeedTokenEndpoints();
         group.MapAdminEndpoints();
         group.MapNotificationEndpoints();

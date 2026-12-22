@@ -57,7 +57,7 @@ describe('home page', () => {
       'Unlimited',
       'Unlimited',
     ])
-    expect(page.findAll('[data-testid^="row-"]')).toHaveLength(16)
+    expect(page.findAll('[data-testid^="row-"]')).toHaveLength(17)
   })
 
   it('renders German under /de with German links', async () => {

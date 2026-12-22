@@ -1216,6 +1216,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
+                    b.Property<bool>("Embed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("embed");
+
                     b.Property<Instant?>("ExpiresAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");

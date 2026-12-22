@@ -10,6 +10,7 @@ export const limitRows: readonly LimitKey[] = [
   'overridesPerEvent',
   'icsSubscriptions',
   'minIcsSyncMinutes',
+  'embeddedCalendars',
   'importSources',
   'importInterval',
   'llmRunsPerMonth',

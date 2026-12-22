@@ -1009,7 +1009,7 @@ export interface paths {
     put?: never
     /**
      * Create an anonymous share link (manage; the URL is shown once)
-     * @description level: free_busy or read — a ceiling for everyone holding the link (event overrides for everyone/anonymous only restrict further). expiresInDays: 1–3650, absent = never. The response carries the secret and the feed URLs (https and webcal); only the hash is stored. Needs a verified email (403 email_not_verified). Frozen calendars: 409 calendar_frozen; at most 20 active links (409 conflict).
+     * @description level: free_busy or read — a ceiling for everyone holding the link (event overrides for everyone/anonymous only restrict further). expiresInDays: 1–3650, absent = never. The response carries the secret and the feed URLs (https and webcal); only the hash is stored. embed: true makes a link for a website, which also opens in the widget /embed/calendar#{token}; the first one of a calendar counts against the plan (402 plan_limit_reached, embedded_calendars). Needs a verified email (403 email_not_verified). Frozen calendars: 409 calendar_frozen; at most 20 active links (409 conflict).
      */
     post: operations['CreateShareLink']
     delete?: never
@@ -1920,6 +1920,46 @@ export interface paths {
      * @description Queues a message of type ping and answers 202 with its log entry; look at the deliveries for the result. Switched off or over the plan's limit: 409 conflict.
      */
     post: operations['TestWebhook']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/embed/calendar': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The calendar behind a website link (X-Share-Token)
+     * @description Name, color and time zone for the widget. poweredBy: the widget names the product (Free plan of the calendar's owner). Unknown, revoked and expired links, and share links not created with embed: 404.
+     */
+    get: operations['GetEmbeddedCalendar']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/embed/calendar/events': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Events behind a website link in a window (X-Share-Token)
+     * @description Occurrences overlapping [from, to) (at most 62 days), ordered by start, as the anonymous principal sees them with the link's level as ceiling: with free_busy, or when an event restricts link holders to it, title is null and no details are sent; hidden events never appear. No creators, permissions or other internals.
+     */
+    get: operations['ListEmbeddedEvents']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -3145,6 +3185,7 @@ export interface components {
     CreateShareLinkRequest: {
       level: string
       label?: null | string
+      embed?: boolean
       /** Format: int32 */
       expiresInDays?: null | number
     }
@@ -3168,6 +3209,29 @@ export interface components {
     DateHoursEntry: {
       date: string
       ranges: components['schemas']['HoursRange'][]
+    }
+    EmbeddedCalendarResponse: {
+      name: string
+      color: string
+      timeZone: string
+      level: string
+      poweredBy: boolean
+    }
+    EmbeddedEventResponse: {
+      id: string
+      title: null | string
+      description: null | string
+      location: null | string
+      url: null | string
+      status: null | string
+      color: null | string
+      start: components['schemas']['EventTimeResponse']
+      end: components['schemas']['EventTimeResponse']
+      allDay: boolean
+    }
+    EmbeddedEventsResponse: {
+      items: components['schemas']['EmbeddedEventResponse'][]
+      truncated: boolean
     }
     EnableTwoFactorRequest: {
       code: string
@@ -4021,6 +4085,7 @@ export interface components {
       calendarId: string
       level: string
       label: null | string
+      embed: boolean
       /** Format: date-time */
       expiresAt: null | string
       /** Format: uuid */
@@ -8388,6 +8453,72 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['WebhookDeliveryResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetEmbeddedCalendar: {
+    parameters: {
+      query?: never
+      header?: {
+        'X-Share-Token'?: string
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EmbeddedCalendarResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListEmbeddedEvents: {
+    parameters: {
+      query?: {
+        from?: string
+        to?: string
+        timeZone?: string
+      }
+      header?: {
+        'X-Share-Token'?: string
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EmbeddedEventsResponse']
         }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */

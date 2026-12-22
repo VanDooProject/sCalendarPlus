@@ -12,6 +12,8 @@ type ShareLink = components['schemas']['ShareLinkResponse']
 export interface MockFeedsState {
   tokens: FeedToken[]
   shareLinks: ShareLink[]
+  /** Secret → id of the website links created in this page (the widget's `X-Share-Token`). */
+  embedTokens: Record<string, string>
   /** Counter for generated ids and secrets. */
   sequence: number
 }
@@ -56,6 +58,7 @@ export const mockShareLink: ShareLink = {
   calendarId: mockCalendar.id,
   level: 'free_busy',
   label: 'Club website',
+  embed: false,
   expiresAt: null,
   createdBy: '0192f2c4-0000-7000-8000-000000000001',
   createdAt: '2026-10-01T08:00:00Z',
@@ -66,6 +69,7 @@ function seed(): MockFeedsState {
   return {
     tokens: [{ ...mockFeedToken }, { ...mockResetFeedToken }],
     shareLinks: [{ ...mockShareLink }],
+    embedTokens: {},
     sequence: 0,
   }
 }
@@ -233,6 +237,7 @@ export function feedHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) 
         calendarId: params.id,
         level: body.level,
         label: body.label?.trim() || null,
+        embed: body.embed ?? false,
         expiresAt: body.expiresInDays
           ? new Date(now.getTime() + body.expiresInDays * 86_400_000).toISOString()
           : null,
@@ -243,6 +248,7 @@ export function feedHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) 
       mockFeeds.shareLinks.push(link)
       mockFeeds.sequence += 1
       const value = secret(mockFeeds.sequence)
+      if (link.embed) mockFeeds.embedTokens[value] = link.id
       const url = `${base}/ical/v1/s/${value}.ics`
       return response(201).json({
         shareLink: link,

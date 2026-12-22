@@ -65,4 +65,7 @@ public interface IEntitlementService
 
     /// <summary>Before <paramref name="userId"/>, who has <paramref name="webhooks"/> now, adds a webhook: <see cref="PlanLimit.Webhooks"/>.</summary>
     Task EnsureCanAddWebhookAsync(Guid userId, int webhooks, CancellationToken cancellationToken = default);
+
+    /// <summary>Before one more calendar of <paramref name="subject"/> gets a website link, <paramref name="embeddedCalendars"/> have one now: <see cref="PlanLimit.EmbeddedCalendars"/>.</summary>
+    Task EnsureCanEmbedCalendarAsync(PlanSubject subject, int embeddedCalendars, CancellationToken cancellationToken = default);
 }

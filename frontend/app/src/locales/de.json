@@ -1546,7 +1546,8 @@
     "list": {
       "expires": "läuft am {when} ab",
       "expired": "am {when} abgelaufen",
-      "noExpiry": "läuft nie ab"
+      "noExpiry": "läuft nie ab",
+      "website": "auf einer Website"
     },
     "create": {
       "action": "Neuer Freigabelink",
@@ -1559,7 +1560,9 @@
       "never": "Nie",
       "days": "Nach einem Tag | Nach {n} Tagen",
       "submit": "Link erstellen",
-      "createdTitle": "Dein Freigabelink"
+      "createdTitle": "Dein Freigabelink",
+      "website": "Für eine Website",
+      "websiteHint": "Du bekommst Code, der den Kalender auf deiner Seite zeigt. Alle, die die Seite besuchen, können ihn sehen."
     },
     "revoke": {
       "action": "Widerrufen",
@@ -1569,7 +1572,17 @@
       "done": "{name} widerrufen."
     },
     "errors": {
-      "limit": "Dieser Kalender hat die maximale Zahl an Freigabelinks. Widerrufe zuerst einen."
+      "limit": "Dieser Kalender hat die maximale Zahl an Freigabelinks. Widerrufe zuerst einen.",
+      "embedLimit": "Dein Tarif erlaubt keinen weiteren Kalender auf einer Website. Widerrufe die Website-Links eines anderen Kalenders oder wechsle den Tarif."
+    },
+    "embed": {
+      "title": "Code für deine Website",
+      "once": "Kopiere den Code jetzt: Er wird nur dieses eine Mal angezeigt.",
+      "code": "Code",
+      "codeHint": "Füge ihn dort ein, wo der Kalender erscheinen soll. Die Höhe passt sich von selbst an.",
+      "iframe": "Ohne Skript",
+      "iframeHint": "Für Website-Baukästen, die keine Skripte erlauben. Die Höhe ist fest.",
+      "preview": "Vorschau"
     }
   },
   "eventLink": {
@@ -2454,5 +2467,17 @@
       "secret_unreadable": "der Signaturschlüssel ist verloren, füge den Webhook neu hinzu"
     },
     "edit": "Bearbeiten"
+  },
+  "widget": {
+    "notFoundTitle": "Dieser Kalender ist nicht verfügbar",
+    "notFoundText": "Der Link wurde widerrufen, ist abgelaufen oder falsch.",
+    "notFoundPage": "Diese Seite ist nicht verfügbar",
+    "back": "Zurück zum Kalender",
+    "timeZone": "Zeiten in {zone}",
+    "poweredBy": "Erstellt mit {name}",
+    "report": "Kalender melden",
+    "cancelled": "Abgesagt",
+    "tentative": "Vorläufig",
+    "link": "Mehr Informationen"
   }
 }

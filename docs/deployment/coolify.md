@@ -81,6 +81,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `RateLimiting__Session__PermitLimit`, `RateLimiting__Session__Window` | api | | `600`, `00:01:00` — per signed-in user (web app sessions; abuse limit only) |
 | `RateLimiting__Feed__TokenLimit`, `__TokensPerPeriod`, `__ReplenishmentPeriod` | api | | `10`, `1`, `00:01:00` — per iCal feed token (token bucket: 60/h, bursts of 10) |
 | `RateLimiting__CalDav__PermitLimit`, `RateLimiting__CalDav__Window` | api | | `1200`, `00:01:00` — per client IP over all CalDAV requests |
+| `RateLimiting__EmbedRead__PermitLimit`, `RateLimiting__EmbedRead__Window` | api | | `120`, `00:01:00` — per client IP: reading embedded calendars |
 | `RateLimiting__FeedPerClient__PermitLimit`, `RateLimiting__FeedPerClient__Window` | api | | `600`, `01:00:00` — per client IP over all iCal feed requests (unknown tokens too) |
 | `Feeds__CacheSizeMegabytes`, `Feeds__CacheDuration`, `Feeds__MaxEvents`, `Feeds__MaxTokensPerUser`, `Feeds__MaxShareLinksPerCalendar` | api | | `64`, `00:10:00`, `5000`, `50`, `20` — in-process cache of rendered feeds (per replica), VEVENT cap per feed, active feed links per user and share links per calendar ([ical-caldav.md §1](../architecture/ical-caldav.md#1-ical-subscription-feeds-mvp)) |
 | `RateLimiting__ExternalFetch__PermitLimit`, `RateLimiting__ExternalFetch__Window` | api | | `30`, `01:00:00` — per signed-in user: requests that load external calendars |
@@ -101,7 +102,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `Llm__Provider` | worker, api (dry run) | | `anthropic` / `openai_compatible` / `none` (default) |
 | `Llm__ApiKey`, `Llm__Model`, `Llm__BaseUrl` | worker, api | if provider | |
 | `Import__Enabled`, `Import__BlockedDomains` | worker | | `true`, `` |
-| `Plans__{Free,Pro,Team,SelfHost}__{OwnedCalendars,OwnedGroups,MembersPerGroup,EventsWithOverrides,OverridesPerEvent,ApiTokens}`, `Plans__{…}__ReadOnlyApiTokens` | api, worker | | limit overrides (empty = unlimited, negative fails start); defaults are the numbers of plans.md, `SelfHost` unlimited |
+| `Plans__{Free,Pro,Team,SelfHost}__{OwnedCalendars,OwnedGroups,MembersPerGroup,EventsWithOverrides,OverridesPerEvent,ApiTokens,EmbeddedCalendars}`, `Plans__{…}__ReadOnlyApiTokens` | api, worker | | limit overrides (empty = unlimited, negative fails start); defaults are the numbers of plans.md, `SelfHost` unlimited |
 | `Plans__TrialDays` | api, worker | | `90` — reverse trial: Pro limits for this many days from account creation; `0` disables; only with `Billing__Provider=stripe` ([plans.md](../product/plans.md)) |
 | `Brand__ProductName` | api, worker | | `sCalendarPlus` — product name in email subjects/bodies, the email sender name (unless `Smtp__FromName`), the 2FA issuer and other server-rendered text ([editions.md §3.2](../product/editions.md#32-backend)); compose: `BRAND_PRODUCT_NAME` |
 | `Brand__SupportEmail` | api, worker | | support address shown in emails (optional); compose: `BRAND_SUPPORT_EMAIL` |

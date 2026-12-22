@@ -74,6 +74,7 @@ public interface IAppDbContext
     /// <summary>Anonymous share links of calendars (<c>share_links</c>): only the hash of the secret is stored.</summary>
     DbSet<ShareLink> ShareLinks { get; }
 
+
     /// <summary>Personal iCal feed tokens (<c>feed_tokens</c>): only the hash of the secret is stored.</summary>
     DbSet<FeedToken> FeedTokens { get; }
 

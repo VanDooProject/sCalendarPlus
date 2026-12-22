@@ -114,6 +114,7 @@ public static class DependencyInjection
         services.AddScoped<EventFilterService>();
         services.AddScoped<CalendarGroupLifecycle>();
         services.AddScoped<ShareLinkService>();
+        services.AddScoped<EmbeddedCalendarService>();
 
         services.TryAddScoped<IEventOverrideSource, EventOverrideSource>();
         services.AddScoped<EventQueryService>();

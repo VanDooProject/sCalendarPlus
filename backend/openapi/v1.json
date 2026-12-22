@@ -3312,7 +3312,7 @@
           "Calendars"
         ],
         "summary": "Create an anonymous share link (manage; the URL is shown once)",
-        "description": "level: free_busy or read — a ceiling for everyone holding the link (event overrides for everyone/anonymous only restrict further). expiresInDays: 1–3650, absent = never. The response carries the secret and the feed URLs (https and webcal); only the hash is stored. Needs a verified email (403 email_not_verified). Frozen calendars: 409 calendar_frozen; at most 20 active links (409 conflict).",
+        "description": "level: free_busy or read — a ceiling for everyone holding the link (event overrides for everyone/anonymous only restrict further). expiresInDays: 1–3650, absent = never. The response carries the secret and the feed URLs (https and webcal); only the hash is stored. embed: true makes a link for a website, which also opens in the widget /embed/calendar#{token}; the first one of a calendar counts against the plan (402 plan_limit_reached, embedded_calendars). Needs a verified email (403 email_not_verified). Frozen calendars: 409 calendar_frozen; at most 20 active links (409 conflict).",
         "operationId": "CreateShareLink",
         "parameters": [
           {
@@ -6485,6 +6485,111 @@
             ]
           }
         ]
+      }
+    },
+    "/api/v1/embed/calendar": {
+      "get": {
+        "tags": [
+          "Embed"
+        ],
+        "summary": "The calendar behind a website link (X-Share-Token)",
+        "description": "Name, color and time zone for the widget. poweredBy: the widget names the product (Free plan of the calendar's owner). Unknown, revoked and expired links, and share links not created with embed: 404.",
+        "operationId": "GetEmbeddedCalendar",
+        "parameters": [
+          {
+            "name": "X-Share-Token",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddedCalendarResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/embed/calendar/events": {
+      "get": {
+        "tags": [
+          "Embed"
+        ],
+        "summary": "Events behind a website link in a window (X-Share-Token)",
+        "description": "Occurrences overlapping [from, to) (at most 62 days), ordered by start, as the anonymous principal sees them with the link's level as ceiling: with free_busy, or when an event restricts link holders to it, title is null and no details are sent; hidden events never appear. No creators, permissions or other internals.",
+        "operationId": "ListEmbeddedEvents",
+        "parameters": [
+          {
+            "name": "X-Share-Token",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "timeZone",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddedEventsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/feed-tokens": {
@@ -10813,6 +10918,9 @@
               "string"
             ]
           },
+          "embed": {
+            "type": "boolean"
+          },
           "expiresInDays": {
             "maximum": 3650,
             "minimum": 1,
@@ -10918,6 +11026,116 @@
             "items": {
               "$ref": "#/components/schemas/HoursRange"
             }
+          }
+        }
+      },
+      "EmbeddedCalendarResponse": {
+        "required": [
+          "name",
+          "color",
+          "timeZone",
+          "level",
+          "poweredBy"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "poweredBy": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmbeddedEventResponse": {
+        "required": [
+          "id",
+          "title",
+          "description",
+          "location",
+          "url",
+          "status",
+          "color",
+          "start",
+          "end",
+          "allDay"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "start": {
+            "$ref": "#/components/schemas/EventTimeResponse"
+          },
+          "end": {
+            "$ref": "#/components/schemas/EventTimeResponse"
+          },
+          "allDay": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmbeddedEventsResponse": {
+        "required": [
+          "items",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmbeddedEventResponse"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
           }
         }
       },
@@ -14263,6 +14481,7 @@
           "calendarId",
           "level",
           "label",
+          "embed",
           "expiresAt",
           "createdBy",
           "createdAt",
@@ -14286,6 +14505,9 @@
               "null",
               "string"
             ]
+          },
+          "embed": {
+            "type": "boolean"
           },
           "expiresAt": {
             "type": [
@@ -15276,6 +15498,9 @@
     },
     {
       "name": "Webhooks"
+    },
+    {
+      "name": "Embed"
     },
     {
       "name": "Feeds"

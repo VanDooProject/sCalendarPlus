@@ -91,6 +91,12 @@ export type EventFilterResponse = components['schemas']['EventFilterResponse']
 /** My personal overlay of a calendar (`hidden`, `color`; `etag` is the `If-Match` of changing it). */
 export type CalendarPrefsResponse = components['schemas']['CalendarPrefsResponse']
 
+/** The calendar behind a website link, for the widget (`GET /api/v1/embed/calendar`). */
+export type EmbeddedCalendarResponse = components['schemas']['EmbeddedCalendarResponse']
+
+/** An event as visitors of a website see it; `title: null` = busy. */
+export type EmbeddedEventResponse = components['schemas']['EmbeddedEventResponse']
+
 /** A grant on a calendar (`GET /api/v1/calendars/{id}/grants`; `etag` is the `If-Match` of changing it). */
 export type GrantResponse = components['schemas']['GrantResponse']
 

@@ -10,6 +10,7 @@ import { bookingHandlers } from './bookings'
 import { calendarHandlers, mockCalendars } from './calendars'
 import { dataExportHandlers } from './dataExport'
 import { entitlementHandlers } from './entitlements'
+import { embedHandlers } from './embed'
 import { eventHandlers } from './events'
 import { appPasswordHandlers } from './appPasswords'
 import { caldavAccountHandlers } from './caldavAccounts'
@@ -93,6 +94,7 @@ export {
   mockRemoteCalendars,
   resetMockCalDavAccounts,
 } from './caldavAccounts'
+export { mockEmbedTokens } from './embed'
 export { mockConflictTitle } from './events'
 export {
   mockFeedToken,
@@ -194,4 +196,5 @@ export const handlers = [
 
   ...reminderHandlers(http),
   ...webhookHandlers(http),
+  ...embedHandlers(http),
 ]

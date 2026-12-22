@@ -323,9 +323,15 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
             meta: { title: 'booking.title' },
           },
           {
+            path: 'calendar',
+            name: 'embed-calendar',
+            component: () => import('./views/embed/EmbedCalendarView.vue'),
+            meta: { title: 'calendar.title' },
+          },
+          {
             path: ':pathMatch(.*)*',
             name: 'embed-not-found',
-            component: () => import('./views/booking/EmbedNotFoundView.vue'),
+            component: () => import('./views/embed/EmbedNotFoundView.vue'),
             meta: { title: 'notFound.title' },
           },
         ],

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { expectAccessible } from '../support/a11y'
-import { booking, calendars, groups, mock, startSignedOut } from './fixtures'
+import { booking, calendars, embedTokens, groups, mock, startSignedOut } from './fixtures'
 
 const signedOutPages = [
   ['login', '/login', 'Sign in'],
@@ -16,6 +16,13 @@ const signedOutPages = [
     `/verify-email?userId=${mock.userId}&token=${mock.linkToken}`,
     'Email address confirmed',
   ],
+  ['embedded calendar', `/embed/calendar#${embedTokens.read}`, 'FC Lions – Club'],
+  [
+    'embedded calendar agenda',
+    `/embed/calendar?view=agenda#${embedTokens.read}`,
+    'FC Lions – Club',
+  ],
+  ['embedded calendar (revoked)', '/embed/calendar#x', 'This calendar is not available'],
   ['invite (signed out)', `/invite?token=${groups.inviteToken}`, 'Join Choir'],
   ['booking page', `/book/${booking.slug}`, 'First call'],
   ['embedded booking page', `/embed/book/${booking.slug}`, 'First call'],

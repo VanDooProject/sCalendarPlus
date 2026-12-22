@@ -47,6 +47,8 @@ public sealed class PlanLimitOptions
 
     public int? Webhooks { get; set; }
 
+    public int? EmbeddedCalendars { get; set; }
+
     /// <summary>Shortest interval at which subscribed calendars sync, in minutes (1 to a week).</summary>
     public int MinIcsSyncMinutes { get; set; } = PlanLimitValues.DefaultMinIcsSyncMinutes;
 
@@ -54,6 +56,7 @@ public sealed class PlanLimitOptions
     {
         IcsSubscriptions = IcsSubscriptions,
         Webhooks = Webhooks,
+        EmbeddedCalendars = EmbeddedCalendars,
         MinIcsSyncMinutes = MinIcsSyncMinutes,
         ApiTokens = ApiTokens,
         ReadOnlyApiTokens = ReadOnlyApiTokens,
@@ -79,7 +82,7 @@ public sealed class PlansOptions
     /// <summary>Upper bound of <see cref="TrialDays"/> (ten years): larger values overflow the trial's end and are surely typos.</summary>
     public const int MaxTrialDays = 3650;
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true, Webhooks = 0 };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true, Webhooks = 0, EmbeddedCalendars = 1 };
 
     public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10, Webhooks = 5 };
 

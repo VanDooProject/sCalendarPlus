@@ -167,7 +167,7 @@ Later in this track:
 - [ ] **feat(auth): passkeys** — .NET 10 Identity passkeys. *AC:* Playwright virtual authenticator test passes.
 - [ ] **feat(auth): session management** — List/revoke sessions, "sign out everywhere" (the feed-token rotation option is still open). *AC:* revoked session cookie → 401.
 - [ ] **feat(auth): OAuth login (Google, Microsoft, Apple)** — Hosted service only, off unless configured; Apple follows with the iOS app. *AC:* account linking to existing email requires verification.
-- [ ] **feat(web): embeddable calendar widget** — Share-link based iframe, "Powered by" on Free, abuse report link. *AC:* widget shows only what the link level allows.
+- [x] **feat(web): embeddable calendar widget** — Share-link based iframe, "Powered by" on Free, abuse report link. *AC:* widget shows only what the link level allows.
 
 **→ Paid launch (v1).**
 

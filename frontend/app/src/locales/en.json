@@ -1546,7 +1546,8 @@
     "list": {
       "expires": "expires {when}",
       "expired": "expired {when}",
-      "noExpiry": "never expires"
+      "noExpiry": "never expires",
+      "website": "on a website"
     },
     "create": {
       "action": "New share link",
@@ -1559,7 +1560,9 @@
       "never": "Never",
       "days": "After one day | After {n} days",
       "submit": "Create link",
-      "createdTitle": "Your share link"
+      "createdTitle": "Your share link",
+      "website": "For a website",
+      "websiteHint": "You get code that shows the calendar on your page. Everyone who visits the page can see it."
     },
     "revoke": {
       "action": "Revoke",
@@ -1569,7 +1572,17 @@
       "done": "{name} revoked."
     },
     "errors": {
-      "limit": "This calendar has the maximum number of share links. Revoke one first."
+      "limit": "This calendar has the maximum number of share links. Revoke one first.",
+      "embedLimit": "Your plan allows no further calendar on a website. Revoke the website links of another calendar or upgrade."
+    },
+    "embed": {
+      "title": "Code for your website",
+      "once": "Copy the code now: it is shown only this once.",
+      "code": "Code",
+      "codeHint": "Put it where the calendar should appear. The height adjusts by itself.",
+      "iframe": "Without a script",
+      "iframeHint": "For website builders that allow no scripts. The height is fixed.",
+      "preview": "Preview"
     }
   },
   "eventLink": {
@@ -2454,5 +2467,17 @@
       "secret_unreadable": "the signing secret is lost, add the webhook again"
     },
     "edit": "Edit"
+  },
+  "widget": {
+    "notFoundTitle": "This calendar is not available",
+    "notFoundText": "The link was revoked, has expired or is wrong.",
+    "notFoundPage": "This page is not available",
+    "back": "Back to the calendar",
+    "timeZone": "Times in {zone}",
+    "poweredBy": "Powered by {name}",
+    "report": "Report this calendar",
+    "cancelled": "Cancelled",
+    "tentative": "Tentative",
+    "link": "More information"
   }
 }

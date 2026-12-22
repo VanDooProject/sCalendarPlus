@@ -37,6 +37,9 @@ public enum PlanLimit
 
     /// <summary>Webhooks of one user.</summary>
     Webhooks,
+
+    /// <summary>Calendars with at least one active website link (<see cref="Calendars.ShareLink.Embed"/>), per calendar plan subject.</summary>
+    EmbeddedCalendars,
 }
 
 /// <summary>The limits of one plan; <c>null</c> = unlimited.</summary>
@@ -54,6 +57,8 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
 
     public int? Webhooks { get; init; }
 
+    public int? EmbeddedCalendars { get; init; }
+
     /// <summary>Shortest interval at which subscribed calendars sync, in minutes.</summary>
     public int MinIcsSyncMinutes { get; init; } = DefaultMinIcsSyncMinutes;
 
@@ -69,6 +74,7 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
         PlanLimit.ApiTokens => ApiTokens,
         PlanLimit.IcsSubscriptions => IcsSubscriptions,
         PlanLimit.Webhooks => Webhooks,
+        PlanLimit.EmbeddedCalendars => EmbeddedCalendars,
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };
 }
@@ -94,7 +100,7 @@ public sealed record OverrideUsage(int ActiveEventsWithOverrides, bool EventIsAc
 public static class PlanLimits
 {
     public static IReadOnlyList<PlanLimit> All { get; } =
-        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.IcsSubscriptions, PlanLimit.ApiTokens, PlanLimit.Webhooks];
+        [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.IcsSubscriptions, PlanLimit.ApiTokens, PlanLimit.Webhooks, PlanLimit.EmbeddedCalendars];
 
     /// <summary>The stable API key of a limit (snake case, e.g. <c>events_with_overrides</c>).</summary>
     public static string Key(PlanLimit limit) => limit switch
@@ -107,6 +113,7 @@ public static class PlanLimits
         PlanLimit.ApiTokens => "api_tokens",
         PlanLimit.IcsSubscriptions => "ics_subscriptions",
         PlanLimit.Webhooks => "webhooks",
+        PlanLimit.EmbeddedCalendars => "embedded_calendars",
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };
 

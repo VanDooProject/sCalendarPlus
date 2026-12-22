@@ -1,8 +1,8 @@
 /** Whether this document is an embed page (`/embed/…`), the only ones other websites may frame. */
 export const isEmbedPath = (path: string = location.pathname) => path.startsWith('/embed/')
 
-/** Query options of embed pages: `?theme=light|dark&lang=en|de`. Null on every other page. */
-export function embedOption(name: 'theme' | 'lang'): string | null {
+/** Query options of embed pages: `?theme=light|dark&lang=en|de&view=month|agenda`. Null on every other page. */
+export function embedOption(name: 'theme' | 'lang' | 'view'): string | null {
   if (typeof location === 'undefined' || !isEmbedPath()) return null
   return new URLSearchParams(location.search).get(name)
 }

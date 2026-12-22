@@ -128,6 +128,7 @@ internal sealed class ShareLinksExportSection(IAppDbContext db) : IDataExportSec
             l.CalendarId,
             l.Label,
             Level = PermissionLevels.Format(l.Level),
+            l.Embed,
             CreatedAt = l.CreatedAt.ToDateTimeOffset(),
             ExpiresAt = l.ExpiresAt?.ToDateTimeOffset(),
             RevokedAt = l.RevokedAt?.ToDateTimeOffset(),

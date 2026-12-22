@@ -103,6 +103,16 @@ public static class AuthorizationMatrix
             "/api/v1/abuse-reports",
             "Report of a public share link; knowing the link is the only requirement, the answer says nothing about it.",
             s => JsonContent.Create(new { url = $"https://localhost/ical/v1/s/{s.Get("share-secret:lions")}.ics", reason = "spam" })),
+
+        // Calendar widget on other websites: visitors have no account; the secret of a share link made for a website
+        // is the credential (in a header) and its level the ceiling.
+        Anonymous("GET", "/api/v1/embed/calendar", "Widget of a calendar; the share link's token is the credential.", headers: WebsiteLink),
+        Anonymous(
+            "GET",
+            "/api/v1/embed/calendar/events",
+            "Events of the widget; the share link's level is the ceiling for every event.",
+            headers: WebsiteLink,
+            query: _ => "from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z"),
     ];
 
     public static IReadOnlyList<MatrixCase> Cases { get; } =
@@ -1408,8 +1418,13 @@ public static class AuthorizationMatrix
         string reason,
         Func<MatrixScenario, HttpContent?>? body = null,
         HttpStatusCode? expected = null,
-        Func<MatrixScenario, IReadOnlyDictionary<string, string>>? routeValues = null) =>
-        new(new ApiOperation(method, path), reason, body, expected, routeValues);
+        Func<MatrixScenario, IReadOnlyDictionary<string, string>>? routeValues = null,
+        Func<MatrixScenario, IReadOnlyDictionary<string, string>>? headers = null,
+        Func<MatrixScenario, string>? query = null) =>
+        new(new ApiOperation(method, path), reason, body, expected, routeValues, headers, query);
+
+    private static Dictionary<string, string> WebsiteLink(MatrixScenario s) =>
+        new(StringComparer.Ordinal) { ["X-Share-Token"] = s.Get("share-secret:lions-website") };
 
     /// <summary>Starts the cases of one operation: <c>.. For("GET", "/api/v1/groups/{id}").Expect(...)</c>.</summary>
     internal static OperationCases For(string method, string path) => new(new ApiOperation(method, path));
