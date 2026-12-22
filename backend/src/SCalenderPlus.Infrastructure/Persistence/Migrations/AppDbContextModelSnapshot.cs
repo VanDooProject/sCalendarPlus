@@ -156,9 +156,22 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("cancelled_by");
 
+                    b.Property<string>("ClientIp")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("client_ip");
+
                     b.Property<Instant>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<bool>("Customer")
+                        .HasColumnType("boolean")
+                        .HasColumnName("customer");
+
+                    b.Property<Instant?>("CustomerEndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("customer_ended_at");
 
                     b.Property<string>("Email")
                         .HasMaxLength(254)
@@ -213,6 +226,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_bookings");
 
+                    b.HasIndex("EndUtc")
+                        .HasDatabaseName("ix_bookings_end_utc")
+                        .HasFilter("NOT customer");
+
                     b.HasIndex("EventId")
                         .IsUnique()
                         .HasDatabaseName("ix_bookings_event_id");
@@ -220,6 +237,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.HasIndex("TokenHash")
                         .IsUnique()
                         .HasDatabaseName("ix_bookings_token_hash");
+
+                    b.HasIndex("ClientIp", "CreatedAt")
+                        .HasDatabaseName("ix_bookings_client_ip_created_at")
+                        .HasFilter("client_ip IS NOT NULL");
 
                     b.HasIndex("PageId", "Id")
                         .HasDatabaseName("ix_bookings_page_id_id");
@@ -276,6 +297,11 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("calendar_id");
 
+                    b.Property<string>("Controller")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("controller");
+
                     b.Property<Instant>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -307,6 +333,12 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("form");
 
+                    b.Property<int>("GuestDataDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(90)
+                        .HasColumnName("guest_data_days");
+
                     b.Property<string>("Hours")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -334,6 +366,15 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.Property<int>("MinNoticeMinutes")
                         .HasColumnType("integer")
                         .HasColumnName("min_notice_minutes");
+
+                    b.Property<bool>("NameInEvent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("name_in_event");
+
+                    b.Property<string>("PrivacyUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("privacy_url");
 
                     b.Property<int>("SlotIntervalMinutes")
                         .HasColumnType("integer")

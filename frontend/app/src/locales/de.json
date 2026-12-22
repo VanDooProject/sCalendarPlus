@@ -838,7 +838,20 @@
       "bookAgain": "Neuen Termin buchen",
       "invalidTitle": "Termin nicht gefunden",
       "invalidText": "Der Link ist unvollständig oder den Termin gibt es nicht mehr."
-    }
+    },
+    "privacy": {
+      "title": "Datenschutz",
+      "purpose": "Deine Angaben werden für diesen Termin verwendet.",
+      "controller": "Verantwortlich: {name}.",
+      "host": "Verantwortlich ist, wer diese Seite anbietet.",
+      "seenName": "Alle, die den Kalender des Gastgebers lesen können, sehen deinen Namen.",
+      "seenAnswers": "Alle, die den Kalender des Gastgebers lesen können, sehen deine Antworten.",
+      "seenBoth": "Alle, die den Kalender des Gastgebers lesen können, sehen deinen Namen und deine Antworten.",
+      "deleted": "Sie werden {count} Tag nach dem Termin gelöscht, bei aktuellen Kunden später. Du kannst den Gastgeber bitten, sie früher zu löschen. | Sie werden {count} Tage nach dem Termin gelöscht, bei aktuellen Kunden später. Du kannst den Gastgeber bitten, sie früher zu löschen.",
+      "ip": "Zum Schutz vor Spam wird deine IP-Adresse {count} Tag gespeichert. | Zum Schutz vor Spam wird deine IP-Adresse {count} Tage gespeichert.",
+      "policy": "Datenschutzerklärung"
+    },
+    "tooMany": "Von deiner Verbindung wurden heute zu viele Termine gebucht. Bitte versuche es morgen noch einmal oder wende dich an den Gastgeber."
   },
   "bookingPages": {
     "intro": "Öffentliche Seiten, auf denen andere Termine in deinen Kalendern buchen.",
@@ -868,7 +881,7 @@
       "calendar": "Kalender",
       "calendarHint": "Hier werden die Termine eingetragen. Seine Ereignisse blockieren Zeiten.",
       "name": "Titel",
-      "nameHint": "Auch der Titel des Ereignisses, gefolgt vom Namen des Gastes.",
+      "nameHint": "Auch der Titel des Ereignisses.",
       "slug": "Adresse",
       "slugHint": "Kleinbuchstaben, Ziffern und Bindestriche. Leer lassen, um sie aus dem Titel zu bilden.",
       "text": "Beschreibung",
@@ -991,7 +1004,8 @@
       "maxBelowMin": "Das darf nicht kleiner als der Mindestwert sein.",
       "conditionGone": "Die Auswahl, von der dieses Feld abhing, gibt es nicht mehr. Wähle eine andere oder „Immer“.",
       "conditionOrder": "Dieses Feld muss nach der Auswahl kommen, von der es abhängt.",
-      "conditionOptions": "Wähle mindestens eine Antwort."
+      "conditionOptions": "Wähle mindestens eine Antwort.",
+      "url": "Gib eine vollständige Adresse ein, die mit https:// beginnt."
     },
     "share": {
       "link": "Link",
@@ -1021,7 +1035,7 @@
     },
     "danger": {
       "title": "Buchungsseite löschen",
-      "description": "Löscht die Seite und die Antworten der Gäste. Die Ereignisse bleiben im Kalender; die Links der Gäste funktionieren nicht mehr.",
+      "description": "Löscht die Seite und die Daten der Gäste. Die Ereignisse bleiben ohne Namen und Antworten im Kalender, die Links der Gäste funktionieren nicht mehr.",
       "delete": "Buchungsseite löschen",
       "deleted": "Buchungsseite gelöscht.",
       "confirmTitle": "Diese Buchungsseite löschen?"
@@ -1041,6 +1055,30 @@
       "check": "Antworten prüfen",
       "ok": "Diese Antworten würden angenommen.",
       "reset": "Leeren"
+    },
+    "privacy": {
+      "title": "Daten der Gäste",
+      "description": "Wie lange sie gespeichert werden und was Gäste vor dem Buchen darüber lesen.",
+      "days": "Löschen nach … Tagen",
+      "daysHint": "Ab dem Termin: Name, E-Mail-Adresse und Antworten. Nicht für Gäste, die du als aktuelle Kunden markierst. Leer: die Vorgabe dieser Instanz.",
+      "controller": "Verantwortlich für die Daten",
+      "controllerHint": "Dein Name oder deine Firma mit Anschrift oder E-Mail-Adresse. Gäste müssen erfahren, wer ihre Daten verarbeitet.",
+      "url": "Deine Datenschutzerklärung",
+      "urlHint": "Link für die Gäste. Optional.",
+      "name": "Namen des Gastes in den Titel des Ereignisses schreiben",
+      "nameHint": "Dann sehen ihn alle, die das Ereignis lesen können, auch in Kalender-Feeds und Freigabelinks. Sonst nur Personen, die den Kalender verwalten, in der Liste der Termine."
+    },
+    "guest": {
+      "customer": "Aktueller Kunde",
+      "deletedOn": "Daten werden am {date} gelöscht.",
+      "kept": "Daten bleiben, bis du diese Markierung entfernst.",
+      "delete": "Daten löschen",
+      "deleteOf": "Daten von {name} löschen",
+      "confirmTitle": "Daten von {name} löschen?",
+      "confirmText": "Name, E-Mail-Adresse und Antworten werden endgültig gelöscht, auch im Ereignis. Das Ereignis bleibt, der Link des Gastes funktioniert nicht mehr.",
+      "upcoming": "Dieser Termin hat noch nicht stattgefunden. Sage ihn zuerst ab, wenn er nicht stattfinden soll.",
+      "all": "Auch alle anderen Termine von {email} in diesem Kalender",
+      "deleted": "Daten gelöscht."
     }
   }
 }

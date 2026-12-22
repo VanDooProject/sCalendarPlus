@@ -32,6 +32,7 @@ public sealed class Program
 
         builder.Services.AddSingleton<JobLoopHeartbeat>();
         builder.Services.AddHostedService<JobLoopService>();
+        builder.Services.AddHostedService<BookingRetentionService>();
         builder.Services.AddPlatformHealthChecks()
             .AddCheck<JobLoopHealthCheck>("job-loop", tags: [HealthEndpoints.ReadyTag]);
 

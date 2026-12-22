@@ -19,6 +19,7 @@ import {
 } from '@/lib/bookingAnswers'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import AnswerFields from './AnswerFields.vue'
+import PrivacyNotice from './PrivacyNotice.vue'
 
 /** The page's form with the guest's name; books the chosen time. */
 const props = defineProps<{
@@ -74,7 +75,9 @@ async function submit() {
     }
     formError.value = isApiError(error, 'validation_failed')
       ? t('booking.formChanged')
-      : errorMessage(t, error)
+      : isApiError(error, 'rate_limited')
+        ? t('booking.tooMany')
+        : errorMessage(t, error)
   } finally {
     pending.value = false
   }
@@ -98,6 +101,7 @@ async function submit() {
       :default-country="page.defaultCountry"
       testid="booking"
     />
+    <PrivacyNotice :privacy="page.privacy" />
     <UiButton type="submit" size="lg" block :loading="pending" data-testid="booking-submit">
       {{ t('booking.submit') }}
     </UiButton>

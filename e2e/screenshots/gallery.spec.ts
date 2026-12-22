@@ -281,8 +281,9 @@ test.describe('booking settings', () => {
     await prepare(page)
     await page.goto(`/booking/${booking.pageId}/settings`)
     const cards = page.getByTestId('booking-page-form').locator('section')
-    await expect(cards).toHaveCount(2)
+    await expect(cards).toHaveCount(3)
     await shot(page, 'booking-availability', cards.nth(1))
+    await shot(page, 'booking-privacy', cards.nth(2))
   })
 })
 

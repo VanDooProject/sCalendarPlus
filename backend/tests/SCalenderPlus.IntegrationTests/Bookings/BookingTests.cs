@@ -101,7 +101,7 @@ public sealed class BookingTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task Booking_creates_the_event_and_works_through_the_link()
     {
-        var page = await CreatePageAsync(new { location = "Room 1", defaultCountry = "AT", fields = Fields() });
+        var page = await CreatePageAsync(new { location = "Room 1", defaultCountry = "AT", nameInEvent = true, fields = Fields() });
 
         var created = await BookedAsync(page, "09:00", Answers());
 

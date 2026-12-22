@@ -99,6 +99,13 @@ public sealed class EventQueryService(
         return await events.ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Like <see cref="ForLifecycleAsync"/>, for removing a guest's data: with the exceptions of series.</summary>
+    public async Task<IReadOnlyList<Event>> WithExceptionsForLifecycleAsync(IReadOnlyCollection<Guid> eventIds, CancellationToken cancellationToken = default)
+    {
+        var ids = eventIds.ToList();
+        return ids.Count == 0 ? [] : await db.Events.Include(e => e.Exceptions).Where(e => ids.Contains(e.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Plan limit <c>events_with_overrides</c> (plans.md): live events with overrides that are still active at
     /// <paramref name="now"/> (<see cref="Core.Entitlements.PlanLimits.IsActive"/> of <see cref="Event.OccursUntil"/>)

@@ -113,6 +113,10 @@ export const mockBookingPage: Page = {
   maxPerDay: null,
   allDayEventsBlock: true,
   detailsInEvent: false,
+  nameInEvent: false,
+  guestDataDays: 90,
+  controller: 'FC Lions, office@fc-lions.example',
+  privacyUrl: 'https://fc-lions.example/privacy',
   defaultCountry: 'AT',
   busyCalendarIds: [],
   weeklyHours: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'].map((day) => ({
@@ -167,6 +171,8 @@ export const mockBooking: Booking = {
   ],
   status: 'confirmed',
   cancelledBy: null,
+  customer: false,
+  deleteAfter: '2099-05-31T10:00:00Z',
   createdAt: '2026-10-01T09:00:00Z',
 }
 
@@ -248,6 +254,10 @@ function fromSettings(s: Settings): Omit<Page, 'id' | 'calendarId' | 'createdAt'
     maxPerDay: s.maxPerDay ?? null,
     allDayEventsBlock: s.allDayEventsBlock ?? true,
     detailsInEvent: s.detailsInEvent ?? false,
+    nameInEvent: s.nameInEvent ?? false,
+    guestDataDays: s.guestDataDays ?? 90,
+    controller: s.controller ?? null,
+    privacyUrl: s.privacyUrl ?? null,
     defaultCountry: s.defaultCountry ?? null,
     busyCalendarIds: s.busyCalendarIds ?? [],
     weeklyHours: s.weeklyHours ?? [],
@@ -368,6 +378,36 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
       record.booking = { ...record.booking, status: 'cancelled', cancelledBy: 'host' }
       return response(200).json(record.booking)
     }),
+    http.put(
+      '/api/v1/booking-pages/{id}/bookings/{bookingId}/customer',
+      async ({ params, request, response }) => {
+        const { customer } = await request.json()
+        const record = mockBookings.bookings.find((b) => b.booking.id === params.bookingId)
+        for (const b of mockBookings.bookings.filter(
+          (b) => b === record || (b.booking.email && b.booking.email === record?.booking.email),
+        )) {
+          b.booking = {
+            ...b.booking,
+            customer,
+            deleteAfter: customer ? null : mockBooking.deleteAfter,
+          }
+        }
+        return response(204).empty()
+      },
+    ),
+    http.delete(
+      '/api/v1/booking-pages/{id}/bookings/{bookingId}',
+      ({ params, request, response }) => {
+        const all = new URL(request.url).searchParams.get('allOfGuest') === 'true'
+        const email = mockBookings.bookings.find((b) => b.booking.id === params.bookingId)?.booking
+          .email
+        mockBookings.bookings = mockBookings.bookings.filter(
+          ({ booking }) =>
+            booking.id !== params.bookingId && !(all && email && booking.email === email),
+        )
+        return response(204).empty()
+      },
+    ),
 
     http.get('/api/v1/public/booking-pages/{slug}', ({ params, response }) => {
       const page = open(params.slug)
@@ -389,6 +429,14 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
         firstDate: isoDate(today),
         lastDate: isoDate(today + page.maxDaysAhead * day),
         defaultCountry: page.defaultCountry,
+        privacy: {
+          controller: page.controller,
+          policyUrl: page.privacyUrl,
+          guestDataDays: page.guestDataDays,
+          ipDays: 90,
+          nameInEvent: page.nameInEvent,
+          detailsInEvent: page.detailsInEvent,
+        },
         fields: page.fields.filter((f) => !f.hidden),
       })
     }),

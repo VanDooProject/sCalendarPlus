@@ -838,7 +838,20 @@
       "bookAgain": "Book a new appointment",
       "invalidTitle": "Appointment not found",
       "invalidText": "The link is incomplete or the appointment no longer exists."
-    }
+    },
+    "privacy": {
+      "title": "Privacy",
+      "purpose": "Your entries are used to handle this appointment.",
+      "controller": "Responsible: {name}.",
+      "host": "The host of this page is responsible for them.",
+      "seenName": "Everyone who can read the host's calendar sees your name.",
+      "seenAnswers": "Everyone who can read the host's calendar sees your answers.",
+      "seenBoth": "Everyone who can read the host's calendar sees your name and answers.",
+      "deleted": "They are deleted {count} day after the appointment, for current customers later. You can ask the host to delete them earlier. | They are deleted {count} days after the appointment, for current customers later. You can ask the host to delete them earlier.",
+      "ip": "To prevent spam, your IP address is stored for {count} day. | To prevent spam, your IP address is stored for {count} days.",
+      "policy": "Privacy policy"
+    },
+    "tooMany": "Too many appointments were booked from your connection today. Please try again tomorrow or contact the host."
   },
   "bookingPages": {
     "intro": "Public pages where others book appointments in your calendars.",
@@ -868,7 +881,7 @@
       "calendar": "Calendar",
       "calendarHint": "Receives the appointments. Its events block times.",
       "name": "Title",
-      "nameHint": "Also the title of the event, followed by the guest's name.",
+      "nameHint": "Also the title of the event.",
       "slug": "Address",
       "slugHint": "Lowercase letters, digits and hyphens. Leave empty to have one made from the title.",
       "text": "Description",
@@ -991,7 +1004,8 @@
       "maxBelowMin": "This must not be less than the minimum.",
       "conditionGone": "The choice this depended on no longer exists. Pick another one or “Always”.",
       "conditionOrder": "This field must come after the choice it depends on.",
-      "conditionOptions": "Pick at least one answer."
+      "conditionOptions": "Pick at least one answer.",
+      "url": "Enter a full address starting with https://."
     },
     "share": {
       "link": "Link",
@@ -1021,7 +1035,7 @@
     },
     "danger": {
       "title": "Delete booking page",
-      "description": "Deletes the page and the guests' answers. The events stay in the calendar; the guests' links stop working.",
+      "description": "Deletes the page and the guests' data. The events stay in the calendar without names and answers; the guests' links stop working.",
       "delete": "Delete booking page",
       "deleted": "Booking page deleted.",
       "confirmTitle": "Delete this booking page?"
@@ -1041,6 +1055,30 @@
       "check": "Check answers",
       "ok": "These answers would be accepted.",
       "reset": "Clear"
+    },
+    "privacy": {
+      "title": "Guests' data",
+      "description": "How long it is kept, and what guests read about it before they book.",
+      "days": "Delete after … days",
+      "daysHint": "Counted from the appointment: name, email address and answers. Not for guests you mark as current customers. Empty: the default of this instance.",
+      "controller": "Responsible for the data",
+      "controllerHint": "Your name or company with an address or email address. Guests must be told who handles their data.",
+      "url": "Your privacy policy",
+      "urlHint": "Link shown to guests. Optional.",
+      "name": "Write the guest's name into the event's title",
+      "nameHint": "Then everyone who can read the event sees it, also in calendar feeds and share links. Otherwise only people who manage the calendar do, in the list of appointments."
+    },
+    "guest": {
+      "customer": "Current customer",
+      "deletedOn": "Data is deleted on {date}.",
+      "kept": "Data is kept until you remove this mark.",
+      "delete": "Delete data",
+      "deleteOf": "Delete data of {name}",
+      "confirmTitle": "Delete the data of {name}?",
+      "confirmText": "Name, email address and answers are deleted for good, also from the event. The event stays, and the guest's link stops working.",
+      "upcoming": "This appointment has not taken place yet. Cancel it first if it should not happen.",
+      "all": "Also all other appointments of {email} in this calendar",
+      "deleted": "Data deleted."
     }
   }
 }

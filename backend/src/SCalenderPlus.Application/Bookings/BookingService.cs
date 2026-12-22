@@ -21,7 +21,8 @@ namespace SCalenderPlus.Application.Bookings;
 
 /// <param name="Locale"><c>en</c> or <c>de</c>, for mails.</param>
 /// <param name="TimeZone">The zone the guest sees; default the page's.</param>
-public sealed record NewBooking(Instant Start, string Name, IReadOnlyDictionary<string, JsonElement> Answers, string? Locale = null, string? TimeZone = null);
+/// <param name="ClientIp">The guest's network address, stored against spam.</param>
+public sealed record NewBooking(Instant Start, string Name, IReadOnlyDictionary<string, JsonElement> Answers, string? Locale = null, string? TimeZone = null, string? ClientIp = null);
 
 /// <summary>An appointment at its current time (<see cref="Start"/> follows the event when the host moves it).</summary>
 public sealed record BookingView(Booking Booking, BookingPage Page, Instant Start, Instant End, bool Cancelled);
@@ -42,6 +43,7 @@ public sealed class BookingService(
     BookingEmails emails,
     IEmailOutbox outbox,
     IOptions<EmailOptions> emailOptions,
+    IOptions<BookingPrivacyOptions> privacy,
     IAuditLog audit,
     IClock clock)
 {
@@ -81,6 +83,14 @@ public sealed class BookingService(
             throw BookingErrors.Invalid(errors);
         }
 
+        var clientIp = privacy.Value.IpDays > 0 ? request.ClientIp : null;
+        var yesterday = clock.Now() - Duration.FromHours(24);
+        if (clientIp is not null
+            && await db.Bookings.CountAsync(b => b.ClientIp == clientIp && b.CreatedAt > yesterday, cancellationToken).ConfigureAwait(false) >= privacy.Value.MaxPerIpPerDay)
+        {
+            throw BookingErrors.TooManyBookings();
+        }
+
         var zone = DateTimeZoneProviders.Tzdb[page.TimeZone];
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
         return await db.InTransactionAsync(async ct =>
@@ -116,8 +126,10 @@ public sealed class BookingService(
                 Locale = UserPreferences.SupportedLocales.Contains(request.Locale, StringComparer.Ordinal) ? request.Locale! : page.Language,
                 TimeZone = TimeZoneIds.IsValid(request.TimeZone) && request.TimeZone!.Length <= BookingPage.TimeZoneMaxLength ? request.TimeZone : page.TimeZone,
                 TokenHash = HashToken(token),
+                ClientIp = clientIp,
                 CreatedAt = now,
             };
+            booking.Customer = booking.Email is not null && await BookingGuestData.OfGuest(db, page.CalendarId, booking.Email).AnyAsync(b => b.Customer, ct).ConfigureAwait(false);
             writer.Add(ev);
             db.Bookings.Add(booking);
             audit.Record(BookingAuditActions.Booked, BookingAuditActions.BookingResourceType, booking.Id.ToString(), null, State(booking), await CalendarAudit.BillingSubjectAsync(db, calendar, ct).ConfigureAwait(false));
@@ -315,14 +327,13 @@ public sealed class BookingService(
 
     private static Event NewEvent(BookingPage page, DateTimeZone zone, BookingSlot slot, string name, BookingAnswers answers, Instant now)
     {
-        var title = $"{page.Title}: {name}";
         var ev = new Event
         {
             Id = Guid.CreateVersion7(),
             CalendarId = page.CalendarId,
-            Title = title.Length > Event.TitleMaxLength ? title[..Event.TitleMaxLength] : title,
+            Title = BookingEvents.Title(page, name),
             Location = page.Location,
-            Description = page.DetailsInEvent ? Description(answers) : null,
+            Description = page.DetailsInEvent ? BookingEvents.Description(answers) : null,
             CreatedAt = now,
             UpdatedAt = now,
         };
@@ -334,12 +345,6 @@ public sealed class BookingService(
             ? times
             : EventTimes.Timed(slot.Start.InUtc().LocalDateTime, slot.End.InUtc().LocalDateTime, DateTimeZone.Utc)!);
         return ev;
-    }
-
-    private static string? Description(BookingAnswers answers)
-    {
-        var text = string.Join("\n\n", answers.Items.Select(a => $"{a.Label}: {(a.Address is null ? string.Empty : "\n")}{(a.Type == BookingFieldType.Checkbox ? (a.Text == "true" ? "✓" : "–") : a.Text)}"));
-        return text.Length == 0 ? null : text.Length > Event.DescriptionMaxLength ? text[..Event.DescriptionMaxLength] : text;
     }
 
     private static object State(Booking booking) => new
