@@ -236,6 +236,22 @@
       "changed": "Jemand anderes hat diesen Kalender geändert. Die aktuelle Version wurde geladen; deine Eingaben bleiben erhalten, bitte prüfen und erneut speichern.",
       "forbidden": "Das darfst du in diesem Kalender nicht.",
       "grantExists": "Diese Person oder Gruppe hat bereits Zugriff. Ändere die Stufe stattdessen in der Liste."
+    },
+    "transfer": {
+      "title": "Übertragen",
+      "description": "Gib den Kalender an eine Gruppe, die du verwaltest, oder übernimm ihn von seiner Gruppe. Termine und Freigaben bleiben erhalten.",
+      "open": "Kalender übertragen",
+      "noTargets": "Du kannst Kalender an Gruppen übertragen, in denen du Admin oder Inhaber bist.",
+      "dialogTitle": "{name} übertragen",
+      "dialogDescription": "Der neue Eigentümer entscheidet über den Kalender, und er zählt zu dessen Tarif.",
+      "to": "Neuer Eigentümer",
+      "me": "Ich (persönlicher Kalender)",
+      "keepAccess": "Mitglieder von {group} behalten ihren Zugriff",
+      "keepAccessHint": "Abwählen, um ihnen den Zugriff zu entziehen, auch auf persönlich freigegebene Termine.",
+      "wouldFreeze": "Im Tarif des neuen Eigentümers ist kein Platz für einen weiteren Kalender. Der Kalender würde eingefroren: Alle können ihn weiter sehen, aber niemand kann Termine hinzufügen oder ändern, bis der Tarif erweitert oder ein anderer Kalender entfernt wird.",
+      "submit": "Übertragen",
+      "submitFreeze": "Übertragen und einfrieren",
+      "done": "Kalender {name} übertragen."
     }
   },
   "groups": {
@@ -650,7 +666,9 @@
       "validation_failed": "Bitte prüfe deine Eingaben.",
       "ics_invalid": "Die Datei ist keine gültige Kalenderdatei (.ics).",
       "ics_too_complex": "Die Datei ist zu aufwendig zu verarbeiten. Teile sie in kleinere Dateien auf (zum Beispiel nach Jahren).",
-      "ics_too_many_events": "Die Datei enthält mehr als 5.000 Termine. Teile sie in kleinere Dateien auf."
+      "ics_too_many_events": "Die Datei enthält mehr als 5.000 Termine. Teile sie in kleinere Dateien auf.",
+      "transfer_would_freeze": "Im Tarif des neuen Eigentümers ist kein Platz für diesen Kalender; er würde eingefroren.",
+      "ics_fetch_failed": "Der Kalender konnte von dieser Adresse nicht geladen werden."
     }
   },
   "notFound": {
@@ -895,6 +913,7 @@
       "members_per_group": "Diese Gruppe ist voll",
       "events_with_overrides": "Limit für eigene Berechtigungen erreicht",
       "overrides_per_event": "Zu viele eigene Berechtigungen für diesen Termin",
+      "ics_subscriptions": "Limit für abonnierte Kalender erreicht",
       "unknown": "Limit des Tarifs erreicht",
       "feature": "Nicht in diesem Tarif enthalten"
     },
@@ -904,6 +923,7 @@
       "members_per_group": "Mitglieder dieser Gruppe",
       "events_with_overrides": "Anstehende Termine mit eigenen Berechtigungen",
       "overrides_per_event": "Einträge mit eigenen Berechtigungen für diesen Termin",
+      "ics_subscriptions": "Abonnierte Kalender",
       "unknown": "Genutzt"
     },
     "used": "{used} von {max}",
@@ -930,6 +950,7 @@
       "members_per_group": "Deine Gruppe wächst. Pro bietet Platz für viel mehr Mitglieder pro Gruppe.",
       "events_with_overrides": "Private und gesperrte Einträge sind die Stärke von Pro: unbegrenzt mit Pro.",
       "overrides_per_event": "Pro erlaubt viel mehr Einträge mit eigenen Berechtigungen pro Termin.",
+      "ics_subscriptions": "Mit Pro können deine Kalender viel mehr andere Kalender abonnieren, stündlich aktualisiert.",
       "unknown": "Pro hebt dieses Limit an.",
       "feature": "Pro enthält sie.",
       "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro."
@@ -1241,6 +1262,88 @@
     "optional": "Teilnahme ist optional",
     "errors": {
       "cannotShare": "Diese Person sieht den Termin nicht, und du darfst ihn nicht freigeben. Frag jemanden, der den Kalender verwaltet."
+    }
+  },
+  "icsSubscriptions": {
+    "title": "Abonnierte Kalender",
+    "description": "Zeige hier die Termine eines anderen Kalenders an, zum Beispiel einen Spielplan oder deinen Arbeitskalender. Füge die Adresse ein, dann bleiben die Termine von selbst aktuell.",
+    "verifyFirst": "Bestätige deine E-Mail-Adresse, um Kalender zu abonnieren.",
+    "frozenHint": "Solange der Kalender eingefroren ist, pausieren Abonnements.",
+    "empty": "Dieser Kalender hat keinen anderen Kalender abonniert.",
+    "events": "Keine Termine | 1 Termin | {n} Termine",
+    "status": {
+      "waiting": "Erste Aktualisierung läuft",
+      "paused": "Pausiert",
+      "updated": "Aktualisiert: {when}",
+      "failed": "Letzte Aktualisierung fehlgeschlagen: {reason}"
+    },
+    "interval": {
+      "label": "Aktualisierung",
+      "minutes": "Jede Minute | Alle {n} Minuten",
+      "hours": "Jede Stunde | Alle {n} Stunden",
+      "days": "Jeden Tag | Alle {n} Tage"
+    },
+    "actions": {
+      "add": "Kalender abonnieren",
+      "sync": "Jetzt aktualisieren",
+      "syncFor": "{name} jetzt aktualisieren",
+      "edit": "Bearbeiten",
+      "editFor": "{name} bearbeiten",
+      "pause": "Pausieren",
+      "pauseFor": "{name} pausieren",
+      "resume": "Fortsetzen",
+      "resumeFor": "{name} fortsetzen",
+      "remove": "Entfernen",
+      "removeFor": "{name} entfernen"
+    },
+    "add": {
+      "title": "Kalender abonnieren",
+      "description": "Füge die Adresse des Kalenders ein (iCal-Link, endet mit .ics oder beginnt mit webcal://).",
+      "url": "Adresse des Kalenders",
+      "urlHint": "Behandle private Adressen wie ein Passwort. Hier wird danach nur der Servername angezeigt.",
+      "name": "Name",
+      "nameHint": "Optional. Nur in dieser Liste sichtbar.",
+      "check": "Adresse prüfen",
+      "submit": "Abonnieren",
+      "found": "Der Kalender kann geladen werden:",
+      "private": "1 Termin ist dort als privat markiert. Alle, die diesen Kalender sehen, sehen ihn. | {n} Termine sind dort als privat markiert. Alle, die diesen Kalender sehen, sehen sie.",
+      "done": "Abonniert. Die Termine erscheinen gleich."
+    },
+    "edit": {
+      "title": "{name} bearbeiten",
+      "done": "Gespeichert."
+    },
+    "editing": "Wenn du einen abonnierten Termin hier änderst oder löschst, lassen spätere Aktualisierungen ihn unverändert.",
+    "syncStarted": "{name} wird aktualisiert.",
+    "remove": {
+      "title": "{name} entfernen?",
+      "text": "Der Kalender aktualisiert diese Termine dann nicht mehr.",
+      "keep": "Termine behalten",
+      "keepHint": "Sonst werden sie gelöscht, außer hier geänderten Terminen.",
+      "done": "{name} wurde entfernt."
+    },
+    "errors": {
+      "limit": "Der Tarif erlaubt keine weiteren abonnierten Kalender. Entferne einen oder erweitere den Tarif der Person, der der Kalender gehört.",
+      "exists": "Dieser Kalender hat diese Adresse schon abonniert.",
+      "address": "Gib die https://- oder webcal://-Adresse eines Kalenders außerhalb dieser App ein, ohne Benutzername und Passwort.",
+      "notIcs": "Unter dieser Adresse gibt es keinen Kalender. Suche nach einem iCal- oder .ics-Link.",
+      "fetch": "Der Kalender konnte nicht geladen werden: {reason}"
+    },
+    "reasons": {
+      "unreachable": "Der Server ist nicht erreichbar.",
+      "timeout": "Der Server hat zu lange nicht geantwortet.",
+      "blocked_address": "Dieser Server ist nicht öffentlich im Internet.",
+      "redirect": "Die Adresse leitet an eine nicht nutzbare Stelle weiter.",
+      "access_denied": "Der Server verweigert den Zugriff. Der Kalender muss eventuell öffentlich oder per geheimem Link freigegeben werden.",
+      "not_found": "Unter dieser Adresse gibt es nichts mehr.",
+      "http_error": "Der Server hat einen Fehler gemeldet.",
+      "too_large": "Der Kalender ist größer als 5 MB.",
+      "not_ics": "Unter dieser Adresse gibt es keinen Kalender.",
+      "too_many_events": "Der Kalender hat mehr als 5.000 Termine.",
+      "too_complex": "Der Kalender ist zu aufwendig zu verarbeiten.",
+      "calendar_frozen": "Dieser Kalender ist eingefroren.",
+      "creator_lost_access": "Wer ihn hinzugefügt hat, kann diesen Kalender nicht mehr verwalten. Setze ihn fort, um ihn zu übernehmen.",
+      "unknown": "Unbekannter Grund."
     }
   }
 }

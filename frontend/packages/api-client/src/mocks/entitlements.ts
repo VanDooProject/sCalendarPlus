@@ -17,6 +17,8 @@ export const mockEntitlements: EntitlementsResponse = {
     membersPerGroup: 150,
     eventsWithOverrides: null,
     overridesPerEvent: 25,
+    icsSubscriptions: 20,
+    minIcsSyncMinutes: 60,
   },
 }
 
