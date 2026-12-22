@@ -770,7 +770,7 @@
           "Microsoft.Extensions.Options.ConfigurationExtensions": "[10.0.16, )",
           "Microsoft.Extensions.Options.DataAnnotations": "[10.0.16, )",
           "SCalenderPlus.Core": "[0.1.0, )",
-          "libphonenumber-csharp": "[9.0.45, )"
+          "libphonenumber-csharp": "[9.0.46, )"
         }
       },
       "scalenderplus.core": {
@@ -783,7 +783,7 @@
         "type": "Project",
         "dependencies": {
           "AWSSDK.S3": "[4.1.100.2, )",
-          "Anthropic": "[13.24.0, )",
+          "Anthropic": "[13.25.0, )",
           "EFCore.NamingConventions": "[10.0.1, )",
           "MailKit": "[5.2.0, )",
           "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore": "[10.0.16, )",
@@ -813,9 +813,9 @@
       },
       "Anthropic": {
         "type": "CentralTransitive",
-        "requested": "[13.24.0, )",
-        "resolved": "13.24.0",
-        "contentHash": "vcfzilBXjGd5WtvYywosX3X/DlJO5kMsyEzxjhCZQKOtuoQKBu+sVLVsP/hYD8XFwyo3RUikXnaVNzJWB1YTlA==",
+        "requested": "[13.25.0, )",
+        "resolved": "13.25.0",
+        "contentHash": "Yev2OyKE2XROXyEjzpJreXgxS4q1rV13nx8lsKVwdPUqdTZyiQsz57qbDxtoc8UA/1bNY0/sIV+6LHu3iEOtMA==",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "10.5.1"
         }
@@ -842,9 +842,9 @@
       },
       "libphonenumber-csharp": {
         "type": "CentralTransitive",
-        "requested": "[9.0.45, )",
-        "resolved": "9.0.45",
-        "contentHash": "yN1v+qXJ414oJYnMgJZ3xrzPzj6FQ0Vbi8FxMZOrHhO8NJzH6nCc23miBkHN4QrX+ND6yADGkpLDWrLSmGZySg=="
+        "requested": "[9.0.46, )",
+        "resolved": "9.0.46",
+        "contentHash": "H2iTSg4edWLoO1r2Uu6HwE0fiP6mmyfayjDlFOLTZCE2XVGioY7J3Z6nbq6SgmrnlXs+IA1erQELpBQJR6CmDg=="
       },
       "MailKit": {
         "type": "CentralTransitive",
