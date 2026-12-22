@@ -124,27 +124,29 @@ Later in this track:
 
 ## M5 — Plans, limits, billing
 
-- [ ] **feat(billing): plans configuration and entitlement resolution** — `plans.json`, `plan_limits`, resource-owner-governs rule (billing owner), editors limit, self-host plan. *AC:* free user in Pro-owned group calendar can create overrides beyond 10.
-- [ ] **feat(billing): Stripe checkout, portal and webhook sync** — `IBillingProvider`, Stripe implementation, idempotent webhook handling, `subscriptions` mirror, Stripe Tax. *AC:* Stripe CLI test events update plan; duplicate event ignored.
-- [ ] **feat(billing): graceful downgrade** — Full table in plans.md (freeze calendars/groups, keep overrides enforced, disable webhooks, pause sources). *AC:* downgrade test: overrides still hide events; new override → 402; frozen calendar allows delete but not edit.
-- [ ] **feat(billing): usage meters API and UI** — `/me/entitlements` with usage (per-creator breakdown for overrides); settings page. *AC:* numbers match DB counts.
-- [ ] **feat(billing): billing disabled mode** — `Billing__Provider=none` hides billing UI, all unlimited (overridable). *AC:* fullstack run with `none` has no billing routes.
-- [ ] **feat(core): retention job per plan** — Trim audit/revisions, purge soft-deleted events > 90 days; monthly partitions. *AC:* Free audit older than 7 days removed after grace.
-- [ ] **feat(web): event and calendar history view** — Audit-log-based history (`GET /audit`) with plan retention and upgrade prompt. *AC:* history older than retention not returned (authz + plan test).
-- [ ] **feat(api): organizations** — Orgs, members, org-owned groups and billing subject. *AC:* group moved into org uses org plan.
-- [ ] **feat(billing): Team seats** — Seat counting per plans.md (content editors via any path; read-only free up to 10×), Stripe quantity sync. *AC:* viewer with an individual `edit` grant counts as a seat.
+- [x] **feat(billing): plans configuration and entitlement resolution** — `plans.json`, `plan_limits`, resource-owner-governs rule (billing owner), editors limit, self-host plan. *AC:* free user in Pro-owned group calendar can create overrides beyond 10.
+- [x] **feat(billing): Stripe checkout, portal and webhook sync** — `IBillingProvider`, Stripe implementation, idempotent webhook handling, `subscriptions` mirror, Stripe Tax. *AC:* Stripe CLI test events update plan; duplicate event ignored.
+- [x] **feat(billing): graceful downgrade** — Full table in plans.md (freeze calendars/groups, keep overrides enforced, disable webhooks, pause sources). *AC:* downgrade test: overrides still hide events; new override → 402; frozen calendar allows delete but not edit.
+- [x] **feat(billing): usage meters API and UI** — `/me/entitlements` with usage (per-creator breakdown for overrides); settings page. *AC:* numbers match DB counts.
+- [x] **feat(billing): billing disabled mode** — `Billing__Provider=none` hides billing UI, all unlimited (overridable). *AC:* fullstack run with `none` has no billing routes.
+- [x] **feat(core): retention job per plan** — Trim the audit log per plan (`history.trim`); purging soft-deleted events after 90 days belongs to the data protection work of M7. *AC:* Free audit older than 7 days removed after grace.
+- [x] **feat(web): event and calendar history view** — Audit-log-based history (`GET /audit`) with plan retention and upgrade prompt. *AC:* history older than retention not returned (authz + plan test).
+- [x] **feat(api): organizations** — Orgs, members, org-owned groups and billing subject. *AC:* group moved into org uses org plan.
+- [x] **feat(billing): Team seats** — Seat counting per plans.md (content editors via any path; read-only free up to 10×), Stripe quantity sync. *AC:* viewer with an individual `edit` grant counts as a seat.
 
 ## M6 — LLM import
+
+State and gaps: [llm-import.md §9](architecture/llm-import.md#9-not-implemented). Sources, fetcher and extractor exist; their open parts (cron, per-domain throttle, cost in money, fake LLM server) keep the items below unticked.
 
 - [ ] **feat(import): import sources CRUD and scheduling** — Cron clamped to plan, next run calc (Cronos), ToS attestation, verified email required. *AC:* Free cannot set daily (402).
 - [ ] **feat(import): SSRF-safe fetcher with robots.txt and politeness** — IP range blocking, DNS pinning, redirects, size/time caps, per-domain throttle, conditional GET. *AC:* unit tests for private ranges (v4/v6), rebinding; robots disallow → source error.
 - [ ] **feat(import): ICS and JSON-LD fast paths** — Detect `text/calendar` and schema.org Event. *AC:* fixtures import without LLM call.
-- [ ] **feat(import): HTML sanitizer and change detection** — AngleSharp cleaning, token budget truncation, content hash skip. *AC:* unchanged page → `skipped_unchanged`, no quota used.
+- [x] **feat(import): HTML sanitizer and change detection** — AngleSharp cleaning, token budget truncation, content hash skip. *AC:* unchanged page → `skipped_unchanged`, no quota used.
 - [ ] **feat(import): LLM extractor abstraction with Anthropic and OpenAI-compatible providers** — Structured output schema, prompt versioning, usage/cost recording, fake extractor + fake LLM server for compose. *AC:* fixture corpus passes with recorded responses.
 - [ ] **feat(import): LLM cost guards** — Per-subject quotas (Free values during the reverse trial, plans.md principle 1), dry-run caps per user and subject, global daily Free budget, cost alerting. *AC:* exhausted Free budget defers HTML runs, ICS runs still execute; a trialing account gets the Free LLM runs per month.
-- [ ] **feat(import): validation, dedupe and update detection** — Import keys, pg_trgm fuzzy duplicates, local-edits-win, removal after 2 misses. *AC:* re-running same page creates 0 new events; moved event updates.
-- [ ] **feat(import): review queue API and UI** — Pending candidates, diff view, bulk accept/reject, edit-then-accept. *AC:* fullstack e2e with fake LLM: dry run → review → events appear.
-- [ ] **feat(import): auto-publish with confidence threshold and anomaly guard** — Pro/Team only. *AC:* anomaly (3× count) forces review.
+- [x] **feat(import): validation, dedupe and update detection** — Import keys, pg_trgm fuzzy duplicates, local-edits-win, removal after 2 misses. *AC:* re-running same page creates 0 new events; moved event updates.
+- [x] **feat(import): review queue API and UI** — Pending candidates, diff view, bulk accept/reject, edit-then-accept. *AC:* fullstack e2e with fake LLM: dry run → review → events appear.
+- [x] **feat(import): auto-publish with confidence threshold and anomaly guard** — Pro/Team only. *AC:* anomaly (3× count) forces review.
 - [x] **feat(import): ICS subscription import** — Scheduled `ics.sync` reusing upload parser and dedupe. *AC:* changed upstream event updates, removed one is cancelled after 2 misses.
 - [ ] **ci: import evaluation workflow** — Manual/weekly real-provider run reporting precision/recall. *AC:* report artifact uploaded.
 
@@ -206,7 +208,7 @@ Later in this track:
 6. **LLM provider & data processing**: Anthropic as default sub-processor (EU data processing terms needed), and should the SaaS offer EU-only model hosting?
 7. **Hosting provider and domains** for Coolify (e.g. Hetzner DE) and email provider (SMTP: Postmark/Brevo/SES EU).
 8. **Default iCal label mode**: only read-only marked (`🔒`, proposed) or both read-only and editable marked?
-9. **Editors limit on Pro** (proposed 25): accept, tune, or drop?
+9. **Editors limit on Pro** (built with the proposed 25, `Plans__Pro__Editors`): accept, tune, or drop?
 10. **Team at paid launch?** Organizations + seats (two M5 items) could slip to after v1, launching with Free + Pro only.
 11. **External sharing by creators**: keep default `creatorsMayShareExternally = false`?
 12. **Poly edition name and brand**: product name, domain, logo and hue for the poly deployment (needed before its first deployment; the code only uses the edition key `poly`).

@@ -295,7 +295,16 @@ const escapeAttribute = (value: string) =>
 
 /** Code for the owner's website: the script fits the height; the iframe works without scripts. */
 export const embedSnippet = (page: BookingPageResponse) =>
-  `<div data-scal-booking="${escapeAttribute(page.slug)}" data-title="${escapeAttribute(page.title)}"></div>\n<script async src="${page.scriptUrl}"></script>`
+  `<scal-booking page="${escapeAttribute(page.slug)}" title="${escapeAttribute(page.title)}"></scal-booking>\n<script async src="${page.scriptUrl}"></script>`
+
+/**
+ * The two values a Wix custom element asks for. The page is in the script's address, because not
+ * every Wix user can set attributes; `embed.js` then defines a tag of its own for the page.
+ */
+export const wixElement = (page: BookingPageResponse) => ({
+  serverUrl: `${page.scriptUrl}?page=${encodeURIComponent(page.slug)}`,
+  tagName: `scal-booking-${page.slug}`,
+})
 
 export const iframeSnippet = (page: BookingPageResponse) =>
-  `<iframe src="${page.embedUrl}" title="${escapeAttribute(page.title)}" style="width:100%;height:900px;border:0"></iframe>`
+  `<iframe src="${page.embedUrl}" title="${escapeAttribute(page.title)}" style="width:100%;height:900px;border:0;color-scheme:normal"></iframe>`

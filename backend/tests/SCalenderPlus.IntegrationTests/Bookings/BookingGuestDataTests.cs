@@ -7,9 +7,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using SCalenderPlus.Application.Bookings;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.Events;
+using SCalenderPlus.Infrastructure.Erasures;
 using SCalenderPlus.IntegrationTests.Auth;
 using SCalenderPlus.IntegrationTests.Calendars;
 using SCalenderPlus.IntegrationTests.Events;
@@ -98,6 +100,44 @@ public sealed class BookingGuestDataTests(PostgresFixture postgres) : IAsyncLife
 
         Assert.Empty(await RevisionsAsync(id));
         Assert.Equal("Call", (await EventAsync()).Title);
+        var history = await _olga.GetStringAsync(new Uri($"/api/v1/audit?resourceType=event&resourceId={id}", UriKind.Relative), Ct);
+        Assert.Contains("event.updated", history, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mia Guest", history, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Deletions_on_request_are_recorded_and_repeated_after_a_restore()
+    {
+        var page = await PageAsync(new { nameInEvent = true });
+        await BookAsync(page);
+        var first = (await BookingsAsync()).Single();
+        using (var deleted = await _olga.SendJsonAsync(HttpMethod.Delete, $"/api/v1/booking-pages/{page.Id}/bookings/{first.Id}"))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        }
+
+        var other = await PageAsync();
+        await BookAsync(other, day: 8);
+        var second = (await BookingsAsync()).Single();
+        using (var deleted = await _olga.SendJsonAsync(HttpMethod.Delete, $"/api/v1/booking-pages/{other.Id}", ifMatch: "*"))
+        {
+            Assert.True(deleted.IsSuccessStatusCode, await deleted.Content.ReadAsStringAsync(Ct));
+        }
+
+        Assert.Equal(new[] { first.Id, second.Id }.Order(), (await _host.QueryAsync(db => db.Set<Erasure>().Where(e => e.Kind == ErasureKinds.Booking).Select(e => e.SubjectId).ToListAsync(Ct))).Order());
+
+        // The backup brings the first booking and the guest's name in its event back.
+        await _host.QueryAsync(async db =>
+        {
+            db.Add(first);
+            return await db.SaveChangesAsync(Ct);
+        });
+        await _host.ExecuteSqlAsync($"UPDATE events SET title = 'First call: Mia Guest' WHERE id = {first.EventId}");
+        var result = await _host.Api.Services.GetRequiredService<ErasureReplay>().RunAsync(Ct);
+
+        Assert.Equal((1, 1), (result.Bookings, result.Total));
+        Assert.Empty(await BookingsAsync());
+        Assert.Equal("First call", await _host.QueryAsync(db => db.Events.Where(e => e.Id == first.EventId).Select(e => e.Title).SingleAsync(Ct)));
     }
 
     [Fact]

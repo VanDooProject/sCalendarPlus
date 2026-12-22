@@ -7,6 +7,7 @@ namespace SCalenderPlus.Api.Groups;
 /// <summary>A group as the signed-in member sees it.</summary>
 /// <param name="MyRole">The caller's role: <c>owner</c>, <c>admin</c>, <c>member</c> or <c>viewer</c>.</param>
 /// <param name="BillingOwnerId">The owner whose plan governs the group (transferable among owners).</param>
+/// <param name="OrganizationId">The organization the group belongs to; its plan governs instead of the billing owner's. Null for most groups.</param>
 /// <param name="MemberListVisibility"><c>all_members</c> (viewers included) or <c>members_and_above</c>.</param>
 /// <param name="Frozen">Over the plan limit: no invites or role changes until resolved.</param>
 public sealed record GroupResponse(
@@ -15,6 +16,7 @@ public sealed record GroupResponse(
     string? Description,
     string MyRole,
     Guid BillingOwnerId,
+    Guid? OrganizationId,
     int MemberCount,
     string MemberListVisibility,
     bool Frozen,
@@ -31,6 +33,7 @@ public sealed record GroupResponse(
             g.Description,
             GroupRoles.Format(view.MyRole),
             g.OwnerUserId,
+            g.OrganizationId,
             view.MemberCount,
             MemberListVisibilities.Format(g.MemberListVisibility),
             g.FrozenAt is not null,

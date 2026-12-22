@@ -17,6 +17,11 @@ const error = computed(() => overview.error.value)
 
 const tabs = [
   { to: { name: 'admin-users' }, label: 'admin.users.title', testid: 'tab-admin-users' },
+  {
+    to: { name: 'admin-organizations' },
+    label: 'admin.organizations.title',
+    testid: 'tab-admin-organizations',
+  },
   { to: { name: 'admin-reports' }, label: 'admin.reports.title', testid: 'tab-admin-reports' },
   { to: { name: 'admin-features' }, label: 'admin.features.title', testid: 'tab-admin-features' },
 ] as const
@@ -66,7 +71,7 @@ const numbers = ['users', 'newUsers', 'suspendedUsers', 'openAbuseReports'] as c
           </div>
         </dl>
         <nav :aria-label="t('admin.title')" class="border-b border-border">
-          <ul class="-mb-px flex gap-6">
+          <ul class="-mb-px flex flex-wrap gap-x-6">
             <li v-for="tab in tabs" :key="tab.testid">
               <RouterLink
                 :to="tab.to"

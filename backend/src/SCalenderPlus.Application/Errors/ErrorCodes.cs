@@ -90,6 +90,9 @@ public static class ErrorCodes
     /// <summary>The group still owns calendars: transfer or delete them before deleting the group.</summary>
     public const string GroupHasCalendars = "group_has_calendars";
 
+    /// <summary>The user or organization already has a subscription: change it in the customer portal.</summary>
+    public const string SubscriptionExists = "subscription_exists";
+
     /// <summary>
     /// The account cannot be scheduled for deletion yet: the user is the only owner of groups with other members, or
     /// owns calendars shared with others; carries <c>blockers</c> (what to hand over or stop sharing first).

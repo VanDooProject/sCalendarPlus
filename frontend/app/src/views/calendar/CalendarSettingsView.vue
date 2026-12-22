@@ -18,10 +18,12 @@ import type { CalendarResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import EmptyState from '@/components/EmptyState.vue'
 import FormAlert from '@/components/FormAlert.vue'
+import HistoryList from '@/components/HistoryList.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import TimeZonePicker from '@/components/TimeZonePicker.vue'
 import CalendarColorPicker from '@/components/calendar/CalendarColorPicker.vue'
 import GrantsCard from '@/components/calendar/GrantsCard.vue'
+import ImportsCard from '@/components/imports/ImportsCard.vue'
 import IcsImportCard from '@/components/calendar/IcsImportCard.vue'
 import IcsSubscriptionsCard from '@/components/calendar/IcsSubscriptionsCard.vue'
 import LevelHelp from '@/components/calendar/LevelHelp.vue'
@@ -470,6 +472,16 @@ async function deleteCalendar() {
         :run="run"
         :if-match="ifMatch"
       />
+
+      <ImportsCard v-if="manageable" :calendar="calendar" />
+
+      <SettingsCard
+        v-if="manageable"
+        :title="t('history.title')"
+        :description="t('history.calendarDescription')"
+      >
+        <HistoryList :id="calendar.id" :key="calendar.id" type="calendar" />
+      </SettingsCard>
 
       <SettingsCard
         v-if="canDeleteCalendar(myLevel)"

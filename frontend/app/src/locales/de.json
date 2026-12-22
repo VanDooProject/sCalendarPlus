@@ -28,6 +28,8 @@
     "language": "Sprache",
     "languageLabel": "Sprache: {current}",
     "userMenu": "Kontomenü von {name}",
+    "approvals": "Freigaben",
+    "approvalsWaiting": "{n} Eintrag wartet | {n} Einträge warten",
     "booking": "Terminbuchung"
   },
   "theme": {
@@ -117,6 +119,7 @@
     "effects": {
       "personal": "Deine persönlichen Kalender mit ihren Terminen, deine Feed-Links und deine Einstellungen werden gelöscht. Deine Kalender-Abos, API-Tokens und App-Passwörter funktionieren ab sofort nicht mehr.",
       "shared": "Gruppenkalender bleiben bei ihren Gruppen; Termine, die du dort eingetragen hast, bleiben ohne deinen Namen. Deine Mitgliedschaften und Freigaben für dich enden.",
+      "plan": "Dein bezahlter Tarif endet mit dem Konto, ohne Erstattung der restlichen Laufzeit. Wenn du vorher nicht mehr zahlen möchtest, kündige ihn unter „Tarif & Abrechnung“.",
       "grace": "Du kannst dich {days} Tage lang anmelden und abbrechen; danach ist die Löschung endgültig."
     },
     "blockedIntro": "Bevor dein Konto gelöscht werden kann, übergib diese oder beende das Teilen:",
@@ -254,7 +257,7 @@
     "errors": {
       "selfLockout": "Diese Änderung würde dir selbst das Recht nehmen, den Kalender zu verwalten. Frag einen Eigentümer oder behalte deinen Zugriff.",
       "frozen": "Der Kalender ist eingefroren (über dem Tariflimit): Nur Löschen, Termine herausverschieben und Zugriffe verringern sind möglich.",
-      "planLimit": "Dein Tarif erlaubt keine weiteren Kalender. Siehe Tarife (bald verfügbar) oder lösche einen Kalender, den du nicht mehr brauchst.",
+      "planLimit": "Dein Tarif erlaubt keine weiteren Kalender. Wechsle den Tarif oder lösche einen Kalender, den du nicht mehr brauchst.",
       "changed": "Jemand anderes hat diesen Kalender geändert. Die aktuelle Version wurde geladen; deine Eingaben bleiben erhalten, bitte prüfen und erneut speichern.",
       "forbidden": "Das darfst du in diesem Kalender nicht.",
       "grantExists": "Diese Person oder Gruppe hat bereits Zugriff. Ändere die Stufe stattdessen in der Liste."
@@ -450,7 +453,8 @@
       "deleteTitle": "{group} löschen?",
       "deleteConfirm": "Das kann nicht rückgängig gemacht werden. Gib zur Bestätigung den Gruppennamen ein.",
       "deleteConfirmLabel": "Gruppenname",
-      "deleted": "{group} wurde gelöscht."
+      "deleted": "{group} wurde gelöscht.",
+      "billingOrganizationText": "Eine Organisation bezahlt diese Gruppe; ihr Tarif bestimmt die Limits."
     }
   },
   "invite": {
@@ -546,6 +550,54 @@
       "useCodeInstead": "Stattdessen einen Authenticator-Code verwenden",
       "usePasswordInstead": "Stattdessen das Passwort verwenden"
     },
+    "billing": {
+      "title": "Tarif & Abrechnung",
+      "planTitle": "Dein Tarif",
+      "planDescription": "Er gilt für deine Kalender und für die Gruppen, deren Rechnungsinhaber du bist.",
+      "trialTitle": "Pro (Testphase)",
+      "trialText": "Pro-Limits bis {date}, danach gilt der Free-Tarif. Es wird nichts gelöscht und nichts berechnet.",
+      "freeText": "Kostenlos, so lange du möchtest.",
+      "paid": {
+        "month": "Monatliche Zahlung",
+        "year": "Jährliche Zahlung"
+      },
+      "renewsOn": "{interval}, verlängert sich am {date}.",
+      "granted": "Aktiv ohne Abo.",
+      "grantedUntil": "Aktiv ohne Abo bis {date}, danach gilt der Free-Tarif.",
+      "endsOn": "Gekündigt. {plan} endet am {date}, danach gilt der Free-Tarif.",
+      "pastDue": "Die letzte Zahlung ist fehlgeschlagen und wird erneut versucht. Bitte prüfe deine Zahlungsmethode, sonst endet das Abo.",
+      "upgradeText": "Mehr Kalender, größere Gruppen und unbegrenzt viele Termine mit eigenen Berechtigungen.",
+      "upgradeInTrial": "Das Abo beginnt sofort. Verbleibende Testtage werden nicht angerechnet.",
+      "price": {
+        "month": "{price} pro Monat",
+        "year": "{price} pro Jahr"
+      },
+      "priceNote": "Preise zzgl. USt. Du kannst jederzeit kündigen.",
+      "verifyFirst": "Bestätige zuerst deine E-Mail-Adresse, dann kannst du ein Abo abschließen.",
+      "portal": "Abo verwalten",
+      "portalText": "Zahlungsmethode, Rechnungen und Kündigung, auf den Seiten unseres Zahlungsanbieters.",
+      "returned": {
+        "waiting": "Bezahlvorgang abgeschlossen. Warten auf die Bestätigung der Zahlung …",
+        "done": "{plan} ist aktiv. Danke!",
+        "slow": "Die Zahlung ist noch nicht bestätigt. {plan} startet, sobald sie es ist; du kannst diese Seite verlassen.",
+        "cancelled": "Bezahlvorgang abgebrochen. Es wurde nichts berechnet."
+      },
+      "usageTitle": "Nutzung",
+      "usageDescription": "Was auf die Limits deines Tarifs zählt.",
+      "byCreator": "Nach Person",
+      "membersOf": "Mitglieder: {name}",
+      "formerMember": "Ehemaliges Mitglied",
+      "readers": "Dazu {count} Person, die nur liest (kostenlos). | Dazu {count} Personen, die nur lesen (kostenlos).",
+      "overLimit": "Mehr, als dein Tarif erlaubt: Der Überschuss ist schreibgeschützt, bis du upgradest oder etwas löschst. Es geht nichts verloren.",
+      "choose": {
+        "open": "Aktive auswählen",
+        "calendars": "Welche Kalender bleiben aktiv?",
+        "groups": "Welche Gruppen bleiben aktiv?",
+        "description": "Die anderen bleiben sichtbar, sind aber schreibgeschützt. Du kannst das jederzeit ändern.",
+        "count": "{count} von {max} ausgewählt",
+        "saved": "Auswahl gespeichert."
+      }
+    },
     "accessCheck": {
       "title": "Wer kommt noch rein?",
       "description": "Nach einer Trennung oder einem verlorenen Gerät: Nimm anderen den Zugriff, den sie vielleicht noch haben.",
@@ -618,6 +670,7 @@
       },
       "types": {
         "group_invite": "Einladungen in Gruppen",
+        "import_approval": "Importierte Einträge, die auf Freigabe warten",
         "event_reminder": "Erinnerungen an Termine",
         "event_invite": "Einladungen zu Terminen",
         "event_change": "Änderungen an Terminen, zu denen du eingeladen bist",
@@ -820,6 +873,7 @@
       "recurrence_invalid": "Die Wiederholungsregel ist ungültig.",
       "recurrence_not_supported": "Diese Wiederholungsregel wird nicht unterstützt.",
       "service_unavailable": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuche es gleich noch einmal.",
+      "subscription_exists": "Du hast schon ein Abo. Ändere es im Kundenportal.",
       "sync_token_invalid": "Deine Kalenderdaten sind nicht mehr aktuell. Lade die Seite neu.",
       "time_zone_invalid": "Wähle eine gültige Zeitzone.",
       "token_expired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
@@ -1247,7 +1301,9 @@
       "members_per_group": "Diese Gruppe ist voll",
       "events_with_overrides": "Limit für eigene Berechtigungen erreicht",
       "overrides_per_event": "Zu viele eigene Berechtigungen für diesen Termin",
+      "editors": "Limit für Bearbeiter erreicht",
       "ics_subscriptions": "Limit für abonnierte Kalender erreicht",
+      "web_imports": "Limit für Webseiten-Importe erreicht",
       "booking_form_fields": "Limit für Formularfelder erreicht",
       "booking_form_flows": "Felder nach bestimmten Antworten sind nicht enthalten",
       "booking_form_files": "Dateien in Formularen sind nicht enthalten",
@@ -1261,7 +1317,9 @@
       "members_per_group": "Mitglieder dieser Gruppe",
       "events_with_overrides": "Anstehende Termine mit eigenen Berechtigungen",
       "overrides_per_event": "Einträge mit eigenen Berechtigungen für diesen Termin",
+      "editors": "Personen, die Termine eintragen oder bearbeiten können",
       "ics_subscriptions": "Abonnierte Kalender",
+      "web_imports": "Webseiten-Importe",
       "booking_form_fields": "Formularfelder neben dem Namen",
       "booking_form_flows": "Felder nach bestimmten Antworten",
       "booking_form_files": "Dateifelder",
@@ -1292,7 +1350,9 @@
       "members_per_group": "Deine Gruppe wächst. Pro bietet Platz für viel mehr Mitglieder pro Gruppe.",
       "events_with_overrides": "Private und gesperrte Einträge sind die Stärke von Pro: unbegrenzt mit Pro.",
       "overrides_per_event": "Pro erlaubt viel mehr Einträge mit eigenen Berechtigungen pro Termin.",
+      "editors": "Pro bietet Platz für mehr Bearbeiter.",
       "ics_subscriptions": "Mit Pro können deine Kalender viel mehr andere Kalender abonnieren, stündlich aktualisiert.",
+      "web_imports": "Mit Pro können deine Kalender mehr Webseiten folgen, und sie werden täglich geprüft.",
       "booking_form_fields": "Mit Pro ist die Zahl der Formularfelder nicht begrenzt.",
       "booking_form_flows": "Mit Pro können Antworten zu eigenen Feldern führen.",
       "booking_form_files": "Mit Pro können Gäste Dateien anhängen.",
@@ -1301,10 +1361,230 @@
       "feature": "Pro enthält sie.",
       "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro."
     },
+    "editorsHint": "Wer nur liest, zählt nicht: Lade solche Personen als Betrachter ein oder verringere die Rechte der Mitglieder im Kalender.",
     "ownerOnly": "Dieses Limit kommt aus dem Tarif des Besitzers, daher kann nur der Besitzer upgraden.",
-    "comingSoon": "Upgrades kommen bald: In der Beta gibt es noch keinen Bezahlvorgang.",
+    "comingSoon": "Upgrades kommen bald: Es gibt noch keinen Bezahlvorgang.",
     "notNow": "Nicht jetzt",
-    "ok": "OK"
+    "upgrade": "Tarife ansehen",
+    "ok": "OK",
+    "organizationOnly": "Dieses Limit kommt vom Tarif der Organisation der Gruppe; nur deren Inhaber können ihn ändern."
+  },
+  "usage": {
+    "unlimited": "{used} (unbegrenzt)"
+  },
+  "history": {
+    "title": "Verlauf",
+    "calendarDescription": "Wer in diesem Kalender und seinen Terminen was geändert hat.",
+    "groupDescription": "Wer in dieser Gruppe was geändert hat.",
+    "empty": "Keine Änderungen in diesem Zeitraum.",
+    "more": "Ältere Änderungen anzeigen",
+    "before": "vorher:",
+    "after": "jetzt:",
+    "limit": "Der Verlauf reicht {days} Tage zurück.",
+    "upgrade": "Mit Pro bleibt er ein Jahr erhalten.",
+    "actor": {
+      "system": "System",
+      "anonymous": "Jemand ohne Konto",
+      "former": "Gelöschtes Konto"
+    },
+    "actions": {
+      "calendarCreated": "Kalender erstellt",
+      "calendarUpdated": "Kalendereinstellungen geändert",
+      "calendarDeleted": "Kalender gelöscht",
+      "frozen": "Schreibgeschützt (über dem Tariflimit)",
+      "unfrozen": "Wieder aktiv",
+      "grantCreated": "Kalender freigegeben",
+      "grantUpdated": "Freigabe geändert",
+      "grantRemoved": "Freigabe beendet",
+      "grantRemovedWithGroup": "Freigabe beendet, weil die Gruppe gelöscht wurde",
+      "eventCreated": "Termin erstellt",
+      "eventUpdated": "Termin geändert",
+      "eventDeleted": "Termin gelöscht",
+      "eventMoved": "Termin hierher verschoben",
+      "eventSplit": "Serie geteilt",
+      "occurrenceUpdated": "Einzelnen Termin der Serie geändert",
+      "occurrenceCancelled": "Einzelnen Termin der Serie gelöscht",
+      "overridesChanged": "Eigene Berechtigungen geändert",
+      "overridesRevoked": "Eigene Berechtigungen einer Person ohne Zugriff entfernt",
+      "overridesRemovedWithGroup": "Eigene Berechtigungen entfernt, weil die Gruppe gelöscht wurde",
+      "groupCreated": "Gruppe erstellt",
+      "groupUpdated": "Gruppeneinstellungen geändert",
+      "groupDeleted": "Gruppe gelöscht",
+      "billingOwnerTransferred": "Abrechnung übertragen",
+      "inviteCreated": "Einladung erstellt",
+      "inviteRevoked": "Einladung widerrufen",
+      "memberJoined": "Mitglied beigetreten",
+      "memberLeft": "Mitglied ausgetreten",
+      "memberRemoved": "Mitglied entfernt",
+      "memberRoleChanged": "Rolle geändert",
+      "calendarTransferred": "Kalender übertragen",
+      "grantRemovedWithUser": "Freigabe beendet, weil das Konto gelöscht wurde",
+      "icsImported": "Kalenderdatei importiert",
+      "icsSubscriptionCreated": "Kalenderabo hinzugefügt",
+      "icsSubscriptionUpdated": "Kalenderabo geändert",
+      "icsSubscriptionDeleted": "Kalenderabo entfernt",
+      "shareLinkCreated": "Freigabelink erstellt",
+      "shareLinkRevoked": "Freigabelink widerrufen",
+      "shareLinkTakenDown": "Freigabelink von der Administration abgeschaltet",
+      "eventRestored": "Frühere Version wiederhergestellt",
+      "attendeesInvited": "Personen eingeladen",
+      "attendeesRemoved": "Einladungen zurückgenommen",
+      "overridesRemovedWithUser": "Eigene Berechtigungen entfernt, weil das Konto gelöscht wurde",
+      "ownerHandedOver": "Neuer Inhaber, weil das Konto des letzten gelöscht wurde",
+      "changed": "Geändert",
+      "organizationChanged": "Organisation geändert"
+    },
+    "fields": {
+      "title": "Titel",
+      "name": "Name",
+      "description": "Beschreibung",
+      "location": "Ort",
+      "url": "Link",
+      "status": "Status",
+      "transparency": "Anzeigen als",
+      "color": "Farbe",
+      "categories": "Kategorien",
+      "recurrence": "Wiederholung",
+      "occurrence": "Termin der Serie",
+      "allDay": "Ganztägig",
+      "start": "Beginn",
+      "end": "Ende",
+      "timeZone": "Zeitzone",
+      "overrides": "Eigene Berechtigungen",
+      "owner": "Inhaber",
+      "principal": "Mit",
+      "level": "Zugriff",
+      "creatorsManage": "Ersteller verwalten eigene Termine",
+      "creatorsShare": "Ersteller dürfen nach außen teilen",
+      "defaultAdmin": "Zugriff der Admins",
+      "defaultMember": "Zugriff der Mitglieder",
+      "defaultViewer": "Zugriff der Betrachter",
+      "memberListVisibility": "Mitgliederliste sichtbar für",
+      "billingOwner": "Abrechnung über",
+      "person": "Person",
+      "role": "Rolle",
+      "inviteKind": "Eingeladen per",
+      "email": "E-Mail-Adresse",
+      "maxUses": "Erlaubte Nutzungen",
+      "expiresAt": "Gültig bis",
+      "organization": "Organisation"
+    },
+    "values": {
+      "none": "nicht gesetzt",
+      "yes": "ja",
+      "no": "nein",
+      "status": {
+        "confirmed": "bestätigt",
+        "tentative": "vorläufig",
+        "cancelled": "abgesagt"
+      },
+      "transparency": {
+        "opaque": "beschäftigt",
+        "transparent": "frei"
+      },
+      "inviteKind": {
+        "email": "E-Mail",
+        "link": "Link"
+      },
+      "memberListVisibility": {
+        "all_members": "alle Mitglieder",
+        "members_and_above": "Mitglieder, Admins und Inhaber"
+      }
+    }
+  },
+  "organizations": {
+    "title": "Organisationen",
+    "one": "Organisation",
+    "description": "Eine Organisation bezahlt Gruppen mit einem gemeinsamen Team-Abo.",
+    "name": "Name",
+    "loadError": "Organisationen konnten nicht geladen werden.",
+    "emptyTitle": "Noch keine Organisation",
+    "emptyText": "Für Vereine, Schulen und Firmen mit mehreren Gruppen: ein Abo, mehrere Personen, die es verwalten.",
+    "memberCount": "{count} Mitglied | {count} Mitglieder",
+    "back": "Alle Organisationen",
+    "notFoundTitle": "Organisation nicht gefunden",
+    "notFoundText": "Diese Organisation gibt es nicht, oder du bist (nicht mehr) Mitglied.",
+    "roles": {
+      "owner": "Inhaber",
+      "admin": "Admin",
+      "member": "Mitglied"
+    },
+    "create": {
+      "open": "Neue Organisation",
+      "title": "Organisation anlegen",
+      "description": "Du wirst Inhaber. Schließe danach ein Team-Abo ab und nimm dann deine Gruppen auf.",
+      "submit": "Organisation anlegen",
+      "created": "{name} angelegt."
+    },
+    "plan": {
+      "title": "Tarif",
+      "description": "Er gilt für die Gruppen der Organisation und deren Kalender.",
+      "freeText": "Noch kein Abo.",
+      "seats": "{count} Platz | {count} Plätze",
+      "seatsNext": "Derzeit wird {count} Platz genutzt; das Abo wird innerhalb eines Tages angepasst. | Derzeit werden {count} Plätze genutzt; das Abo wird innerhalb eines Tages angepasst.",
+      "seatsHint": "Ein Platz ist eine Person, die in den Kalendern der Gruppen Termine eintragen oder bearbeiten kann. Wer nur liest, ist kostenlos, bis zu {readers} Personen pro Platz; je {readers} weitere zählen als ein Platz.",
+      "upgradeText": "Beliebig viele Gruppen und deutlich höhere Limits für Kalender und Mitglieder, bezahlt pro Platz.",
+      "price": {
+        "month": "{price} pro Platz und Monat",
+        "year": "{price} pro Platz und Jahr"
+      },
+      "priceNote": "Preise zzgl. USt. Plätze sind die Personen, die Termine eintragen oder bearbeiten können, mindestens {count}, täglich angepasst. Du kannst jederzeit kündigen.",
+      "usageDescription": "Was die Gruppen der Organisation zusammen nutzen."
+    },
+    "groups": {
+      "title": "Gruppen",
+      "description": "Für diese Gruppen gilt der Tarif der Organisation. Rollen und Zugriffe darin bleiben, wie sie sind.",
+      "empty": "Noch keine Gruppen.",
+      "needsTeam": "Schließe zuerst ein Team-Abo ab, dann kannst du Gruppen aufnehmen.",
+      "add": "Gruppe aufnehmen",
+      "addHint": "Gruppen, deren Rechnungsinhaber du bist.",
+      "choose": "Gruppe wählen",
+      "submit": "Aufnehmen",
+      "noneToAdd": "Um eine Gruppe aufzunehmen, musst du ihr Rechnungsinhaber sein.",
+      "added": "{group} gehört jetzt zur Organisation.",
+      "remove": "Herausnehmen",
+      "removeNamed": "{group} herausnehmen",
+      "removeTitle": "{group} herausnehmen?",
+      "removeText": "Dann gilt wieder der Tarif des Rechnungsinhabers der Gruppe. Was über dessen Limits liegt, wird schreibgeschützt; gelöscht wird nichts.",
+      "removed": "{group} gehört nicht mehr zur Organisation."
+    },
+    "members": {
+      "title": "Mitglieder",
+      "description": "Admins nehmen Gruppen und Mitglieder auf, Inhaber verwalten auch das Abo. Die Mitgliedschaft gibt keinen Zugriff auf Kalender.",
+      "add": "Mitglied hinzufügen",
+      "addHint": "Personen, mit denen du eine Gruppe teilst.",
+      "choose": "Person wählen",
+      "role": "Rolle",
+      "roleOf": "Rolle von {name}",
+      "submit": "Hinzufügen",
+      "saved": "{name}: {role}",
+      "remove": "Entfernen",
+      "removeNamed": "{name} entfernen",
+      "removeTitle": "{name} entfernen?",
+      "removeText": "Die Person bleibt in ihren Gruppen; die Gruppen bleiben in der Organisation.",
+      "removed": "{name} wurde entfernt.",
+      "leave": "Verlassen",
+      "leaveTitle": "{name} verlassen?",
+      "leaveText": "Du bleibst in deinen Gruppen; die Gruppen bleiben in der Organisation.",
+      "left": "Du hast {name} verlassen."
+    },
+    "settings": {
+      "title": "Name",
+      "description": "Sichtbar für die Mitglieder der Organisation.",
+      "saved": "Organisation gespeichert.",
+      "deleteTitle": "Organisation löschen",
+      "deleteText": "Möglich, sobald sie keine Gruppen mehr hat und ihr Abo beendet ist.",
+      "delete": "Organisation löschen",
+      "deleteAsk": "{name} löschen?",
+      "deleteAskText": "Das kann nicht rückgängig gemacht werden. Gruppen und Kalender sind nicht betroffen.",
+      "deleted": "{name} wurde gelöscht."
+    },
+    "errors": {
+      "lastOwner": "Eine Organisation braucht mindestens einen Inhaber. Mache zuerst jemand anderen zum Inhaber oder lösche die Organisation.",
+      "forbidden": "Deine Rolle in dieser Organisation erlaubt das nicht.",
+      "deleteConflict": "Nimm zuerst alle Gruppen heraus und warte, bis das Abo beendet ist.",
+      "groupTaken": "Diese Gruppe gehört zu einer anderen Organisation. Sie muss zuerst dort herausgenommen werden."
+    }
   },
   "quickHide": {
     "action": "Schnell ausblenden",
@@ -1699,6 +1979,33 @@
       "suspendedDone": "{email} ist gesperrt.",
       "unsuspended": "Die Sperre von {email} ist aufgehoben."
     },
+    "organizations": {
+      "title": "Organisationen",
+      "description": "Neueste zuerst. Eine Organisation bezahlt ihre Gruppen mit einem Tarif.",
+      "search": "Nach Name suchen",
+      "empty": "Keine Organisationen gefunden.",
+      "detailsFor": "Details zu {name}",
+      "members": "Mitglieder",
+      "groups": "Gruppen",
+      "owners": "Inhaber"
+    },
+    "planGrants": {
+      "title": "Manuell vergebener Tarif",
+      "subscribed": "Zahlt mit einem Abo. Ein Tarif kann erst vergeben werden, wenn es beendet ist.",
+      "none": "Für Kunden, die außerhalb der App zahlen, etwa per Rechnung: {plan} ohne Abo.",
+      "until": "{plan} ist bis {when} vergeben.",
+      "openEnded": "{plan} ist ohne Enddatum vergeben.",
+      "give": "{plan} vergeben",
+      "change": "Ändern",
+      "revoke": "Zurücknehmen",
+      "save": "Speichern",
+      "endsAt": "Letzter Tag",
+      "endsAtHint": "Leer lassen, damit der Tarif gilt, bis du ihn zurücknimmst.",
+      "note": "Notiz",
+      "noteHint": "Zum Beispiel die Rechnungsnummer. Nur Admins sehen sie.",
+      "given": "{plan} ist vergeben.",
+      "revoked": "{plan} ist zurückgenommen."
+    },
     "reports": {
       "title": "Meldungen",
       "description": "Meldungen zu öffentlichen Freigabelinks.",
@@ -1900,6 +2207,138 @@
       "text": "Die App kann nicht mehr synchronisieren. Bereits geladene Termine bleiben auf dem Gerät.",
       "done": "{name} widerrufen."
     }
+  },
+  "imports": {
+    "title": "Import von Webseiten",
+    "description": "Liest regelmäßig Termine von einer öffentlichen Webseite. Neue und geänderte Einträge warten auf Freigabe.",
+    "empty": "Noch wird keine Webseite importiert.",
+    "add": "Seite importieren",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "run": "Jetzt ausführen",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "running": "Läuft gleich…",
+    "neverRun": "Noch nicht gelaufen",
+    "lastSucceeded": "Letzter Lauf {at}: {found} Einträge gefunden",
+    "lastUnchanged": "Letzter Lauf {at}: Seite unverändert",
+    "lastFailed": "Letzter Lauf {at} fehlgeschlagen",
+    "incomplete": "Die Seite hat mehr Einträge, als gelesen werden konnten.",
+    "pending": "{n} Eintrag wartet auf Freigabe | {n} Einträge warten auf Freigabe",
+    "approvedBy": "Freigabe durch {names} oder Verwaltende des Kalenders",
+    "approvedByManagers": "Freigabe durch die Verwaltenden des Kalenders",
+    "paused": {
+      "user": "Pausiert",
+      "too_many_failures": "Pausiert nach fünf fehlgeschlagenen Läufen in Folge",
+      "creator_lost_access": "Pausiert: Wer den Import eingerichtet hat, darf diesen Kalender nicht mehr verwalten"
+    },
+    "runStarted": "Der Import läuft gleich.",
+    "pausedNow": "Import pausiert.",
+    "resumed": "Import fortgesetzt.",
+    "deleted": "Import gelöscht.",
+    "saved": "Import gespeichert.",
+    "added": "Import angelegt. Der erste Lauf startet gleich.",
+    "deleteTitle": "Import „{name}“ löschen?",
+    "deleteHint": "Einträge, die auf Freigabe warten, werden verworfen. Termine, die schon im Kalender stehen, bleiben.",
+    "interval": {
+      "hourly": "Jede Stunde",
+      "daily": "Jeden Tag",
+      "weekly": "Jede Woche",
+      "hours": "Alle {n} Stunden",
+      "days": "Alle {n} Tage"
+    },
+    "form": {
+      "addTitle": "Webseite importieren",
+      "editTitle": "Import bearbeiten",
+      "description": "Hat die Seite keine maschinenlesbaren Termine, liest sie ein Sprachmodell.",
+      "url": "Webseite",
+      "urlHint": "Eine öffentliche Seite mit Terminen. Kalenderdateien (.ics) bitte abonnieren statt importieren.",
+      "name": "Name",
+      "nameHint": "Leer: der Name der Website.",
+      "hints": "Welche Termine?",
+      "hintsHint": "In eigenen Worten, z. B. „nur Heimspiele“. Leer: alle.",
+      "interval": "Wie oft",
+      "timeZone": "Zeitzone der Seite",
+      "approval": "Freigabe",
+      "approvalAlways": "Jeder Eintrag braucht eine Freigabe",
+      "approvalWhenUnsure": "Nur unklare Einträge brauchen eine Freigabe",
+      "approvalAlwaysHint": "Nichts erscheint im Kalender, bevor es jemand freigibt.",
+      "approvalWhenUnsureHint": "Klare Einträge erscheinen sofort. Unklare, mögliche Duplikate und Termine, die von der Seite verschwinden, brauchen weiter eine Freigabe.",
+      "terms": "Ich darf diese Seite importieren",
+      "termsHint": "Die Nutzungsbedingungen der Website erlauben es, und ich beachte das Urheberrecht."
+    },
+    "approvers": {
+      "title": "Wer gibt frei",
+      "hint": "Personen und Gruppen, die diesen Kalender sehen. Eine Freigabe reicht. Verwaltende des Kalenders können immer freigeben; ohne Auswahl hier werden sie benachrichtigt.",
+      "add": "Person oder Gruppe hinzufügen",
+      "remove": "{name} entfernen",
+      "roleOf": "Mitglieder von {name}, die freigeben dürfen",
+      "notify": "Über neue Einträge benachrichtigen",
+      "gone": "Nicht mehr verfügbar"
+    },
+    "runErrors": {
+      "address_not_allowed": "Diese Adresse kann nicht importiert werden.",
+      "blocked_by_robots": "Die Website erlaubt kein automatisches Lesen (robots.txt).",
+      "unreachable": "Die Website war nicht erreichbar.",
+      "http_error": "Die Website hat die Anfrage abgelehnt oder mit einem Fehler geantwortet.",
+      "too_large": "Die Seite ist zu groß.",
+      "unsupported_content": "Die Adresse ist keine Webseite.",
+      "is_calendar_file": "Die Adresse ist eine Kalenderdatei. Bitte abonnieren statt importieren.",
+      "no_content": "Die Seite hat keinen lesbaren Text. Vielleicht funktioniert sie nur mit JavaScript.",
+      "llm_not_configured": "Die Seite hat keine maschinenlesbaren Termine, und auf dieser Instanz ist kein Sprachmodell eingerichtet.",
+      "llm_failed": "Das Sprachmodell hat keine brauchbare Antwort gegeben.",
+      "quota_exceeded": "Die Läufe des Tarifs für diesen Monat sind aufgebraucht.",
+      "internal": "Beim Lesen der Seite ist etwas schiefgegangen."
+    }
+  },
+  "approvals": {
+    "title": "Freigaben",
+    "description": "Importierte Einträge, die auf deine Entscheidung warten.",
+    "emptyTitle": "Nichts freizugeben",
+    "empty": "Neue Einträge deiner Importe erscheinen hier.",
+    "filtered": "Nur Einträge eines Imports. {name}",
+    "showAll": "Alle zeigen",
+    "selectAll": "Alle auswählen",
+    "acceptSelected": "Auswahl freigeben",
+    "rejectSelected": "Auswahl ablehnen",
+    "accept": "Freigeben",
+    "reject": "Ablehnen",
+    "edit": "Bearbeiten",
+    "acceptName": "{title} freigeben",
+    "rejectName": "{title} ablehnen",
+    "editName": "{title} bearbeiten",
+    "action": {
+      "create": "Neu",
+      "update": "Änderung",
+      "cancel": "Absage"
+    },
+    "field": {
+      "title": "Titel",
+      "times": "Zeit",
+      "location": "Ort",
+      "description": "Beschreibung",
+      "url": "Link",
+      "status": "Status"
+    },
+    "status": {
+      "confirmed": "Bestätigt",
+      "tentative": "Vorläufig",
+      "cancelled": "Abgesagt"
+    },
+    "none": "(leer)",
+    "cancelHint": "Die Seite führt diesen Termin nicht mehr. Mit der Freigabe wird er als abgesagt markiert.",
+    "duplicate": "Steht vielleicht schon im Kalender: „{title}“.",
+    "unsure": "Der Import war sich bei diesem Eintrag nicht sicher. Vergleiche ihn mit der Seite.",
+    "from": "Für {calendar}, von",
+    "editedMark": "bearbeitet",
+    "done": {
+      "accept": "{n} Eintrag freigegeben. | {n} Einträge freigegeben.",
+      "reject": "{n} Eintrag abgelehnt. | {n} Einträge abgelehnt."
+    },
+    "failed": "{n} Eintrag konnte nicht entschieden werden. Vielleicht wurde er geändert oder schon entschieden. | {n} Einträge konnten nicht entschieden werden. Vielleicht wurden sie geändert oder schon entschieden.",
+    "editTitle": "Eintrag korrigieren",
+    "editHint": "Das kommt in den Kalender, wenn der Eintrag freigegeben wird.",
+    "edited": "Eintrag geändert."
   },
   "caldavAccounts": {
     "title": "Andere Kalenderkonten",
@@ -2396,11 +2835,42 @@
     "share": {
       "link": "Link",
       "linkHint": "Zum Teilen in E-Mails, Nachrichten oder auf deiner Website.",
-      "script": "In eine Website einbetten",
-      "scriptHint": "Füge das dort ein, wo die Buchungsseite erscheinen soll. Die Höhe passt sich dem Inhalt an.",
-      "iframe": "Ohne Skript einbetten",
-      "iframeHint": "Für Website-Baukästen, die nur iframes erlauben. Die Höhe ist fest.",
-      "inactive": "Diese Seite ist ausgeschaltet: Der Link und die eingebettete Seite zeigen, dass sie nicht verfügbar ist."
+      "inactive": "Diese Seite ist ausgeschaltet: Der Link und die eingebettete Seite zeigen, dass sie nicht verfügbar ist.",
+      "website": "Auf deiner Website",
+      "websiteHint": "Die Buchungsseite erscheint in deiner Seite, und Gäste buchen, ohne sie zu verlassen.",
+      "builder": "Deine Website ist erstellt mit",
+      "builders": {
+        "squarespace": "Squarespace",
+        "wix": "Wix",
+        "other": "Etwas anderem"
+      },
+      "script": "Code",
+      "serverUrl": "Server-URL",
+      "tagName": "Tag-Name",
+      "iframe": "Code mit fester Höhe",
+      "help": "Hilfe von {builder}",
+      "squarespace": {
+        "plan": "Squarespace erlaubt das in den Tarifen Core, Plus und Advanced. Füge in anderen Tarifen einen Button hinzu, der den Link oben öffnet.",
+        "steps": {
+          "1": "Bearbeite die Seite und füge einen Block vom Typ „Code“ hinzu.",
+          "2": "Ersetze den Inhalt des Blocks durch den Code unten. Lass „Display Source“ (Quelltext anzeigen) ausgeschaltet.",
+          "3": "Speichere. Fehlt die Buchungsseite, während du angemeldet bist, wähle die Vorschau im abgesicherten Modus („Preview in Safe Mode“). Besucher sehen sie in jedem Fall."
+        }
+      },
+      "wix": {
+        "plan": "Wix zeigt das nur auf Websites mit Premiumpaket, eigener Domain und ohne Wix-Werbung. Nimm für andere Websites den Code mit fester Höhe unten.",
+        "steps": {
+          "1": "Wähle im Editor „Add Elements“ (Elemente hinzufügen), dann „Embed Code“ (in Wix Studio „Embed & Social“), dann „Custom Element“.",
+          "2": "Klicke auf „Choose Source“ (Quelle), dann „Server URL“, und trage die beiden Werte unten ein.",
+          "3": "Zieh das Element so breit, wie das Formular sein soll, und veröffentliche. Prüfe die Höhe auf der veröffentlichten Website, der Editor kann sie anders anzeigen."
+        }
+      },
+      "other": {
+        "steps": {
+          "1": "Füge den Code dort ein, wo die Buchungsseite erscheinen soll. Die Höhe passt sich dem Inhalt an."
+        }
+      },
+      "iframeHint": "Für Websites, die keine Skripte erlauben. Lange Formulare scrollen im Rahmen. In Wix fügst du ihn über „Embed Code“ als HTML ein."
     },
     "appointments": {
       "emptyTitle": "Noch keine Termine",

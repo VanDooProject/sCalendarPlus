@@ -9,6 +9,7 @@ import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import ReauthDialog, { type ReauthBody } from '@/components/ReauthDialog.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
+import { useBilling } from '@/composables/billing'
 import { sessionQueryKey } from '@/composables/session'
 import { useConfig } from '@/config'
 import { call } from '@/lib/apiError'
@@ -17,7 +18,7 @@ import { accountDeletionKey, formatPurgeDate } from '@/lib/accountDeletion'
 
 /**
  * Danger zone of the account settings (api.md "Account deletion"): what blocks deleting the account
- * (groups I own alone, calendars I share), the 14-day grace period, the request confirmed with the
+ * (groups and organizations I own alone, calendars I share), the 14-day grace period, the request confirmed with the
  * password or a code (`DELETE /me`), and cancelling a scheduled deletion.
  */
 const { t, locale } = useI18n()
@@ -29,6 +30,7 @@ const state = useQuery({
   queryKey: accountDeletionKey,
   queryFn: async () => (await call(api.GET('/api/v1/me/deletion'))).data,
 })
+const { active: subscription } = useBilling()
 const confirmOpen = ref(false)
 const cancelling = ref(false)
 const error = ref<string | null>(null)
@@ -77,13 +79,15 @@ async function cancel() {
 }
 
 function blockerLink(blocker: AccountDeletionBlocker) {
+  if (blocker.type === 'organization')
+    return { name: 'organization', params: { organizationId: blocker.id } }
   return blocker.type === 'group'
     ? { name: 'group-members', params: { groupId: blocker.id } }
     : { name: 'calendar-settings', params: { calendarId: blocker.id } }
 }
 
 function blockerText(blocker: AccountDeletionBlocker) {
-  return blocker.type === 'group'
+  return blocker.type === 'group' || blocker.type === 'organization'
     ? t('accountDeletion.blockers.group', blocker.count)
     : t('accountDeletion.blockers.calendar', blocker.count)
 }
@@ -120,6 +124,9 @@ function blockerText(blocker: AccountDeletionBlocker) {
         <ul class="flex list-disc flex-col gap-1 pl-5 text-sm text-on-surface-muted">
           <li>{{ t('accountDeletion.effects.personal') }}</li>
           <li>{{ t('accountDeletion.effects.shared') }}</li>
+          <li v-if="subscription" data-testid="account-deletion-plan">
+            {{ t('accountDeletion.effects.plan') }}
+          </li>
           <li>{{ t('accountDeletion.effects.grace', { days: graceDays }) }}</li>
         </ul>
         <div
@@ -136,7 +143,7 @@ function blockerText(blocker: AccountDeletionBlocker) {
               data-testid="account-deletion-blocker"
             >
               <Users
-                v-if="blocker.type === 'group'"
+                v-if="blocker.type !== 'calendar'"
                 class="mt-0.5 size-4 shrink-0 text-on-surface-muted"
                 aria-hidden="true"
               />

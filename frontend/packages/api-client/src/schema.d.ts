@@ -1214,11 +1214,51 @@ export interface paths {
       cookie?: never
     }
     /**
-     * My plan and its limits
-     * @description plan: free, pro, team or selfhost. trialEndsAt: end of the reverse trial while it runs (plan pro, then free), else null. limits: null = unlimited. The plan of a resource's owner governs it (a group's billing owner, a calendar's owner), so limits of shared resources may differ from mine.
+     * My plan, its limits and my usage
+     * @description plan: free, pro, team or selfhost. trialEndsAt: end of the reverse trial while it runs (plan pro, then free), else null. limits: null = unlimited. usage: live counts. The plan of a resource's owner governs it (a group's billing owner, a calendar's owner), so limits of shared resources may differ from mine.
      */
     get: operations['GetMyEntitlements']
     put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/active-calendars': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Choose which calendars stay active when I have more than my plan allows
+     * @description The given calendars become active, remaining room goes to the others, the rest is frozen. 402 plan_limit_reached: more than the plan allows, nothing changed.
+     */
+    put: operations['ChooseActiveCalendars']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/active-groups': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Choose which groups stay active when I bill more than my plan allows
+     * @description Like PUT /me/active-calendars.
+     */
+    put: operations['ChooseActiveGroups']
     post?: never
     delete?: never
     options?: never
@@ -1240,6 +1280,26 @@ export interface paths {
      * @description url: the address of the share link. 404 when no active link has it. Stored without the address and without the sender's IP; details and email are deleted when an admin resolves the report.
      */
     post: operations['CreateAbuseReport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/audit': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * History of a calendar, event or group
+     * @description resourceType: calendar (level manage; includes its events, deleted ones too), event (event level manage; since its last move to another calendar) or group (admins and owners). Newest first. Entries older than historyDays of the owner's plan are not returned.
+     */
+    get: operations['GetHistory']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -2150,6 +2210,66 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/billing/subscription': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My subscription
+     * @description 404 on instances without billing. The plan itself is in GET /me/entitlements.
+     */
+    get: operations['GetSubscription']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/billing/checkout-session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start a Pro subscription on the payment provider's checkout page
+     * @description The plan changes when the provider reports the payment, usually seconds after the browser returns to /settings/billing?checkout=success. 409 subscription_exists: use the portal. 503: the provider is unreachable or not set up.
+     */
+    post: operations['CreateCheckoutSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/billing/portal-session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Manage payment method, invoices and cancellation on the payment provider's portal
+     * @description 404 before the first checkout.
+     */
+    post: operations['CreatePortalSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/feed-tokens': {
     parameters: {
       query?: never
@@ -2331,6 +2451,87 @@ export interface paths {
      */
     post: operations['AdminUnsuspendUser']
     delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/organizations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Organizations, newest first (cursor-paginated)
+     * @description search matches parts of the name.
+     */
+    get: operations['AdminListOrganizations']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/organizations/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** An organization with its plan and owners */
+    get: operations['AdminGetOrganization']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/plan-grants': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The plans given to a user or an organization, newest first
+     * @description enabled: false on an instance without billing. subscribed: a paid subscription is active, so nothing can be given.
+     */
+    get: operations['AdminListPlanGrants']
+    put?: never
+    /**
+     * Give a user Pro or an organization Team without a subscription
+     * @description Applies at once and replaces the current grant. 409 subscription_exists while a paid subscription is active, 409 conflict without billing.
+     */
+    post: operations['AdminCreatePlanGrant']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/plan-grants/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Take a given plan back now (idempotent)
+     * @description The usual downgrade follows; nothing is deleted.
+     */
+    delete: operations['AdminRevokePlanGrant']
     options?: never
     head?: never
     patch?: never
@@ -2552,6 +2753,165 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/calendars/{id}/web-imports': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The web pages imported into a calendar (manage)
+     * @description Ordered by creation. Below manage: 403; no level: 404.
+     */
+    get: operations['ListWebImports']
+    put?: never
+    /**
+     * Import events from a web page (manage)
+     * @description Runs right away and then at the interval. Found entries wait at GET /approvals. Approvers must be able to read the calendar (else 400). Over the plan's number of imports: 402 plan_limit_reached; interval or approval mode not in the plan: 402 as well. Frozen calendars: 409 calendar_frozen.
+     */
+    post: operations['CreateWebImport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/web-imports/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Delete an import with its waiting entries (manage; requires If-Match)
+     * @description Events that were already imported stay in the calendar.
+     */
+    delete: operations['DeleteWebImport']
+    options?: never
+    head?: never
+    /** Change, pause or resume an import (manage; requires If-Match) */
+    patch: operations['UpdateWebImport']
+    trace?: never
+  }
+  '/api/v1/web-imports/{id}/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run an import now (manage)
+     * @description At most once per minute: a second call is the same run. Paused imports: 409.
+     */
+    post: operations['RunWebImport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/web-imports/{id}/runs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** The last 20 runs of an import, newest first (manage) */
+    get: operations['ListWebImportRuns']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/approvals': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Imported entries that wait for my approval (cursor-paginated)
+     * @description Entries of all calendars I manage and of imports that name me or one of my groups as approver. sourceId: only of this import.
+     */
+    get: operations['ListApprovals']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/approvals/count': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** How many entries wait for my approval */
+    get: operations['CountApprovals']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/approvals/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Correct an entry before accepting it (approvers; requires If-Match)
+     * @description Not an approver: 404. Already decided: 409.
+     */
+    patch: operations['UpdateApproval']
+    trace?: never
+  }
+  '/api/v1/approvals/decisions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Accept or reject entries (approvers)
+     * @description Each entry is decided on its own; one that cannot be decided (any more) has an error in the result and does not hold up the others.
+     */
+    post: operations['DecideApprovals']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/app-passwords': {
     parameters: {
       query?: never
@@ -2725,6 +3085,205 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/orgs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** My organizations */
+    get: operations['ListOrganizations']
+    put?: never
+    /**
+     * Create an organization (the caller becomes owner)
+     * @description 404 on instances that do not sell the Team plan.
+     */
+    post: operations['CreateOrganization']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/orgs/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** An organization I am a member of (with ETag) */
+    get: operations['GetOrganization']
+    put?: never
+    post?: never
+    /**
+     * Delete (owners, requires If-Match)
+     * @description 409 conflict while it has groups or a subscription that has not ended.
+     */
+    delete: operations['DeleteOrganization']
+    options?: never
+    head?: never
+    /** Rename (owners, requires If-Match) */
+    patch: operations['RenameOrganization']
+    trace?: never
+  }
+  '/api/v1/orgs/{id}/members': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Members, highest role first */
+    get: operations['ListOrganizationMembers']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/orgs/{id}/members/{userId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Add someone or change their role
+     * @description Owners give any role, admins add plain members; everyone may lower their own role. Only people who share a group with the caller can be added. Members get no access to calendars.
+     */
+    put: operations['SetOrganizationMember']
+    post?: never
+    /** Remove a member, or leave with your own user id */
+    delete: operations['RemoveOrganizationMember']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/orgs/{id}/groups': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Groups the organization pays for (admins and owners) */
+    get: operations['ListOrganizationGroups']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/orgs/{id}/groups/{groupId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Bring in a group I am the billing owner of (admins and owners)
+     * @description The organization's plan governs the group and its calendars from now on. 402 feature_not_in_plan without the Team plan; 409 conflict while the group belongs to another organization.
+     */
+    put: operations['AddOrganizationGroup']
+    post?: never
+    /**
+     * Take a group out (admins, owners, and the group's billing owner)
+     * @description The plan of the group's billing owner governs it again; what is over its limits is frozen.
+     */
+    delete: operations['RemoveOrganizationGroup']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/orgs/{id}/entitlements': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** The organization's plan, limits and usage (admins and owners) */
+    get: operations['GetOrganizationEntitlements']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/orgs/{id}/subscription': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The organization's subscription (owners)
+     * @description Like GET /billing/subscription.
+     */
+    get: operations['GetOrganizationSubscription']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/orgs/{id}/checkout-session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start a Team subscription on the payment provider's checkout page (owners)
+     * @description Like POST /billing/checkout-session.
+     */
+    post: operations['CreateOrganizationCheckoutSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/orgs/{id}/portal-session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Manage payment method, invoices and cancellation on the payment provider's portal (owners)
+     * @description 404 before the first checkout.
+     */
+    post: operations['CreateOrganizationPortalSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/ical/v1/{token}.ics': {
     parameters: {
       query?: never
@@ -2835,6 +3394,32 @@ export interface components {
       credential: components['schemas']['JsonElement']
       name: string
     }
+    AdminOrganizationDetailsResponse: {
+      organization: components['schemas']['AdminOrganizationResponse']
+      plan: string
+      owners: components['schemas']['AdminOrganizationOwner'][]
+    }
+    AdminOrganizationListResponse: {
+      items: components['schemas']['AdminOrganizationResponse'][]
+      nextCursor: null | string
+    }
+    AdminOrganizationOwner: {
+      /** Format: uuid */
+      id: string
+      email: string
+      displayName: string
+    }
+    AdminOrganizationResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      /** Format: int32 */
+      memberCount: number
+      /** Format: int32 */
+      groupCount: number
+      /** Format: date-time */
+      createdAt: string
+    }
     AdminOverviewResponse: {
       /** Format: int32 */
       users: number
@@ -2844,6 +3429,24 @@ export interface components {
       suspendedUsers: number
       /** Format: int32 */
       openAbuseReports: number
+    }
+    AdminPlanGrantListResponse: {
+      enabled: boolean
+      subscribed: boolean
+      items: components['schemas']['AdminPlanGrantResponse'][]
+    }
+    AdminPlanGrantResponse: {
+      /** Format: uuid */
+      id: string
+      plan: string
+      active: boolean
+      /** Format: date-time */
+      endsAt: null | string
+      note: null | string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      revokedAt: null | string
     }
     AdminUserDetailsResponse: {
       user: components['schemas']['AdminUserResponse']
@@ -2906,6 +3509,63 @@ export interface components {
       /** Format: date-time */
       createdAt: string
     }
+    ApprovalContentResponse: {
+      title: string
+      start: components['schemas']['EventTimeResponse']
+      end: components['schemas']['EventTimeResponse']
+      allDay: boolean
+      location: null | string
+      description: null | string
+      url: null | string
+      status: string
+    }
+    ApprovalCountResponse: {
+      /** Format: int32 */
+      count: number
+    }
+    ApprovalDecisionResponse: {
+      /** Format: uuid */
+      id: string
+      error: null | string
+    }
+    ApprovalDecisionsResponse: {
+      results: components['schemas']['ApprovalDecisionResponse'][]
+    }
+    ApprovalDuplicateResponse: {
+      /** Format: uuid */
+      id: string
+      title: string
+      start: components['schemas']['EventTimeResponse']
+    }
+    ApprovalListResponse: {
+      items: components['schemas']['ApprovalResponse'][]
+      nextCursor: null | string
+    }
+    ApprovalReferenceResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+    }
+    ApprovalResponse: {
+      /** Format: uuid */
+      id: string
+      action: string
+      calendar: components['schemas']['ApprovalReferenceResponse']
+      source: components['schemas']['ApprovalReferenceResponse']
+      sourceUrl: string
+      proposed: components['schemas']['ApprovalContentResponse']
+      current?: null | components['schemas']['ApprovalContentResponse']
+      changedFields?: null | string[]
+      edited: boolean
+      /** Format: double */
+      confidence: number
+      /** Format: uuid */
+      eventId?: null | string
+      duplicateOf?: null | components['schemas']['ApprovalDuplicateResponse']
+      /** Format: date-time */
+      createdAt: string
+      etag: string
+    }
     AttendeeResponse: {
       /** Format: uuid */
       userId: string
@@ -2931,6 +3591,12 @@ export interface components {
     AvailabilityResponse: {
       items: components['schemas']['PrincipalAvailabilityResponse'][]
       truncated: boolean
+    }
+    BillingResponse: {
+      subscription: null | components['schemas']['SubscriptionResponse']
+      checkoutAvailable: boolean
+      portalAvailable: boolean
+      grant: null | components['schemas']['PlanGrantResponse']
     }
     BookingAddressResponse: {
       street: string
@@ -3260,6 +3926,15 @@ export interface components {
     ChangeMemberRoleRequest: {
       role: string
     }
+    CheckoutSessionRequest: {
+      interval: string
+    }
+    ChooseActiveCalendarsRequest: {
+      calendarIds: string[]
+    }
+    ChooseActiveGroupsRequest: {
+      groupIds: string[]
+    }
     CompleteExternalLoginRequest: {
       rememberMe?: boolean
       locale?: null | string
@@ -3440,6 +4115,14 @@ export interface components {
       invite: components['schemas']['InviteResponse']
       url: null | string
     }
+    CreatePlanGrantRequest: {
+      subjectType: string
+      /** Format: uuid */
+      subjectId: null | string
+      /** Format: date-time */
+      endsAt?: null | string
+      note?: null | string
+    }
     CreateShareLinkRequest: {
       level: string
       label?: null | string
@@ -3452,6 +4135,24 @@ export interface components {
       url: string
       calendarIds: string[]
       events: string[]
+    }
+    CreateWebImportRequest: {
+      url: string
+      name?: null | string
+      /** Format: int32 */
+      intervalHours?: null | number
+      timeZone?: null | string
+      hints?: null | string
+      approval?: null | string
+      approvers?: null | components['schemas']['ImportApproverRequest'][]
+      termsAccepted: boolean
+    }
+    CreatorUsageResponse: {
+      /** Format: uuid */
+      userId: null | string
+      displayName: null | string
+      /** Format: int32 */
+      count: number
     }
     DataExportResponse: {
       status: string
@@ -3467,6 +4168,10 @@ export interface components {
     DateHoursEntry: {
       date: string
       ranges: components['schemas']['HoursRange'][]
+    }
+    DecideApprovalsRequest: {
+      ids: string[]
+      decision: string
     }
     DecideBookingRequest: {
       message?: null | string
@@ -3511,6 +4216,7 @@ export interface components {
       /** Format: date-time */
       trialEndsAt: null | string
       limits: components['schemas']['PlanLimitsResponse']
+      usage: components['schemas']['PlanUsageResponse']
     }
     /**
      * @description Stable machine-readable error code (part of the contract; never renamed).
@@ -3561,6 +4267,7 @@ export interface components {
       | 'recurrence_invalid'
       | 'recurrence_not_supported'
       | 'service_unavailable'
+      | 'subscription_exists'
       | 'sync_token_invalid'
       | 'time_zone_invalid'
       | 'token_expired'
@@ -3842,6 +4549,8 @@ export interface components {
       myRole: string
       /** Format: uuid */
       billingOwnerId: string
+      /** Format: uuid */
+      organizationId: null | string
       /** Format: int32 */
       memberCount: number
       memberListVisibility: string
@@ -3850,6 +4559,13 @@ export interface components {
       createdAt: string
       /** Format: date-time */
       updatedAt: string
+    }
+    GroupUsageResponse: {
+      /** Format: uuid */
+      groupId: string
+      name: string
+      /** Format: int32 */
+      members: number
     }
     GuestBookingResponse: {
       pageSlug: string
@@ -3872,6 +4588,44 @@ export interface components {
       checks: {
         [key: string]: string
       }
+    }
+    HistoryActorResponse: {
+      kind: string
+      /** Format: uuid */
+      userId: null | string
+      name: null | string
+    }
+    HistoryChangeResponse: {
+      field: string
+      before: null | string
+      after: null | string
+    }
+    HistoryEntryResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: date-time */
+      at: string
+      action: string
+      actor: components['schemas']['HistoryActorResponse']
+      resourceType: string
+      resourceId: string
+      title: null | string
+      changes: components['schemas']['HistoryChangeResponse'][]
+    }
+    HistoryResponse: {
+      items: components['schemas']['HistoryEntryResponse'][]
+      nextCursor: null | string
+      names: {
+        [key: string]: string
+      }
+      plan: string
+      /** Format: int32 */
+      historyDays: null | number
+      canUpgrade: boolean
+    }
+    HostedPageResponse: {
+      /** Format: uri */
+      url: string
     }
     HoursRange: {
       start: string
@@ -3963,6 +4717,38 @@ export interface components {
     }
     /** Format: binary */
     IFormFile: string
+    ImportApproverRequest: {
+      principal: components['schemas']['GrantPrincipalRequest']
+      notify?: boolean
+    }
+    ImportApproverResponse: {
+      principal: components['schemas']['GrantPrincipalResponse']
+      name: string
+      notify: boolean
+    }
+    ImportRunListResponse: {
+      items: components['schemas']['ImportRunResponse'][]
+    }
+    ImportRunResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: date-time */
+      startedAt: string
+      /** Format: date-time */
+      finishedAt: string
+      status: string
+      error: null | string
+      method: string
+      /** Format: int32 */
+      found: number
+      /** Format: int32 */
+      pending: number
+      /** Format: int32 */
+      published: number
+      /** Format: int32 */
+      skipped: number
+      incomplete: boolean
+    }
     InviteAttendeesRequest: {
       userIds: null | string[]
       optional?: boolean
@@ -4123,6 +4909,50 @@ export interface components {
       email?: null | boolean
       push?: null | boolean
     }
+    OrganizationGroupListResponse: {
+      items: components['schemas']['OrganizationGroupResponse'][]
+    }
+    OrganizationGroupResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      /** Format: int32 */
+      memberCount: number
+      frozen: boolean
+    }
+    OrganizationListResponse: {
+      items: components['schemas']['OrganizationResponse'][]
+      canCreate: boolean
+    }
+    OrganizationMemberListResponse: {
+      items: components['schemas']['OrganizationMemberResponse'][]
+    }
+    OrganizationMemberRequest: {
+      role: string
+    }
+    OrganizationMemberResponse: {
+      /** Format: uuid */
+      userId: string
+      displayName: string
+      email: null | string
+      role: string
+      /** Format: date-time */
+      joinedAt: string
+    }
+    OrganizationRequest: {
+      name: string
+    }
+    OrganizationResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      myRole: string
+      /** Format: int32 */
+      memberCount: number
+      plan: string
+      /** Format: date-time */
+      createdAt: string
+    }
     OverrideRequest: {
       principal: components['schemas']['PrincipalRequest']
       level: string
@@ -4153,6 +4983,11 @@ export interface components {
       /** Format: date-time */
       createdAt: string
     }
+    PlanGrantResponse: {
+      plan: string
+      /** Format: date-time */
+      endsAt: null | string
+    }
     PlanLimitsResponse: {
       /** Format: int32 */
       ownedCalendars: null | number
@@ -4168,6 +5003,26 @@ export interface components {
       icsSubscriptions: null | number
       /** Format: int32 */
       minIcsSyncMinutes: number
+      /** Format: int32 */
+      historyDays: null | number
+      /** Format: int32 */
+      editors: null | number
+    }
+    PlanUsageResponse: {
+      /** Format: int32 */
+      ownedCalendars: number
+      /** Format: int32 */
+      ownedGroups: number
+      /** Format: int32 */
+      eventsWithOverrides: number
+      eventsWithOverridesByCreator: components['schemas']['CreatorUsageResponse'][]
+      membersPerGroup: components['schemas']['GroupUsageResponse'][]
+      /** Format: int32 */
+      editors: number
+      /** Format: int32 */
+      readers: number
+      /** Format: int32 */
+      seats: number
     }
     PreviewIcsSubscriptionRequest: {
       url: string
@@ -4417,6 +5272,17 @@ export interface components {
     }
     /** Format: binary */
     Stream: string
+    SubscriptionResponse: {
+      plan: string
+      interval: string
+      status: string
+      /** Format: int32 */
+      seats: number
+      /** Format: date-time */
+      currentPeriodEnd: null | string
+      /** Format: date-time */
+      cancelAt: null | string
+    }
     SuspendUserRequest: {
       reason: string
     }
@@ -4454,6 +5320,14 @@ export interface components {
       enabled: boolean
       /** Format: int32 */
       recoveryCodesLeft: number
+    }
+    UpdateApprovalRequest: {
+      title?: null | string
+      start?: null | components['schemas']['EventTimeRequest']
+      end?: null | components['schemas']['EventTimeRequest']
+      location?: null | string
+      description?: null | string
+      url?: null | string
     }
     UpdateCalDavConnectionRequest: {
       name?: null | string
@@ -4534,6 +5408,17 @@ export interface components {
       events?: null | string[]
       enabled?: null | boolean
     }
+    UpdateWebImportRequest: {
+      url?: null | string
+      name?: null | string
+      /** Format: int32 */
+      intervalHours?: null | number
+      timeZone?: null | string
+      hints?: null | string
+      approval?: null | string
+      approvers?: null | components['schemas']['ImportApproverRequest'][]
+      paused?: null | boolean
+    }
     UploadedBookingFileResponse: {
       token: string
       name: string
@@ -4583,6 +5468,34 @@ export interface components {
       nextAttemptAt: null | string
       /** Format: date-time */
       createdAt: string
+    }
+    WebImportListResponse: {
+      items: components['schemas']['WebImportResponse'][]
+    }
+    WebImportResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      calendarId: string
+      name: string
+      url: string
+      /** Format: int32 */
+      intervalHours: number
+      timeZone: string
+      hints: null | string
+      approval: string
+      approvers: components['schemas']['ImportApproverResponse'][]
+      pausedReason: null | string
+      /** Format: date-time */
+      nextRunAt: null | string
+      lastRun: null | components['schemas']['ImportRunResponse']
+      /** Format: int32 */
+      pendingCount: number
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+      etag: string
     }
     WeeklyHoursEntry: {
       day: string
@@ -7267,6 +8180,68 @@ export interface operations {
       }
     }
   }
+  ChooseActiveCalendars: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChooseActiveCalendarsRequest']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ChooseActiveGroups: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChooseActiveGroupsRequest']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   CreateAbuseReport: {
     parameters: {
       query?: never
@@ -7286,6 +8261,40 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetHistory: {
+    parameters: {
+      query: {
+        resourceType: string
+        resourceId: string
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HistoryResponse']
+        }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {
@@ -9184,6 +10193,97 @@ export interface operations {
       }
     }
   }
+  GetSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BillingResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateCheckoutSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CheckoutSessionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HostedPageResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreatePortalSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HostedPageResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   ListFeedTokens: {
     parameters: {
       query?: never
@@ -9552,6 +10652,164 @@ export interface operations {
         content: {
           'application/json': components['schemas']['AdminUserResponse']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminListOrganizations: {
+    parameters: {
+      query?: {
+        search?: string
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminOrganizationListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminGetOrganization: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminOrganizationDetailsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminListPlanGrants: {
+    parameters: {
+      query: {
+        subjectType: string
+        subjectId: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminPlanGrantListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminCreatePlanGrant: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreatePlanGrantRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminPlanGrantResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AdminRevokePlanGrant: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {
@@ -9968,6 +11226,334 @@ export interface operations {
       }
     }
   }
+  ListWebImports: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebImportListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateWebImport: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateWebImportRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebImportResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteWebImport: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateWebImport: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['UpdateWebImportRequest']
+        'application/json': components['schemas']['UpdateWebImportRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebImportResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RunWebImport: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListWebImportRuns: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportRunListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListApprovals: {
+    parameters: {
+      query?: {
+        sourceId?: string
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApprovalListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CountApprovals: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApprovalCountResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateApproval: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['UpdateApprovalRequest']
+        'application/json': components['schemas']['UpdateApprovalRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApprovalResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DecideApprovals: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DecideApprovalsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApprovalDecisionsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   ListAppPasswords: {
     parameters: {
       query?: never
@@ -10336,6 +11922,482 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListOrganizations: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OrganizationListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateOrganization: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OrganizationRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OrganizationResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetOrganization: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OrganizationResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteOrganization: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RenameOrganization: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['OrganizationRequest']
+        'application/json': components['schemas']['OrganizationRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OrganizationResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListOrganizationMembers: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OrganizationMemberListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SetOrganizationMember: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        userId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OrganizationMemberRequest']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RemoveOrganizationMember: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        userId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListOrganizationGroups: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OrganizationGroupListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AddOrganizationGroup: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        groupId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RemoveOrganizationGroup: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        groupId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetOrganizationEntitlements: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EntitlementsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetOrganizationSubscription: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BillingResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateOrganizationCheckoutSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CheckoutSessionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HostedPageResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateOrganizationPortalSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HostedPageResponse']
+        }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {

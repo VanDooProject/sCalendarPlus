@@ -10,7 +10,7 @@ import TimeZonePicker from '@/components/TimeZonePicker.vue'
 import CalendarColorPicker from './CalendarColorPicker.vue'
 import { calendarsQueryKey } from '@/composables/calendars'
 import { useForm, useValidators } from '@/composables/form'
-import { offerUpgrade } from '@/composables/paywall'
+import { offerUpgrade, planOwnerOf } from '@/composables/paywall'
 import { useGroups } from '@/composables/groups'
 import { useSession } from '@/composables/session'
 import { call } from '@/lib/apiError'
@@ -50,15 +50,17 @@ const form = useForm(initial(), {
   formRef,
   validate: (v) => ({ name: rules.required(v.name) }),
   errorMessage: (error) => calendarErrorMessage(t, error),
-  // owned_calendars of the owner: me, or the group's billing owner.
+  // owned_calendars of the owner: me, the group's billing owner or its organization.
   onError: (error) => offerUpgrade(error, { owner: ownerOf(submittedOwner) }),
 })
 let submittedOwner = personal
 
-function ownerOf(owner: string): 'me' | 'other' {
+function ownerOf(owner: string) {
   if (owner === personal) return 'me'
-  const group = groups.data.value?.find((g) => g.id === owner)
-  return group && group.billingOwnerId === user.value?.id ? 'me' : 'other'
+  return planOwnerOf(
+    groups.data.value?.find((g) => g.id === owner),
+    user.value?.id,
+  )
 }
 
 const ownerOptions = computed(() => [

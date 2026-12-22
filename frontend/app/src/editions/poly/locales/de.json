@@ -102,7 +102,8 @@
       "dangerText": "Löscht die Konstellation mit allen Mitgliedschaften und Einladungen für alle. Die Kalender der Konstellation müssen vorher gelöscht oder übertragen werden.",
       "delete": "Konstellation löschen",
       "deleteConfirm": "Das kann nicht rückgängig gemacht werden. Gib zur Bestätigung den Konstellationsnamen ein.",
-      "deleteConfirmLabel": "Konstellationsname"
+      "deleteConfirmLabel": "Konstellationsname",
+      "billingOrganizationText": "Eine Organisation bezahlt diese Konstellation; ihr Tarif bestimmt die Limits."
     }
   },
   "invite": {
@@ -150,7 +151,8 @@
     "benefit": {
       "owned_groups": "Mehrere Konstellationen? Mit Pro kannst du mehr davon besitzen.",
       "members_per_group": "Deine Konstellation wächst. Pro bietet Platz für viel mehr Mitglieder pro Konstellation."
-    }
+    },
+    "organizationOnly": "Dieses Limit kommt vom Tarif der Organisation der Konstellation; nur deren Inhaber können ihn ändern."
   },
   "onboarding": {
     "steps": {
@@ -178,6 +180,61 @@
       "telegram": {
         "openGroup": "Stattdessen einen gemeinsamen Chat verwenden (alle Mitglieder sehen deine Benachrichtigungen)"
       }
+    },
+    "billing": {
+      "planDescription": "Er gilt für deine Kalender und für die Konstellationen, deren Rechnungsinhaber du bist.",
+      "upgradeText": "Mehr Kalender, größere Konstellationen und unbegrenzt viele Termine mit eigenen Berechtigungen.",
+      "choose": {
+        "groups": "Welche Konstellationen bleiben aktiv?"
+      }
+    }
+  },
+  "history": {
+    "groupDescription": "Wer in dieser Konstellation was geändert hat.",
+    "actions": {
+      "grantRemovedWithGroup": "Freigabe beendet, weil die Konstellation gelöscht wurde",
+      "overridesRemovedWithGroup": "Eigene Berechtigungen entfernt, weil die Konstellation gelöscht wurde",
+      "groupCreated": "Konstellation erstellt",
+      "groupUpdated": "Konstellationseinstellungen geändert",
+      "groupDeleted": "Konstellation gelöscht"
+    }
+  },
+  "organizations": {
+    "description": "Eine Organisation bezahlt Konstellationen mit einem gemeinsamen Team-Abo.",
+    "emptyText": "Für Vereine, Schulen und Firmen mit mehreren Konstellationen: ein Abo, mehrere Personen, die es verwalten.",
+    "create": {
+      "description": "Du wirst Inhaber. Schließe danach ein Team-Abo ab und nimm dann deine Konstellationen auf."
+    },
+    "plan": {
+      "seatsHint": "Ein Platz ist eine Person, die in den Kalendern der Konstellationen Termine eintragen oder bearbeiten kann. Wer nur liest, ist kostenlos, bis zu {readers} Personen pro Platz; je {readers} weitere zählen als ein Platz.",
+      "description": "Er gilt für die Konstellationen der Organisation und deren Kalender.",
+      "upgradeText": "Beliebig viele Konstellationen und deutlich höhere Limits für Kalender und Mitglieder, bezahlt pro Platz.",
+      "usageDescription": "Was die Konstellationen der Organisation zusammen nutzen."
+    },
+    "groups": {
+      "title": "Konstellationen",
+      "description": "Für diese Konstellationen gilt der Tarif der Organisation. Rollen und Zugriffe darin bleiben, wie sie sind.",
+      "empty": "Noch keine Konstellationen.",
+      "needsTeam": "Schließe zuerst ein Team-Abo ab, dann kannst du Konstellationen aufnehmen.",
+      "add": "Konstellation aufnehmen",
+      "addHint": "Konstellationen, deren Rechnungsinhaber du bist.",
+      "choose": "Konstellation wählen",
+      "noneToAdd": "Um eine Konstellation aufzunehmen, musst du ihr Rechnungsinhaber sein.",
+      "removeText": "Dann gilt wieder der Tarif des Rechnungsinhabers der Konstellation. Was über dessen Limits liegt, wird schreibgeschützt; gelöscht wird nichts."
+    },
+    "members": {
+      "description": "Admins nehmen Konstellationen und Mitglieder auf, Inhaber verwalten auch das Abo. Die Mitgliedschaft gibt keinen Zugriff auf Kalender.",
+      "addHint": "Personen, mit denen du eine Konstellation teilst.",
+      "removeText": "Die Person bleibt in ihren Konstellationen; die Konstellationen bleiben in der Organisation.",
+      "leaveText": "Du bleibst in deinen Konstellationen; die Konstellationen bleiben in der Organisation."
+    },
+    "settings": {
+      "deleteText": "Möglich, sobald sie keine Konstellationen mehr hat und ihr Abo beendet ist.",
+      "deleteAskText": "Das kann nicht rückgängig gemacht werden. Konstellationen und Kalender sind nicht betroffen."
+    },
+    "errors": {
+      "deleteConflict": "Nimm zuerst alle Konstellationen heraus und warte, bis das Abo beendet ist.",
+      "groupTaken": "Diese Konstellation gehört zu einer anderen Organisation. Sie muss zuerst dort herausgenommen werden."
     }
   },
   "attendees": {
@@ -188,10 +245,20 @@
       "groups": "Konstellationen und Mitglieder"
     }
   },
+  "imports": {
+    "approvers": {
+      "hint": "Personen und Konstellationen, die diesen Kalender sehen. Eine Freigabe reicht. Verwaltende des Kalenders können immer freigeben; ohne Auswahl hier werden sie benachrichtigt.",
+      "add": "Person oder Konstellation hinzufügen"
+    }
+  },
   "admin": {
     "users": {
       "ownedGroups": "Über das Konto abgerechnete Konstellationen",
       "memberships": "Mitgliedschaften in Konstellationen"
+    },
+    "organizations": {
+      "description": "Neueste zuerst. Eine Organisation bezahlt ihre Konstellationen mit einem Tarif.",
+      "groups": "Konstellationen"
     }
   }
 }

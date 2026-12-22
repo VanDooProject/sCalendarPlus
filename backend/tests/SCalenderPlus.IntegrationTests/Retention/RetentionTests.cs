@@ -56,12 +56,17 @@ public sealed class RetentionTests(PostgresFixture postgres)
         var oldOverride = await host.AddAuditAsync("event", "event.overrides.changed", 91, """{"level":"none"}""");
         var oldInvite = await host.AddAuditAsync("group", "group.invite.created", 91, """{"email":"mia@example.test","role":"member"}""");
 
-        Assert.Equal(3, (await host.RunAsync()).AuditContents);
+        var oldDecision = await host.AddAuditAsync("web_import", "web_import.entry.accepted", 91, Content);
+        var oldImport = await host.AddAuditAsync("web_import", "web_import.updated", 91, """{"name":"League"}""");
+
+        Assert.Equal(4, (await host.RunAsync()).AuditContents);
 
         var cleared = await host.AuditAsync(oldEvent);
         Assert.Null(cleared.Before);
         Assert.Null(cleared.After);
         Assert.Null((await host.AuditAsync(oldAccount)).After);
+        Assert.Null((await host.AuditAsync(oldDecision)).After);
+        Assert.NotNull((await host.AuditAsync(oldImport)).After);
         Assert.NotNull((await host.AuditAsync(recentEvent)).Before);
         Assert.NotNull((await host.AuditAsync(oldOverride)).After);
         var invite = (await host.AuditAsync(oldInvite)).After;

@@ -52,9 +52,9 @@ test("creating over the plan limit explains it", async ({ page }) => {
   // The upgrade dialog (paywall.spec.ts) opens on top; the form keeps its own explanation.
   await page
     .getByRole("dialog", { name: "Calendar limit reached" })
-    .getByRole("button", { name: "OK" })
+    .getByRole("button", { name: "Not now" })
     .click();
-  await expect(dialog.getByTestId("form-error")).toContainText("See plans");
+  await expect(dialog.getByTestId("form-error")).toContainText("Upgrade it or delete");
 });
 
 test("rename and recolor a calendar from the sidebar menu", async ({

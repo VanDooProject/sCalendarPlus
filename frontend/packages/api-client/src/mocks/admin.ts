@@ -4,12 +4,19 @@ import type { ErrorCode } from '../index'
 import { mockAuth, mockProblem, mockUser } from './auth'
 
 type AdminUser = components['schemas']['AdminUserResponse']
+type AdminOrganization = components['schemas']['AdminOrganizationResponse']
+type PlanGrant = components['schemas']['AdminPlanGrantResponse']
 type AbuseReport = components['schemas']['AbuseReportResponse']
 type FeatureFlag = components['schemas']['FeatureFlagResponse']
 
 /** Mutable state of the admin console mocks (reset per test with {@link resetMockAdmin}). */
 export interface MockAdminState {
   users: AdminUser[]
+  organizations: AdminOrganization[]
+  /** By user or organization id, newest first. */
+  planGrants: Record<string, PlanGrant[]>
+  /** Subjects with a paid subscription. */
+  subscribed: string[]
   reports: AbuseReport[]
   features: FeatureFlag[]
 }
@@ -35,6 +42,14 @@ export const mockSuspendedUser: AdminUser = {
   ...user(1, 'Tom', 'tom@example.test'),
   suspendedAt: '2026-10-15T09:00:00Z',
   suspensionReason: 'Spam calendars',
+}
+
+export const mockAdminOrganization: AdminOrganization = {
+  id: '0192f2c4-0000-7000-8000-000000000920',
+  name: 'Lions Association',
+  memberCount: 3,
+  groupCount: 2,
+  createdAt: '2026-10-01T08:00:00Z',
 }
 
 const report = (n: number, reason: string, details: string | null): AbuseReport => ({
@@ -63,6 +78,9 @@ function seed(): MockAdminState {
       { ...mockSuspendedUser },
       { ...user(0, mockUser.displayName, mockUser.email), id: mockUser.id, isAdmin: true },
     ],
+    organizations: [{ ...mockAdminOrganization }],
+    planGrants: {},
+    subscribed: [],
     reports: [{ ...mockAbuseReport }, { ...mockSecondAbuseReport }],
     features: ['sign_up', 'share_links', 'ics_import'].map((key) => ({
       key,
@@ -95,6 +113,9 @@ export function adminHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
     if (!mockAuth.user.twoFactorEnabled) return problem('two_factor_required', 403, instance)
     return null
   }
+  const activeGrant = (id: string) => mockAdmin.planGrants[id]?.find((g) => g.active)
+  const revoke = (grant: PlanGrant) =>
+    Object.assign(grant, { active: false, revokedAt: new Date().toISOString() })
   const find = (id: string) => mockAdmin.users.find((u) => u.id === id)
 
   return [
@@ -137,7 +158,7 @@ export function adminHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
       if (!found) return problem('not_found', 404, instance)
       return response(200).json({
         user: found,
-        plan: 'free',
+        plan: activeGrant(params.id)?.plan ?? 'free',
         calendars: 2,
         ownedGroups: 0,
         memberships: 1,
@@ -166,6 +187,74 @@ export function adminHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
       if (!found) return problem('not_found', 404, instance)
       Object.assign(found, { suspendedAt: null, suspensionReason: null })
       return response(200).json(found)
+    }),
+
+    http.get('/api/v1/admin/organizations', ({ query, response }) => {
+      const no = refused('/api/v1/admin/organizations')
+      if (no) return no
+      const search = (query.get('search') ?? '').toLowerCase()
+      return response(200).json({
+        items: mockAdmin.organizations.filter((o) => o.name.toLowerCase().includes(search)),
+        nextCursor: null,
+      })
+    }),
+
+    http.get('/api/v1/admin/organizations/{id}', ({ params, response }) => {
+      const instance = `/api/v1/admin/organizations/${params.id}`
+      const no = refused(instance)
+      if (no) return no
+      const organization = mockAdmin.organizations.find((o) => o.id === params.id)
+      if (!organization) return problem('not_found', 404, instance)
+      return response(200).json({
+        organization,
+        plan: activeGrant(params.id)?.plan ?? 'free',
+        owners: [{ id: mockUser.id, email: mockUser.email, displayName: mockUser.displayName }],
+      })
+    }),
+
+    http.get('/api/v1/admin/plan-grants', ({ query, response }) => {
+      const no = refused('/api/v1/admin/plan-grants')
+      if (no) return no
+      const id = query.get('subjectId') ?? ''
+      return response(200).json({
+        enabled: true,
+        subscribed: mockAdmin.subscribed.includes(id),
+        items: mockAdmin.planGrants[id] ?? [],
+      })
+    }),
+
+    http.post('/api/v1/admin/plan-grants', async ({ request, response }) => {
+      const no = refused('/api/v1/admin/plan-grants')
+      if (no) return no
+      const { subjectType, subjectId, endsAt, note } = await request.json()
+      const id = subjectId ?? ''
+      if (mockAdmin.subscribed.includes(id))
+        return problem('subscription_exists', 409, '/api/v1/admin/plan-grants')
+      const previous = activeGrant(id)
+      if (previous) revoke(previous)
+      const grant: PlanGrant = {
+        id: crypto.randomUUID(),
+        plan: subjectType === 'user' ? 'pro' : 'team',
+        active: true,
+        endsAt: endsAt ?? null,
+        note: note ?? null,
+        createdAt: new Date().toISOString(),
+        revokedAt: null,
+      }
+      mockAdmin.planGrants[id] = [grant, ...(mockAdmin.planGrants[id] ?? [])]
+      return response(200).json(grant)
+    }),
+
+    http.delete('/api/v1/admin/plan-grants/{id}', ({ params, response }) => {
+      const instance = `/api/v1/admin/plan-grants/${params.id}`
+      const no = refused(instance)
+      if (no) return no
+      const grant = Object.values(mockAdmin.planGrants)
+        .flat()
+        .find((g) => g.id === params.id)
+      if (!grant) return problem('not_found', 404, instance)
+      if (grant.active) revoke(grant)
+      return response(204).empty()
     }),
 
     http.get('/api/v1/admin/abuse-reports', ({ query, response }) => {

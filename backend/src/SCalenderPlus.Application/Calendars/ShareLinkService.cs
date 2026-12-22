@@ -161,13 +161,14 @@ public sealed class ShareLinkService(
         }, cancellationToken).ConfigureAwait(false);
 
     /// <summary>The calendars of a plan subject that have an active website link.</summary>
-    private async Task<List<Guid>> EmbeddedCalendarsAsync(Guid billingOwnerId, Instant now, CancellationToken cancellationToken) =>
-        await db.ShareLinks
-            .Where(l => l.Embed && l.RevokedAt == null && (l.ExpiresAt == null || l.ExpiresAt > now)
-                && db.Calendars.Any(c => c.Id == l.CalendarId
-                    && (c.OwnerUserId == billingOwnerId || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == billingOwnerId))))
+    private async Task<List<Guid>> EmbeddedCalendarsAsync(Guid billingOwnerId, Instant now, CancellationToken cancellationToken)
+    {
+        var billed = db.CalendarsBilledTo(billingOwnerId);
+        return await db.ShareLinks
+            .Where(l => l.Embed && l.RevokedAt == null && (l.ExpiresAt == null || l.ExpiresAt > now) && billed.Any(c => c.Id == l.CalendarId))
             .Select(l => l.CalendarId).Distinct()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     private static object State(ShareLink link) => new
     {

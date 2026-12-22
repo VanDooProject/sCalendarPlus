@@ -32,6 +32,7 @@ public sealed class EventRevisionService(
     EventWriter writer,
     IEventOverrideSource overrides,
     IEntitlementService entitlements,
+    AudienceService audience,
     IUserDirectory users,
     AttendeeNotifier notifier,
     IAuditLog audit,
@@ -125,18 +126,22 @@ public sealed class EventRevisionService(
             return await queries.ViewAsync(actorId, ev, view.Calendar, view.Acl, ct).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
 
-    /// <summary>A deleted event takes its UID and its place in the plan's events with overrides again: both may be gone.</summary>
+    /// <summary>A deleted event takes its UID and its place in the plan's events with overrides and editors again: these may be gone.</summary>
     private async Task EnsureCanReturnAsync(Event ev, PlanSubject plan, Instant now, CancellationToken cancellationToken)
     {
         if (ev.HasOverrides)
         {
             await db.LockAsync(plan.BillingOwnerId, cancellationToken).ConfigureAwait(false);
-            var count = (await overrides.ForEventsAsync([ev.Id], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(ev.Id)?.Count ?? 0;
+            var named = (await overrides.ForEventsAsync([ev.Id], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(ev.Id) ?? [];
             var active = await queries.ActiveEventsWithOverridesAsync(plan.BillingOwnerId, now, cancellationToken).ConfigureAwait(false);
             await entitlements.EnsureCanChangeEventOverridesAsync(
                 plan,
-                new OverrideUsage(active, PlanLimits.IsActive(ev.OccursUntil, now), 0, count, OnlyRemovals: false),
+                new OverrideUsage(active, PlanLimits.IsActive(ev.OccursUntil, now), 0, named.Count, OnlyRemovals: false),
                 cancellationToken).ConfigureAwait(false);
+            if (PlanLimits.IsActive(ev.OccursUntil, now))
+            {
+                await audience.EnsureEditorsAsync(plan, rules => rules.WithEvent(ev.ToAcl(named)), cancellationToken).ConfigureAwait(false);
+            }
         }
 
         await db.LockAsync(ev.CalendarId, cancellationToken).ConfigureAwait(false); // the UID check of event creation takes the same lock

@@ -1,0 +1,39 @@
+using NodaTime;
+using SCalenderPlus.Core.Entitlements;
+
+namespace SCalenderPlus.Core.Billing;
+
+/// <summary>
+/// A paid plan given by an instance admin without a subscription (<c>plan_grants</c>), such as one paid by invoice.
+/// Never changed after it was given, except for its end: a new grant replaces the one before.
+/// </summary>
+public sealed class PlanGrant
+{
+    public const int MaxNoteLength = 500;
+
+    public Guid Id { get; set; }
+
+    public BillingSubjectType SubjectType { get; set; }
+
+    public Guid SubjectId { get; set; }
+
+    public Plan Plan { get; set; }
+
+    /// <summary>When it ends by itself; null: until revoked.</summary>
+    public Instant? EndsAt { get; set; }
+
+    /// <summary>Why, for the admins; never shown to the subject.</summary>
+    public string? Note { get; set; }
+
+    public Guid CreatedBy { get; set; }
+
+    public Instant CreatedAt { get; set; }
+
+    /// <summary>When an admin took it back or replaced it; only before it ended by itself.</summary>
+    public Instant? RevokedAt { get; set; }
+
+    /// <summary>When it stopped or will stop granting the plan; null while no end is known.</summary>
+    public Instant? EntitledUntil => RevokedAt ?? EndsAt;
+
+    public bool IsActive(Instant now) => EntitledUntil is not { } until || now < until;
+}

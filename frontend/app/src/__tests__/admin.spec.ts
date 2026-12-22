@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   mockAbuseReport,
   mockAdmin,
+  mockAdminOrganization,
   mockReportableUrl,
   mockSpammer,
   mockSuspendedUser,
@@ -71,6 +72,52 @@ describe('accounts', () => {
     await submit('admin-user-form')
     await until(() => queryTestId('admin-user-dialog') === null)
     expect(mockAdmin.users.find((u) => u.id === mockSuspendedUser.id)?.suspendedAt).toBeNull()
+  })
+})
+
+describe('plans given by hand', () => {
+  it('gives a user Pro until a day, and takes it back', async () => {
+    await adminPage('/admin', 'admin-users')
+    await click(`admin-user-${mockSpammer.id}`)
+    await until(() => queryTestId('plan-grants') !== null)
+    expect(queryTestId('plan-grant-active')).toBeNull()
+    await click('plan-grant-edit')
+    await type('plan-grant-ends-at', '2099-12-31')
+    await type('plan-grant-note', ' Invoice 17 ')
+    await submit('plan-grant-form')
+    await until(() => queryTestId('plan-grant-active') !== null)
+    expect(text('plan-grant-active')).toBe('Pro is given until Dec 31, 2099.Invoice 17')
+    const [grant] = mockAdmin.planGrants[mockSpammer.id] ?? []
+    expect(new Date(grant?.endsAt ?? '').getTime()).toBe(
+      new Date(2099, 11, 31, 23, 59, 59).getTime(),
+    )
+    await until(() => text('admin-user-facts').startsWith('Planpro'))
+
+    await click('plan-grant-revoke')
+    await until(() => queryTestId('plan-grant-active') === null)
+    expect(mockAdmin.planGrants[mockSpammer.id]?.map((g) => g.active)).toEqual([false])
+  })
+
+  it('gives an organization Team without an end', async () => {
+    await adminPage('/admin/organizations', 'admin-organizations')
+    await click(`admin-organization-${mockAdminOrganization.id}`)
+    await until(() => queryTestId('plan-grants') !== null)
+    await click('plan-grant-edit')
+    await submit('plan-grant-form')
+    await until(() => queryTestId('plan-grant-active') !== null)
+    expect(text('plan-grant-active')).toBe('Team is given without an end date.')
+    expect(mockAdmin.planGrants[mockAdminOrganization.id]?.[0]?.plan).toBe('team')
+  })
+
+  it('offers nothing while a subscription is paid', async () => {
+    asAdmin()
+    mockAdmin.subscribed = [mockSpammer.id]
+    await mountApp('/admin/users')
+    await until(() => queryTestId('admin-users') !== null)
+    await click(`admin-user-${mockSpammer.id}`)
+    await until(() => queryTestId('plan-grants') !== null)
+    expect(text('plan-grants')).toContain('Pays with a subscription.')
+    expect(queryTestId('plan-grant-edit')).toBeNull()
   })
 })
 
