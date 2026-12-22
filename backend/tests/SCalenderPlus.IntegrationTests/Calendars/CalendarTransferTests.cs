@@ -28,6 +28,7 @@ public sealed class CalendarTransferTests(PostgresFixture postgres) : IAsyncLife
         _host = await ApiTestHost.StartAsync(postgres, settings =>
         {
             settings["Billing:Provider"] = "stripe";
+            settings["Plans:TrialDays"] = "0"; // new accounts are on Free
             settings["Plans:Free:OwnedCalendars"] = "2";
         });
         (_olgaId, _olga) = await PersonAsync("olga");

@@ -319,7 +319,11 @@ public sealed class IcsSubscriptionTests(PostgresFixture postgres) : IAsyncLifet
     public async Task The_plan_limits_number_and_interval()
     {
         await _host.DisposeAsync();
-        _host = await StartAsync(s => s["Billing:Provider"] = "stripe"); // everyone is on Free: 1 subscription, daily
+        _host = await StartAsync(s =>
+        {
+            s["Billing:Provider"] = "stripe";
+            s["Plans:TrialDays"] = "0"; // everyone is on Free: 1 subscription, daily
+        });
         var (_, nina) = await PersonAsync("nina");
         _club = await nina.CreateCalendarAsync("Own");
 

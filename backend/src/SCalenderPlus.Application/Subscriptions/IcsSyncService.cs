@@ -329,8 +329,8 @@ public sealed class IcsSyncService(
     /// <summary>The wanted interval, or the plan's minimum when that is longer (e.g. after a downgrade).</summary>
     private async Task<Duration> IntervalAsync(Calendar calendar, IcsSubscription subscription, CancellationToken cancellationToken)
     {
-        var owner = await CalendarAudit.BillingSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
-        var minimum = (await entitlements.GetAsync(owner, cancellationToken).ConfigureAwait(false)).Limits.MinIcsSyncMinutes;
+        var subject = await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
+        var minimum = (await entitlements.GetAsync(subject, cancellationToken).ConfigureAwait(false)).Limits.MinIcsSyncMinutes;
         return Duration.FromMinutes(Math.Max(minimum, subscription.IntervalMinutes));
     }
 

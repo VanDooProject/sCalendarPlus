@@ -75,7 +75,7 @@ public sealed class ApiTokenService(IAppDbContext db, IAuditLog audit, IEntitlem
             var used = await Usable(userId).CountAsync(ct).ConfigureAwait(false);
             if (PlanLimits.CheckAdd(PlanLimit.ApiTokens, plan.Limits.ApiTokens, used) is { } exceeded)
             {
-                throw EntitlementErrors.LimitReached(plan.Plan, exceeded);
+                throw EntitlementErrors.LimitReached(plan, exceeded);
             }
 
             var secret = ApiToken.TokenStart + Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
@@ -150,7 +150,7 @@ public sealed class ApiTokenService(IAppDbContext db, IAuditLog audit, IEntitlem
             var older = await Usable(token.UserId).CountAsync(t => t.Id < token.Id, cancellationToken).ConfigureAwait(false);
             if (older >= max)
             {
-                throw EntitlementErrors.LimitReached(plan.Plan, new PlanLimitExceeded(PlanLimit.ApiTokens, max, older + 1));
+                throw EntitlementErrors.LimitReached(plan, new PlanLimitExceeded(PlanLimit.ApiTokens, max, older + 1));
             }
         }
 

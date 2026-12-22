@@ -60,15 +60,16 @@ public sealed class CalendarTransferService(
         var before = State(calendar);
         var formerDefaults = calendar.RoleDefaults;
 
-        var subject = await SetOwnerAsync(loaded.Principal, calendar, actorId, transfer, cancellationToken).ConfigureAwait(false);
+        var plan = await SetOwnerAsync(loaded.Principal, calendar, actorId, transfer, cancellationToken).ConfigureAwait(false);
         if (calendar.Owner == formerOwner)
         {
             throw Validation.Failed("groupId", "The calendar already belongs to this owner.");
         }
 
+        var subject = plan.BillingOwnerId;
         if (subject != formerSubject)
         {
-            await ApplyPlanAsync(calendar, subject, transfer.AcceptFreeze, cancellationToken).ConfigureAwait(false);
+            await ApplyPlanAsync(calendar, plan, transfer.AcceptFreeze, cancellationToken).ConfigureAwait(false);
         }
 
         var grants = loaded.Grants.ToList();
@@ -115,7 +116,7 @@ public sealed class CalendarTransferService(
     }
 
     /// <summary>Sets the new owner after checking that the actor may hand the calendar to it; returns its plan subject.</summary>
-    private async Task<Guid> SetOwnerAsync(PrincipalContext actor, Calendar calendar, Guid actorId, CalendarTransfer transfer, CancellationToken cancellationToken)
+    private async Task<PlanSubject> SetOwnerAsync(PrincipalContext actor, Calendar calendar, Guid actorId, CalendarTransfer transfer, CancellationToken cancellationToken)
     {
         if (transfer.GroupId is not { } groupId)
         {
@@ -127,7 +128,7 @@ public sealed class CalendarTransferService(
             calendar.OwnerGroupId = null;
             calendar.OwnerUserId = actorId;
             calendar.RoleDefaults = GroupRoleDefaults.Default;
-            return actorId;
+            return PlanSubject.User(actorId);
         }
 
         var role = actor.RoleIn(groupId) ?? throw GroupErrors.GroupNotFound();
@@ -139,18 +140,19 @@ public sealed class CalendarTransferService(
         calendar.OwnerUserId = null;
         calendar.OwnerGroupId = groupId;
         calendar.RoleDefaults = transfer.RoleDefaults?.ApplyTo(GroupRoleDefaults.Default) ?? GroupRoleDefaults.Default;
-        return await CalendarAudit.BillingSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
+        return await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task ApplyPlanAsync(Calendar calendar, Guid subject, bool acceptFreeze, CancellationToken cancellationToken)
+    private async Task ApplyPlanAsync(Calendar calendar, PlanSubject plan, bool acceptFreeze, CancellationToken cancellationToken)
     {
-        // Serialized with creations and other transfers to the subject, so the count stays true until the commit.
+        // Serialized with creations and other transfers to the billing owner, so the count stays true until the commit.
+        var subject = plan.BillingOwnerId;
         await db.LockAsync(subject, cancellationToken).ConfigureAwait(false);
-        var plan = await entitlements.GetAsync(subject, cancellationToken).ConfigureAwait(false);
+        var entitled = await entitlements.GetAsync(plan, cancellationToken).ConfigureAwait(false);
         var owned = await db.Calendars.CountAsync(
             c => c.OwnerUserId == subject || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == subject),
             cancellationToken).ConfigureAwait(false);
-        var exceeded = PlanLimits.CheckAdd(PlanLimit.OwnedCalendars, plan.Limits.OwnedCalendars, owned);
+        var exceeded = PlanLimits.CheckAdd(PlanLimit.OwnedCalendars, entitled.Limits.OwnedCalendars, owned);
         if (exceeded is null)
         {
             calendar.FrozenAt = null;
@@ -159,7 +161,7 @@ public sealed class CalendarTransferService(
 
         if (!acceptFreeze)
         {
-            throw CalendarErrors.TransferWouldFreeze(plan.Plan, exceeded);
+            throw CalendarErrors.TransferWouldFreeze(entitled, exceeded);
         }
 
         calendar.FrozenAt ??= clock.Now();
