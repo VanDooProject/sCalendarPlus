@@ -60,6 +60,21 @@ public static class AuthorizationMatrix
             .Expect(Actors.UnverifiedUser, HttpStatusCode.NoContent)
             .Expect(Actors.User, HttpStatusCode.NoContent),
 
+        // Sessions: every user manages their own; another user's session does not exist for them.
+        .. For("GET", "/api/v1/auth/sessions")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("DELETE", "/api/v1/auth/sessions/{id}")
+            .WithRoute(s => Route(s, "session:fresh-session"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.FreshSession, HttpStatusCode.NoContent),
+        .. For("POST", "/api/v1/auth/sessions/revoke-others")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.NoContent)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+
         // Me (#28)
         .. For("GET", "/api/v1/me")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)

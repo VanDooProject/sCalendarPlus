@@ -56,6 +56,9 @@ export const API_BASE_PATH = '/api/v1'
 /** Status of two-factor authentication (`GET /api/v1/me/two-factor`). */
 export type TwoFactorStatus = components['schemas']['TwoFactorStatusResponse']
 
+/** A signed-in browser of the user (`GET /api/v1/auth/sessions`). */
+export type SessionResponse = components['schemas']['SessionResponse']
+
 /** A calendar visible to the signed-in user (`GET /api/v1/calendars`). */
 export type CalendarResponse = components['schemas']['CalendarResponse']
 

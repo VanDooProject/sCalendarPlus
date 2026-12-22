@@ -3,6 +3,7 @@ import type { createOpenApiHttp } from 'openapi-msw'
 import type { components, paths } from '../schema'
 
 type MeResponse = components['schemas']['MeResponse']
+type SessionResponse = components['schemas']['SessionResponse']
 type ErrorCode = components['schemas']['ErrorCode']
 type ProblemDetails = components['schemas']['ProblemDetails']
 
@@ -49,6 +50,7 @@ export interface MockAuthState {
   /** Bumped on each profile change; the `ETag` of `/me` is derived from it. */
   version: number
   recoveryCodesLeft: number
+  sessions: SessionResponse[]
 }
 
 function initialState(): MockAuthState {
@@ -58,7 +60,32 @@ function initialState(): MockAuthState {
     user: { ...mockUser },
     version: 1,
     recoveryCodesLeft: 0,
+    sessions: mockSessions(),
   }
+}
+
+/** This browser and a phone. */
+function mockSessions(): SessionResponse[] {
+  return [
+    {
+      id: '0192f2c4-0000-7000-8000-0000000005e1',
+      current: true,
+      createdAt: '2026-10-05T07:30:00Z',
+      lastSeenAt: '2026-10-05T09:00:00Z',
+      ipAddress: '203.0.113.7',
+      userAgent:
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+    },
+    {
+      id: '0192f2c4-0000-7000-8000-0000000005e2',
+      current: false,
+      createdAt: '2026-10-01T18:12:00Z',
+      lastSeenAt: '2026-10-04T20:45:00Z',
+      ipAddress: '198.51.100.23',
+      userAgent:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1',
+    },
+  ]
 }
 
 /**
@@ -212,6 +239,29 @@ export function authHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) 
         return response('default').json(unauthenticated('/api/v1/auth/logout'), { status: 401 })
       }
       mockAuth.signedIn = false
+      return response(204).empty()
+    }),
+
+    http.get('/api/v1/auth/sessions', ({ response }) =>
+      mockAuth.signedIn
+        ? response(200).json({ items: mockAuth.sessions })
+        : response('default').json(unauthenticated('/api/v1/auth/sessions'), { status: 401 }),
+    ),
+
+    http.post('/api/v1/auth/sessions/revoke-others', ({ response }) => {
+      mockAuth.sessions = mockAuth.sessions.filter((s) => s.current)
+      return response(204).empty()
+    }),
+
+    http.delete('/api/v1/auth/sessions/{id}', ({ params, response }) => {
+      const session = mockAuth.sessions.find((s) => s.id === params.id)
+      if (!session) {
+        return response('default').json(
+          mockProblem('not_found', 404, `/api/v1/auth/sessions/${params.id}`),
+          { status: 404 },
+        )
+      }
+      mockAuth.sessions = mockAuth.sessions.filter((s) => s !== session)
       return response(204).empty()
     }),
 

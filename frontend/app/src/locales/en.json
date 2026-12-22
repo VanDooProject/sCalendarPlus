@@ -464,6 +464,20 @@
       "codesSaved": "I saved my codes",
       "useCodeInstead": "Use an authenticator code instead",
       "usePasswordInstead": "Use your password instead"
+    },
+    "sessions": {
+      "title": "Where you're signed in",
+      "description": "Browsers with access to your account. Sign out the ones you don't recognize, then change your password.",
+      "current": "This device",
+      "device": "{browser} on {os}",
+      "unknownDevice": "Unknown device",
+      "signedIn": "signed in {date}",
+      "lastSeen": "last active {date}",
+      "revoke": "Sign out",
+      "revokeLabel": "Sign out {device}",
+      "revoked": "The device was signed out.",
+      "revokeOthers": "Sign out all other devices",
+      "othersRevoked": "All other devices were signed out."
     }
   },
   "auth": {

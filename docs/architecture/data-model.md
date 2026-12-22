@@ -42,6 +42,10 @@ subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webh
 
 Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator key; recovery codes as SHA-256 hashes, never in clear text) — `IdentityUserContext<AppUser, Guid>`, no Identity roles (roles are per group). `user_passkeys` follows with passkeys (v1).
 
+### `user_sessions`
+
+`id, user_id, created_at, last_seen_at, ip (inet), user_agent`, index `(user_id, last_seen_at)`. One row per signed-in browser; deleting it signs that browser out (api.md §3.3). Deleted with the user, on logout, and once expired (14 days without a request).
+
 ### `organizations` (v1, Team plan)
 
 `id, name, slug unique, billing_subject_id, created_by`.
