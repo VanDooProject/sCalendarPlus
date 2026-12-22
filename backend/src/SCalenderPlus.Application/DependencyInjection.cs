@@ -8,6 +8,7 @@ using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Bookings;
+using SCalenderPlus.Application.Branding;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
@@ -90,6 +91,7 @@ public static class DependencyInjection
         services.AddSingleton<AccountEmails>();
         services.AddScoped<AccountDeletionService>();
         services.AddScoped<AccountPurgeService>();
+        services.AddSingleton<TrialEmails>();
         services.AddSingleton<EmailDomainPolicy>();
         services.AddScoped<ApiTokenService>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
@@ -176,6 +178,8 @@ public static class DependencyInjection
         services.AddScoped<ImportPublisher>();
         services.AddScoped<ImportApprovers>();
 
+        services.AddScoped<BrandService>();
+        services.AddScoped<PageBranding>();
         services.AddScoped<BookingPageService>();
         services.AddScoped<BookingService>();
         services.AddScoped<RemoteBookings>();
@@ -255,6 +259,7 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, EventFilterExportSection>();
         services.AddScoped<IDataExportSection, WebImportsExportSection>();
         services.AddScoped<IDataExportSection, BookingPagesExportSection>();
+        services.AddScoped<IDataExportSection, BrandsExportSection>();
         services.AddScoped<IJobHandler, WebhookFanOutJobHandler>();
         services.AddScoped<IJobHandler, WebhookDeliverJobHandler>();
         services.AddScoped<IDataExportSection, SubscriptionsExportSection>();
@@ -265,6 +270,8 @@ public static class DependencyInjection
         services.AddSingleton(new RecurringJob(HistoryTrimJobHandler.JobType, new LocalTime(3, 30)));
         services.AddScoped<IJobHandler, PlanEnforcementJobHandler>();
         services.AddSingleton(new RecurringJob(PlanEnforcementJobHandler.JobType, new LocalTime(2, 30)));
+        services.AddScoped<IJobHandler, TrialReminderJobHandler>();
+        services.AddSingleton(new RecurringJob(TrialReminderJobHandler.JobType, new LocalTime(8, 0)));
 
         return services;
     }

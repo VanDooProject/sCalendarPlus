@@ -191,3 +191,4 @@ Daily jobs are registered as `RecurringJob` (type and UTC time); the worker's `R
 | `tzdb.recompute` | on deploy when tzdb version changes | Recompute UTC instants of future events. |
 | `billing.reconcile` | daily | Compare with Stripe; repair missed webhooks; cancel subscriptions of deleted accounts and organizations; set the seats of Team to those in use. |
 | `billing.cancel` | enqueued when an account is deleted | Ends all its subscriptions at Stripe (api.md "Account deletion"). |
+| `trial.remind` | daily | Email accounts whose reverse trial ends within 7 days, once each ([plans.md](../product/plans.md)). |

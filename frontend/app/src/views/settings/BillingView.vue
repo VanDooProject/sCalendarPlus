@@ -6,11 +6,13 @@ import { useRouter } from 'vue-router'
 import { TriangleAlert } from '@lucide/vue'
 import { UiAlert, UiButton, UiSpinner } from '@scalenderplus/ui'
 import ChooseActiveDialog from '@/components/ChooseActiveDialog.vue'
+import BrandingAddOnCard from '@/components/BrandingAddOnCard.vue'
 import CheckoutReturned from '@/components/CheckoutReturned.vue'
 import PlanCard from '@/components/PlanCard.vue'
 import PlanUsage from '@/components/PlanUsage.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import { billingQueryKey, useBilling, useBillingPortal, useCheckout } from '@/composables/billing'
+import { brandKeys } from '@/composables/brands'
 import { useCheckoutReturn } from '@/composables/checkoutReturn'
 import { useCalendars } from '@/composables/calendars'
 import { entitlementsQueryKey, useEntitlements } from '@/composables/entitlements'
@@ -45,12 +47,16 @@ watch(
   { immediate: true },
 )
 
-const returned = useCheckoutReturn({
-  paid: async () => {
+const { returned, bought } = useCheckoutReturn({
+  paid: async (what) => {
     await billingQuery.refetch()
-    return active.value !== null
+    return what === 'branding' ? billing.value?.branding.active === true : active.value !== null
   },
-  onPaid: () => queryClient.invalidateQueries({ queryKey: entitlementsQueryKey }),
+  onPaid: () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: entitlementsQueryKey }),
+      queryClient.invalidateQueries({ queryKey: brandKeys.all }),
+    ]),
   page: () => ({ name: 'settings-billing' }),
 })
 
@@ -103,7 +109,10 @@ function choose(key: 'owned_calendars' | 'owned_groups') {
 
 <template>
   <div class="flex flex-col gap-6">
-    <CheckoutReturned :returned="returned" :plan="t('paywall.planNames.pro')" />
+    <CheckoutReturned
+      :returned="returned"
+      :plan="t(bought === 'branding' ? 'branding.addOn.title' : 'paywall.planNames.pro')"
+    />
 
     <UiAlert v-if="loadError" variant="danger" role="alert" data-testid="billing-error">
       <template #icon><TriangleAlert aria-hidden="true" /></template>
@@ -131,6 +140,7 @@ function choose(key: 'owned_calendars' | 'owned_groups') {
       >
         <template #free>{{ t('settings.billing.freeText') }}</template>
       </PlanCard>
+      <BrandingAddOnCard :add-on="billing.branding" :organization-id="null" :verified="verified" />
 
       <SettingsCard
         :title="t('settings.billing.usageTitle')"

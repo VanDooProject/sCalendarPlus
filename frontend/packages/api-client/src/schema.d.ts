@@ -1286,6 +1286,43 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/calendars/{id}/brands': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Brands that booking pages of a calendar can use (manage)
+     * @description Those of whoever pays for the calendar: its owner, or the billing owner or organization of its group.
+     */
+    get: operations['ListCalendarBrands']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/brand-logos/{id}/{hash}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** A logo, at the address given as logoUrl (no sign-in) */
+    get: operations['GetBrandLogo']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/ics-subscriptions/{id}': {
     parameters: {
       query?: never
@@ -2066,6 +2103,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/billing/branding/checkout-session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Subscribe to own branding on the payment provider's checkout page
+     * @description A monthly add-on to a paid plan. The browser returns to /settings/billing?checkout=branding. 402 feature_not_in_plan without a paid plan (the trial is none); 409 subscription_exists: active already. 503: the provider is unreachable or the add-on is not for sale.
+     */
+    post: operations['CreateBrandingCheckoutSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/billing/portal-session': {
     parameters: {
       query?: never
@@ -2318,12 +2375,12 @@ export interface paths {
     }
     /**
      * The plans given to a user or an organization, newest first
-     * @description enabled: false on an instance without billing. subscribed: a paid subscription is active, so nothing can be given.
+     * @description enabled: false on an instance without billing. subscribed, brandingSubscribed: a paid subscription of the plan or of own branding is active, so it can't be given.
      */
     get: operations['AdminListPlanGrants']
     put?: never
     /**
-     * Give a user Pro or an organization Team without a subscription
+     * Give a user Pro, an organization Team, or either own branding, without a subscription
      * @description Applies at once and replaces the current grant. 409 subscription_exists while a paid subscription is active, 409 conflict without billing.
      */
     post: operations['AdminCreatePlanGrant']
@@ -3080,6 +3137,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/orgs/{id}/branding/checkout-session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Subscribe to own branding on the payment provider's checkout page (owners)
+     * @description Like POST /billing/branding/checkout-session, on top of Team.
+     */
+    post: operations['CreateOrganizationBrandingCheckoutSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/orgs/{id}/portal-session': {
     parameters: {
       query?: never
@@ -3095,6 +3172,76 @@ export interface paths {
      */
     post: operations['CreateOrganizationPortalSession']
     delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/brands': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My brands, or those of an organization (not paged)
+     * @description organizationId: the organization's (admins and owners). active: guests see them, because the plan of their owner includes own branding.
+     */
+    get: operations['ListBrands']
+    put?: never
+    /**
+     * Create a brand
+     * @description Possible on every plan; guests see it only with own branding. 409 conflict: more than own branding includes (maxBrands of the list).
+     */
+    post: operations['CreateBrand']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/brands/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** A brand (with ETag) */
+    get: operations['GetBrand']
+    /**
+     * Replace the settings of a brand (requires If-Match)
+     * @description A full replace: members left out get their default. The logo stays.
+     */
+    put: operations['UpdateBrand']
+    post?: never
+    /**
+     * Delete a brand (requires If-Match)
+     * @description Booking pages that used it stay and look like those without a brand.
+     */
+    delete: operations['DeleteBrand']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/brands/{id}/logo': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Upload the logo (the image itself as the body)
+     * @description PNG or WebP, at most 256 KB and 2000 pixels wide and high. Anything else: 400 validation_failed with errors.logo, or 413.
+     */
+    put: operations['SetBrandLogo']
+    post?: never
+    /** Remove the logo */
+    delete: operations['DeleteBrandLogo']
     options?: never
     head?: never
     patch?: never
@@ -3206,6 +3353,19 @@ export interface components {
       /** Format: date-time */
       purgeAt: string
     }
+    AddOnResponse: {
+      active: boolean
+      forSale: boolean
+      checkoutAvailable: boolean
+      status: null | string
+      /** Format: date-time */
+      currentPeriodEnd: null | string
+      /** Format: date-time */
+      cancelAt: null | string
+      granted: boolean
+      /** Format: date-time */
+      grantEndsAt: null | string
+    }
     AddPasskeyRequest: {
       credential: components['schemas']['JsonElement']
       name: string
@@ -3249,12 +3409,18 @@ export interface components {
     AdminPlanGrantListResponse: {
       enabled: boolean
       subscribed: boolean
+      brandingSubscribed: boolean
       items: components['schemas']['AdminPlanGrantResponse'][]
     }
     AdminPlanGrantResponse: {
       /** Format: uuid */
       id: string
       plan: string
+      addOn: null | string
+      /** Format: int32 */
+      maxBrands: null | number
+      /** Format: int32 */
+      maxPagesPerBrand: null | number
       active: boolean
       /** Format: date-time */
       endsAt: null | string
@@ -3413,6 +3579,7 @@ export interface components {
       checkoutAvailable: boolean
       portalAvailable: boolean
       grant: null | components['schemas']['PlanGrantResponse']
+      branding: components['schemas']['AddOnResponse']
     }
     BookingAddressResponse: {
       street: string
@@ -3517,6 +3684,8 @@ export interface components {
       controller: null | string
       privacyUrl: null | string
       defaultCountry: null | string
+      /** Format: uuid */
+      brandId: null | string
       busyCalendarIds: string[]
       remoteOnly: boolean
       /** Format: uuid */
@@ -3588,6 +3757,34 @@ export interface components {
     }
     BookingTokenRequest: {
       token: string
+    }
+    BrandListResponse: {
+      items: components['schemas']['BrandResponse'][]
+      active: boolean
+      /** Format: int32 */
+      maxBrands: null | number
+      /** Format: int32 */
+      maxPagesPerBrand: null | number
+      pagesByBrand: {
+        [key: string]: number
+      }
+    }
+    BrandResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      organizationId: null | string
+      name: string
+      color: null | string
+      theme: string
+      transparentBackground: boolean
+      imprintUrl: null | string
+      replyTo: null | string
+      logoUrl: null | string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
     }
     BusyBlockResponse: {
       /** Format: date-time */
@@ -3755,6 +3952,8 @@ export interface components {
       controller?: null | string
       privacyUrl?: null | string
       defaultCountry?: null | string
+      /** Format: uuid */
+      brandId?: null | string
       busyCalendarIds?: null | string[]
       remoteOnly?: null | boolean
       /** Format: uuid */
@@ -3770,6 +3969,16 @@ export interface components {
       answers?: null | Record<string, never>
       locale?: null | string
       timeZone?: null | string
+    }
+    CreateBrandRequest: {
+      /** Format: uuid */
+      organizationId?: null | string
+      name: string
+      color?: null | string
+      theme?: null | string
+      transparentBackground?: null | boolean
+      imprintUrl?: null | string
+      replyTo?: null | string
     }
     CreateCalDavConnectionRequest: {
       name?: null | string
@@ -3861,6 +4070,11 @@ export interface components {
       subjectType: string
       /** Format: uuid */
       subjectId: null | string
+      addOn?: null | string
+      /** Format: int32 */
+      maxBrands?: null | number
+      /** Format: int32 */
+      maxPagesPerBrand?: null | number
       /** Format: date-time */
       endsAt?: null | string
       note?: null | string
@@ -4304,6 +4518,8 @@ export interface components {
       status: string
       canCancel: boolean
       mayHaveChanged: boolean
+      brand: null | components['schemas']['PublicBrandResponse']
+      poweredBy: boolean
     }
     HealthResponse: {
       status: string
@@ -4437,6 +4653,8 @@ export interface components {
       /** Format: int32 */
       count: number
     }
+    /** Format: binary */
+    IFormFile: string
     ImportApproverRequest: {
       principal: components['schemas']['GrantPrincipalRequest']
       notify?: boolean
@@ -4796,6 +5014,16 @@ export interface components {
       defaultCountry: null | string
       privacy: components['schemas']['BookingPrivacyResponse']
       fields: components['schemas']['BookingFieldEntry'][]
+      brand: null | components['schemas']['PublicBrandResponse']
+      poweredBy: boolean
+    }
+    PublicBrandResponse: {
+      name: string
+      logoUrl: null | string
+      color: null | string
+      theme: string
+      transparentBackground: boolean
+      imprintUrl: null | string
     }
     PushStatusResponse: {
       publicKey: null | string
@@ -4898,6 +5126,8 @@ export interface components {
       controller?: null | string
       privacyUrl?: null | string
       defaultCountry?: null | string
+      /** Format: uuid */
+      brandId?: null | string
       busyCalendarIds?: null | string[]
       remoteOnly?: null | boolean
       /** Format: uuid */
@@ -4905,6 +5135,14 @@ export interface components {
       weeklyHours?: null | components['schemas']['WeeklyHoursEntry'][]
       dateHours?: null | components['schemas']['DateHoursEntry'][]
       fields?: null | components['schemas']['BookingFieldEntry'][]
+    }
+    SaveBrandRequest: {
+      name: string
+      color?: null | string
+      theme?: null | string
+      transparentBackground?: null | boolean
+      imprintUrl?: null | string
+      replyTo?: null | string
     }
     SavePushSubscriptionRequest: {
       endpoint: string
@@ -7961,6 +8199,67 @@ export interface operations {
       }
     }
   }
+  ListCalendarBrands: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BrandListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetBrandLogo: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        hash: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   DeleteIcsSubscription: {
     parameters: {
       query?: {
@@ -9582,6 +9881,35 @@ export interface operations {
         'application/json': components['schemas']['CheckoutSessionRequest']
       }
     }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HostedPageResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateBrandingCheckoutSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
     responses: {
       /** @description OK */
       200: {
@@ -11727,6 +12055,37 @@ export interface operations {
       }
     }
   }
+  CreateOrganizationBrandingCheckoutSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HostedPageResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   CreateOrganizationPortalSession: {
     parameters: {
       query?: never
@@ -11745,6 +12104,236 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['HostedPageResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListBrands: {
+    parameters: {
+      query?: {
+        organizationId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BrandListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateBrand: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateBrandRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BrandResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetBrand: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BrandResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateBrand: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveBrandRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BrandResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteBrand: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SetBrandLogo: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'image/png': components['schemas']['IFormFile']
+        'image/webp': components['schemas']['IFormFile']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BrandResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteBrandLogo: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BrandResponse']
         }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */

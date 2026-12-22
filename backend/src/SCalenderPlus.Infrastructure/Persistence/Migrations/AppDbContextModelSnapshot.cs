@@ -270,6 +270,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<short?>("AddOn")
+                        .HasColumnType("smallint")
+                        .HasColumnName("add_on");
+
                     b.Property<Instant>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -281,6 +285,14 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.Property<Instant?>("EndsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ends_at");
+
+                    b.Property<int?>("MaxBrands")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_brands");
+
+                    b.Property<int?>("MaxPagesPerBrand")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_pages_per_brand");
 
                     b.Property<string>("Note")
                         .HasMaxLength(500)
@@ -340,6 +352,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<short?>("AddOn")
+                        .HasColumnType("smallint")
+                        .HasColumnName("add_on");
 
                     b.Property<Instant?>("CancelAt")
                         .HasColumnType("timestamp with time zone")
@@ -580,6 +596,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("all_day_events_block");
 
+                    b.Property<Guid?>("BrandId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("brand_id");
+
                     b.Property<int>("BufferAfterMinutes")
                         .HasColumnType("integer")
                         .HasColumnName("buffer_after_minutes");
@@ -719,6 +739,9 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_booking_pages");
 
+                    b.HasIndex("BrandId")
+                        .HasDatabaseName("ix_booking_pages_brand_id");
+
                     b.HasIndex("CalendarId")
                         .HasDatabaseName("ix_booking_pages_calendar_id");
 
@@ -733,6 +756,110 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_booking_pages_remote", "remote_only OR remote_link_id IS NULL");
                         });
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Branding.Brand", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("color");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("ImprintUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("imprint_url");
+
+                    b.Property<string>("LogoHash")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("logo_hash");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<Guid?>("OwnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<string>("ReplyTo")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("reply_to");
+
+                    b.Property<short>("Theme")
+                        .HasColumnType("smallint")
+                        .HasColumnName("theme");
+
+                    b.Property<bool>("TransparentBackground")
+                        .HasColumnType("boolean")
+                        .HasColumnName("transparent_background");
+
+                    b.Property<Instant>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_brands");
+
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("ix_brands_organization_id");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_brands_owner_user_id");
+
+                    b.ToTable("brands", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_brands_one_owner", "num_nonnulls(owner_user_id, organization_id) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Branding.BrandLogo", b =>
+                {
+                    b.Property<Guid>("BrandId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("brand_id");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("content_type");
+
+                    b.HasKey("BrandId")
+                        .HasName("pk_brand_logos");
+
+                    b.ToTable("brand_logos", (string)null);
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.CalDav.AppPassword", b =>
@@ -3316,6 +3443,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("time_zone");
 
+                    b.Property<Instant?>("TrialReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("trial_reminder_sent_at");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean")
                         .HasColumnName("two_factor_enabled");
@@ -3583,6 +3714,12 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("SCalenderPlus.Core.Bookings.BookingPage", b =>
                 {
+                    b.HasOne("SCalenderPlus.Core.Branding.Brand", null)
+                        .WithMany()
+                        .HasForeignKey("BrandId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_booking_pages_brands_brand_id");
+
                     b.HasOne("SCalenderPlus.Core.Calendars.Calendar", null)
                         .WithMany()
                         .HasForeignKey("CalendarId")
@@ -3595,6 +3732,31 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasForeignKey("RemoteLinkId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_booking_pages_cal_dav_links_remote_link_id");
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Branding.Brand", b =>
+                {
+                    b.HasOne("SCalenderPlus.Core.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_brands_organizations_organization_id");
+
+                    b.HasOne("SCalenderPlus.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_brands_users_owner_user_id");
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Branding.BrandLogo", b =>
+                {
+                    b.HasOne("SCalenderPlus.Core.Branding.Brand", null)
+                        .WithOne()
+                        .HasForeignKey("SCalenderPlus.Core.Branding.BrandLogo", "BrandId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_brand_logos_brands_brand_id");
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.CalDav.AppPassword", b =>

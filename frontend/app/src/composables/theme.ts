@@ -35,8 +35,17 @@ media?.addEventListener('change', (event) => {
   apply()
 })
 
+/** A customer's booking page can be light or dark for everyone (guestLook.ts). */
+const forced = ref<'light' | 'dark' | null>(null)
+
 const resolved = computed<'light' | 'dark'>(() =>
-  preference.value === 'system' ? (systemDark.value ? 'dark' : 'light') : preference.value,
+  forced.value
+    ? forced.value
+    : preference.value === 'system'
+      ? systemDark.value
+        ? 'dark'
+        : 'light'
+      : preference.value,
 )
 
 function apply() {
@@ -55,11 +64,20 @@ function setPreference(value: ThemePreference) {
   apply()
 }
 
+/** The embedding website's own choice (`data-theme`) stays above the brand's. */
+function force(value: 'light' | 'dark' | null) {
+  forced.value = isPreference(embedOption('theme')) ? null : value
+  apply()
+}
+
 /** Light/dark/system theme; the choice is stored per browser. */
 export function useTheme() {
   return {
     preference: computed({ get: () => preference.value, set: setPreference }),
     resolved,
+    /** The page decides, not the visitor. */
+    isForced: computed(() => forced.value !== null),
+    force,
     apply,
   }
 }

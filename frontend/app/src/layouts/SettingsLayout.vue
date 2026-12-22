@@ -21,6 +21,7 @@ const allTabs = [
   },
   { to: { name: 'settings-webhooks' }, label: 'webhooks.title', testid: 'tab-webhooks' },
   { to: { name: 'settings-billing' }, label: 'settings.billing.title', testid: 'tab-billing' },
+  { to: { name: 'settings-branding' }, label: 'branding.title', testid: 'tab-branding' },
   {
     to: { name: 'settings-organizations' },
     label: 'organizations.title',

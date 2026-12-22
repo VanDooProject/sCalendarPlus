@@ -1292,7 +1292,9 @@
   "trial": {
     "daysLeft": "Pro trial: {n} day left | Pro trial: {n} days left",
     "until": "Your account has the Pro plan's limits until {date}, then the Free plan's.",
-    "dismiss": "Hide the trial notice"
+    "dismiss": "Hide the trial notice",
+    "ending": "Your Pro trial ends on {date}. After that the Free plan's limits apply. Nothing is deleted, but whatever is above the limits becomes read-only.",
+    "endingDismiss": "Hide this notice"
   },
   "paywall": {
     "title": {
@@ -1867,10 +1869,6 @@
     "embed": {
       "title": "Code for your website",
       "once": "Copy the code now: it is shown only this once.",
-      "code": "Code",
-      "codeHint": "Put it where the calendar should appear. The height adjusts by itself.",
-      "iframe": "Without a script",
-      "iframeHint": "For website builders that allow no scripts. The height is fixed.",
       "preview": "Preview"
     }
   },
@@ -2001,7 +1999,15 @@
       "note": "Note",
       "noteHint": "Such as the invoice number. Only admins see it.",
       "given": "{plan} is given.",
-      "revoked": "{plan} is taken back."
+      "revoked": "{plan} is taken back.",
+      "brandingTitle": "Own branding given by hand",
+      "brandingSubscribed": "Pays for own branding with a subscription. It can only be given once that has ended.",
+      "brandingNone": "For customers who pay outside the app, and for resellers with more brands. It works while they have a paid or given plan.",
+      "maxBrands": "Brands",
+      "maxPagesPerBrand": "Booking pages per brand",
+      "sizeHint": "Empty: as in the plan.",
+      "size": "Brands: {brands}. Booking pages per brand: {pages}.",
+      "asPlan": "as in the plan"
     },
     "reports": {
       "title": "Reports",
@@ -2602,7 +2608,44 @@
     },
     "tooMany": "Too many appointments were booked from your connection today. Please try again tomorrow or contact the host.",
     "unavailable": "The calendar cannot be reached at the moment, so no free times can be shown. Please try again later.",
-    "notBooked": "The calendar cannot be reached at the moment. Nothing was booked. Your answers are kept, please try again later."
+    "notBooked": "The calendar cannot be reached at the moment. Nothing was booked. Your answers are kept, please try again later.",
+    "poweredBy": "Powered by {name}"
+  },
+  "websiteCode": {
+    "builder": "Your website is made with",
+    "builders": {
+      "squarespace": "Squarespace",
+      "wix": "Wix",
+      "other": "Something else"
+    },
+    "script": "Code",
+    "serverUrl": "Server URL",
+    "tagName": "Tag name",
+    "link": "Link",
+    "iframe": "Code with a fixed height",
+    "iframeHint": "For websites that allow no scripts. Longer content scrolls inside the frame. In Wix, add it with “Embed Code” as an HTML embed.",
+    "help": "{builder} help",
+    "squarespace": {
+      "plan": "Squarespace allows this on the Core, Plus and Advanced plans. On other plans, add a button that opens the link instead.",
+      "steps": {
+        "1": "Edit the page, choose “Add block” and then “Code”.",
+        "2": "Replace the content of the block with the code below. Leave “Display Source” off.",
+        "3": "Save. If nothing appears while you are logged in, choose “Preview in Safe Mode”. Visitors see it either way."
+      }
+    },
+    "wix": {
+      "plan": "Wix shows this only on sites with a Premium plan, their own domain and no Wix ads. For other sites, use the code with a fixed height below.",
+      "steps": {
+        "1": "In the editor choose “Add Elements”, then “Embed Code” (in Wix Studio “Embed & Social”), then “Custom Element”.",
+        "2": "Click “Choose Source”, then “Server URL”, and enter both values below.",
+        "3": "Make the element as wide as you want it, then publish. Check the height on the published site, the editor can show it differently."
+      }
+    },
+    "other": {
+      "steps": {
+        "1": "Paste the code where it should appear on your page. The height adapts to the content."
+      }
+    }
   },
   "bookingPages": {
     "intro": "Public pages where others book appointments in your calendars.",
@@ -2640,6 +2683,14 @@
       "locationHint": "A place, a phone number or a video link. Copied to the event.",
       "active": "Appointments can be booked",
       "activeHint": "Switched off, the page is not available. Existing appointments stay."
+    },
+    "look": {
+      "title": "Look",
+      "description": "With whose name, logo and color guests see this page.",
+      "brand": "Brand",
+      "none": "Standard",
+      "allUsed": "All your brands are used by as many booking pages as own branding includes.",
+      "otherOwner": "Brand of another owner"
     },
     "availability": {
       "title": "Availability",
@@ -2763,40 +2814,7 @@
       "linkHint": "Share it in mails, messages or on your website.",
       "inactive": "This page is switched off: the link and the embedded page show that it is not available.",
       "website": "On your website",
-      "websiteHint": "The booking page appears inside your page, and guests book without leaving it.",
-      "builder": "Your website is made with",
-      "builders": {
-        "squarespace": "Squarespace",
-        "wix": "Wix",
-        "other": "Something else"
-      },
-      "script": "Code",
-      "serverUrl": "Server URL",
-      "tagName": "Tag name",
-      "iframe": "Code with a fixed height",
-      "help": "{builder} help",
-      "squarespace": {
-        "plan": "Squarespace allows this on the Core, Plus and Advanced plans. On other plans, add a button that opens the link above.",
-        "steps": {
-          "1": "Edit the page, choose “Add block” and then “Code”.",
-          "2": "Replace the content of the block with the code below. Leave “Display Source” off.",
-          "3": "Save. If the booking page is missing while you are logged in, choose “Preview in Safe Mode”. Visitors see it either way."
-        }
-      },
-      "wix": {
-        "plan": "Wix shows this only on sites with a Premium plan, their own domain and no Wix ads. For other sites, use the code with a fixed height below.",
-        "steps": {
-          "1": "In the editor choose “Add Elements”, then “Embed Code” (in Wix Studio “Embed & Social”), then “Custom Element”.",
-          "2": "Click “Choose Source”, then “Server URL”, and enter both values below.",
-          "3": "Make the element as wide as the form should be, then publish. Check the height on the published site, the editor can show it differently."
-        }
-      },
-      "other": {
-        "steps": {
-          "1": "Paste the code where the booking page should appear. The height adapts to the content."
-        }
-      },
-      "iframeHint": "For websites that allow no scripts. Long forms scroll inside the frame. In Wix, add it with “Embed Code” as an HTML embed."
+      "websiteHint": "The booking page appears inside your page, and guests book without leaving it."
     },
     "appointments": {
       "emptyTitle": "No appointments yet",
@@ -2963,5 +2981,66 @@
     "cancelled": "Cancelled",
     "tentative": "Tentative",
     "link": "More information"
+  },
+  "branding": {
+    "title": "Branding",
+    "description": "Your own name, logo and color on booking pages and in the emails to guests.",
+    "manage": "Manage brands",
+    "new": "New brand",
+    "edit": "Edit brand",
+    "editOne": "Edit {name}",
+    "delete": "Delete brand",
+    "deleteOne": "Delete {name}",
+    "deleteTitle": "Delete {name}?",
+    "deleteText": "Booking pages that use it stay online with the standard look.",
+    "deleted": "Brand deleted.",
+    "saved": "Brand saved.",
+    "emptyTitle": "No brands yet",
+    "emptyText": "Create one, then pick it in the settings of a booking page.",
+    "inactive": "Guests do not see your brand yet: that needs the add-on \"Own branding\".",
+    "limitReached": "You have as many brands as your size of own branding includes.",
+    "pages": "No booking pages | {count} booking page | {count} booking pages",
+    "pagesOf": "{count} of {max} booking pages",
+    "form": {
+      "description": "Applies to every booking page that uses this brand.",
+      "name": "Name",
+      "nameHint": "Guests see it on the page and as the sender of emails.",
+      "logo": "Logo",
+      "logoPick": "Choose image",
+      "logoChange": "Change image",
+      "logoRemove": "Remove",
+      "logoHint": "PNG or WebP, up to 256 KB and 2000 pixels.",
+      "logoError": "Use a PNG or WebP image of up to 256 KB.",
+      "color": "Color",
+      "colorHint": "Pages use its hue in shades that stay readable. Empty: the standard color.",
+      "colorPick": "Pick a color",
+      "colorError": "Use a color like #1a73e8.",
+      "theme": "Light or dark",
+      "themes": {
+        "system": "As the visitor's device is set",
+        "light": "Always light",
+        "dark": "Always dark"
+      },
+      "transparent": "Transparent background when embedded",
+      "transparentHint": "The page shows the background of your website. For a dark website choose \"Always dark\" above; otherwise the embedded page is light.",
+      "imprint": "Imprint",
+      "imprintHint": "Link below the page. Optional.",
+      "replyTo": "Reply address",
+      "replyToHint": "Answers to the emails go here, and it is named in them. The emails are still sent from our address.",
+      "preview": "Preview"
+    },
+    "addOn": {
+      "title": "Own branding",
+      "description": "Booking pages, embedded forms and guest emails with your name, logo and color instead of ours.",
+      "price": "{price} per month",
+      "size": "Includes {brands} brand with up to {pages} booking pages. | Includes {brands} brands with up to {pages} booking pages each.",
+      "needsPlan": "Available on top of a paid {plan} plan.",
+      "reseller": "Need more brands or booking pages, for example as an agency? Contact us for a custom offer.",
+      "active": "Active.",
+      "renewsOn": "Active, renews on {date}.",
+      "endsOn": "Cancelled. Ends on {date}, then guests see the standard look. Your brands stay stored.",
+      "granted": "Active without a subscription.",
+      "grantedUntil": "Active without a subscription until {date}."
+    }
   }
 }

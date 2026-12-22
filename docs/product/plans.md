@@ -36,6 +36,26 @@ How it is counted (`Core/Entitlements/Audience`, with the permission engine):
 - When the subscription ends, the groups stay in and the Free limits apply as after any downgrade. Which calendars and groups stay active cannot be chosen for an organization: the oldest do.
 - Organizations are offered only where the Team prices are configured.
 
+### Own branding
+
+A monthly add-on for booking pages: guests see the customer's name, logo and color on the page, in the embedded form, on the appointment's page and in emails, instead of ours. The domain and the sender address of emails stay ours.
+
+| | On top of Pro | On top of Team | Reseller |
+|---|---|---|---|
+| Price (EUR, excl. VAT) | **€10 / month** | **€25 / month** per organization | by arrangement |
+| Brands | 1 | 5 | custom |
+| Booking pages per brand | 3 | 3 | custom |
+
+- It needs a paid plan, or one given by an admin. The trial is none, and Free cannot buy it.
+- Only booking pages that use a brand count. Pages with the standard look are not limited by it.
+- It is a subscription of its own next to the plan's, always monthly. When the plan ends, the add-on is set to end with its period, so nobody pays for something they cannot use.
+- Without the add-on everything keeps working: pages show the standard look and the brands stay stored. Brands can be prepared before buying, up to the same numbers.
+- After a change to a smaller size the oldest brands, and the oldest pages of each, keep the look.
+- A reseller's size is given by an admin together with the add-on ("Plans given by an admin"); the app only says "contact us".
+- Booking pages name the product ("Powered by") on Free only.
+- Self-hosted instances have it without limits.
+- The numbers are configurable (`Plans__Branding__*`), and it is for sale only where its Stripe prices are set.
+
 ## Limits
 
 | Limit / feature | Free | Pro | Team (per organization) | Why this number |
@@ -67,6 +87,7 @@ How it is counted (`Core/Entitlements/Audience`, with the permission engine):
 | Personal API tokens | 1 (read-only scope) | 10 | 100 | Free can try the API. |
 | Webhooks | ✗ | 5 endpoints | 50 endpoints | Integrations = power. |
 | API rate limit (bearer tokens; web app sessions exempt, see api.md) | 60 req/min | 600 req/min | 1,200 req/min per org | |
+| Own branding of booking pages | ✗, "Powered by" | add-on | add-on | See [Own branding](#own-branding). |
 | Booking pages with a simple form (per page: the name and 3 more fields of any type) | ✓ | ✓ | ✓ | Three of e.g. phone, address, email and free text cover most appointments; every guest sees the product. |
 | Complex booking forms: more fields, or fields that depend on an answer | ✗ | ✓ | ✓ | Businesses that route requests by form pay. |
 | Booking pages that store appointments only in a remote calendar | ✗ | ✓ | ✓ | Every request of a guest costs a request to another server. |
@@ -106,7 +127,7 @@ The poly landing advertises 50 and 10 (its plan overrides), so the poly deployme
 | Opening history older than 7 days | "See a year of changes with Pro." |
 | Adding a webhook / 2nd API token | "Connect sCalendarPlus to your tools with Pro." |
 | Org with > 1 Pro user in same group | Suggest Team (central billing, seats, admin console). |
-| Trial ends in 7 days (*planned*: email + in-app banner) | "Your Pro trial ends on {date}. Keep unlimited private entries and 150 members per group with Pro." |
+| Trial ends in 7 days (email + in-app banner) | "Your Pro trial ends on {date}. After that the Free plan's limits apply. Nothing is deleted, but whatever is above the limits becomes read-only." |
 
 Paywalls appear **in context, after the user tried to do something**, with a one-click upgrade and a "not now" that never nags again for 14 days. Implemented in the web app for the enforced limits ([overview.md §4.1](../architecture/overview.md#41-web-app-structure-implemented-m3)): the dialog shows the limit's numbers and the governing plan's wording from the `402` (Free, Pro trial with its end, paid Pro, Team, self-hosted); "See plans" leads to the billing page while a checkout is possible; without Stripe keys it says "coming soon". Its messages avoid fixed Pro numbers, since every limit is configurable per deployment.
 
@@ -125,7 +146,7 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 | Audit/history | Older entries are hidden at once and deleted 30 days later; upgrading within that time brings them back. |
 | Payment failed | Stripe dunning (3 retries over 14 days) → then downgrade as above. |
 | Ownership transfer to a lower-plan subject | Same rules, applied immediately; UI warns before the transfer. For a calendar the transferred one is frozen, not the newest. |
-| Reverse trial ended | A downgrade from Pro limits to Free: same rules. Entitlements are computed from `created_at`, so the limits apply at `trialEndsAt`; the daily job freezes what is over them. *Planned:* reminder email and in-app banner 7 days before. |
+| Reverse trial ended | A downgrade from Pro limits to Free: same rules. Entitlements are computed from `created_at`, so the limits apply at `trialEndsAt`; the daily job freezes what is over them. A reminder goes out 7 days before: one email per account (daily worker job `trial.remind`, recorded in `users.trial_reminder_sent_at`; not to accounts with a plan that is paid or given by an admin, suspended ones, unverified addresses or instances without email) and an in-app banner until dismissed. |
 
 Freezing is done by `PlanEnforcementService` whenever a subscription changes, a calendar is deleted or transferred, a group is deleted or a group's billing is transferred, and daily at 02:30 UTC (`plans.enforce`) for everyone else. So after the end of a trial, creating is refused at once and freezing follows within a day. It never deletes anything, and upgrading unfreezes.
 
@@ -136,6 +157,7 @@ Freezing is done by `PlanEnforcementService` whenever a subscription changes, a 
 An instance admin can give a user Pro or an organization Team without a subscription, for customers who pay outside Stripe, such as by invoice (`PlanGrantService`, table `plan_grants`), in the admin console in the details of the account or organization:
 
 - With an end date or open-ended, and with a note for the admins that the customer never sees. A new grant replaces the current one, for example to extend it. It can be revoked at any time.
+- Own branding can be given the same way, separately from the plan and with a custom number of brands and pages per brand. It works while the customer has a paid or given plan.
 - It gives the whole plan. When it ends, the usual downgrade applies: limits at once, freezing within a day.
 - It is refused while a subscription is active, because the customer would go on paying, and there is no checkout while it lasts.
 - Team given this way has no seat charge: seats are shown, billing them is up to whoever writes the invoice.

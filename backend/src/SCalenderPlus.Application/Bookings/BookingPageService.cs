@@ -30,6 +30,7 @@ namespace SCalenderPlus.Application.Bookings;
 /// <param name="Translations">The page's texts in other locales.</param>
 /// <param name="GuestDataDays">Null: the instance's default.</param>
 /// <param name="RemoteOnly">Store appointments only in the remote calendar <paramref name="RemoteLinkId"/>.</param>
+/// <param name="BrandId">Null: the product's look.</param>
 public sealed record BookingPageSettings(
     string Title,
     string TimeZone,
@@ -57,7 +58,8 @@ public sealed record BookingPageSettings(
     string? Controller = null,
     string? PrivacyUrl = null,
     bool RemoteOnly = false,
-    Guid? RemoteLinkId = null);
+    Guid? RemoteLinkId = null,
+    Guid? BrandId = null);
 
 public sealed record BookingPageView(BookingPage Page, IReadOnlyList<Guid> BusyCalendarIds);
 
@@ -118,6 +120,7 @@ public sealed class BookingPageService(
 
             await RequirePlanAsync(calendar, page, BookingForm.Empty, remoteBefore: false, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
+            await ApplyBrandAsync(page, settings.BrandId, calendar, ct).ConfigureAwait(false);
             db.BookingPages.Add(page);
             db.BookingBusyCalendars.AddRange(busy);
             await RecordAsync(BookingAuditActions.PageCreated, calendar, page.Id, null, State(page, busy), ct).ConfigureAwait(false);
@@ -142,6 +145,7 @@ public sealed class BookingPageService(
             Apply(page, settings with { Slug = settings.Slug ?? page.Slug, GuestDataDays = settings.GuestDataDays ?? privacy.Value.GuestDataDays });
             await ApplyStorageAsync(actorId, page, settings, ct).ConfigureAwait(false);
             await RequirePlanAsync(calendar, page, formBefore, remoteBefore, ct).ConfigureAwait(false);
+            await ApplyBrandAsync(page, settings.BrandId, calendar, ct).ConfigureAwait(false);
             var updated = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], busy, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
             db.BookingBusyCalendars.RemoveRange(busy.Except(updated));
@@ -295,6 +299,29 @@ public sealed class BookingPageService(
             cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>A new choice must be a brand of whoever pays for the calendar; one made before stays, even if the calendar has moved.</summary>
+    private async Task ApplyBrandAsync(BookingPage page, Guid? brandId, Calendar calendar, CancellationToken cancellationToken)
+    {
+        if (brandId is not null && brandId != page.BrandId)
+        {
+            var subject = await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
+            var owner = subject.BillingOwnerId;
+            await db.LockAsync(brandId.Value, cancellationToken).ConfigureAwait(false);
+            if (!await db.Brands.AnyAsync(b => b.Id == brandId && (b.OwnerUserId == owner || b.OrganizationId == owner), cancellationToken).ConfigureAwait(false))
+            {
+                throw Validation.Failed("brandId", "Pick a brand of whoever pays for the calendar.");
+            }
+
+            var limits = (await entitlements.GetBrandingAsync(subject, cancellationToken).ConfigureAwait(false)).Limits;
+            if (limits.PagesPerBrand is { } max && await db.BookingPages.CountAsync(p => p.BrandId == brandId, cancellationToken).ConfigureAwait(false) >= max)
+            {
+                throw Validation.Failed("brandId", $"{max} booking pages use this brand already, as many as own branding includes.");
+            }
+        }
+
+        page.BrandId = brandId;
+    }
+
     private async Task RequireSlugFreeAsync(BookingPage page, CancellationToken cancellationToken)
     {
         if (await db.BookingPages.AnyAsync(p => p.Slug == page.Slug && p.Id != page.Id, cancellationToken).ConfigureAwait(false))
@@ -334,6 +361,7 @@ public sealed class BookingPageService(
         page.PrivacyUrl,
         page.RemoteOnly,
         page.RemoteLinkId,
+        page.BrandId,
         Fields = page.Form.Fields.Select(f => $"{f.Key}:{BookingFieldTypes.Format(f.Type)}").ToList(),
         BusyCalendars = busy.Select(b => b.CalendarId).ToList(),
     };

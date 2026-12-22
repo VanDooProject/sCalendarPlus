@@ -4110,6 +4110,97 @@
         ]
       }
     },
+    "/api/v1/calendars/{id}/brands": {
+      "get": {
+        "tags": [
+          "Brands"
+        ],
+        "summary": "Brands that booking pages of a calendar can use (manage)",
+        "description": "Those of whoever pays for the calendar: its owner, or the billing owner or organization of its group.",
+        "operationId": "ListCalendarBrands",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/public/brand-logos/{id}/{hash}": {
+      "get": {
+        "tags": [
+          "Brands"
+        ],
+        "summary": "A logo, at the address given as logoUrl (no sign-in)",
+        "operationId": "GetBrandLogo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "hash",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ics-subscriptions/{id}": {
       "patch": {
         "tags": [
@@ -6827,6 +6918,43 @@
         ]
       }
     },
+    "/api/v1/billing/branding/checkout-session": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Subscribe to own branding on the payment provider's checkout page",
+        "description": "A monthly add-on to a paid plan. The browser returns to /settings/billing?checkout=branding. 402 feature_not_in_plan without a paid plan (the trial is none); 409 subscription_exists: active already. 503: the provider is unreachable or the add-on is not for sale.",
+        "operationId": "CreateBrandingCheckoutSession",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedPageResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/billing/portal-session": {
       "post": {
         "tags": [
@@ -7557,7 +7685,7 @@
           "Administration"
         ],
         "summary": "The plans given to a user or an organization, newest first",
-        "description": "enabled: false on an instance without billing. subscribed: a paid subscription is active, so nothing can be given.",
+        "description": "enabled: false on an instance without billing. subscribed, brandingSubscribed: a paid subscription of the plan or of own branding is active, so it can't be given.",
         "operationId": "AdminListPlanGrants",
         "parameters": [
           {
@@ -7610,7 +7738,7 @@
         "tags": [
           "Administration"
         ],
-        "summary": "Give a user Pro or an organization Team without a subscription",
+        "summary": "Give a user Pro, an organization Team, or either own branding, without a subscription",
         "description": "Applies at once and replaces the current grant. 409 subscription_exists while a paid subscription is active, 409 conflict without billing.",
         "operationId": "AdminCreatePlanGrant",
         "requestBody": {
@@ -10047,6 +10175,54 @@
         ]
       }
     },
+    "/api/v1/orgs/{id}/branding/checkout-session": {
+      "post": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Subscribe to own branding on the payment provider's checkout page (owners)",
+        "description": "Like POST /billing/branding/checkout-session, on top of Team.",
+        "operationId": "CreateOrganizationBrandingCheckoutSession",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedPageResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/orgs/{id}/portal-session": {
       "post": {
         "tags": [
@@ -10073,6 +10249,362 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HostedPageResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/brands": {
+      "get": {
+        "tags": [
+          "Brands"
+        ],
+        "summary": "My brands, or those of an organization (not paged)",
+        "description": "organizationId: the organization's (admins and owners). active: guests see them, because the plan of their owner includes own branding.",
+        "operationId": "ListBrands",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Brands"
+        ],
+        "summary": "Create a brand",
+        "description": "Possible on every plan; guests see it only with own branding. 409 conflict: more than own branding includes (maxBrands of the list).",
+        "operationId": "CreateBrand",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBrandRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/brands/{id}": {
+      "get": {
+        "tags": [
+          "Brands"
+        ],
+        "summary": "A brand (with ETag)",
+        "operationId": "GetBrand",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Brands"
+        ],
+        "summary": "Replace the settings of a brand (requires If-Match)",
+        "description": "A full replace: members left out get their default. The logo stays.",
+        "operationId": "UpdateBrand",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBrandRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Brands"
+        ],
+        "summary": "Delete a brand (requires If-Match)",
+        "description": "Booking pages that used it stay and look like those without a brand.",
+        "operationId": "DeleteBrand",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/brands/{id}/logo": {
+      "put": {
+        "tags": [
+          "Brands"
+        ],
+        "summary": "Upload the logo (the image itself as the body)",
+        "description": "PNG or WebP, at most 256 KB and 2000 pixels wide and high. Anything else: 400 validation_failed with errors.logo, or 413.",
+        "operationId": "SetBrandLogo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/png": {
+              "schema": {
+                "$ref": "#/components/schemas/IFormFile"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "$ref": "#/components/schemas/IFormFile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Brands"
+        ],
+        "summary": "Remove the logo",
+        "operationId": "DeleteBrandLogo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandResponse"
                 }
               }
             }
@@ -10452,6 +10984,60 @@
           }
         }
       },
+      "AddOnResponse": {
+        "required": [
+          "active",
+          "forSale",
+          "checkoutAvailable",
+          "status",
+          "currentPeriodEnd",
+          "cancelAt",
+          "granted",
+          "grantEndsAt"
+        ],
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "forSale": {
+            "type": "boolean"
+          },
+          "checkoutAvailable": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currentPeriodEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "cancelAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "granted": {
+            "type": "boolean"
+          },
+          "grantEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "AddPasskeyRequest": {
         "required": [
           "credential",
@@ -10594,6 +11180,7 @@
         "required": [
           "enabled",
           "subscribed",
+          "brandingSubscribed",
           "items"
         ],
         "type": "object",
@@ -10602,6 +11189,9 @@
             "type": "boolean"
           },
           "subscribed": {
+            "type": "boolean"
+          },
+          "brandingSubscribed": {
             "type": "boolean"
           },
           "items": {
@@ -10616,6 +11206,9 @@
         "required": [
           "id",
           "plan",
+          "addOn",
+          "maxBrands",
+          "maxPagesPerBrand",
           "active",
           "endsAt",
           "note",
@@ -10630,6 +11223,26 @@
           },
           "plan": {
             "type": "string"
+          },
+          "addOn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxBrands": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxPagesPerBrand": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "active": {
             "type": "boolean"
@@ -11227,7 +11840,8 @@
           "subscription",
           "checkoutAvailable",
           "portalAvailable",
-          "grant"
+          "grant",
+          "branding"
         ],
         "type": "object",
         "properties": {
@@ -11256,6 +11870,9 @@
                 "$ref": "#/components/schemas/PlanGrantResponse"
               }
             ]
+          },
+          "branding": {
+            "$ref": "#/components/schemas/AddOnResponse"
           }
         }
       },
@@ -11563,6 +12180,7 @@
           "controller",
           "privacyUrl",
           "defaultCountry",
+          "brandId",
           "busyCalendarIds",
           "remoteOnly",
           "remoteCalendarId",
@@ -11685,6 +12303,13 @@
               "null",
               "string"
             ]
+          },
+          "brandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "busyCalendarIds": {
             "type": "array",
@@ -11960,6 +12585,118 @@
             "maxLength": 200,
             "minLength": 0,
             "type": "string"
+          }
+        }
+      },
+      "BrandListResponse": {
+        "required": [
+          "items",
+          "active",
+          "maxBrands",
+          "maxPagesPerBrand",
+          "pagesByBrand"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrandResponse"
+            }
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "maxBrands": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxPagesPerBrand": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "pagesByBrand": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
+      "BrandResponse": {
+        "required": [
+          "id",
+          "organizationId",
+          "name",
+          "color",
+          "theme",
+          "transparentBackground",
+          "imprintUrl",
+          "replyTo",
+          "logoUrl",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "theme": {
+            "type": "string"
+          },
+          "transparentBackground": {
+            "type": "boolean"
+          },
+          "imprintUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replyTo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "logoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -12631,6 +13368,13 @@
               "string"
             ]
           },
+          "brandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "busyCalendarIds": {
             "type": [
               "null",
@@ -12710,6 +13454,54 @@
             ]
           },
           "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CreateBrandRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "theme": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "transparentBackground": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "imprintUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replyTo": {
             "type": [
               "null",
               "string"
@@ -13180,6 +13972,30 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "addOn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxBrands": {
+            "maximum": 200,
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxPagesPerBrand": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "endsAt": {
             "type": [
@@ -14919,7 +15735,9 @@
           "timeZone",
           "status",
           "canCancel",
-          "mayHaveChanged"
+          "mayHaveChanged",
+          "brand",
+          "poweredBy"
         ],
         "type": "object",
         "properties": {
@@ -14956,6 +15774,19 @@
             "type": "boolean"
           },
           "mayHaveChanged": {
+            "type": "boolean"
+          },
+          "brand": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicBrandResponse"
+              }
+            ]
+          },
+          "poweredBy": {
             "type": "boolean"
           }
         }
@@ -15458,6 +16289,10 @@
             "format": "int32"
           }
         }
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
       },
       "ImportApproverRequest": {
         "required": [
@@ -16755,7 +17590,9 @@
           "lastDate",
           "defaultCountry",
           "privacy",
-          "fields"
+          "fields",
+          "brand",
+          "poweredBy"
         ],
         "type": "object",
         "properties": {
@@ -16813,6 +17650,59 @@
             "items": {
               "$ref": "#/components/schemas/BookingFieldEntry"
             }
+          },
+          "brand": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicBrandResponse"
+              }
+            ]
+          },
+          "poweredBy": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PublicBrandResponse": {
+        "required": [
+          "name",
+          "logoUrl",
+          "color",
+          "theme",
+          "transparentBackground",
+          "imprintUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "theme": {
+            "type": "string"
+          },
+          "transparentBackground": {
+            "type": "boolean"
+          },
+          "imprintUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -17269,6 +18159,13 @@
               "string"
             ]
           },
+          "brandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "busyCalendarIds": {
             "type": [
               "null",
@@ -17318,6 +18215,47 @@
             "items": {
               "$ref": "#/components/schemas/BookingFieldEntry"
             }
+          }
+        }
+      },
+      "SaveBrandRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "theme": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "transparentBackground": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "imprintUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replyTo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18721,6 +19659,9 @@
     },
     {
       "name": "Audit"
+    },
+    {
+      "name": "Brands"
     },
     {
       "name": "Booking"

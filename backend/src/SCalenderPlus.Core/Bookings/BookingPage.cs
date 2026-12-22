@@ -117,6 +117,9 @@ public sealed partial class BookingPage
     /// <summary>A live-only CalDAV link. Null although <see cref="RemoteOnly"/>: it was disconnected, nothing can be booked.</summary>
     public Guid? RemoteLinkId { get; set; }
 
+    /// <summary>The <see cref="Branding.Brand"/> guests see; of whoever pays for the calendar.</summary>
+    public Guid? BrandId { get; set; }
+
     public BookingHours Hours { get; set; } = BookingHours.Empty;
 
     public BookingForm Form { get; set; } = BookingForm.Empty;

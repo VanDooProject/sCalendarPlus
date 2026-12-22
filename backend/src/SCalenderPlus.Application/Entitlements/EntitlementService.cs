@@ -6,6 +6,7 @@ using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Billing;
+using SCalenderPlus.Core.Branding;
 using SCalenderPlus.Core.Entitlements;
 
 namespace SCalenderPlus.Application.Entitlements;
@@ -49,6 +50,28 @@ internal sealed class EntitlementService(
         }
 
         return PlanResolution.Resolve(provider, options, anchor, clock.GetCurrentInstant());
+    }
+
+    public async Task<BrandingEntitlement> GetBrandingAsync(PlanSubject subject, CancellationToken cancellationToken = default)
+    {
+        if (billing.Value.Provider == BillingProvider.None)
+        {
+            return new(OwnBrand: true, PoweredBy: false, new(null, null));
+        }
+
+        var id = subject.BillingOwnerId;
+        var now = clock.GetCurrentInstant();
+        var tiers = plans.Value.Branding;
+        var tier = await db.Organizations.AnyAsync(o => o.Id == id, cancellationToken).ConfigureAwait(false) ? tiers.Team : tiers.Pro;
+        var grant = await db.PlanGrants.AsNoTracking().ActiveOf(id, now, AddOn.Branding).OrderByDescending(g => g.CreatedAt).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        var limits = new BrandingLimits(grant?.MaxBrands ?? tier.Brands, grant?.MaxPagesPerBrand ?? tier.PagesPerBrand);
+        if (await db.HasPaidPlanAsync(id, now, cancellationToken).ConfigureAwait(false))
+        {
+            var own = grant is not null || await db.Subscriptions.EntitledOf(id, AddOn.Branding).AnyAsync(cancellationToken).ConfigureAwait(false);
+            return new(own, PoweredBy: false, limits);
+        }
+
+        return new(OwnBrand: false, PoweredBy: (await GetAsync(subject, cancellationToken).ConfigureAwait(false)).Plan == Plan.Free, limits);
     }
 
     /// <summary>The highest plan the user or organization pays for (a renewal may be in dunning) or was given by an admin; null without one.</summary>
@@ -190,6 +213,15 @@ public static class EntitlementErrors
             ["trialEndsAt"] = entitlements.TrialEndsAt?.ToDateTimeOffset(),
         });
     }
+
+    /// <summary><c>402 feature_not_in_plan</c>: an add-on needs a paid plan, which the trial is not.</summary>
+    public static AppException NeedsPaidPlan(AddOn addOn, Plan plan) =>
+        new(ErrorCodes.FeatureNotInPlan, $"Subscribe to {plan} first: the add-on extends a paid plan.", new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["feature"] = addOn.ToString().ToLowerInvariant(),
+            ["plan"] = PlanName(Plan.Free),
+            ["trialEndsAt"] = null,
+        });
 
     public static string PlanName(Plan plan) => plan switch
     {

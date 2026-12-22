@@ -48,8 +48,12 @@ test("a manager gets the code for a website", async ({ page }) => {
   await page.getByTestId("share-link-create").click();
   await page.getByTestId("share-link-embed").getByRole("checkbox").click();
   await page.getByTestId("share-link-submit").click();
-  await expect(page.getByTestId("embed-code")).toContainText(
-    'data-scal-calendar="',
+  await expect(page.getByTestId("embed-script")).toContainText(
+    '<scal-calendar calendar="',
+  );
+  await page.getByTestId("embed-builder").selectOption("wix");
+  await expect(page.getByTestId("embed-wix-url")).toContainText(
+    "/embed.js#calendar=",
   );
   await expectAccessible(page, "website code");
   await page.getByTestId("share-link-done").click();

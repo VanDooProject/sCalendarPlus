@@ -1,4 +1,5 @@
 using NodaTime;
+using SCalenderPlus.Core.Branding;
 using SCalenderPlus.Core.Entitlements;
 
 namespace SCalenderPlus.Application.Entitlements;
@@ -10,6 +11,12 @@ public sealed record PlanEntitlements(Plan Plan, PlanLimitValues Limits, Instant
     /// <summary>The plan whose web page import limits apply: a trial keeps those of <see cref="Plan.Free"/> (plans.md principle 1).</summary>
     public Plan ImportPlan => TrialEndsAt is null ? Plan : Plan.Free;
 }
+
+/// <summary>What booking pages may show (docs/product/plans.md "Own branding").</summary>
+/// <param name="OwnBrand">The customer's own brand is shown: self-host, or a paid plan with the add-on.</param>
+/// <param name="PoweredBy">The pages name the product: plan Free.</param>
+/// <param name="Limits">What the add-on includes, or would include without it.</param>
+public sealed record BrandingEntitlement(bool OwnBrand, bool PoweredBy, BrandingLimits Limits);
 
 /// <summary>
 /// Whose plan a limit is evaluated for (plans.md principle 2): the billing owner, and — for a group's resources
@@ -48,6 +55,9 @@ public interface IEntitlementService
 
     /// <summary>Plan and limits of <paramref name="subject"/>: the billing owner's plan, with a group's trial anchored as <see cref="PlanSubject"/> says.</summary>
     Task<PlanEntitlements> GetAsync(PlanSubject subject, CancellationToken cancellationToken = default);
+
+    /// <summary>What the booking pages of <paramref name="subject"/> may show.</summary>
+    Task<BrandingEntitlement> GetBrandingAsync(PlanSubject subject, CancellationToken cancellationToken = default);
 
     /// <summary>Before <paramref name="userId"/> creates a group (they become its billing owner): <see cref="PlanLimit.OwnedGroups"/>.</summary>
     Task EnsureCanCreateGroupAsync(Guid userId, CancellationToken cancellationToken = default);

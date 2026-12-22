@@ -27,6 +27,7 @@ internal sealed class BillingConfiguration :
         builder.Property(s => s.SubjectType).HasConversion<short>();
         builder.Property(s => s.ProviderSubscriptionId).HasMaxLength(ProviderIdMaxLength);
         builder.Property(s => s.Plan).HasConversion<short>();
+        builder.Property(s => s.AddOn).HasConversion<short?>();
         builder.Property(s => s.Interval).HasConversion<short>();
         builder.Property(s => s.Status).HasConversion<short>();
         builder.HasIndex(s => s.ProviderSubscriptionId).IsUnique();
@@ -40,6 +41,7 @@ internal sealed class BillingConfiguration :
         builder.Property(g => g.Id).ValueGeneratedNever();
         builder.Property(g => g.SubjectType).HasConversion<short>();
         builder.Property(g => g.Plan).HasConversion<short>();
+        builder.Property(g => g.AddOn).HasConversion<short?>();
         builder.Property(g => g.Note).HasMaxLength(PlanGrant.MaxNoteLength);
         builder.Ignore(g => g.EntitledUntil);
         builder.HasIndex(g => new { g.SubjectType, g.SubjectId });

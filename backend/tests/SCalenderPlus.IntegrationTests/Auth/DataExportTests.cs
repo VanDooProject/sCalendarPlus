@@ -485,6 +485,7 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
                 StartedAt = now,
                 UpdatedAt = now,
             });
+            db.Brands.Add(new() { Id = Guid.CreateVersion7(), OwnerUserId = _miaId, Name = "Studio Mia", CreatedBy = _miaId, CreatedAt = now, UpdatedAt = now });
             db.PlanGrants.Add(new() { Id = Guid.CreateVersion7(), SubjectType = BillingSubjectType.User, SubjectId = _miaId, Plan = Plan.Pro, Note = "Pays by invoice", CreatedAt = now });
             db.PlanGrants.Add(new() { Id = Guid.CreateVersion7(), SubjectType = BillingSubjectType.Organization, SubjectId = club.Id, Plan = Plan.Team, CreatedAt = now });
             return await db.SaveChangesAsync(Ct);
@@ -493,6 +494,7 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         var files = await ExportAsync(_mia);
 
         Assert.Equal("pro", (string?)Assert.Single(JsonNode.Parse(files["data.json"])!["planGrants"]!.AsArray())!["plan"]);
+        Assert.Equal("Studio Mia", (string?)Assert.Single(JsonNode.Parse(files["data.json"])!["brands"]!.AsArray())!["name"]);
         Assert.DoesNotContain("Pays by invoice", files["data.json"], StringComparison.Ordinal); // for the admins only
         var organization = Assert.Single(JsonNode.Parse(files["data.json"])!["organizations"]!.AsArray())!;
         Assert.Equal(("Sports club", "admin"), ((string?)organization["name"], (string?)organization["role"]));

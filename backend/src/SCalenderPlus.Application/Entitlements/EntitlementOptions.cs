@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using SCalenderPlus.Application.Billing;
+using SCalenderPlus.Core.Branding;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Entitlements;
 
@@ -107,6 +108,27 @@ public sealed class ImportLimitOptions
     public bool AutoPublish { get; set; } = true;
 }
 
+/// <summary>A size of the add-on for own branding; empty = unlimited.</summary>
+public sealed class BrandingTierOptions
+{
+    public int? Brands { get; set; }
+
+    public int? PagesPerBrand { get; set; }
+
+    public BrandingLimits ToLimits() => new(Brands, PagesPerBrand);
+}
+
+/// <summary>
+/// What own branding includes on top of each plan (<c>Plans__Branding__Pro__Brands</c>, …). An admin can give larger
+/// sizes by hand (<see cref="Core.Billing.PlanGrant.MaxBrands"/>).
+/// </summary>
+public sealed class BrandingTiersOptions
+{
+    public BrandingTierOptions Pro { get; set; } = new() { Brands = 1, PagesPerBrand = 3 };
+
+    public BrandingTierOptions Team { get; set; } = new() { Brands = 5, PagesPerBrand = 3 };
+}
+
 /// <summary>
 /// Plan limits (<c>Plans__*</c>, e.g. <c>Plans__Free__MembersPerGroup=20</c>, <c>Plans__SelfHost__OwnedGroups=5</c>).
 /// The defaults are the numbers of docs/product/plans.md; configuration overrides single values, so marketing
@@ -134,6 +156,8 @@ public sealed class PlansOptions
 
     public PlanLimitOptions SelfHost { get; set; } = new();
 
+    public BrandingTiersOptions Branding { get; set; } = new();
+
     public PlanLimitOptions For(Plan plan) => plan switch
     {
         Plan.Free => Free,
@@ -153,6 +177,14 @@ internal sealed class PlansOptionsValidator : IValidateOptions<PlansOptions>
         if (options.TrialDays is < 0 or > PlansOptions.MaxTrialDays)
         {
             failures.Add($"{PlansOptions.SectionName}:{nameof(PlansOptions.TrialDays)} must be 0 … {PlansOptions.MaxTrialDays} (0 disables the trial).");
+        }
+
+        foreach (var (tier, limits) in new[] { (nameof(Plan.Pro), options.Branding.Pro), (nameof(Plan.Team), options.Branding.Team) })
+        {
+            if (limits.Brands is < 0 || limits.PagesPerBrand is < 0)
+            {
+                failures.Add($"{PlansOptions.SectionName}:{nameof(PlansOptions.Branding)}:{tier} must be empty (unlimited) or ≥ 0.");
+            }
         }
 
         foreach (var plan in Enum.GetValues<Plan>())

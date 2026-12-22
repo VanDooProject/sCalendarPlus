@@ -136,10 +136,25 @@ Security:
 
 The public endpoints are rate limited per client IP: reading and cancelling 120/min, booking 20 per 10 minutes (`RateLimiting__BookingRead__*`, `RateLimiting__BookingCreate__*`). One address can also book at most 20 appointments a day (§5). There is no captcha; `max per day` limits the damage of someone filling a calendar.
 
-## 9. Plans
+## 9. Brands
+
+A brand (`brands`, `Application/Branding`) is a customer's name, logo, color, light/dark, transparent background, imprint link and reply address. It belongs to a user (managed by them alone) or an organization (its admins and owners). A page picks one of whoever pays for its calendar (`brandId`). Plans and sizes: [plans.md](../product/plans.md#own-branding).
+
+- `PageBranding` decides on every request whether guests see it: the owner has the add-on, the brand still belongs to whoever pays for the calendar, and brand and page are within the size. Nothing has to be switched when the add-on starts or ends.
+- The public page and appointment carry `brand` (null: the standard look) and `poweredBy`. The web app shows no name at all until it knows the answer, so a customer's page never flashes ours. The browser tab shows the brand's name and logo.
+- **Color**: the app takes the hue of the given color and uses its own palette steps, which are checked for contrast. Black, white and gray give a gray palette.
+- **Light and dark**: the embedding website's `data-theme` wins, then the brand's setting, then the visitor's. A transparent embedded page is light instead of following the visitor, whose dark mode would put light text on a light website; `data-theme="system"` follows the visitor for websites that do so too.
+- **Transparent**: only when embedded. The document's color scheme is then always `light` (its content still follows the theme), because browsers paint an iframe opaque when it differs from that of the iframe element. The iframe element needs `color-scheme: normal`, also on dark websites.
+- **Logo**: PNG or WebP, at most 256 KB and 2000 pixels, recognized by its own bytes; no SVG, which can carry scripts. Stored in the database and served by us under an address with its hash (`/api/v1/public/brand-logos/{id}/{hash}`), so it is cached and a new logo gets a new address. Emails contain no logo.
+- **Emails** show the brand's name as sender and in the footer, its color on the button and its reply address (`Reply-To`). The sender address stays the instance's.
+- The `.ics` file never names the product.
+
+Not included: a domain of the customer's own.
+
+## 10. Plans
 
 The plan of the calendar's owner allows a number of visible fields besides the name (`booking_form_fields`, Free 3), of fields with `showIf` (`booking_form_flows`, Free 0) and of remote-only pages (`remote_booking_pages`, Free 0). Saving a page that gains more answers `402 plan_limit_reached`. What a page has already stays after a downgrade. Rule: `PlanLimits.CheckBookingPage`.
 
-## 10. Not included
+## 11. Not included
 
 Approval by the host before an appointment counts, payments, rescheduling by the guest (cancel and book again), several people per slot, choosing among several hosts, reminders.
