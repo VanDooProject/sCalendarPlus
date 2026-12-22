@@ -118,3 +118,12 @@ export type IcsUploadResponse = components['schemas']['IcsUploadResponse']
 
 /** One event of an uploaded file and what the upload does with it (`action`: create, duplicate, skip). */
 export type IcsUploadItem = components['schemas']['IcsUploadItem']
+
+/** Events and dates of a page for registrations (`GET /booking-pages/{id}/dates`). */
+export type BookingDatesResponse = components['schemas']['BookingDatesResponse']
+
+/** A date guests can register for, with its numbers. */
+export type BookingDateResponse = components['schemas']['BookingDateResponse']
+
+/** A date as guests see it (anonymous). */
+export type PublicBookingDateResponse = components['schemas']['PublicBookingDateResponse']

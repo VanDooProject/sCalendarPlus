@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { ArrowLeft, ExternalLink, SearchX } from '@lucide/vue'
+import { ArrowLeft, Copy, ExternalLink, SearchX } from '@lucide/vue'
 import { UiButton } from '@scalenderplus/ui'
 import EmptyState from '@/components/EmptyState.vue'
 import { useBookingPage } from '@/composables/booking'
@@ -22,7 +22,12 @@ provideBookingPage({
   etag: computed(() => query.data.value?.etag ?? '*'),
 })
 
-const tabs = ['appointments', 'form', 'settings', 'share'] as const
+const isEvent = computed(() => page.value?.kind === 'event')
+const tabs = computed(() =>
+  isEvent.value
+    ? (['dates', 'appointments', 'form', 'settings', 'share'] as const)
+    : (['appointments', 'form', 'settings', 'share'] as const),
+)
 </script>
 
 <template>
@@ -78,11 +83,21 @@ const tabs = ['appointments', 'form', 'settings', 'share'] as const
             {{ t('bookingPages.inactive') }}
           </span>
         </div>
-        <UiButton v-if="page.active" as-child variant="secondary">
-          <a :href="page.url" target="_blank" rel="noopener">
-            <ExternalLink class="size-4" aria-hidden="true" />{{ t('bookingPages.open') }}
-          </a>
-        </UiButton>
+        <div class="flex flex-wrap gap-2">
+          <UiButton as-child variant="ghost">
+            <RouterLink
+              :to="{ name: 'booking-new', query: { copy: id } }"
+              data-testid="booking-page-copy"
+            >
+              <Copy class="size-4" aria-hidden="true" />{{ t('bookingPages.duplicate') }}
+            </RouterLink>
+          </UiButton>
+          <UiButton v-if="page.active" as-child variant="secondary">
+            <a :href="page.url" target="_blank" rel="noopener">
+              <ExternalLink class="size-4" aria-hidden="true" />{{ t('bookingPages.open') }}
+            </a>
+          </UiButton>
+        </div>
       </header>
 
       <nav :aria-label="t('bookingPages.tabs.label')" class="border-b border-border">
@@ -94,7 +109,13 @@ const tabs = ['appointments', 'form', 'settings', 'share'] as const
               class="inline-flex h-11 items-center border-b-2 border-transparent text-sm font-medium whitespace-nowrap text-on-surface-muted transition-colors hover:border-border-strong hover:text-on-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
               exact-active-class="!border-primary !text-on-surface"
             >
-              {{ t(`bookingPages.tabs.${tab}`) }}
+              {{
+                t(
+                  tab === 'appointments' && isEvent
+                    ? 'bookingPages.tabs.registrations'
+                    : `bookingPages.tabs.${tab}`,
+                )
+              }}
             </RouterLink>
           </li>
         </ul>

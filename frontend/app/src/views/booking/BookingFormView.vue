@@ -140,7 +140,7 @@ const pane = ref<'edit' | 'preview'>('edit')
               {{ t('bookingPages.storage.answers') }}
             </p>
             <UiCheckbox
-              v-else
+              v-else-if="page.kind !== 'event'"
               v-model="draft.detailsInEvent"
               :label="t('bookingPages.fields.inEvent')"
               :description="t('bookingPages.fields.inEventHint')"

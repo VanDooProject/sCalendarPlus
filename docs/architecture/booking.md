@@ -112,7 +112,33 @@ With mail on, the confirmation is sent from the request's data, so name and addr
 
 Limits: events other people add to the remote calendar between steps 1 and 3 are not noticed. Two accounts that connect the same remote calendar have separate links, so their pages do not lock each other out during these seconds.
 
-## 7. Embedding
+## 7. Registration for events
+
+A page of the kind `event` has no opening hours. Guests register for events of its calendar whose date is fixed, for example a workshop. The kind is chosen when a page is created and stays. Code: `RegistrationService`, `RegistrationSeats`, `RegistrationDates`.
+
+- **Template**: the page holds title, form, rules and privacy notice for any number of linked events (up to 200). "Duplicate" copies a page with its form for another kind of workshop.
+- **Dates**: a single event is one date, a series one per occurrence within `max_days_ahead`. Only events with times in the page's calendar count, and an event belongs to at most one page. A date is known by its key, `{eventId}` or `{eventId}:{recurrenceId}`; `/book/{slug}?date={key}` opens the page with it.
+- **Places**: `max_attendees` of the page, or the event's own number. Only confirmed guests count. Every registration locks the event, so a date is never overbooked. Lowering the number takes no place away.
+- **Deadline**: `min_notice_minutes` before the start.
+
+| Status | When | Then |
+|---|---|---|
+| `confirmed` | a place is free and the page needs no approval, or a manager approved | counts as a place |
+| `pending` | the page needs approval | a manager approves or declines, with a message |
+| `waitlisted` | the date is full and the page has a waiting list | without approval the first one moves up as soon as a place is free; with approval a manager decides |
+| `declined` | a manager declined | can still be approved |
+
+Without a waiting list a full date answers `409 conflict`, and so does approving beyond the maximum.
+
+**The guest** sees status and message through the link they got when registering, and by mail if the instance sends mail. We store only a hash of the link's token, so later mails can't repeat the link and refer to the first one.
+
+**In the calendar**: registrations belong to the event but are not written into it. Its dialog shows the numbers to everyone who may see the details, and the names to managers, or to all readers with `name_in_event`. Feeds, CalDAV and share links contain neither.
+
+**Changes of the event**: registrations follow it when it moves, when its series changes, and to the new series after "this and following". If an occurrence no longer exists or is deleted, its registrations count as cancelled, without a mail; "Cancel date" on the page deletes it too, but tells the guests. Unlinking an event closes registration and keeps the guests.
+
+**Guests' data** follows §5, counted from the guest's date; the shared event is never changed. Remote-only storage (§6) is not possible.
+
+## 8. Embedding
 
 ```html
 <div data-scal-booking="first-visit" data-title="First visit" data-theme="light" data-lang="de"></div>
@@ -128,14 +154,14 @@ Security:
 - Messages to the website carry the height or "booked", no personal data.
 - Any website can embed any public page; there is no list of allowed domains.
 
-## 8. Abuse
+## 9. Abuse
 
 The public endpoints are rate limited per client IP: reading and cancelling 120/min, booking 20 and uploading files 30 per 10 minutes (`RateLimiting__BookingRead__*`, `RateLimiting__BookingCreate__*`, `RateLimiting__BookingUpload__*`). A page holds at most `Booking__Files__MaxPendingPerPage` (100) uploaded files that nobody has booked with yet. One address can also book at most 20 appointments a day (§5). There is no captcha; `max per day` limits the damage of someone filling a calendar.
 
-## 9. Plans
+## 10. Plans
 
-The plan of the calendar's owner allows a number of visible fields besides the name (`booking_form_fields`, Free 3), of fields with `showIf` (`booking_form_flows`, Free 0), of file fields (`booking_form_files`, Free 0) and of remote-only pages (`remote_booking_pages`, Free 0). Saving a page that gains more answers `402 plan_limit_reached`. What a page has already stays after a downgrade. Rule: `PlanLimits.CheckBookingPage`.
+The plan of the calendar's owner allows a number of visible fields besides the name (`booking_form_fields`, Free 3), of fields with `showIf` (`booking_form_flows`, Free 0), of file fields (`booking_form_files`, Free 0) and of remote-only pages (`remote_booking_pages`, Free 0). Saving a page that gains more answers `402 plan_limit_reached`. What a page has already stays after a downgrade. Registration has no limit of its own; its form counts like any other. Rule: `PlanLimits.CheckBookingPage`.
 
-## 10. Not included
+## 11. Not included
 
-Approval by the host before an appointment counts, payments, rescheduling by the guest (cancel and book again), several people per slot, choosing among several hosts, reminders.
+Approval of appointments (registrations have it, §7), payments, rescheduling by the guest (cancel and book again), several people per slot or registration, choosing among several hosts, reminders.

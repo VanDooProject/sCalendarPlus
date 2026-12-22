@@ -56,6 +56,14 @@ export const booking = {
   token: 'mock-booking-token',
 } as const
 
+/** The page for registrations of the same mocks: approval, 12 places and a waiting list; `full` is a full date. */
+export const workshop = {
+  pageId: '0192f2c4-0000-7000-8000-000000000802',
+  slug: 'pottery',
+  token: 'mock-registration-3',
+  full: '0192f2c4-0000-7000-8000-000000000912',
+} as const
+
 /**
  * Feed links and share links of the stateful MSW feed mocks
  * (frontend/packages/api-client/src/mocks/feeds.ts): the aggregate link "iPhone", a calendar link

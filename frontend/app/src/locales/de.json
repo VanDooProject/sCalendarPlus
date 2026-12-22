@@ -880,10 +880,56 @@
       "wrongType": "{name} ist keine PDF-, JPEG-, PNG- oder WebP-Datei.",
       "failed": "{name} konnte nicht hochgeladen werden. Bitte versuche es erneut.",
       "busy": "Gerade gibt es zu viele Uploads. Bitte versuche es später erneut."
+    },
+    "event": {
+      "pick": "Termin wählen",
+      "none": "Zurzeit gibt es keine Termine zum Anmelden.",
+      "seatsLeft": "Keine Plätze frei | Noch {count} Platz frei | Noch {count} Plätze frei",
+      "states": {
+        "waitlist": "Ausgebucht. Du kannst dich auf die Warteliste setzen.",
+        "full": "Ausgebucht",
+        "closed": "Anmeldung geschlossen"
+      },
+      "submit": "Anmelden",
+      "request": "Platz anfragen",
+      "joinWaitlist": "Auf die Warteliste setzen",
+      "waitlistNote": "Dieser Termin ist ausgebucht. Du meldest dich für die Warteliste an.",
+      "approvalNote": "Der Gastgeber bestätigt jede Anmeldung.",
+      "change": "Anderen Termin wählen",
+      "taken": "Dieser Termin ist nicht mehr verfügbar. Bitte wähle einen anderen; deine Angaben bleiben erhalten.",
+      "unavailable": "Der Termin dieses Links ist ausgebucht, geschlossen oder wird nicht mehr angeboten.",
+      "done": {
+        "confirmed": "Du bist angemeldet",
+        "pending": "Deine Anfrage wurde gesendet",
+        "waitlisted": "Du stehst auf der Warteliste"
+      },
+      "next": {
+        "pending": "Der Gastgeber muss deinen Platz noch bestätigen.",
+        "waitlisted": "Du kannst erst teilnehmen, wenn dein Platz bestätigt ist."
+      },
+      "doneEmail": "Wir haben dir eine E-Mail geschickt. Über den Link darin kannst du den Stand ansehen oder absagen.",
+      "doneKeepLink": "Bitte bewahre den Link zu deiner Anmeldung auf: Nur damit kannst du den Stand ansehen oder absagen.",
+      "open": "Anmeldung ansehen",
+      "message": "Nachricht des Gastgebers",
+      "status": {
+        "confirmed": "Dein Platz ist bestätigt.",
+        "pending": "Der Gastgeber hat noch nicht über deine Anmeldung entschieden.",
+        "waitlisted": "Du stehst auf der Warteliste.",
+        "declined": "Der Gastgeber hat deine Anmeldung abgelehnt.",
+        "cancelled": "Diese Anmeldung ist abgesagt."
+      },
+      "appointment": {
+        "cancel": "Anmeldung absagen",
+        "cancelTitle": "Diese Anmeldung absagen?",
+        "cancelText": "Dein Platz wird für andere frei. Das lässt sich nicht rückgängig machen.",
+        "keep": "Anmeldung behalten",
+        "started": "Die Veranstaltung hat bereits begonnen; die Anmeldung kann nicht mehr abgesagt werden.",
+        "bookAgain": "Alle Termine ansehen"
+      }
     }
   },
   "bookingPages": {
-    "intro": "Öffentliche Seiten, auf denen andere Termine in deinen Kalendern buchen.",
+    "intro": "Öffentliche Seiten, auf denen andere Termine in deinen Kalendern buchen oder sich für deine Veranstaltungen anmelden.",
     "new": "Neue Buchungsseite",
     "create": "Buchungsseite erstellen",
     "created": "Buchungsseite erstellt.",
@@ -902,7 +948,9 @@
       "appointments": "Termine",
       "form": "Formular",
       "settings": "Einstellungen",
-      "share": "Link und Website"
+      "share": "Link und Website",
+      "dates": "Termine",
+      "registrations": "Anmeldungen"
     },
     "general": {
       "title": "Allgemein",
@@ -1145,6 +1193,116 @@
       "flows": "Dieser Tarif erlaubt {max} Felder, die nur nach bestimmten Antworten erscheinen. Zeige sie immer an oder erweitere den Tarif des Kalendereigentümers.",
       "remote": "Dieser Tarif erlaubt {max} Buchungsseiten, die Termine nur in einem externen Kalender speichern. Speichere sie hier oder erweitere den Tarif des Kalendereigentümers.",
       "files": "Dieser Tarif erlaubt {max} Felder für Dateien. Entferne oder verstecke welche oder erweitere den Tarif des Kalendereigentümers."
+    },
+    "duplicate": "Duplizieren",
+    "kinds": {
+      "legend": "Was können Gäste hier tun?",
+      "appointment": "Einen Termin buchen",
+      "appointmentHint": "Sie wählen eine freie Zeit in deinem Kalender.",
+      "event": "Sich für Veranstaltungen anmelden",
+      "eventHint": "Für Workshops und Kurse: Der Termin steht fest, mehrere Gäste nehmen teil."
+    },
+    "registration": {
+      "title": "Anmeldung",
+      "description": "Gilt für alle Termine dieser Seite.",
+      "calendarHint": "Die Veranstaltungen kommen aus diesem Kalender.",
+      "locationHint": "Ein Ort oder ein Videolink. Wird Gästen angezeigt.",
+      "active": "Anmeldung ist möglich",
+      "activeHint": "Ausgeschaltet ist die Seite nicht verfügbar. Bestehende Anmeldungen bleiben.",
+      "maxAttendees": "Maximale Anzahl Gäste",
+      "maxAttendeesHint": "Pro Termin. Leer lassen für keine Begrenzung.",
+      "noticeHours": "Anmeldeschluss (Stunden vorher)",
+      "noticeHoursHint": "Bei 0 ist die Anmeldung bis zum Beginn möglich.",
+      "maxDaysAhead": "Serientermine, Tage im Voraus",
+      "maxDaysAheadHint": "Wie weit im Voraus wiederkehrende Veranstaltungen angeboten werden. Einzelne werden immer angeboten.",
+      "approval": "Ich bestätige jede Anmeldung",
+      "approvalHint": "Gäste sehen die Entscheidung über ihren Link, und per E-Mail, wenn diese Instanz E-Mails verschickt.",
+      "waitlist": "Warteliste für ausgebuchte Termine",
+      "waitlistHint": "Wird ein Platz frei, rückt der nächste Gast automatisch nach.",
+      "waitlistApprovalHint": "Wird ein Platz frei, entscheidest du, wer ihn bekommt.",
+      "names": "Namen der Gäste in der Veranstaltung anzeigen",
+      "namesHint": "Für alle, die den Kalender in dieser App lesen können. Wer ihn verwaltet, sieht sie immer."
+    },
+    "dates": {
+      "add": "Termin hinzufügen",
+      "addText": "Gäste können sich dann für diese Veranstaltung anmelden. Sie sehen den Titel der Seite, nicht den der Veranstaltung.",
+      "event": "Veranstaltung",
+      "newEvent": "Neue Veranstaltung erstellen",
+      "start": "Beginn",
+      "end": "Ende",
+      "repeat": "Wiederholen",
+      "repeats": {
+        "none": "Nicht wiederholen",
+        "weekly": "Jede Woche",
+        "biweekly": "Alle zwei Wochen",
+        "monthly": "Jeden Monat"
+      },
+      "count": "Anzahl der Termine",
+      "countHint": "Leer lassen für kein Ende.",
+      "maxHint": "Leer lassen, um die {count} Plätze der Seite zu verwenden.",
+      "added": "Gäste können sich jetzt für diese Veranstaltung anmelden.",
+      "linkedElsewhere": "Für diese Veranstaltung kann man sich schon auf einer anderen Buchungsseite anmelden.",
+      "emptyTitle": "Noch keine Termine",
+      "emptyText": "Füge eine Veranstaltung aus deinem Kalender hinzu oder erstelle eine. Eine wiederkehrende bietet jeden ihrer Termine an.",
+      "none": "Es gibt keine kommenden Termine.",
+      "states": {
+        "open": "Offen",
+        "waitlist": "Ausgebucht, Warteliste offen",
+        "full": "Ausgebucht",
+        "closed": "Geschlossen",
+        "cancelled": "Abgesagt"
+      },
+      "confirmed": "Keine Anmeldungen | {count} angemeldet | {count} angemeldet",
+      "confirmedOf": "{count} von {max} Plätzen vergeben",
+      "pending": "{count} warten auf Bestätigung",
+      "waitlisted": "{count} auf der Warteliste",
+      "copyLink": "Link kopieren",
+      "cancel": "Termin absagen",
+      "manage": "Anmeldungen verwalten",
+      "truncated": "Es werden nur die ersten 200 Termine angezeigt.",
+      "events": "Veranstaltungen",
+      "eventsText": "Daraus entstehen die Termine. Zeiten änderst du im Kalender; Anmeldungen ziehen mit um.",
+      "unlimited": "Unbegrenzte Plätze",
+      "places": "{count} Platz pro Termin | {count} Plätze pro Termin",
+      "max": "Plätze ändern",
+      "unlink": "Entfernen",
+      "problems": {
+        "other_calendar": "Diese Veranstaltung wurde in einen anderen Kalender verschoben, daher ist keine Anmeldung möglich.",
+        "all_day": "Das ist ein ganztägiges Ereignis. Gib ihm eine Anfangs- und Endzeit, damit man sich anmelden kann."
+      },
+      "message": "Nachricht an die Gäste (optional)",
+      "cancelTitle": "Diesen Termin absagen?",
+      "cancelText": "Er wird aus dem Kalender gelöscht und alle Anmeldungen werden abgesagt. Gäste werden per E-Mail informiert, wenn diese Instanz E-Mails verschickt; sonst sehen sie es nur über ihren Link.",
+      "cancelDone": "Termin abgesagt.",
+      "maxTitle": "Anzahl der Plätze ändern",
+      "maxText": "Niemand verliert seinen Platz, wenn du sie senkst.",
+      "maxDone": "Plätze geändert.",
+      "unlinkTitle": "Diese Veranstaltung von der Seite entfernen?",
+      "unlinkText": "Niemand kann sich mehr dafür anmelden. Die Veranstaltung und bestehende Anmeldungen bleiben.",
+      "unlinkDone": "Veranstaltung von der Seite entfernt."
+    },
+    "registrations": {
+      "date": "Termin",
+      "allDates": "Alle Termine",
+      "emptyTitle": "Noch keine Anmeldungen",
+      "emptyText": "Hier erscheinen angemeldete Gäste mit ihren Antworten.",
+      "status": {
+        "pending": "Wartet auf deine Bestätigung",
+        "waitlisted": "Auf der Warteliste",
+        "declined": "Abgelehnt"
+      },
+      "approve": "Bestätigen",
+      "decline": "Ablehnen",
+      "approveOf": "Anmeldung von {name} bestätigen",
+      "declineOf": "Anmeldung von {name} ablehnen",
+      "decideText": "Der Gast sieht die Entscheidung und deine Nachricht über seinen Link, und per E-Mail, wenn diese Instanz E-Mails verschickt und eine Adresse angegeben wurde.",
+      "approveDone": "Anmeldung bestätigt.",
+      "declineDone": "Anmeldung abgelehnt.",
+      "conflict": "Alle Plätze dieses Termins sind vergeben, oder die Anmeldung wurde inzwischen geändert.",
+      "cancelOf": "Anmeldung von {name} absagen",
+      "cancelText": "Der Platz wird frei. Der Gast wird per E-Mail informiert, wenn diese Instanz E-Mails verschickt und eine Adresse angegeben wurde; sonst gib bitte selbst Bescheid.",
+      "cancelled": "Anmeldung abgesagt.",
+      "message": "Deine Nachricht:"
     }
   },
   "icsImport": {

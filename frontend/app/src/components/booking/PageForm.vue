@@ -134,6 +134,9 @@ const numbers = [
   { member: 'maxDaysAhead', group: 'limit' },
   { member: 'maxPerDay', group: 'limit' },
 ] as const
+const kinds = ['appointment', 'event'] as const
+const isEvent = computed(() => draft.value.kind === 'event')
+const registrationNumbers = ['maxAttendees', 'noticeHours', 'maxDaysAhead'] as const
 const groups = ['time', 'buffer', 'limit'] as const
 </script>
 
@@ -150,10 +153,39 @@ const groups = ['time', 'buffer', 'limit'] as const
       :description="t('bookingPages.general.description')"
     >
       <div class="flex flex-col gap-5">
+        <fieldset v-if="isNew" class="grid gap-3 sm:grid-cols-2">
+          <legend class="mb-2 text-sm font-medium">{{ t('bookingPages.kinds.legend') }}</legend>
+          <label
+            v-for="kind in kinds"
+            :key="kind"
+            class="flex cursor-pointer gap-3 rounded-xl border border-border p-4 has-checked:border-primary has-checked:bg-surface-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+          >
+            <input
+              v-model="draft.kind"
+              type="radio"
+              name="booking-page-kind"
+              :value="kind"
+              class="mt-1 size-4 shrink-0 accent-primary"
+              :data-testid="`booking-page-kind-${kind}`"
+            />
+            <span class="flex flex-col gap-0.5">
+              <span class="text-sm font-medium">{{ t(`bookingPages.kinds.${kind}`) }}</span>
+              <span class="text-sm text-on-surface-muted">{{
+                t(`bookingPages.kinds.${kind}Hint`)
+              }}</span>
+            </span>
+          </label>
+        </fieldset>
         <UiField
           v-if="isNew"
           :label="t('bookingPages.general.calendar')"
-          :hint="t('bookingPages.general.calendarHint')"
+          :hint="
+            t(
+              isEvent
+                ? 'bookingPages.registration.calendarHint'
+                : 'bookingPages.general.calendarHint',
+            )
+          "
           :errors="message('calendarId')"
           required
         >
@@ -165,7 +197,7 @@ const groups = ['time', 'buffer', 'limit'] as const
           />
         </UiField>
         <div
-          v-if="storageOptions.length > 1 || draft.storage !== storedHere"
+          v-if="!isEvent && (storageOptions.length > 1 || draft.storage !== storedHere)"
           class="flex flex-col gap-3"
         >
           <UiField
@@ -190,7 +222,7 @@ const groups = ['time', 'buffer', 'limit'] as const
           </UiAlert>
         </div>
         <p
-          v-else-if="remoteCalendars.isSuccess.value"
+          v-else-if="!isEvent && remoteCalendars.isSuccess.value"
           class="text-sm text-on-surface-muted"
           data-testid="booking-storage-connect"
         >
@@ -219,7 +251,7 @@ const groups = ['time', 'buffer', 'limit'] as const
         />
         <UiField
           :label="t('bookingPages.general.name')"
-          :hint="t('bookingPages.general.nameHint')"
+          :hint="isEvent ? undefined : t('bookingPages.general.nameHint')"
           :errors="message('title')"
           required
         >
@@ -260,7 +292,13 @@ const groups = ['time', 'buffer', 'limit'] as const
         </UiField>
         <UiField
           :label="t('bookingPages.general.location')"
-          :hint="t('bookingPages.general.locationHint')"
+          :hint="
+            t(
+              isEvent
+                ? 'bookingPages.registration.locationHint'
+                : 'bookingPages.general.locationHint',
+            )
+          "
           :errors="message('location')"
         >
           <UiInput
@@ -274,14 +312,60 @@ const groups = ['time', 'buffer', 'limit'] as const
         </UiField>
         <UiCheckbox
           v-model="draft.active"
-          :label="t('bookingPages.general.active')"
-          :description="t('bookingPages.general.activeHint')"
+          :label="t(isEvent ? 'bookingPages.registration.active' : 'bookingPages.general.active')"
+          :description="
+            t(isEvent ? 'bookingPages.registration.activeHint' : 'bookingPages.general.activeHint')
+          "
           data-testid="booking-page-active"
         />
       </div>
     </SettingsCard>
 
     <SettingsCard
+      v-if="isEvent"
+      :title="t('bookingPages.registration.title')"
+      :description="t('bookingPages.registration.description')"
+    >
+      <div class="flex flex-col gap-6">
+        <div class="grid gap-5 sm:grid-cols-2">
+          <UiField
+            v-for="member in registrationNumbers"
+            :key="member"
+            :label="t(`bookingPages.registration.${member}`)"
+            :hint="t(`bookingPages.registration.${member}Hint`)"
+            :errors="message(member)"
+          >
+            <UiInput
+              v-model="draft[member]"
+              inputmode="decimal"
+              autocomplete="off"
+              :data-testid="`booking-page-${member}`"
+            />
+          </UiField>
+        </div>
+        <UiCheckbox
+          v-model="draft.requiresApproval"
+          :label="t('bookingPages.registration.approval')"
+          :description="t('bookingPages.registration.approvalHint')"
+          data-testid="booking-page-approval"
+        />
+        <UiCheckbox
+          v-model="draft.waitlist"
+          :label="t('bookingPages.registration.waitlist')"
+          :description="
+            t(
+              draft.requiresApproval
+                ? 'bookingPages.registration.waitlistApprovalHint'
+                : 'bookingPages.registration.waitlistHint',
+            )
+          "
+          data-testid="booking-page-waitlist"
+        />
+      </div>
+    </SettingsCard>
+
+    <SettingsCard
+      v-else
       :title="t('bookingPages.availability.title')"
       :description="t('bookingPages.availability.description')"
     >
@@ -444,8 +528,10 @@ const groups = ['time', 'buffer', 'limit'] as const
         <UiCheckbox
           v-if="draft.storage === storedHere"
           v-model="draft.nameInEvent"
-          :label="t('bookingPages.privacy.name')"
-          :description="t('bookingPages.privacy.nameHint')"
+          :label="t(isEvent ? 'bookingPages.registration.names' : 'bookingPages.privacy.name')"
+          :description="
+            t(isEvent ? 'bookingPages.registration.namesHint' : 'bookingPages.privacy.nameHint')
+          "
           data-testid="booking-page-name-in-event"
         />
       </div>

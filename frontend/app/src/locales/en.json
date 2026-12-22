@@ -880,10 +880,56 @@
       "wrongType": "{name} is not a PDF, JPEG, PNG or WebP file.",
       "failed": "{name} could not be uploaded. Please try again.",
       "busy": "Too many uploads at the moment. Please try again later."
+    },
+    "event": {
+      "pick": "Pick a date",
+      "none": "There are no dates to register for at the moment.",
+      "seatsLeft": "No places left | {count} place left | {count} places left",
+      "states": {
+        "waitlist": "Fully booked. You can join the waiting list.",
+        "full": "Fully booked",
+        "closed": "Registration is closed"
+      },
+      "submit": "Register",
+      "request": "Request a place",
+      "joinWaitlist": "Join the waiting list",
+      "waitlistNote": "This date is fully booked. You register for the waiting list.",
+      "approvalNote": "The host confirms every registration.",
+      "change": "Pick another date",
+      "taken": "This date is no longer available. Please pick another one; your answers are kept.",
+      "unavailable": "The date of this link is fully booked, closed or no longer offered.",
+      "done": {
+        "confirmed": "You are registered",
+        "pending": "Your request was sent",
+        "waitlisted": "You are on the waiting list"
+      },
+      "next": {
+        "pending": "The host still has to confirm your place.",
+        "waitlisted": "You can attend only once you have a confirmed place."
+      },
+      "doneEmail": "We sent you an email. With the link in it you can check the status or cancel.",
+      "doneKeepLink": "Please keep the link to your registration: it is the only way to check the status or cancel.",
+      "open": "View registration",
+      "message": "Message from the host",
+      "status": {
+        "confirmed": "Your place is confirmed.",
+        "pending": "The host has not decided about your registration yet.",
+        "waitlisted": "You are on the waiting list.",
+        "declined": "The host declined your registration.",
+        "cancelled": "This registration is cancelled."
+      },
+      "appointment": {
+        "cancel": "Cancel registration",
+        "cancelTitle": "Cancel this registration?",
+        "cancelText": "Your place becomes free for others. This cannot be undone.",
+        "keep": "Keep registration",
+        "started": "The event has already started; the registration can no longer be cancelled.",
+        "bookAgain": "See all dates"
+      }
     }
   },
   "bookingPages": {
-    "intro": "Public pages where others book appointments in your calendars.",
+    "intro": "Public pages where others book appointments in your calendars or register for your events.",
     "new": "New booking page",
     "create": "Create booking page",
     "created": "Booking page created.",
@@ -902,7 +948,9 @@
       "appointments": "Appointments",
       "form": "Form",
       "settings": "Settings",
-      "share": "Link and website"
+      "share": "Link and website",
+      "dates": "Dates",
+      "registrations": "Registrations"
     },
     "general": {
       "title": "General",
@@ -1145,6 +1193,116 @@
       "flows": "This plan allows {max} fields that appear only after a certain answer. Always show them, or upgrade the plan of the calendar's owner.",
       "remote": "This plan allows {max} booking pages that store appointments only in a remote calendar. Store them here, or upgrade the plan of the calendar's owner.",
       "files": "This plan allows {max} fields for files. Remove or hide some, or upgrade the plan of the calendar's owner."
+    },
+    "duplicate": "Duplicate",
+    "kinds": {
+      "legend": "What can guests do here?",
+      "appointment": "Book an appointment",
+      "appointmentHint": "They pick a free time in your calendar.",
+      "event": "Register for events",
+      "eventHint": "For workshops and courses: the date is fixed, several guests attend."
+    },
+    "registration": {
+      "title": "Registration",
+      "description": "Applies to every date on this page.",
+      "calendarHint": "The events come from this calendar.",
+      "locationHint": "A place or a video link. Shown to guests.",
+      "active": "Registration is open",
+      "activeHint": "Switched off, the page is not available. Existing registrations stay.",
+      "maxAttendees": "Maximum number of guests",
+      "maxAttendeesHint": "Per date. Leave empty for no limit.",
+      "noticeHours": "Registration closes (hours before)",
+      "noticeHoursHint": "0 keeps it open until the event starts.",
+      "maxDaysAhead": "Dates of series, days ahead",
+      "maxDaysAheadHint": "How far ahead recurring events are offered. Single events are always offered.",
+      "approval": "I approve every registration",
+      "approvalHint": "Guests see the decision on the page of their link, and by email if this instance sends mail.",
+      "waitlist": "Waiting list for full dates",
+      "waitlistHint": "When a place becomes free, the next guest gets it automatically.",
+      "waitlistApprovalHint": "When a place becomes free, you decide who gets it.",
+      "names": "Show the names of guests in the event",
+      "namesHint": "For everyone who can read the calendar in this app. Managers always see them."
+    },
+    "dates": {
+      "add": "Add date",
+      "addText": "Guests can then register for this event. They see the title of the page, not the one of the event.",
+      "event": "Event",
+      "newEvent": "Create a new event",
+      "start": "Start",
+      "end": "End",
+      "repeat": "Repeat",
+      "repeats": {
+        "none": "Does not repeat",
+        "weekly": "Every week",
+        "biweekly": "Every two weeks",
+        "monthly": "Every month"
+      },
+      "count": "Number of dates",
+      "countHint": "Leave empty for no end.",
+      "maxHint": "Leave empty to use the {count} places of the page.",
+      "added": "Guests can now register for this event.",
+      "linkedElsewhere": "Guests can already register for this event on another booking page.",
+      "emptyTitle": "No dates yet",
+      "emptyText": "Add an event of your calendar or create one. A recurring event offers every one of its dates.",
+      "none": "There are no coming dates.",
+      "states": {
+        "open": "Open",
+        "waitlist": "Full, waiting list open",
+        "full": "Full",
+        "closed": "Closed",
+        "cancelled": "Cancelled"
+      },
+      "confirmed": "No registrations | {count} registered | {count} registered",
+      "confirmedOf": "{count} of {max} places taken",
+      "pending": "{count} waiting for approval",
+      "waitlisted": "{count} on the waiting list",
+      "copyLink": "Copy link",
+      "cancel": "Cancel date",
+      "manage": "Manage registrations",
+      "truncated": "Only the first 200 dates are shown.",
+      "events": "Events",
+      "eventsText": "Where the dates come from. Change times in the calendar; registrations move along.",
+      "unlimited": "Unlimited places",
+      "places": "{count} place per date | {count} places per date",
+      "max": "Change places",
+      "unlink": "Remove",
+      "problems": {
+        "other_calendar": "This event was moved to another calendar, so guests cannot register for it.",
+        "all_day": "This is an all-day event. Give it a start and an end time so guests can register."
+      },
+      "message": "Message to the guests (optional)",
+      "cancelTitle": "Cancel this date?",
+      "cancelText": "It is deleted from the calendar and all registrations are cancelled. Guests are told by email if this instance sends mail; otherwise they see it only through their link.",
+      "cancelDone": "Date cancelled.",
+      "maxTitle": "Change the number of places",
+      "maxText": "Nobody loses a place when you lower it.",
+      "maxDone": "Places changed.",
+      "unlinkTitle": "Remove this event from the page?",
+      "unlinkText": "Nobody can register for it any more. The event and existing registrations stay.",
+      "unlinkDone": "Event removed from the page."
+    },
+    "registrations": {
+      "date": "Date",
+      "allDates": "All dates",
+      "emptyTitle": "No registrations yet",
+      "emptyText": "Guests who register appear here with their answers.",
+      "status": {
+        "pending": "Waiting for your approval",
+        "waitlisted": "On the waiting list",
+        "declined": "Declined"
+      },
+      "approve": "Approve",
+      "decline": "Decline",
+      "approveOf": "Approve registration of {name}",
+      "declineOf": "Decline registration of {name}",
+      "decideText": "The guest sees the decision and your message through their link, and by email if this instance sends mail and they gave an address.",
+      "approveDone": "Registration approved.",
+      "declineDone": "Registration declined.",
+      "conflict": "All places of this date are taken, or the registration was changed in the meantime.",
+      "cancelOf": "Cancel registration of {name}",
+      "cancelText": "The place becomes free. The guest is told by email if this instance sends mail and they gave an address; otherwise please tell them yourself.",
+      "cancelled": "Registration cancelled.",
+      "message": "Your message:"
     }
   },
   "icsImport": {

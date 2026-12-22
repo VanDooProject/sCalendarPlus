@@ -124,6 +124,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Webhooks (event created/updated/deleted, signed HMAC, retries) | v1 | Integrators; plan gate. |
 | ★ Audit log (who changed what, permissions changes) | MVP (record) / v1 (UI) | Must record from day one; can't backfill history. Retention is a plan gate. |
 | ★ Slack/Teams/Matrix notifications | later | Via webhooks first. |
+| Registration for events (workshops): maximum, approval, waiting list, series (implemented) | v1 | Requested; see [booking.md §7](../architecture/booking.md#7-registration-for-events). |
 | Booking pages: free times with buffers, custom forms, website embed (implemented) | v1 | Requested; see [booking.md](../architecture/booking.md). Possible Pro add-on, not gated yet. |
 
 ## 9. Billing and plans

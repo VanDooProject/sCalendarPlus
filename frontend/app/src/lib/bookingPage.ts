@@ -35,7 +35,15 @@ export interface DateHours {
 export const storedHere = 'here'
 export const disconnected = 'disconnected'
 
+/** `appointment`: guests pick a free time; `event`: they register for events. Fixed when creating. */
+export type PageKind = 'appointment' | 'event'
+
 export interface PageDraft {
+  kind: PageKind
+  requiresApproval: boolean
+  /** Guests per date; empty: unlimited. */
+  maxAttendees: string
+  waitlist: boolean
   calendarId: string
   storage: string
   /** Of all texts of the page, also of its form. */
@@ -68,6 +76,10 @@ export interface PageDraft {
 export function newPage(calendarId: string, timeZone: string, language: Locale): PageDraft {
   const office = () => [{ start: '09:00', end: '17:00' }]
   return {
+    kind: 'appointment',
+    requiresApproval: false,
+    maxAttendees: '',
+    waitlist: false,
     calendarId,
     storage: storedHere,
     language,
@@ -113,6 +125,10 @@ export function fromResponse(page: BookingPageResponse): PageDraft {
   const texts = (member: 'title' | 'description' | 'location') =>
     makeTexts((l) => (l === language ? page[member] : page.translations[l]?.[member]) ?? '')
   return {
+    kind: page.kind === 'event' ? 'event' : 'appointment',
+    requiresApproval: page.requiresApproval,
+    maxAttendees: text(page.maxAttendees),
+    waitlist: page.waitlist,
     calendarId: page.calendarId,
     storage: page.remoteOnly ? (page.remoteCalendarId ?? disconnected) : storedHere,
     language,
@@ -152,6 +168,7 @@ export type FormPart = Pick<SaveBookingPageRequest, 'fields' | 'defaultCountry' 
 export function toRequest(draft: PageDraft, form: FormPart): SaveBookingPageRequest {
   const { language } = draft
   const own = (texts: Texts) => mainText(texts, language) || null
+  const event = draft.kind === 'event'
   return {
     language,
     title: mainText(draft.title, language),
@@ -166,6 +183,9 @@ export function toRequest(draft: PageDraft, form: FormPart): SaveBookingPageRequ
     location: own(draft.location),
     active: draft.active,
     timeZone: draft.timeZone,
+    requiresApproval: event && draft.requiresApproval,
+    maxAttendees: event ? number(draft.maxAttendees) : null,
+    waitlist: event && draft.waitlist,
     durationMinutes: Number(draft.duration),
     slotIntervalMinutes: number(draft.interval),
     bufferBeforeMinutes: number(draft.bufferBefore) ?? 0,
@@ -236,21 +256,30 @@ export function validatePage(draft: PageDraft): Record<string, PageError> {
     if (ranges.some((r) => !r.start || !r.end || r.end <= r.start)) errors[path] = { key: 'hours' }
   }
 
+  const checkCommon = () => {
+    range('noticeHours', draft.noticeHours, 0, 2160, { decimals: true })
+    range('maxDaysAhead', draft.maxDaysAhead, 1, 365)
+    range('guestDataDays', draft.guestDataDays, 1, 1095, { optional: true })
+    if (draft.privacyUrl.trim() && !isWebAddress(draft.privacyUrl.trim()))
+      errors.privacyUrl = { key: 'url' }
+  }
+
   if (!draft.calendarId) errors.calendarId = { key: 'required' }
   if (!mainText(draft.title, draft.language)) errors.title = { key: 'required' }
   const slug = draft.slug.trim()
   if (slug && (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length < 3 || slug.length > 60))
     errors.slug = { key: 'slug' }
+  if (draft.kind === 'event') {
+    range('maxAttendees', draft.maxAttendees, 1, 10_000, { optional: true })
+    checkCommon()
+    return errors
+  }
   range('duration', draft.duration, 5, 1440)
   range('interval', draft.interval, 5, 1440, { optional: true })
   range('bufferBefore', draft.bufferBefore, 0, 1440)
   range('bufferAfter', draft.bufferAfter, 0, 1440)
-  range('noticeHours', draft.noticeHours, 0, 2160, { decimals: true })
-  range('maxDaysAhead', draft.maxDaysAhead, 1, 365)
   range('maxPerDay', draft.maxPerDay, 1, 1000, { optional: true })
-  range('guestDataDays', draft.guestDataDays, 1, 1095, { optional: true })
-  if (draft.privacyUrl.trim() && !isWebAddress(draft.privacyUrl.trim()))
-    errors.privacyUrl = { key: 'url' }
+  checkCommon()
   for (const day of weekdays) hours(`weekly.${day}`, draft.weekly[day])
   draft.dates.forEach((d, i) => {
     if (!d.date) errors[`dates.${i}`] = { key: 'date' }

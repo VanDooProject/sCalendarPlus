@@ -15,6 +15,7 @@ import {
 import type { EventResponse } from '@scalenderplus/api-client'
 import { UiButton, UiDialog } from '@scalenderplus/ui'
 import EventAccessExplain from '@/components/calendar/EventAccessExplain.vue'
+import EventRegistrations from '@/components/calendar/EventRegistrations.vue'
 import EventPermissions from '@/components/calendar/EventPermissions.vue'
 import { levelAtLeast } from '@/lib/calendarLevels'
 import { isEditable } from '@/lib/calendarView'
@@ -208,6 +209,7 @@ function onTabKey(event: KeyboardEvent) {
         <MapPin class="mt-0.5 size-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
         <dd>{{ event.location }}</dd>
       </div>
+      <EventRegistrations v-if="levelAtLeast(event.myLevel, 'read')" :event="event" />
       <div v-if="event.createdBy?.displayName" class="flex items-start gap-3">
         <dt class="sr-only">{{ t('calendar.details.createdBy') }}</dt>
         <UserRound class="mt-0.5 size-4 shrink-0 text-on-surface-muted" aria-hidden="true" />

@@ -1,24 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useQueryClient } from '@tanstack/vue-query'
 import { ArrowLeft, MailWarning } from '@lucide/vue'
 import { UiAlert, useToast } from '@scalenderplus/ui'
 import { api } from '@/api'
 import PageHeader from '@/components/PageHeader.vue'
 import PageForm from '@/components/booking/PageForm.vue'
-import { bookingKeys } from '@/composables/booking'
+import { bookingKeys, useBookingPage } from '@/composables/booking'
 import { useCalendars } from '@/composables/calendars'
 import { useEmailVerified } from '@/composables/session'
 import { call } from '@/lib/apiError'
-import { formRequest, newField } from '@/lib/bookingForm'
-import { newPage, toRequest, type PageDraft } from '@/lib/bookingPage'
+import { formFromResponse, formRequest, newField } from '@/lib/bookingForm'
+import { fromResponse, newPage, toRequest, type PageDraft } from '@/lib/bookingPage'
 import { isLocale, makeTexts } from '@/lib/bookingTexts'
 import { canManageCalendar } from '@/lib/calendarLevels'
 import { browserTimeZone } from '@/lib/timeZones'
 
 const { t, locale } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const queryClient = useQueryClient()
@@ -37,19 +38,23 @@ function browserCountry(): string {
 const usable = computed(() =>
   (calendars.data.value ?? []).filter((c) => canManageCalendar(c.myLevel) && !c.frozen),
 )
-/** Waits for the calendars, so the first one is preselected. */
-const initial = computed(() =>
-  calendars.data.value
-    ? newPage(
-        usable.value[0]?.id ?? '',
-        usable.value[0]?.defaultTimeZone ?? browserTimeZone(),
-        isLocale(locale.value) ? locale.value : 'en',
-      )
-    : null,
-)
+/** `?copy={id}`: starts with the settings and the form of another page. */
+const copyId = computed(() => (typeof route.query.copy === 'string' ? route.query.copy : ''))
+const copied = useBookingPage(copyId)
+const source = computed(() => (copyId.value ? copied.data.value?.page : undefined))
+/** Waits for the calendars, so the first one is preselected, and for the page to copy. */
+const initial = computed(() => {
+  if (!calendars.data.value || (copyId.value && copied.isPending.value)) return null
+  if (source.value) return { ...fromResponse(source.value), slug: '', dates: [] }
+  return newPage(
+    usable.value[0]?.id ?? '',
+    usable.value[0]?.defaultTimeZone ?? browserTimeZone(),
+    isLocale(locale.value) ? locale.value : 'en',
+  )
+})
 
 /** The form starts with the email address; the form tab follows. */
-const form = () => ({
+const newForm = () => ({
   fields: [
     newField(
       'email',
@@ -62,13 +67,18 @@ const form = () => ({
 })
 
 async function save(draft: PageDraft) {
-  const body = toRequest(draft, formRequest(form(), draft.language))
+  const form = source.value ? formFromResponse(source.value) : newForm()
+  const body = toRequest(draft, formRequest(form, draft.language))
   const { data } = await call(
-    api.POST('/api/v1/booking-pages', { body: { ...body, calendarId: draft.calendarId } }),
+    api.POST('/api/v1/booking-pages', {
+      body: { ...body, kind: draft.kind, calendarId: draft.calendarId },
+    }),
   )
   await queryClient.invalidateQueries({ queryKey: bookingKeys.pages, exact: true })
   toast.success(t('bookingPages.created'))
-  await router.push({ name: 'booking-form', params: { pageId: data.id } })
+  // A copied form is ready: next come the dates.
+  const next = source.value && draft.kind === 'event' ? 'booking-dates' : 'booking-form'
+  await router.push({ name: next, params: { pageId: data.id } })
 }
 </script>
 
@@ -87,6 +97,7 @@ async function save(draft: PageDraft) {
     </UiAlert>
     <PageForm
       v-if="initial"
+      :key="copyId"
       :initial="initial"
       is-new
       :submit-label="t('bookingPages.create')"
