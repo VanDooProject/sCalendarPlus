@@ -32,7 +32,7 @@ const limitKey = computed(() =>
     ? problem.value.key
     : 'unknown',
 )
-const otherOwner = computed(() => offer.value?.owner === 'other')
+const otherOwner = computed(() => ['other', 'organization'].includes(offer.value?.owner ?? ''))
 
 const title = computed(() =>
   problem.value?.kind === 'feature'
@@ -120,7 +120,9 @@ function notNow() {
       <p data-testid="paywall-plan">{{ planSentence }}</p>
       <p v-if="benefit" class="font-medium" data-testid="paywall-benefit">{{ benefit }}</p>
       <p v-if="otherOwner" class="text-on-surface-muted" data-testid="paywall-owner-only">
-        {{ t('paywall.ownerOnly') }}
+        {{
+          offer?.owner === 'organization' ? t('paywall.organizationOnly') : t('paywall.ownerOnly')
+        }}
       </p>
       <p
         v-if="comingSoon"

@@ -66,10 +66,10 @@ Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator 
 
 `id (UUIDv7) PK, user_id FK → users (cascade), endpoint varchar(2048) unique, p256dh bytea, auth bytea, created_at` — index `(user_id)`. A browser that gets the user's notifications. `endpoint` is a secret URL of the browser vendor's push service.
 
-### `organizations` (v1, Team plan)
+### `organizations` (Team plan)
 
-`id, name, slug unique, billing_subject_id, created_by`.
-`organization_members(org_id, user_id, role [owner|admin|member], PK(org_id,user_id))`.
+`id, name (≤ 100), created_by, created_at, updated_at`. The organization itself is the billing subject of its groups.
+`organization_members(organization_id, user_id, role [0 member, 1 admin, 2 owner], joined_at, PK(organization_id, user_id))`. Membership gives no access to calendars.
 
 ### `groups`
 
@@ -77,8 +77,8 @@ Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator 
 |---|---|---|
 | id | uuid PK | |
 | name, description | text | name ≤ 100, description ≤ 1000 (null = none) |
-| organization_id | uuid null | Team plan (FK added with `organizations`) |
-| owner_user_id | uuid FK → users (restrict) | **billing owner**: one of the role-owners; plan of this user governs when no org |
+| organization_id | uuid null | FK → organizations (restrict); set: the organization's plan governs |
+| owner_user_id | uuid FK → users (restrict) | **billing owner**: one of the role-owners; the plan of this user governs without an organization |
 | acl_version | bigint | bumped on grants/overrides naming the group |
 | frozen_at | timestamptz null | over plan limit: no invites/role changes |
 | member_list_visibility | smallint | 0 all members (default), 1 members and above (hidden from viewers) |
@@ -352,10 +352,10 @@ Events are never deleted because of their age. Each statement handles 1,000 rows
 
 ### `erasures` (repeating deletions after a restore)
 
-`kind (account|group|calendar|event|booking), subject_id uuid, erased_at` — PK `(kind, subject_id)`, index `(erased_at)`. Ids only, no names or addresses. Written in the transaction of every final deletion: accounts by the purge, groups and calendars when they are deleted, events by `retention.trim` (an event deleted by its user is only marked until then), bookings when the host deletes a guest's data or the booking page (deletion by age repeats itself). Events that go with their calendar get no row of their own.
+`kind (account|organization|group|calendar|event|booking), subject_id uuid, erased_at` — PK `(kind, subject_id)`, index `(erased_at)`. Ids only, no names or addresses. Written in the transaction of every final deletion: accounts by the purge, organizations, groups and calendars when they are deleted, events by `retention.trim` (an event deleted by its user is only marked until then), bookings when the host deletes a guest's data or the booking page (deletion by age repeats itself). Events that go with their calendar get no row of their own.
 
 A restored backup can bring deleted subjects back. The restore copies the newer `erasures` rows into the restored database; `migrate`, which runs before api and worker start, then repeats those deletions with the code of the original deletion (`ErasureReplay`; no second goodbye email). The same step alone: api command `reapply-erasures` (repeatable, logs counts and ids only, exit code 1 on failure). A failure fails the deployment.
 
-What was deleted together with an account or group has a record of its own. If such a subject still owns a calendar or is the only member of a group after those were repeated, that calendar or group was handed over after the backup, and deleting it would destroy someone else's data. The subject is then kept and logged as a warning on every `migrate`, until the operator has decided ([runbook.md §3](../deployment/runbook.md#3-restore)).
+What was deleted together with an account or group has a record of its own. If such a subject still owns a calendar or is the only member of a group or an organization after those were repeated, that calendar, group or organization was handed over after the backup, and deleting it would destroy someone else's data. The subject is then kept and logged as a warning on every `migrate`, until the operator has decided ([runbook.md §3](../deployment/runbook.md#3-restore)).
 
 Everything else with personal data needs no kind of its own: sessions, passkeys, linked logins, tokens, app passwords, connected accounts, notifications, push subscriptions, reminders and exports go with the account; the sync log, share links, abuse reports, attendees, older versions, subscriptions, booking pages and web page imports with the calendar or event; webhooks with their owner. A new table without such a foreign key needs a kind here. Single rows a user removed after the backup (e.g. a session or a feed link) do come back with it.

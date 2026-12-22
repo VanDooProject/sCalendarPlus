@@ -20,6 +20,15 @@
 
 A seat is a distinct user who can **create or change content** in any org-owned calendar — effective `Lc ≥ contribute` via role default *or* direct grant, or holding an `edit` override on an org event (otherwise individual grants/overrides to viewers would bypass seats). **Read-only people are free** up to 10 × seats; beyond that each further 10 read-only people count as one seat. Clubs with 200 members and 8 organizers pay for 8 seats. This is a deliberate differentiator against per-user pricing.
 
+### Organizations
+
+- An organization is the billing subject of the groups brought into it; their calendars, members and overrides count against its plan, no longer against the plan of the group's billing owner. Personal calendars never belong to one.
+- It has owners (subscription, name, deletion, roles), admins (groups, members, usage) and members. None of them gets access to calendars by it: access only comes from the groups, grants and overrides.
+- Only an organization with Team (or on a self-hosted instance) takes groups, and there is no trial: otherwise each new organization would come with another set of Free limits.
+- A group is brought in by its billing owner, who keeps that role and pays again when the group is taken out.
+- When the subscription ends, the groups stay in and the Free limits apply as after any downgrade. Which calendars and groups stay active cannot be chosen for an organization: the oldest do.
+- Organizations are offered only where the Team prices are configured.
+
 ## Limits
 
 | Limit / feature | Free | Pro | Team (per organization) | Why this number |

@@ -81,10 +81,8 @@ public sealed class ImportSourceService(
             var (plan, limits) = await LimitsAsync(billingOwner, ct).ConfigureAwait(false);
             if (limits.Sources is { } max)
             {
-                var used = await db.WebImportSources.CountAsync(
-                    s => db.Calendars.Any(c => c.Id == s.CalendarId
-                        && (c.OwnerUserId == billingOwner || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == billingOwner))),
-                    ct).ConfigureAwait(false);
+                var billed = db.CalendarsBilledTo(billingOwner);
+                var used = await db.WebImportSources.CountAsync(s => billed.Any(c => c.Id == s.CalendarId), ct).ConfigureAwait(false);
                 if (used >= max)
                 {
                     throw ImportErrors.TooManySources(plan, max, used);

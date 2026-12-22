@@ -30,7 +30,7 @@ public static partial class ReapplyErasuresCommand
         {
             host.Services.GetRequiredService<IStartupValidator>().Validate();
             var result = await host.Services.GetRequiredService<ErasureReplay>().RunAsync(cancellationToken).ConfigureAwait(false);
-            LogDone(logger, result.Accounts, result.Groups, result.Calendars, result.Events, result.Bookings);
+            LogDone(logger, result.Accounts, result.Organizations, result.Groups, result.Calendars, result.Events, result.Bookings);
             if (result.KeptBack.Count > 0)
             {
                 LogKeptBack(logger, string.Join(", ", result.KeptBack));
@@ -47,10 +47,10 @@ public static partial class ReapplyErasuresCommand
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Deletions repeated: {Accounts} accounts, {Groups} groups, {Calendars} calendars, {Events} events, {Bookings} bookings")]
-    private static partial void LogDone(ILogger logger, int accounts, int groups, int calendars, int events, int bookings);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Deletions repeated: {Accounts} accounts, {Organizations} organizations, {Groups} groups, {Calendars} calendars, {Events} events, {Bookings} bookings")]
+    private static partial void LogDone(ILogger logger, int accounts, int organizations, int groups, int calendars, int events, int bookings);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Not deleted, because they own calendars or groups in this backup that were not deleted: {Subjects}. See docs/deployment/runbook.md, Restore")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Not deleted, because they own calendars, groups or organizations in this backup that were not deleted: {Subjects}. See docs/deployment/runbook.md, Restore")]
     private static partial void LogKeptBack(ILogger logger, string subjects);
 
     [LoggerMessage(Level = LogLevel.Critical, Message = "Repeating deletions failed")]

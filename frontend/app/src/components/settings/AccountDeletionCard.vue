@@ -18,7 +18,7 @@ import { accountDeletionKey, formatPurgeDate } from '@/lib/accountDeletion'
 
 /**
  * Danger zone of the account settings (api.md "Account deletion"): what blocks deleting the account
- * (groups I own alone, calendars I share), the 14-day grace period, the request confirmed with the
+ * (groups and organizations I own alone, calendars I share), the 14-day grace period, the request confirmed with the
  * password or a code (`DELETE /me`), and cancelling a scheduled deletion.
  */
 const { t, locale } = useI18n()
@@ -79,13 +79,15 @@ async function cancel() {
 }
 
 function blockerLink(blocker: AccountDeletionBlocker) {
+  if (blocker.type === 'organization')
+    return { name: 'organization', params: { organizationId: blocker.id } }
   return blocker.type === 'group'
     ? { name: 'group-members', params: { groupId: blocker.id } }
     : { name: 'calendar-settings', params: { calendarId: blocker.id } }
 }
 
 function blockerText(blocker: AccountDeletionBlocker) {
-  return blocker.type === 'group'
+  return blocker.type === 'group' || blocker.type === 'organization'
     ? t('accountDeletion.blockers.group', blocker.count)
     : t('accountDeletion.blockers.calendar', blocker.count)
 }
@@ -141,7 +143,7 @@ function blockerText(blocker: AccountDeletionBlocker) {
               data-testid="account-deletion-blocker"
             >
               <Users
-                v-if="blocker.type === 'group'"
+                v-if="blocker.type !== 'calendar'"
                 class="mt-0.5 size-4 shrink-0 text-on-surface-muted"
                 aria-hidden="true"
               />

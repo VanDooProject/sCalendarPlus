@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Reminders;
@@ -75,12 +76,14 @@ public sealed class EventWriter(IAppDbContext db, IActorContext actor, IJobSched
     /// Deletes the revisions that were replaced by a newer one before <paramref name="before"/>, for the events in
     /// calendars whose plan subject is <paramref name="billingOwnerId"/>. The newest revision of an event always stays.
     /// </summary>
-    public Task<int> TrimHistoryAsync(Guid billingOwnerId, Instant before, CancellationToken cancellationToken) =>
-        db.EventRevisions
+    public Task<int> TrimHistoryAsync(Guid billingOwnerId, Instant before, CancellationToken cancellationToken)
+    {
+        var calendars = db.CalendarsBilledTo(billingOwnerId);
+        return db.EventRevisions
             .Where(r => db.EventRevisions.Any(n => n.EventId == r.EventId && n.Revision > r.Revision && n.CreatedAt < before)
-                && db.Events.Any(e => e.Id == r.EventId && db.Calendars.Any(c => c.Id == e.CalendarId
-                    && (c.OwnerUserId == billingOwnerId || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == billingOwnerId)))))
+                && db.Events.Any(e => e.Id == r.EventId && calendars.Any(c => c.Id == e.CalendarId)))
             .ExecuteDeleteAsync(cancellationToken);
+    }
 
     /// <summary>
     /// Logs a change of the (tracked) event's permissions — overrides or <c>has_overrides</c> — as <c>acl</c>: sync

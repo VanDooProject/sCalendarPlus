@@ -20,6 +20,7 @@ import {
   resetMockReminders,
   resetMockWebhooks,
   resetMockWebImports,
+  resetMockOrganizations,
 } from '@scalenderplus/api-client/mocks'
 
 /**
@@ -34,6 +35,7 @@ export function useMockApi() {
     resetMockAuth()
     resetMockApiTokens()
     resetMockGroups()
+    resetMockOrganizations()
     resetMockCalendars()
     resetMockBookings()
     resetMockAccount()

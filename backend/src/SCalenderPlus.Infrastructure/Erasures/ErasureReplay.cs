@@ -5,15 +5,16 @@ using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Groups;
+using SCalenderPlus.Application.Organizations;
 using SCalenderPlus.Infrastructure.Persistence;
 
 namespace SCalenderPlus.Infrastructure.Erasures;
 
 /// <summary>What a replay deleted again.</summary>
 /// <param name="KeptBack">Accounts and groups it left alone (<c>kind id</c>), see <see cref="ErasureReplay"/>.</param>
-public sealed record ErasureReplayResult(int Accounts, int Groups, int Calendars, int Events, int Bookings, IReadOnlyList<string> KeptBack)
+public sealed record ErasureReplayResult(int Accounts, int Organizations, int Groups, int Calendars, int Events, int Bookings, IReadOnlyList<string> KeptBack)
 {
-    public int Total => Accounts + Groups + Calendars + Events + Bookings;
+    public int Total => Accounts + Organizations + Groups + Calendars + Events + Bookings;
 }
 
 /// <summary>
@@ -34,6 +35,7 @@ public sealed class ErasureReplay(IServiceScopeFactory scopes)
         ArgumentNullException.ThrowIfNull(db);
         return await Subjects(db, ErasureKinds.Calendar).AnyAsync(cancellationToken).ConfigureAwait(false)
             || await Subjects(db, ErasureKinds.Group).AnyAsync(cancellationToken).ConfigureAwait(false)
+            || await Subjects(db, ErasureKinds.Organization).AnyAsync(cancellationToken).ConfigureAwait(false)
             || await Subjects(db, ErasureKinds.Account).AnyAsync(cancellationToken).ConfigureAwait(false)
             || await Subjects(db, ErasureKinds.Booking).AnyAsync(cancellationToken).ConfigureAwait(false)
             || await Subjects(db, ErasureKinds.Event).AnyAsync(cancellationToken).ConfigureAwait(false);
@@ -45,6 +47,8 @@ public sealed class ErasureReplay(IServiceScopeFactory scopes)
         var calendars = await RepeatAsync(ErasureKinds.Calendar, (s, id, ct) => s.GetRequiredService<CalendarService>().EraseAsync(id, ct), cancellationToken).ConfigureAwait(false);
         var keptBack = new List<string>();
         var groups = await RepeatAsync(ErasureKinds.Group, (s, id, ct) => s.GetRequiredService<GroupService>().EraseAsync(id, ct), cancellationToken, keptBack).ConfigureAwait(false);
+        // Its groups are kept and billed to their billing owners, as they were when it was deleted.
+        var organizations = await RepeatAsync(ErasureKinds.Organization, (s, id, ct) => s.GetRequiredService<OrganizationAccountPurge>().EraseAsync(id, ct), cancellationToken).ConfigureAwait(false);
         var accounts = await RepeatAsync(ErasureKinds.Account, (s, id, ct) => s.GetRequiredService<AccountPurgeService>().RepeatAsync(id, ct), cancellationToken, keptBack).ConfigureAwait(false);
         var bookings = await RepeatAsync(ErasureKinds.Booking, (s, id, ct) => s.GetRequiredService<BookingGuestData>().EraseAsync(id, ct), cancellationToken).ConfigureAwait(false);
         var scope = scopes.CreateAsyncScope();
@@ -53,7 +57,7 @@ public sealed class ErasureReplay(IServiceScopeFactory scopes)
             var events = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlAsync(
                 $"DELETE FROM events USING erasures WHERE erasures.kind = {ErasureKinds.Event} AND erasures.subject_id = events.id",
                 cancellationToken).ConfigureAwait(false);
-            return new ErasureReplayResult(accounts, groups, calendars, events, bookings, keptBack);
+            return new ErasureReplayResult(accounts, organizations, groups, calendars, events, bookings, keptBack);
         }
     }
 
@@ -64,6 +68,7 @@ public sealed class ErasureReplay(IServiceScopeFactory scopes)
         {
             ErasureKinds.Account => db.Users.Where(u => erased.Contains(u.Id)).Select(u => u.Id),
             ErasureKinds.Group => db.Groups.Where(g => erased.Contains(g.Id)).Select(g => g.Id),
+            ErasureKinds.Organization => db.Organizations.Where(o => erased.Contains(o.Id)).Select(o => o.Id),
             ErasureKinds.Booking => db.Bookings.Where(b => erased.Contains(b.Id)).Select(b => b.Id),
             ErasureKinds.Calendar => db.Calendars.Where(c => erased.Contains(c.Id)).Select(c => c.Id),
             _ => db.Database.SqlQuery<Guid>($"SELECT e.id AS \"Value\" FROM events e JOIN erasures x ON x.subject_id = e.id AND x.kind = {ErasureKinds.Event}"),
@@ -74,7 +79,8 @@ public sealed class ErasureReplay(IServiceScopeFactory scopes)
     private static IQueryable<Guid> StillOwning(AppDbContext db, string kind) => kind == ErasureKinds.Group
         ? Subjects(db, kind).Where(id => db.Calendars.Any(c => c.OwnerGroupId == id))
         : Subjects(db, kind).Where(id => db.Calendars.Any(c => c.OwnerUserId == id)
-            || db.GroupMembers.Any(m => m.UserId == id && !db.GroupMembers.Any(o => o.GroupId == m.GroupId && o.UserId != id)));
+            || db.GroupMembers.Any(m => m.UserId == id && !db.GroupMembers.Any(o => o.GroupId == m.GroupId && o.UserId != id))
+            || db.OrganizationMembers.Any(m => m.UserId == id && !db.OrganizationMembers.Any(o => o.OrganizationId == m.OrganizationId && o.UserId != id)));
 
     private async Task<int> RepeatAsync(
         string kind,

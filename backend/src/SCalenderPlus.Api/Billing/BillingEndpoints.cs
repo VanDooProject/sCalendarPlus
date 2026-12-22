@@ -37,10 +37,28 @@ public sealed record SubscriptionResponse(string Plan, string Interval, string S
 /// <param name="Subscription">The current subscription, else the last one that ended; null if there never was one.</param>
 /// <param name="CheckoutAvailable">A subscription can be started now.</param>
 /// <param name="PortalAvailable">The customer portal can be opened.</param>
-public sealed record BillingResponse(SubscriptionResponse? Subscription, bool CheckoutAvailable, bool PortalAvailable);
+public sealed record BillingResponse(SubscriptionResponse? Subscription, bool CheckoutAvailable, bool PortalAvailable)
+{
+    public static BillingResponse From(BillingOverview overview)
+    {
+        ArgumentNullException.ThrowIfNull(overview);
+        return new(
+            overview.Subscription is null ? null : SubscriptionResponse.From(overview.Subscription),
+            overview.CheckoutAvailable,
+            overview.PortalAvailable);
+    }
+}
 
 /// <param name="Interval"><c>month</c> or <c>year</c>.</param>
-public sealed record CheckoutSessionRequest([property: JsonRequired] string Interval);
+public sealed record CheckoutSessionRequest([property: JsonRequired] string Interval)
+{
+    internal BillingInterval ParseInterval() => Interval switch
+    {
+        "month" => BillingInterval.Month,
+        "year" => BillingInterval.Year,
+        _ => throw Validation.Failed("interval", "Use month or year."),
+    };
+}
 
 /// <param name="Url">Hosted page of the payment provider; send the browser there.</param>
 public sealed record HostedPageResponse(Uri Url);
@@ -82,28 +100,14 @@ internal static class BillingEndpoints
         endpoints.MapPost(StripeWebhookPath, WebhookAsync).AllowAnonymous().DisableCsrfProtection().ExcludeFromDescription()
             .WithMetadata(new RequestSizeLimitAttribute(WebhookMaxBytes));
 
-    private static async Task<Ok<BillingResponse>> GetAsync(ClaimsPrincipal principal, BillingService billing, CancellationToken cancellationToken)
-    {
-        var overview = await billing.GetAsync(principal.UserId(), cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok(new BillingResponse(
-            overview.Subscription is null ? null : SubscriptionResponse.From(overview.Subscription),
-            overview.CheckoutAvailable,
-            overview.PortalAvailable));
-    }
+    private static async Task<Ok<BillingResponse>> GetAsync(ClaimsPrincipal principal, BillingService billing, CancellationToken cancellationToken) =>
+        TypedResults.Ok(BillingResponse.From(await billing.GetAsync(BillingAccount.User(principal.UserId()), cancellationToken).ConfigureAwait(false)));
 
-    private static async Task<Ok<HostedPageResponse>> CheckoutAsync(CheckoutSessionRequest request, ClaimsPrincipal principal, BillingService billing, CancellationToken cancellationToken)
-    {
-        var interval = request.Interval switch
-        {
-            "month" => BillingInterval.Month,
-            "year" => BillingInterval.Year,
-            _ => throw Validation.Failed("interval", "Use month or year."),
-        };
-        return TypedResults.Ok(new HostedPageResponse(await billing.CheckoutAsync(principal.UserId(), interval, cancellationToken).ConfigureAwait(false)));
-    }
+    private static async Task<Ok<HostedPageResponse>> CheckoutAsync(CheckoutSessionRequest request, ClaimsPrincipal principal, BillingService billing, CancellationToken cancellationToken) =>
+        TypedResults.Ok(new HostedPageResponse(await billing.CheckoutAsync(BillingAccount.User(principal.UserId()), principal.UserId(), request.ParseInterval(), cancellationToken: cancellationToken).ConfigureAwait(false)));
 
     private static async Task<Ok<HostedPageResponse>> PortalAsync(ClaimsPrincipal principal, BillingService billing, CancellationToken cancellationToken) =>
-        TypedResults.Ok(new HostedPageResponse(await billing.PortalAsync(principal.UserId(), cancellationToken).ConfigureAwait(false)));
+        TypedResults.Ok(new HostedPageResponse(await billing.PortalAsync(BillingAccount.User(principal.UserId()), principal.UserId(), cancellationToken).ConfigureAwait(false)));
 
     private static async Task<IResult> WebhookAsync(HttpRequest request, IBillingProvider provider, SubscriptionSync sync, CancellationToken cancellationToken)
     {

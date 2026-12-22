@@ -13,8 +13,8 @@ namespace SCalenderPlus.Application.Billing;
 internal static class SubscriptionQueries
 {
     /// <summary>The subject's subscriptions that grant their plan now (<see cref="Subscription.Grants"/>).</summary>
-    public static IQueryable<Subscription> EntitledOf(this IQueryable<Subscription> subscriptions, BillingSubjectType type, Guid subjectId) =>
-        subscriptions.Where(s => s.SubjectType == type && s.SubjectId == subjectId
+    public static IQueryable<Subscription> EntitledOf(this IQueryable<Subscription> subscriptions, Guid subjectId) =>
+        subscriptions.Where(s => s.SubjectId == subjectId
             && (s.Status == SubscriptionStatus.Trialing || s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.PastDue));
 }
 
@@ -139,7 +139,7 @@ public sealed partial class SubscriptionSync(IAppDbContext db, IBillingProvider 
     /// the first time.
     /// </summary>
     private Task EnforcePlanAsync(BillingCustomer customer, CancellationToken cancellationToken) =>
-        customer.SubjectType == BillingSubjectType.User ? enforcement.EnforceAsync(customer.SubjectId, cancellationToken) : Task.CompletedTask;
+        enforcement.EnforceAsync(customer.SubjectId, cancellationToken);
 
     private void Apply(Subscription local, ProviderSubscription remote, Plan plan, SubscriptionState? before, Instant now)
     {

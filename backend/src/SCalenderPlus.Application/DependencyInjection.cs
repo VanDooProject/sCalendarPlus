@@ -20,6 +20,7 @@ using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Import;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Notifications;
+using SCalenderPlus.Application.Organizations;
 using SCalenderPlus.Application.Push;
 using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Subscriptions;
@@ -62,6 +63,8 @@ public static class DependencyInjection
         services.AddSingleton<IValidateOptions<BillingOptions>, BillingOptionsValidator>();
         services.AddScoped<BillingService>();
         services.AddScoped<SubscriptionSync>();
+        services.AddScoped<OrganizationService>();
+        services.AddScoped<OrganizationAccountPurge>();
 
         services.AddOptions<PlansOptions>()
             .Bind(configuration.GetSection(PlansOptions.SectionName))
@@ -251,6 +254,7 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, WebhookFanOutJobHandler>();
         services.AddScoped<IJobHandler, WebhookDeliverJobHandler>();
         services.AddScoped<IDataExportSection, SubscriptionsExportSection>();
+        services.AddScoped<IDataExportSection, OrganizationsExportSection>();
 
         services.AddScoped<IJobHandler, HistoryTrimJobHandler>();
         services.AddSingleton(new RecurringJob(HistoryTrimJobHandler.JobType, new LocalTime(3, 30)));

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { expectAccessible } from '../support/a11y'
-import { booking, calendars, embedTokens, groups, mock, startSignedOut } from './fixtures'
+import { booking, calendars, embedTokens, groups, mock, organizations, startSignedOut } from './fixtures'
 
 const signedOutPages = [
   ['login', '/login', 'Sign in'],
@@ -43,6 +43,8 @@ const signedInPages = [
   ['calendar feeds', '/settings/feeds', 'Settings'],
   ['notifications', '/settings/notifications', 'Settings'],
   ['webhooks', '/settings/webhooks', 'Settings'],
+  ['organizations', '/settings/organizations', 'Settings'],
+  ['organization', `/organizations/${organizations.lions}`, 'Lions Association'],
   ['group members', `/groups/${groups.lions}/members`, 'FC Lions'],
   ['group availability', `/groups/${groups.lions}/availability`, 'FC Lions'],
   ['group invites', `/groups/${groups.lions}/invites`, 'FC Lions'],

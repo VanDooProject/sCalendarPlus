@@ -453,7 +453,8 @@
       "deleteTitle": "Delete {group}?",
       "deleteConfirm": "This can't be undone. Type the group name to confirm.",
       "deleteConfirmLabel": "Group name",
-      "deleted": "{group} was deleted."
+      "deleted": "{group} was deleted.",
+      "billingOrganizationText": "An organization pays for this group; its plan governs the limits."
     }
   },
   "invite": {
@@ -561,9 +562,8 @@
         "year": "Billed yearly"
       },
       "renewsOn": "{interval}, renews on {date}.",
-      "endsOn": "Cancelled. Pro ends on {date}, then the Free plan applies.",
+      "endsOn": "Cancelled. {plan} ends on {date}, then the Free plan applies.",
       "pastDue": "The last payment failed and will be retried. Please check your payment method, otherwise the subscription ends.",
-      "upgradeTitle": "Pro",
       "upgradeText": "More calendars, larger groups and unlimited events with custom permissions.",
       "upgradeInTrial": "The subscription starts right away. Remaining trial days are not added.",
       "price": {
@@ -576,8 +576,8 @@
       "portalText": "Payment method, invoices and cancellation, on the pages of our payment provider.",
       "returned": {
         "waiting": "Checkout complete. Waiting for the payment to be confirmed…",
-        "done": "Pro is active. Thank you!",
-        "slow": "The payment is not confirmed yet. Pro starts as soon as it is; you can leave this page.",
+        "done": "{plan} is active. Thank you!",
+        "slow": "The payment is not confirmed yet. {plan} starts as soon as it is; you can leave this page.",
         "cancelled": "Checkout cancelled. Nothing was charged."
       },
       "usageTitle": "Usage",
@@ -1347,7 +1347,8 @@
     "comingSoon": "Upgrades are coming soon: there is no checkout yet.",
     "notNow": "Not now",
     "upgrade": "See plans",
-    "ok": "OK"
+    "ok": "OK",
+    "organizationOnly": "This limit comes from the plan of the group's organization, so only the organization's owners can change it."
   },
   "usage": {
     "unlimited": "{used} (unlimited)"
@@ -1411,7 +1412,8 @@
       "attendeesRemoved": "Invitations withdrawn",
       "overridesRemovedWithUser": "Custom permissions removed because the account was deleted",
       "ownerHandedOver": "New owner because the account of the last one was deleted",
-      "changed": "Changed"
+      "changed": "Changed",
+      "organizationChanged": "Organization changed"
     },
     "fields": {
       "title": "Title",
@@ -1445,7 +1447,8 @@
       "inviteKind": "Invited by",
       "email": "Email address",
       "maxUses": "Uses allowed",
-      "expiresAt": "Valid until"
+      "expiresAt": "Valid until",
+      "organization": "Organization"
     },
     "values": {
       "none": "not set",
@@ -1468,6 +1471,98 @@
         "all_members": "all members",
         "members_and_above": "members, admins and owners"
       }
+    }
+  },
+  "organizations": {
+    "title": "Organizations",
+    "one": "Organization",
+    "description": "An organization pays for groups with one Team subscription.",
+    "name": "Name",
+    "loadError": "Organizations could not be loaded.",
+    "emptyTitle": "No organization yet",
+    "emptyText": "For clubs, schools and companies with several groups: one subscription, several people who manage it.",
+    "memberCount": "{count} member | {count} members",
+    "back": "All organizations",
+    "notFoundTitle": "Organization not found",
+    "notFoundText": "This organization does not exist, or you are not a member (any more).",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "create": {
+      "open": "New organization",
+      "title": "Create an organization",
+      "description": "You become its owner. Subscribe to Team next, then bring in your groups.",
+      "submit": "Create organization",
+      "created": "{name} created."
+    },
+    "plan": {
+      "title": "Plan",
+      "description": "It governs the organization's groups and their calendars.",
+      "freeText": "No subscription yet.",
+      "seats": "{count} seat | {count} seats",
+      "upgradeText": "Any number of groups, and far higher limits for calendars and members, paid per seat.",
+      "price": {
+        "month": "{price} per seat and month",
+        "year": "{price} per seat and year"
+      },
+      "priceNote": "Prices exclude VAT. At least {count} seats are charged. You can cancel at any time.",
+      "usageDescription": "What the organization's groups use together."
+    },
+    "groups": {
+      "title": "Groups",
+      "description": "The organization's plan governs these groups. Roles and access in them stay as they are.",
+      "empty": "No groups yet.",
+      "needsTeam": "Subscribe to Team first, then you can bring in groups.",
+      "add": "Bring in a group",
+      "addHint": "Groups you are billing owner of.",
+      "choose": "Choose a group",
+      "submit": "Bring in",
+      "noneToAdd": "To bring in a group, you have to be its billing owner.",
+      "added": "{group} now belongs to the organization.",
+      "remove": "Take out",
+      "removeNamed": "Take out {group}",
+      "removeTitle": "Take {group} out?",
+      "removeText": "The plan of the group's billing owner applies again. What is over its limits becomes read-only; nothing is deleted.",
+      "removed": "{group} no longer belongs to the organization."
+    },
+    "members": {
+      "title": "Members",
+      "description": "Admins bring in groups and members, owners also manage the subscription. Membership gives no access to calendars.",
+      "add": "Add a member",
+      "addHint": "People you share a group with.",
+      "choose": "Choose a person",
+      "role": "Role",
+      "roleOf": "Role of {name}",
+      "submit": "Add",
+      "saved": "{name}: {role}",
+      "remove": "Remove",
+      "removeNamed": "Remove {name}",
+      "removeTitle": "Remove {name}?",
+      "removeText": "They stay in their groups; the groups stay in the organization.",
+      "removed": "{name} was removed.",
+      "leave": "Leave",
+      "leaveTitle": "Leave {name}?",
+      "leaveText": "You stay in your groups; the groups stay in the organization.",
+      "left": "You left {name}."
+    },
+    "settings": {
+      "title": "Name",
+      "description": "Shown to members of the organization.",
+      "saved": "Organization saved.",
+      "deleteTitle": "Delete organization",
+      "deleteText": "Possible once it has no groups and its subscription has ended.",
+      "delete": "Delete organization",
+      "deleteAsk": "Delete {name}?",
+      "deleteAskText": "This can't be undone. Groups and calendars are not affected.",
+      "deleted": "{name} was deleted."
+    },
+    "errors": {
+      "lastOwner": "An organization needs at least one owner. Make someone else an owner first, or delete the organization.",
+      "forbidden": "Your role in this organization doesn't allow this.",
+      "deleteConflict": "Take all groups out first and wait until the subscription has ended.",
+      "groupTaken": "This group belongs to another organization. It has to be taken out there first."
     }
   },
   "quickHide": {

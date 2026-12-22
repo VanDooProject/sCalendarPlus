@@ -17,10 +17,22 @@ namespace SCalenderPlus.Application.Billing;
 /// <param name="PortalAvailable">The customer portal can be opened (there is a customer).</param>
 public sealed record BillingOverview(Subscription? Subscription, bool CheckoutAvailable, bool PortalAvailable);
 
+/// <summary>Who a subscription is for: a user (Pro) or an organization (Team).</summary>
+/// <param name="ReturnPath">Web app route the hosted pages return to.</param>
+public sealed record BillingAccount(BillingSubjectType Type, Guid Id, string ReturnPath)
+{
+    public static BillingAccount User(Guid userId) => new(BillingSubjectType.User, userId, "/settings/billing");
+
+    public static BillingAccount Organization(Guid organizationId) => new(BillingSubjectType.Organization, organizationId, $"/organizations/{organizationId}");
+
+    /// <summary>The plan that is sold to it.</summary>
+    public Plan Plan => Type == BillingSubjectType.User ? Plan.Pro : Plan.Team;
+}
+
 /// <summary>
-/// A user's own billing: what they subscribe to, and the provider's hosted pages to start (checkout) and manage
-/// (portal) it. Nothing here changes a plan; that happens when the provider reports the payment
-/// (<see cref="SubscriptionSync"/>).
+/// Billing of a user or an organization: what it subscribes to, and the provider's hosted pages to start (checkout)
+/// and manage (portal) it. Callers check that the actor may do so. Nothing here changes a plan; that happens when
+/// the provider reports the payment (<see cref="SubscriptionSync"/>).
 /// </summary>
 public sealed class BillingService(
     IAppDbContext db,
@@ -31,65 +43,75 @@ public sealed class BillingService(
     IOptions<AppOptions> app,
     IClock clock)
 {
-    /// <summary>Web app route the hosted pages return to.</summary>
-    public const string ReturnPath = "/settings/billing";
-
     /// <exception cref="AppException"><c>not_found</c> with <c>Billing__Provider=none</c>.</exception>
-    public async Task<BillingOverview> GetAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<BillingOverview> GetAsync(BillingAccount account, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(account);
         EnsureEnabled();
-        var entitled = await EntitledAsync(userId, cancellationToken).ConfigureAwait(false);
+        var entitled = await EntitledAsync(account.Id, cancellationToken).ConfigureAwait(false);
         var shown = entitled ?? await db.Subscriptions.AsNoTracking()
-            .Where(s => s.SubjectType == BillingSubjectType.User && s.SubjectId == userId && s.Status != SubscriptionStatus.Incomplete)
+            .Where(s => s.SubjectId == account.Id && s.Status != SubscriptionStatus.Incomplete)
             .OrderByDescending(s => s.StartedAt).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        var hasCustomer = await db.BillingCustomers.AnyAsync(c => c.SubjectType == BillingSubjectType.User && c.SubjectId == userId, cancellationToken).ConfigureAwait(false);
-        return new(shown, provider.IsConfigured && entitled is null, provider.IsConfigured && hasCustomer);
+        var hasCustomer = await db.BillingCustomers.AnyAsync(c => c.SubjectType == account.Type && c.SubjectId == account.Id, cancellationToken).ConfigureAwait(false);
+        return new(shown, provider.Sells(account.Plan) && entitled is null, provider.IsConfigured && hasCustomer);
     }
 
-    /// <summary>The checkout page for Pro.</summary>
+    /// <summary>The checkout page for the plan of <paramref name="account"/>.</summary>
+    /// <param name="actorId">Who pays: their email address and language go to the provider.</param>
+    /// <param name="name">Name on the invoices; null: the actor's.</param>
     /// <exception cref="AppException"><c>subscription_exists</c>, <c>service_unavailable</c>, <c>not_found</c>.</exception>
-    public async Task<Uri> CheckoutAsync(Guid userId, BillingInterval interval, CancellationToken cancellationToken = default)
+    public async Task<Uri> CheckoutAsync(BillingAccount account, Guid actorId, BillingInterval interval, int seats = 1, string? name = null, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(account);
         EnsureEnabled();
-        EnsureConfigured();
-        var user = (await users.GetAsync([userId], cancellationToken).ConfigureAwait(false))[userId];
-        var customer = await EnsureCustomerAsync(user, cancellationToken).ConfigureAwait(false);
+        if (!provider.Sells(account.Plan))
+        {
+            throw new AppException(ErrorCodes.ServiceUnavailable, "Subscriptions are not available yet.");
+        }
+
+        var actor = (await users.GetAsync([actorId], cancellationToken).ConfigureAwait(false))[actorId];
+        var customer = await EnsureCustomerAsync(account, actor, name ?? actor.DisplayName, cancellationToken).ConfigureAwait(false);
 
         // Asks the provider, not only the mirror: paying twice because a webhook is late would be worse than one more call.
         await sync.SyncAsync(customer, cancellationToken).ConfigureAwait(false);
-        if (await EntitledAsync(userId, cancellationToken).ConfigureAwait(false) is not null)
+        if (await EntitledAsync(account.Id, cancellationToken).ConfigureAwait(false) is not null)
         {
-            throw new AppException(ErrorCodes.SubscriptionExists, "You already have a subscription. Change it in the customer portal.");
+            throw new AppException(ErrorCodes.SubscriptionExists, "There is a subscription already. Change it in the customer portal.");
         }
 
         return await provider.CreateCheckoutAsync(
-            new(customer.ProviderCustomerId, Plan.Pro, interval, 1, ReturnUrl("?checkout=success"), ReturnUrl("?checkout=cancelled"), user.Locale),
+            new(customer.ProviderCustomerId, account.Plan, interval, seats, ReturnUrl(account, "?checkout=success"), ReturnUrl(account, "?checkout=cancelled"), actor.Locale),
             cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The customer portal: payment method, invoices, interval, cancellation.</summary>
     /// <exception cref="AppException"><c>not_found</c> before the first checkout, <c>service_unavailable</c>.</exception>
-    public async Task<Uri> PortalAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<Uri> PortalAsync(BillingAccount account, Guid actorId, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(account);
         EnsureEnabled();
-        EnsureConfigured();
+        if (!provider.IsConfigured)
+        {
+            throw new AppException(ErrorCodes.ServiceUnavailable, "Subscriptions are not available yet.");
+        }
+
         var customer = await db.BillingCustomers.AsNoTracking()
-            .SingleOrDefaultAsync(c => c.SubjectType == BillingSubjectType.User && c.SubjectId == userId, cancellationToken).ConfigureAwait(false)
+            .SingleOrDefaultAsync(c => c.SubjectType == account.Type && c.SubjectId == account.Id, cancellationToken).ConfigureAwait(false)
             ?? throw new AppException(ErrorCodes.NotFound, "There is no billing account yet.");
-        var user = (await users.GetAsync([userId], cancellationToken).ConfigureAwait(false))[userId];
-        return await provider.CreatePortalAsync(customer.ProviderCustomerId, ReturnUrl(string.Empty), user.Locale, cancellationToken).ConfigureAwait(false);
+        var actor = (await users.GetAsync([actorId], cancellationToken).ConfigureAwait(false))[actorId];
+        return await provider.CreatePortalAsync(customer.ProviderCustomerId, ReturnUrl(account, string.Empty), actor.Locale, cancellationToken).ConfigureAwait(false);
     }
 
-    private Task<BillingCustomer> EnsureCustomerAsync(UserSummary user, CancellationToken cancellationToken) =>
+    private Task<BillingCustomer> EnsureCustomerAsync(BillingAccount account, UserSummary actor, string name, CancellationToken cancellationToken) =>
         db.InTransactionAsync(async ct =>
         {
-            await db.LockAsync(user.Id, ct).ConfigureAwait(false); // two clicks must not create two customers
+            await db.LockAsync(account.Id, ct).ConfigureAwait(false); // two clicks must not create two customers
             var customer = await db.BillingCustomers
-                .SingleOrDefaultAsync(c => c.SubjectType == BillingSubjectType.User && c.SubjectId == user.Id, ct).ConfigureAwait(false);
+                .SingleOrDefaultAsync(c => c.SubjectType == account.Type && c.SubjectId == account.Id, ct).ConfigureAwait(false);
             if (customer is null)
             {
-                var id = await provider.CreateCustomerAsync(new(BillingSubjectType.User, user.Id, user.Email, user.DisplayName, user.Locale), ct).ConfigureAwait(false);
-                customer = new BillingCustomer { SubjectType = BillingSubjectType.User, SubjectId = user.Id, ProviderCustomerId = id, CreatedAt = clock.Now() };
+                var id = await provider.CreateCustomerAsync(new(account.Type, account.Id, actor.Email, name, actor.Locale), ct).ConfigureAwait(false);
+                customer = new BillingCustomer { SubjectType = account.Type, SubjectId = account.Id, ProviderCustomerId = id, CreatedAt = clock.Now() };
                 db.BillingCustomers.Add(customer);
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
             }
@@ -97,25 +119,17 @@ public sealed class BillingService(
             return customer;
         }, cancellationToken);
 
-    private Task<Subscription?> EntitledAsync(Guid userId, CancellationToken cancellationToken) =>
-        db.Subscriptions.AsNoTracking().EntitledOf(BillingSubjectType.User, userId)
+    private Task<Subscription?> EntitledAsync(Guid subjectId, CancellationToken cancellationToken) =>
+        db.Subscriptions.AsNoTracking().EntitledOf(subjectId)
             .OrderByDescending(s => s.Plan).ThenByDescending(s => s.StartedAt).FirstOrDefaultAsync(cancellationToken);
 
-    private Uri ReturnUrl(string query) => new(app.Value.PublicBaseUrl.TrimEnd('/') + ReturnPath + query);
+    private Uri ReturnUrl(BillingAccount account, string query) => new(app.Value.PublicBaseUrl.TrimEnd('/') + account.ReturnPath + query);
 
     private void EnsureEnabled()
     {
         if (billing.Value.Provider == BillingProvider.None)
         {
             throw new AppException(ErrorCodes.NotFound, "Billing is not enabled on this instance.");
-        }
-    }
-
-    private void EnsureConfigured()
-    {
-        if (!provider.IsConfigured)
-        {
-            throw new AppException(ErrorCodes.ServiceUnavailable, "Subscriptions are not available yet.");
         }
     }
 }

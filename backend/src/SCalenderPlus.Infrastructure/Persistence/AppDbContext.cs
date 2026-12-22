@@ -11,6 +11,7 @@ using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Core.Users;
 using SCalenderPlus.Core.Webhooks;
 using SCalenderPlus.Core.WebImport;
@@ -66,6 +67,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<BookingBusyCalendar> BookingBusyCalendars => Set<BookingBusyCalendar>();
 
     public DbSet<Booking> Bookings => Set<Booking>();
+
+    public DbSet<Organization> Organizations => Set<Organization>();
+
+    public DbSet<OrganizationMember> OrganizationMembers => Set<OrganizationMember>();
 
     public DbSet<BillingCustomer> BillingCustomers => Set<BillingCustomer>();
 

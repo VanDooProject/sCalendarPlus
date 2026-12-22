@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useQueryClient } from '@tanstack/vue-query'
-import { CreditCard, LogOut, Trash2 } from '@lucide/vue'
+import { Building2, CreditCard, LogOut, Trash2 } from '@lucide/vue'
 import {
   UiAlert,
   UiButton,
@@ -21,6 +21,7 @@ import SettingsCard from '@/components/SettingsCard.vue'
 import RemoveMemberDialog from '@/components/groups/RemoveMemberDialog.vue'
 import { useCurrentGroup } from '@/composables/currentGroup'
 import { forgetGroup, useGroupChange, useMembers } from '@/composables/groups'
+import { useOrganizations } from '@/composables/organizations'
 import { useForm, useValidators } from '@/composables/form'
 import { useSession } from '@/composables/session'
 import { call } from '@/lib/apiError'
@@ -90,6 +91,12 @@ const billingOwnerName = computed(
   () =>
     (members.data.value ?? []).find((m) => m.userId === group.value?.billingOwnerId)?.displayName ??
     null,
+)
+
+// An organization pays instead: named when I belong to it.
+const organizations = useOrganizations()
+const organization = computed(() =>
+  organizations.data.value?.items.find((o) => o.id === group.value?.organizationId),
 )
 
 // Leaving: one's own membership from the list (its ETag), or `*` when the list is hidden.
@@ -216,9 +223,21 @@ async function deleteGroup() {
 
     <SettingsCard
       :title="t('groups.settings.billingTitle')"
-      :description="t('groups.settings.billingText')"
+      :description="
+        group?.organizationId
+          ? t('groups.settings.billingOrganizationText')
+          : t('groups.settings.billingText')
+      "
     >
       <div class="flex flex-col gap-2 text-sm">
+        <p v-if="organization" class="flex items-center gap-2" data-testid="billing-organization">
+          <Building2 class="size-4 text-on-surface-muted" aria-hidden="true" />
+          <RouterLink
+            :to="{ name: 'organization', params: { organizationId: organization.id } }"
+            class="rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            >{{ organization.name }}</RouterLink
+          >
+        </p>
         <p v-if="billingOwnerName" class="flex items-center gap-2" data-testid="billing-owner-name">
           <CreditCard class="size-4 text-on-surface-muted" aria-hidden="true" />
           {{ t('groups.settings.billingCurrent', { name: billingOwnerName }) }}

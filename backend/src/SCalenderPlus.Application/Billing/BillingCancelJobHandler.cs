@@ -6,7 +6,7 @@ using SCalenderPlus.Core.Billing;
 namespace SCalenderPlus.Application.Billing;
 
 /// <summary>
-/// Ends all subscriptions of a deleted account (<c>billing.cancel</c>, queued in the transaction that deletes it).
+/// Ends all subscriptions of a deleted account or organization (<c>billing.cancel</c>, queued in the transaction that deletes it).
 /// Runs as a job because the provider may be unreachable; if every attempt fails, the daily reconciliation cancels them.
 /// </summary>
 public sealed class BillingCancelJobHandler(IAppDbContext db, SubscriptionSync sync) : IJobHandler

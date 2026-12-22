@@ -18,6 +18,7 @@ import { appPasswordHandlers } from './appPasswords'
 import { caldavAccountHandlers } from './caldavAccounts'
 import { feedHandlers, mockFeeds } from './feeds'
 import { groupHandlers, mockGroups } from './groups'
+import { organizationHandlers } from './organizations'
 import { importHandlers } from './imports'
 import { subscriptionHandlers } from './subscriptions'
 import { notificationHandlers } from './notifications'
@@ -113,6 +114,13 @@ export { mockIcsReport, mockImports, resetMockImports } from './imports'
 export { mockSubscription, mockSubscriptions, resetMockSubscriptions } from './subscriptions'
 export { mockRuleDates } from './recurrence'
 export { mockWebhookId, mockWebhooks, resetMockWebhooks } from './webhooks'
+export {
+  mockOrganization,
+  mockOrganizationGroup,
+  mockOrganizations,
+  resetMockOrganizations,
+  type MockOrganizationsState,
+} from './organizations'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
   mockApprovals,
@@ -184,6 +192,8 @@ export const handlers = [
   ...historyHandlers(http),
 
   ...groupHandlers(http),
+
+  ...organizationHandlers(http),
 
   ...calendarHandlers(http),
 

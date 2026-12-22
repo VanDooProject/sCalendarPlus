@@ -7,6 +7,7 @@ using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Core.Permissions;
 
 namespace SCalenderPlus.Application.Accounts;
@@ -395,15 +396,43 @@ internal sealed class SubscriptionsExportSection(IAppDbContext db) : IDataExport
         var rows = await db.Subscriptions.AsNoTracking()
             .Where(s => s.SubjectType == BillingSubjectType.User && s.SubjectId == user.UserId)
             .OrderBy(s => s.StartedAt).ThenBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return rows.Select(s => new
+        return rows.Select(State);
+    }
+
+    public static object State(Subscription s) => new
+    {
+        Plan = EntitlementErrors.PlanName(s.Plan),
+        Interval = s.Interval.ToString().ToLowerInvariant(),
+        Status = SubscriptionStatuses.Format(s.Status),
+        StartedAt = s.StartedAt.ToDateTimeOffset(),
+        CurrentPeriodEnd = s.CurrentPeriodEnd?.ToDateTimeOffset(),
+        CancelAt = s.CancelAt?.ToDateTimeOffset(),
+        EndedAt = s.EntitledUntil?.ToDateTimeOffset(),
+        Seats = s.Seats,
+    };
+}
+
+/// <summary><c>organizations</c>: the user's memberships; for its owners also the paid plan.</summary>
+internal sealed class OrganizationsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "organizations";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var memberships = await db.OrganizationMembers.AsNoTracking().Where(m => m.UserId == user.UserId)
+            .Join(db.Organizations, m => m.OrganizationId, o => o.Id, (m, o) => new { o.Id, o.Name, m.Role, m.JoinedAt })
+            .OrderBy(m => m.JoinedAt).ThenBy(m => m.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var owned = memberships.Where(m => m.Role == OrganizationRole.Owner).Select(m => m.Id).ToList();
+        var subscriptions = (await db.Subscriptions.AsNoTracking()
+            .Where(s => s.SubjectType == BillingSubjectType.Organization && owned.Contains(s.SubjectId))
+            .OrderBy(s => s.StartedAt).ThenBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToLookup(s => s.SubjectId);
+        return memberships.Select(m => new
         {
-            Plan = EntitlementErrors.PlanName(s.Plan),
-            Interval = s.Interval.ToString().ToLowerInvariant(),
-            Status = SubscriptionStatuses.Format(s.Status),
-            StartedAt = s.StartedAt.ToDateTimeOffset(),
-            CurrentPeriodEnd = s.CurrentPeriodEnd?.ToDateTimeOffset(),
-            CancelAt = s.CancelAt?.ToDateTimeOffset(),
-            EndedAt = s.EntitledUntil?.ToDateTimeOffset(),
+            m.Id,
+            m.Name,
+            Role = OrganizationRoles.Format(m.Role),
+            JoinedAt = m.JoinedAt.ToDateTimeOffset(),
+            Subscriptions = subscriptions[m.Id].Select(SubscriptionsExportSection.State),
         });
     }
 }

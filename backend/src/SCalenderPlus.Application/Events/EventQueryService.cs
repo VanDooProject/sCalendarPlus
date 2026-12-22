@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using SCalenderPlus.Application.Calendars;
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Calendars;
@@ -368,13 +369,15 @@ public sealed partial class EventQueryService(
         return [.. rows.OrderByDescending(r => r.Count).ThenBy(r => r.CreatorId).Select(r => (r.CreatorId, r.Count))];
     }
 
-    private IQueryable<Event> ActiveWithOverrides(Guid billingOwnerId, Instant now) =>
-        db.Events.Where(
+    private IQueryable<Event> ActiveWithOverrides(Guid billingOwnerId, Instant now)
+    {
+        var calendars = db.CalendarsBilledTo(billingOwnerId);
+        return db.Events.Where(
             e => e.HasOverrides
                 && e.DeletedAt == null
                 && ((e.Rrule == null && e.EndUtc > now) || (e.Rrule != null && (e.SeriesUntilUtc == null || e.SeriesUntilUtc > now)))
-                && db.Calendars.Any(c => c.Id == e.CalendarId
-                    && (c.OwnerUserId == billingOwnerId || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == billingOwnerId))));
+                && calendars.Any(c => c.Id == e.CalendarId));
+    }
 
     /// <summary>
     /// The users and groups the overrides of the calendar's events name (deleted events included): their

@@ -152,9 +152,7 @@ public sealed class CalendarTransferService(
         var subject = plan.BillingOwnerId;
         await db.LockAsync(subject, cancellationToken).ConfigureAwait(false);
         var entitled = await entitlements.GetAsync(plan, cancellationToken).ConfigureAwait(false);
-        var owned = await db.Calendars.CountAsync(
-            c => c.OwnerUserId == subject || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == subject),
-            cancellationToken).ConfigureAwait(false);
+        var owned = await db.CalendarsBilledTo(subject).CountAsync(cancellationToken).ConfigureAwait(false);
         var exceeded = PlanLimits.CheckAdd(PlanLimit.OwnedCalendars, entitled.Limits.OwnedCalendars, owned);
         if (exceeded is null)
         {

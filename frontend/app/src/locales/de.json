@@ -453,7 +453,8 @@
       "deleteTitle": "{group} löschen?",
       "deleteConfirm": "Das kann nicht rückgängig gemacht werden. Gib zur Bestätigung den Gruppennamen ein.",
       "deleteConfirmLabel": "Gruppenname",
-      "deleted": "{group} wurde gelöscht."
+      "deleted": "{group} wurde gelöscht.",
+      "billingOrganizationText": "Eine Organisation bezahlt diese Gruppe; ihr Tarif bestimmt die Limits."
     }
   },
   "invite": {
@@ -561,9 +562,8 @@
         "year": "Jährliche Zahlung"
       },
       "renewsOn": "{interval}, verlängert sich am {date}.",
-      "endsOn": "Gekündigt. Pro endet am {date}, danach gilt der Free-Tarif.",
+      "endsOn": "Gekündigt. {plan} endet am {date}, danach gilt der Free-Tarif.",
       "pastDue": "Die letzte Zahlung ist fehlgeschlagen und wird erneut versucht. Bitte prüfe deine Zahlungsmethode, sonst endet das Abo.",
-      "upgradeTitle": "Pro",
       "upgradeText": "Mehr Kalender, größere Gruppen und unbegrenzt viele Termine mit eigenen Berechtigungen.",
       "upgradeInTrial": "Das Abo beginnt sofort. Verbleibende Testtage werden nicht angerechnet.",
       "price": {
@@ -576,8 +576,8 @@
       "portalText": "Zahlungsmethode, Rechnungen und Kündigung, auf den Seiten unseres Zahlungsanbieters.",
       "returned": {
         "waiting": "Bezahlvorgang abgeschlossen. Warten auf die Bestätigung der Zahlung …",
-        "done": "Pro ist aktiv. Danke!",
-        "slow": "Die Zahlung ist noch nicht bestätigt. Pro startet, sobald sie es ist; du kannst diese Seite verlassen.",
+        "done": "{plan} ist aktiv. Danke!",
+        "slow": "Die Zahlung ist noch nicht bestätigt. {plan} startet, sobald sie es ist; du kannst diese Seite verlassen.",
         "cancelled": "Bezahlvorgang abgebrochen. Es wurde nichts berechnet."
       },
       "usageTitle": "Nutzung",
@@ -1347,7 +1347,8 @@
     "comingSoon": "Upgrades kommen bald: Es gibt noch keinen Bezahlvorgang.",
     "notNow": "Nicht jetzt",
     "upgrade": "Tarife ansehen",
-    "ok": "OK"
+    "ok": "OK",
+    "organizationOnly": "Dieses Limit kommt vom Tarif der Organisation der Gruppe; nur deren Inhaber können ihn ändern."
   },
   "usage": {
     "unlimited": "{used} (unbegrenzt)"
@@ -1411,7 +1412,8 @@
       "attendeesRemoved": "Einladungen zurückgenommen",
       "overridesRemovedWithUser": "Eigene Berechtigungen entfernt, weil das Konto gelöscht wurde",
       "ownerHandedOver": "Neuer Inhaber, weil das Konto des letzten gelöscht wurde",
-      "changed": "Geändert"
+      "changed": "Geändert",
+      "organizationChanged": "Organisation geändert"
     },
     "fields": {
       "title": "Titel",
@@ -1445,7 +1447,8 @@
       "inviteKind": "Eingeladen per",
       "email": "E-Mail-Adresse",
       "maxUses": "Erlaubte Nutzungen",
-      "expiresAt": "Gültig bis"
+      "expiresAt": "Gültig bis",
+      "organization": "Organisation"
     },
     "values": {
       "none": "nicht gesetzt",
@@ -1468,6 +1471,98 @@
         "all_members": "alle Mitglieder",
         "members_and_above": "Mitglieder, Admins und Inhaber"
       }
+    }
+  },
+  "organizations": {
+    "title": "Organisationen",
+    "one": "Organisation",
+    "description": "Eine Organisation bezahlt Gruppen mit einem gemeinsamen Team-Abo.",
+    "name": "Name",
+    "loadError": "Organisationen konnten nicht geladen werden.",
+    "emptyTitle": "Noch keine Organisation",
+    "emptyText": "Für Vereine, Schulen und Firmen mit mehreren Gruppen: ein Abo, mehrere Personen, die es verwalten.",
+    "memberCount": "{count} Mitglied | {count} Mitglieder",
+    "back": "Alle Organisationen",
+    "notFoundTitle": "Organisation nicht gefunden",
+    "notFoundText": "Diese Organisation gibt es nicht, oder du bist (nicht mehr) Mitglied.",
+    "roles": {
+      "owner": "Inhaber",
+      "admin": "Admin",
+      "member": "Mitglied"
+    },
+    "create": {
+      "open": "Neue Organisation",
+      "title": "Organisation anlegen",
+      "description": "Du wirst Inhaber. Schließe danach ein Team-Abo ab und nimm dann deine Gruppen auf.",
+      "submit": "Organisation anlegen",
+      "created": "{name} angelegt."
+    },
+    "plan": {
+      "title": "Tarif",
+      "description": "Er gilt für die Gruppen der Organisation und deren Kalender.",
+      "freeText": "Noch kein Abo.",
+      "seats": "{count} Platz | {count} Plätze",
+      "upgradeText": "Beliebig viele Gruppen und deutlich höhere Limits für Kalender und Mitglieder, bezahlt pro Platz.",
+      "price": {
+        "month": "{price} pro Platz und Monat",
+        "year": "{price} pro Platz und Jahr"
+      },
+      "priceNote": "Preise zzgl. USt. Mindestens {count} Plätze werden berechnet. Du kannst jederzeit kündigen.",
+      "usageDescription": "Was die Gruppen der Organisation zusammen nutzen."
+    },
+    "groups": {
+      "title": "Gruppen",
+      "description": "Für diese Gruppen gilt der Tarif der Organisation. Rollen und Zugriffe darin bleiben, wie sie sind.",
+      "empty": "Noch keine Gruppen.",
+      "needsTeam": "Schließe zuerst ein Team-Abo ab, dann kannst du Gruppen aufnehmen.",
+      "add": "Gruppe aufnehmen",
+      "addHint": "Gruppen, deren Rechnungsinhaber du bist.",
+      "choose": "Gruppe wählen",
+      "submit": "Aufnehmen",
+      "noneToAdd": "Um eine Gruppe aufzunehmen, musst du ihr Rechnungsinhaber sein.",
+      "added": "{group} gehört jetzt zur Organisation.",
+      "remove": "Herausnehmen",
+      "removeNamed": "{group} herausnehmen",
+      "removeTitle": "{group} herausnehmen?",
+      "removeText": "Dann gilt wieder der Tarif des Rechnungsinhabers der Gruppe. Was über dessen Limits liegt, wird schreibgeschützt; gelöscht wird nichts.",
+      "removed": "{group} gehört nicht mehr zur Organisation."
+    },
+    "members": {
+      "title": "Mitglieder",
+      "description": "Admins nehmen Gruppen und Mitglieder auf, Inhaber verwalten auch das Abo. Die Mitgliedschaft gibt keinen Zugriff auf Kalender.",
+      "add": "Mitglied hinzufügen",
+      "addHint": "Personen, mit denen du eine Gruppe teilst.",
+      "choose": "Person wählen",
+      "role": "Rolle",
+      "roleOf": "Rolle von {name}",
+      "submit": "Hinzufügen",
+      "saved": "{name}: {role}",
+      "remove": "Entfernen",
+      "removeNamed": "{name} entfernen",
+      "removeTitle": "{name} entfernen?",
+      "removeText": "Die Person bleibt in ihren Gruppen; die Gruppen bleiben in der Organisation.",
+      "removed": "{name} wurde entfernt.",
+      "leave": "Verlassen",
+      "leaveTitle": "{name} verlassen?",
+      "leaveText": "Du bleibst in deinen Gruppen; die Gruppen bleiben in der Organisation.",
+      "left": "Du hast {name} verlassen."
+    },
+    "settings": {
+      "title": "Name",
+      "description": "Sichtbar für die Mitglieder der Organisation.",
+      "saved": "Organisation gespeichert.",
+      "deleteTitle": "Organisation löschen",
+      "deleteText": "Möglich, sobald sie keine Gruppen mehr hat und ihr Abo beendet ist.",
+      "delete": "Organisation löschen",
+      "deleteAsk": "{name} löschen?",
+      "deleteAskText": "Das kann nicht rückgängig gemacht werden. Gruppen und Kalender sind nicht betroffen.",
+      "deleted": "{name} wurde gelöscht."
+    },
+    "errors": {
+      "lastOwner": "Eine Organisation braucht mindestens einen Inhaber. Mache zuerst jemand anderen zum Inhaber oder lösche die Organisation.",
+      "forbidden": "Deine Rolle in dieser Organisation erlaubt das nicht.",
+      "deleteConflict": "Nimm zuerst alle Gruppen heraus und warte, bis das Abo beendet ist.",
+      "groupTaken": "Diese Gruppe gehört zu einer anderen Organisation. Sie muss zuerst dort herausgenommen werden."
     }
   },
   "quickHide": {

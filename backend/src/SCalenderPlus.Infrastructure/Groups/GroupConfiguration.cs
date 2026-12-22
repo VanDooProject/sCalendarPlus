@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Groups;
@@ -20,6 +21,9 @@ internal sealed class GroupConfiguration : IEntityTypeConfiguration<Group>, IEnt
         // The billing owner must be transferred before the account can go (permissions.md §4.6).
         builder.HasOne<AppUser>().WithMany().HasForeignKey(g => g.OwnerUserId)
             .HasConstraintName("fk_groups_users_owner_user_id").OnDelete(DeleteBehavior.Restrict);
+
+        // An organization can only be deleted without groups.
+        builder.HasOne<Organization>().WithMany().HasForeignKey(g => g.OrganizationId).OnDelete(DeleteBehavior.Restrict);
     }
 
     public void Configure(EntityTypeBuilder<GroupMember> builder)

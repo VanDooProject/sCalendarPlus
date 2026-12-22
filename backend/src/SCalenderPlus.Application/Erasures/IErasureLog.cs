@@ -5,6 +5,7 @@ public static class ErasureKinds
 {
     public const string Account = "account";
     public const string Group = "group";
+    public const string Organization = "organization";
     public const string Calendar = "calendar";
     public const string Event = "event";
 

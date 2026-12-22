@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { booking, calendars, groups, mock } from '../mocked/fixtures'
+import { booking, calendars, groups, organizations, mock } from '../mocked/fixtures'
 
 /**
  * Generates the screenshot gallery in docs/screenshots/ (see docs/screenshots.md).
@@ -257,6 +257,16 @@ test('plan and usage', async ({ page }) => {
   await page.goto('/settings/billing')
   await expect(page.getByTestId('usage-members')).toBeVisible()
   await shot(page, 'billing')
+})
+
+test('organization', async ({ page }) => {
+  await prepare(page)
+  await page.clock.setFixedTime(new Date('2026-11-10T10:20:00+01:00'))
+  await page.setViewportSize({ width: 1280, height: 1720 })
+  await page.goto(`/organizations/${organizations.lions}`)
+  await expect(page.getByTestId('usage-members')).toBeVisible()
+  await expect(page.getByTestId('organization-add-member')).toBeVisible()
+  await shot(page, 'organization')
 })
 
 test('two-factor setup', async ({ page }) => {

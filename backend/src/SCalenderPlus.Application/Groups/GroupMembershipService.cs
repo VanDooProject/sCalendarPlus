@@ -96,7 +96,7 @@ public sealed class GroupMembershipService(
                 groupId.ToString(),
                 new MemberState(userId, GroupRoles.Format(oldRole)),
                 new MemberState(userId, GroupRoles.Format(newRole)),
-                group.OwnerUserId);
+                group.BillingSubjectId);
             await SaveAsync(ct).ConfigureAwait(false);
             return ToView(member, group, profiles, showEmail);
         }, cancellationToken).ConfigureAwait(false);
@@ -142,7 +142,7 @@ public sealed class GroupMembershipService(
                 groupId.ToString(),
                 new MemberState(userId, GroupRoles.Format(member.Role)),
                 new { RevokeEventShares = revokeEventShares },
-                group.OwnerUserId);
+                group.BillingSubjectId);
             await SaveAsync(ct).ConfigureAwait(false);
             return true;
         }, cancellationToken).ConfigureAwait(false);
@@ -167,10 +167,10 @@ public sealed class GroupMembershipService(
             var before = new { BillingOwnerId = previousOwnerId };
             group.OwnerUserId = newBillingOwnerId;
             Touch(group);
-            audit.Record(GroupAuditActions.BillingOwnerTransferred, GroupAuditActions.ResourceType, groupId.ToString(), before, new { BillingOwnerId = newBillingOwnerId }, newBillingOwnerId);
+            audit.Record(GroupAuditActions.BillingOwnerTransferred, GroupAuditActions.ResourceType, groupId.ToString(), before, new { BillingOwnerId = newBillingOwnerId }, group.BillingSubjectId);
             await SaveAsync(cancellationToken).ConfigureAwait(false);
 
-            // The group and its calendars count against another plan now, and make room in the previous one.
+            // The group and its calendars count against another plan now (unless an organization's), and make room in the previous one.
             await enforcement.EnforceAsync(newBillingOwnerId, cancellationToken).ConfigureAwait(false);
             await enforcement.EnforceAsync(previousOwnerId, cancellationToken).ConfigureAwait(false);
             db.StopTracking();

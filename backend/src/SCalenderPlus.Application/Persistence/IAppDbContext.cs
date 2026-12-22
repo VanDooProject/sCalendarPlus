@@ -8,6 +8,7 @@ using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Core.Users;
 using SCalenderPlus.Core.Webhooks;
 using SCalenderPlus.Core.WebImport;
@@ -69,6 +70,10 @@ public interface IAppDbContext
 
     /// <summary>Appointments with the guests' answers (<c>bookings</c>).</summary>
     DbSet<Booking> Bookings { get; }
+
+    DbSet<Organization> Organizations { get; }
+
+    DbSet<OrganizationMember> OrganizationMembers { get; }
 
     /// <summary>Billing accounts at the payment provider (<c>billing_customers</c>).</summary>
     DbSet<BillingCustomer> BillingCustomers { get; }

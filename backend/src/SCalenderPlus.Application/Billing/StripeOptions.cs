@@ -81,6 +81,11 @@ internal sealed class BillingOptionsValidator : IValidateOptions<BillingOptions>
             failures.Add($"{prefix}:Prices:ProMonthly and ProYearly are required with a SecretKey.");
         }
 
+        if (options.Stripe.Prices.For(Plan.Team, BillingInterval.Month) is null != options.Stripe.Prices.For(Plan.Team, BillingInterval.Year) is null)
+        {
+            failures.Add($"{prefix}:Prices:TeamMonthly and TeamYearly belong together: set both to sell Team, or none.");
+        }
+
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
 }

@@ -183,6 +183,139 @@ public static class AuthorizationMatrix
             .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
             .Expect(Actors.GroupOwner, HttpStatusCode.OK),
 
+        // Organizations: members see it, admins manage groups and plain members, owners pay, rename and delete. A role
+        // in one of its groups counts for nothing here. Without a billing provider there is no subscription (404).
+        .. For("GET", "/api/v1/orgs")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/orgs")
+            .WithBody(_ => JsonContent.Create(new { name = "New" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.Created),
+        .. For("GET", "/api/v1/orgs/{id}")
+            .WithRoute(s => Route(s, "org:acme"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.OK)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("PATCH", "/api/v1/orgs/{id}")
+            .WithRoute(s => Route(s, "org:acme"))
+            .WithBody(_ => JsonContent.Create(new { name = "Renamed" }))
+            .WithHeaders(IfMatchAny)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("DELETE", "/api/v1/orgs/{id}")
+            .WithRoute(s => Route(s, "org:doomed"))
+            .WithHeaders(IfMatchAny)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
+        .. For("GET", "/api/v1/orgs/{id}/members")
+            .WithRoute(s => Route(s, "org:acme"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.OK)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("PUT", "/api/v1/orgs/{id}/members/{userId}")
+            .WithRoute(s => Org(s, "userId", "user:lions-kept"))
+            .WithBody(_ => JsonContent.Create(new { role = "member" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.NoContent)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
+        .. For("DELETE", "/api/v1/orgs/{id}/members/{userId}")
+            .WithRoute(s => Org(s, "userId", "user:group-owner"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupOwner, HttpStatusCode.Conflict, "last_owner"),
+        .. For("GET", "/api/v1/orgs/{id}/groups")
+            .WithRoute(s => Route(s, "org:acme"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("PUT", "/api/v1/orgs/{id}/groups/{groupId}")
+            .WithRoute(s => Org(s, "groupId", "group:acme-new"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
+        .. For("DELETE", "/api/v1/orgs/{id}/groups/{groupId}")
+            .WithRoute(s => Org(s, "groupId", "group:lions"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound),
+        .. For("GET", "/api/v1/orgs/{id}/entitlements")
+            .WithRoute(s => Route(s, "org:acme"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/orgs/{id}/subscription")
+            .WithRoute(s => Route(s, "org:acme"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound),
+        .. For("POST", "/api/v1/orgs/{id}/checkout-session")
+            .WithRoute(s => Route(s, "org:acme"))
+            .WithBody(_ => JsonContent.Create(new { interval = "month" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound),
+        .. For("POST", "/api/v1/orgs/{id}/portal-session")
+            .WithRoute(s => Route(s, "org:acme"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupViewer, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound),
+
         // What stays active over the limits: only what one bills (DowngradeTests cover the rest).
         .. For("PUT", "/api/v1/me/active-calendars")
             .WithBody(_ => JsonContent.Create(new { calendarIds = Array.Empty<Guid>() }))
@@ -1527,6 +1660,9 @@ public static class AuthorizationMatrix
 
     private static Dictionary<string, string> Member(MatrixScenario s, string user) =>
         new(StringComparer.Ordinal) { ["id"] = s.Get("group:lions"), ["userId"] = s.Get("user:" + user) };
+
+    private static Dictionary<string, string> Org(MatrixScenario s, string name, string resource) =>
+        new(StringComparer.Ordinal) { ["id"] = s.Get("org:acme"), [name] = s.Get(resource) };
 
     private static Dictionary<string, string> Route(MatrixScenario s, string resource, string name = "id") =>
         new(StringComparer.Ordinal) { [name] = s.Get(resource) };

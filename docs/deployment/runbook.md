@@ -63,7 +63,7 @@ Everything written after the backup is lost: at most 6 hours with the schedule o
    - The live database is lost and you restore an older backup than the newest: pass the newest one too, `ERASURES_FROM=newest.dmp.age deploy/backup/restore.sh …`. Deletions after the newest backup are not known to anyone; repeat them when people ask again.
    - The script says that the backup is older than the table `erasures`: after the deploy, run the command it printed, then `docker exec <api container> dotnet SCalenderPlus.Api.dll reapply-erasures`.
 
-   If `migrate` warns `Not deleted, because they own calendars or groups in this backup that were not deleted`, a calendar or group changed hands between the backup and the deletion. The audit entries `calendar.transferred` and `group.*` in the replaced database (`scal_before_<time>`) show who has it now. Give it to that person (`calendars.owner_user_id` or `owner_group_id`, `group_members`), then run `reapply-erasures` as above.
+   If `migrate` warns `Not deleted, because they own calendars, groups or organizations in this backup that were not deleted`, a calendar, group or organization changed hands between the backup and the deletion. The audit entries `calendar.transferred` and `group.*`, `organization.*` in the replaced database (`scal_before_<time>`) show who has it now. Give it to that person (`calendars.owner_user_id` or `owner_group_id`, `group_members`), then run `reapply-erasures` as above.
 8. When everything works, drop the replaced database with the command that the script printed.
 
 To undo the swap: stop the application, then in `docker exec -it $DB psql -U scal template1`:

@@ -41,7 +41,7 @@ public static class ProblemCatalogue
         [ErrorCodes.CalendarFrozen] = new(StatusCodes.Status409Conflict, "Calendar is frozen"),
         [ErrorCodes.OverrideInvalidInTarget] = new(StatusCodes.Status409Conflict, "Override invalid in target calendar"),
         [ErrorCodes.UidConflict] = new(StatusCodes.Status409Conflict, "Event UID already exists"),
-        [ErrorCodes.LastOwner] = new(StatusCodes.Status409Conflict, "A group needs an owner"),
+        [ErrorCodes.LastOwner] = new(StatusCodes.Status409Conflict, "At least one owner is needed"),
         [ErrorCodes.BillingOwnerTransferRequired] = new(StatusCodes.Status409Conflict, "Transfer billing first"),
         [ErrorCodes.BillingOwnerMustBeOwner] = new(StatusCodes.Status409Conflict, "Billing owner must be an owner"),
         [ErrorCodes.GroupFrozen] = new(StatusCodes.Status409Conflict, "Group is frozen"),

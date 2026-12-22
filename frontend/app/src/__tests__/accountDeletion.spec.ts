@@ -69,6 +69,19 @@ describe('account deletion', () => {
     expect(text(byTestId('account-deletion-plan'))).toContain('without a refund')
   })
 
+  it('links an organization that needs another owner', async () => {
+    resetMockAccount({
+      blockers: [{ ...mockSoleOwnerBlocker, type: 'organization', name: 'Sports club', count: 2 }],
+    })
+    await securityPage()
+    await until(() => queryTestId('account-deletion-blockers') !== null)
+    const blocker = byTestId('account-deletion-blocker')
+    expect(text(blocker)).toContain('Only owner, 2 other members')
+    expect(blocker.querySelector('a')?.getAttribute('href')).toBe(
+      `/organizations/${mockSoleOwnerBlocker.id}`,
+    )
+  })
+
   it('schedules the deletion with the password, shows the date everywhere and can be cancelled', async () => {
     const bodies: unknown[] = []
     server.events.on('request:start', async ({ request }) => {

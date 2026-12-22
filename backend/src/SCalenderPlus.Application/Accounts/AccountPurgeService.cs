@@ -10,6 +10,7 @@ using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Application.Organizations;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Application.WebImport;
@@ -33,6 +34,7 @@ namespace SCalenderPlus.Application.Accounts;
 /// <item>Grants and event overrides naming the account are removed (calendars, events and named principals get their
 /// <c>acl_version</c> / sync rows), so its id lingers in no ACL; events it created elsewhere keep
 /// <c>creator_user_id</c> as a tombstone (no floor, no name).</item>
+/// <item>Organizations: one it is alone in is deleted, otherwise the membership ends (<see cref="OrganizationAccountPurge"/>).</item>
 /// <item>Its subscriptions are cancelled at the payment provider (<c>billing.cancel</c> job).</item>
 /// <item>The audit trail is pseudonymised (<see cref="IAccountStore.PseudonymiseAuditAsync"/>), the final email is
 /// queued, <c>user.deleted</c> is recorded and the account row is deleted (feed links, prefs, Identity data cascade).</item>
@@ -51,6 +53,7 @@ public sealed class AccountPurgeService(
     AclVersions aclVersions,
     IAuditLog audit,
     IEmailOutbox outbox,
+    OrganizationAccountPurge organizations,
     IJobScheduler jobs,
     AccountEmails emails,
     IErasureLog erasures,
@@ -142,6 +145,7 @@ public sealed class AccountPurgeService(
         await LeaveGroupsAsync(userId, summary, ct).ConfigureAwait(false);
         await DeletePersonalCalendarsAsync(userId, summary, ct).ConfigureAwait(false);
         await RemoveGrantsAsync(userId, summary, ct).ConfigureAwait(false);
+        summary.DeletedResources.AddRange(await organizations.LeaveAllAsync(userId, ct).ConfigureAwait(false));
         await RemoveApproverAsync(userId, ct).ConfigureAwait(false);
         await shares.RemoveUserOverridesAsync(userId, ct).ConfigureAwait(false);
         if (await db.BillingCustomers.AnyAsync(c => c.SubjectType == BillingSubjectType.User && c.SubjectId == userId, ct).ConfigureAwait(false))
@@ -203,14 +207,14 @@ public sealed class AccountPurgeService(
                     groupId.ToString(),
                     new { UserId = successor.UserId, Role = GroupRoles.Format(oldRole) },
                     new { UserId = successor.UserId, Role = GroupRoles.Format(GroupRole.Owner), Reason = "account_deleted" },
-                    group.OwnerUserId);
+                    group.BillingSubjectId);
                 summary.GroupsHandedOver++;
             }
 
             if (group.OwnerUserId == userId)
             {
                 group.OwnerUserId = owners[0].UserId;
-                audit.Record(GroupAuditActions.BillingOwnerTransferred, GroupAuditActions.ResourceType, groupId.ToString(), new { BillingOwnerId = userId }, new { BillingOwnerId = group.OwnerUserId, Reason = "account_deleted" }, group.OwnerUserId);
+                audit.Record(GroupAuditActions.BillingOwnerTransferred, GroupAuditActions.ResourceType, groupId.ToString(), new { BillingOwnerId = userId }, new { BillingOwnerId = group.OwnerUserId, Reason = "account_deleted" }, group.BillingSubjectId);
             }
 
             audit.Record(
@@ -219,7 +223,7 @@ public sealed class AccountPurgeService(
                 groupId.ToString(),
                 new { UserId = userId, Role = GroupRoles.Format(leaving.Role) },
                 new { Reason = "account_deleted" },
-                group.OwnerUserId);
+                group.BillingSubjectId);
             db.GroupMembers.Remove(leaving);
             group.UpdatedAt = now; // serializes with concurrent membership changes (xmin)
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

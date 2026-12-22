@@ -102,7 +102,7 @@ public sealed class ErasureTests(PostgresFixture postgres) : IAsyncLifetime
         var run = await BackendProcess.RunAsync(BackendProcess.Api, ["migrate"], environment, TimeSpan.FromSeconds(90));
 
         Assert.True(run.ExitCode == 0, run.Output);
-        Assert.Contains("1 accounts, 1 groups, 2 calendars, 1 events, 0 bookings", run.Output, StringComparison.Ordinal);
+        Assert.Contains("1 accounts, 0 organizations, 1 groups, 2 calendars, 1 events, 0 bookings", run.Output, StringComparison.Ordinal);
         Assert.DoesNotContain(_miaEmail, run.Output, StringComparison.OrdinalIgnoreCase);
         Assert.False(await _host.QueryAsync(db => ErasureReplay.IsNeededAsync(db, Ct)));
         Assert.Equal([vicId], await _host.QueryAsync(db => db.Users.Select(u => u.Id).ToListAsync(Ct)));
@@ -114,7 +114,7 @@ public sealed class ErasureTests(PostgresFixture postgres) : IAsyncLifetime
 
         var again = await BackendProcess.RunAsync(BackendProcess.Api, ["reapply-erasures"], environment, TimeSpan.FromSeconds(90));
         Assert.True(again.ExitCode == 0, again.Output);
-        Assert.Contains("0 accounts, 0 groups, 0 calendars, 0 events, 0 bookings", again.Output, StringComparison.Ordinal);
+        Assert.Contains("0 accounts, 0 organizations, 0 groups, 0 calendars, 0 events, 0 bookings", again.Output, StringComparison.Ordinal);
     }
 
     [Fact]

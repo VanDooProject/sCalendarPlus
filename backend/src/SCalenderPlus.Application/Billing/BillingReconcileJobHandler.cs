@@ -10,7 +10,7 @@ namespace SCalenderPlus.Application.Billing;
 
 /// <summary>
 /// Daily comparison with the payment provider, so a lost webhook is repaired within a day. Customers fail
-/// independently; the job fails (and is retried) if any did. Subscriptions of deleted accounts are cancelled. Also trims old event ids.
+/// independently; the job fails (and is retried) if any did. Subscriptions of deleted accounts and organizations are cancelled. Also trims old event ids.
 /// </summary>
 public sealed partial class BillingReconcileJobHandler(
     IAppDbContext db,
@@ -66,9 +66,11 @@ public sealed partial class BillingReconcileJobHandler(
         }
     }
 
-    private async Task<bool> IsDeletedAsync(BillingCustomer customer, CancellationToken cancellationToken) =>
-        customer.SubjectType == BillingSubjectType.User
-        && await users.CreatedAtAsync(customer.SubjectId, cancellationToken).ConfigureAwait(false) is null;
+    private async Task<bool> IsDeletedAsync(BillingCustomer customer, CancellationToken cancellationToken) => customer.SubjectType switch
+    {
+        BillingSubjectType.User => await users.CreatedAtAsync(customer.SubjectId, cancellationToken).ConfigureAwait(false) is null,
+        _ => !await db.Organizations.AnyAsync(o => o.Id == customer.SubjectId, cancellationToken).ConfigureAwait(false),
+    };
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Reconciling the subscriptions of {SubjectId} failed")]
     private static partial void LogFailed(ILogger logger, Exception exception, Guid subjectId);
