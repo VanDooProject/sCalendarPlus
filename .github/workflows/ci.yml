@@ -6,8 +6,9 @@ on:
   pull_request:
     # labeled/unlabeled: re-evaluate the OpenAPI breaking-change gate (label `api-breaking-approved`).
     types: [opened, synchronize, reopened, labeled, unlabeled]
+  # Branches are covered by their pull request; running both would do everything twice.
   push:
-    branches: ['**']
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
