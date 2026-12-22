@@ -445,7 +445,8 @@ jobs:
           node -e '
             const { x, y, d } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" })
             const point = Buffer.concat([Buffer.from([4]), Buffer.from(x, "base64url"), Buffer.from(y, "base64url")])
-            console.log(`WEB_PUSH_PUBLIC_KEY=${point.toString("base64url")}\nWEB_PUSH_PRIVATE_KEY=${d}`)
+            console.log("WEB_PUSH_PUBLIC_KEY=" + point.toString("base64url"))
+            console.log("WEB_PUSH_PRIVATE_KEY=" + d)
           ' >> "$GITHUB_ENV"
       - name: Start stack (migrate, api, worker, web, postgres, mailpit)
         run: docker compose up --detach --no-build --wait --wait-timeout 180
