@@ -4,7 +4,10 @@ import { authHandlers, sessionGuard } from './auth'
 import { bookingHandlers } from './bookings'
 import { calendarHandlers } from './calendars'
 import { eventHandlers } from './events'
+import { appPasswordHandlers } from './appPasswords'
+import { feedHandlers } from './feeds'
 import { groupHandlers } from './groups'
+import { importHandlers } from './imports'
 import { overrideHandlers } from './overrides'
 
 export {
@@ -41,7 +44,17 @@ export {
   resetMockCalendars,
   type MockCalendarsState,
 } from './calendars'
+export { mockAppPassword, mockAppPasswords, resetMockAppPasswords } from './appPasswords'
 export { mockConflictTitle } from './events'
+export {
+  mockFeedToken,
+  mockFeeds,
+  mockResetFeedToken,
+  mockShareLink,
+  resetMockFeeds,
+  type MockFeedsState,
+} from './feeds'
+export { mockIcsReport, mockImports, resetMockImports } from './imports'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
   mockGroup,
@@ -79,4 +92,10 @@ export const handlers = [
   ...overrideHandlers(http),
 
   ...bookingHandlers(http),
+
+  ...feedHandlers(http),
+
+  ...appPasswordHandlers(http),
+
+  ...importHandlers(http),
 ]

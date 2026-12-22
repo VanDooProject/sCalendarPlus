@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Core.Bookings;
+using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
+using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 
 namespace SCalenderPlus.Application.Persistence;
@@ -52,6 +54,32 @@ public interface IAppDbContext
 
     /// <summary>Appointments with the guests' answers (<c>bookings</c>).</summary>
     DbSet<Booking> Bookings { get; }
+    /// <summary>Anonymous share links of calendars (<c>share_links</c>): only the hash of the secret is stored.</summary>
+    DbSet<ShareLink> ShareLinks { get; }
+
+    /// <summary>Personal iCal feed tokens (<c>feed_tokens</c>): only the hash of the secret is stored.</summary>
+    DbSet<FeedToken> FeedTokens { get; }
+
+    /// <summary>Per-device credentials of CalDAV clients (<c>app_passwords</c>).</summary>
+    DbSet<AppPassword> AppPasswords { get; }
+
+    /// <summary>Resource names chosen by CalDAV clients (<c>caldav_resources</c>).</summary>
+    DbSet<CalDavResource> CalDavResources { get; }
+
+    /// <summary>Personal reminders set in CalDAV clients (<c>event_alarms</c>).</summary>
+    DbSet<EventAlarms> EventAlarms { get; }
+
+    /// <summary>Accounts on external CalDAV servers (<c>caldav_connections</c>), with encrypted passwords.</summary>
+    DbSet<CalDavConnection> CalDavConnections { get; }
+
+    /// <summary>Remote calendars that are synced or used live (<c>caldav_links</c>).</summary>
+    DbSet<CalDavLink> CalDavLinks { get; }
+
+    /// <summary>Remote events of synced links (<c>caldav_linked_events</c>).</summary>
+    DbSet<CalDavLinkedEvent> CalDavLinkedEvents { get; }
+
+    /// <summary>External calendars that calendars subscribe to (<c>ics_subscriptions</c>).</summary>
+    DbSet<IcsSubscription> IcsSubscriptions { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

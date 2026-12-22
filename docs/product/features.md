@@ -95,8 +95,8 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | Feed token rotation/revocation, per-feed label settings | MVP | Tokens leak (shared screenshots, forwarded URLs). |
 | ★ ICS import (one-time upload) | MVP | Migration from Google/Outlook is the first thing beta users try; reuses recurrence storage. |
 | ★ ICS subscription import (external URL) | v1 | Many sites already provide ICS. |
-| CalDAV read-only | later (M8) | Better sync than iCal polling. |
-| CalDAV read/write with per-event ACL enforcement | later (M8) | Two-way sync from native apps; Pro gate. |
+| CalDAV read-only | done (M8) | Better sync than iCal polling. |
+| CalDAV read/write with per-event ACL enforcement | done (M8) | Two-way sync from native apps; Pro gate. |
 | ★ Native iOS/Android apps on the public API | later | After API stabilises; PWA covers until then. |
 
 ## 7. LLM import

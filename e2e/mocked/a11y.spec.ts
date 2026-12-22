@@ -29,6 +29,7 @@ const signedInPages = [
   ['groups', '/groups', 'Groups'],
   ['profile', '/settings/profile', 'Settings'],
   ['security', '/settings/security', 'Settings'],
+  ['calendar feeds', '/settings/feeds', 'Settings'],
   ['group members', `/groups/${groups.lions}/members`, 'FC Lions'],
   ['group invites', `/groups/${groups.lions}/invites`, 'FC Lions'],
   ['group settings', `/groups/${groups.lions}/settings`, 'FC Lions'],
@@ -41,6 +42,7 @@ const signedInPages = [
   ['booking form builder', `/booking/${booking.pageId}/form`, 'First call'],
   ['booking settings', `/booking/${booking.pageId}/settings`, 'First call'],
   ['booking link and website', `/booking/${booking.pageId}/share`, 'First call'],
+  ['calendar apps help', '/help/calendar-apps', 'Calendar apps'],
 ] as const
 
 for (const scheme of ['light', 'dark'] as const) {

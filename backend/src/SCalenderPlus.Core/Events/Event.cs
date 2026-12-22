@@ -128,6 +128,15 @@ public sealed partial class Event
 
     public Instant? DeletedAt { get; set; }
 
+    /// <summary>The subscription that imported the event and keeps it up to date (ical-caldav.md §2); null otherwise.</summary>
+    public Guid? IcsSubscriptionId { get; set; }
+
+    /// <summary>An imported event was edited, moved or deleted here: syncs leave it alone from then on.</summary>
+    public Instant? LocallyModifiedAt { get; set; }
+
+    /// <summary>Syncs in a row in which the event was missing in the external calendar.</summary>
+    public int MissedSyncs { get; set; }
+
     public Instant CreatedAt { get; set; }
 
     public Instant UpdatedAt { get; set; }

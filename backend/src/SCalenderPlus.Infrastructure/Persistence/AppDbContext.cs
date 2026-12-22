@@ -3,8 +3,10 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Bookings;
+using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
+using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Infrastructure.Identity;
 
@@ -46,6 +48,23 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<BookingBusyCalendar> BookingBusyCalendars => Set<BookingBusyCalendar>();
 
     public DbSet<Booking> Bookings => Set<Booking>();
+    public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
+
+    public DbSet<FeedToken> FeedTokens => Set<FeedToken>();
+
+    public DbSet<AppPassword> AppPasswords => Set<AppPassword>();
+
+    public DbSet<CalDavResource> CalDavResources => Set<CalDavResource>();
+
+    public DbSet<EventAlarms> EventAlarms => Set<EventAlarms>();
+
+    public DbSet<CalDavConnection> CalDavConnections => Set<CalDavConnection>();
+
+    public DbSet<CalDavLink> CalDavLinks => Set<CalDavLink>();
+
+    public DbSet<CalDavLinkedEvent> CalDavLinkedEvents => Set<CalDavLinkedEvent>();
+
+    public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {

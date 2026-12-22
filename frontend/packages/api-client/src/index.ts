@@ -109,3 +109,9 @@ export type CreatedBookingResponse = components['schemas']['CreatedBookingRespon
 
 /** An answer with label and type of the field at booking time. */
 export type BookingAnswerResponse = components['schemas']['BookingAnswerResponse']
+
+/** Report of `POST /api/v1/calendars/{id}/ics-upload` (preview with `dryRun=true`, or the import). */
+export type IcsUploadResponse = components['schemas']['IcsUploadResponse']
+
+/** One event of an uploaded file and what the upload does with it (`action`: create, duplicate, skip). */
+export type IcsUploadItem = components['schemas']['IcsUploadItem']
