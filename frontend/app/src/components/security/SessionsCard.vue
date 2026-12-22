@@ -47,7 +47,6 @@ const rows = computed(
             ? t('settings.sessions.device', { browser: device.browser, os: device.os })
             : (device.browser ?? device.os ?? t('settings.sessions.unknownDevice')),
         details: [
-          session.ipAddress,
           t('settings.sessions.signedIn', {
             date: dateTime.value.format(new Date(session.createdAt)),
           }),

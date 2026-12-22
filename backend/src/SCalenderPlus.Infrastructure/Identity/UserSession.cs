@@ -1,4 +1,3 @@
-using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NodaTime;
@@ -22,9 +21,6 @@ public sealed class UserSession
     /// <summary>Last request, updated at most every <see cref="UserSessions.TouchInterval"/>.</summary>
     public Instant LastSeenAt { get; set; }
 
-    /// <summary>Address of the last recorded request (<c>inet</c>).</summary>
-    public IPAddress? Ip { get; set; }
-
     public string? UserAgent { get; set; }
 }
 
@@ -34,7 +30,6 @@ internal sealed class UserSessionConfiguration : IEntityTypeConfiguration<UserSe
     {
         builder.ToTable("user_sessions");
         builder.Property(s => s.Id).ValueGeneratedNever();
-        builder.Property(s => s.Ip).HasColumnType("inet");
         builder.Property(s => s.UserAgent).HasMaxLength(UserSession.UserAgentMaxLength);
         builder.HasIndex(s => new { s.UserId, s.LastSeenAt });
         builder.HasOne<AppUser>().WithMany().HasForeignKey(s => s.UserId)

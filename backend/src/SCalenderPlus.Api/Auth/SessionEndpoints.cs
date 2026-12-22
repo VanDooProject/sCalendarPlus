@@ -43,7 +43,6 @@ internal static class SessionEndpoints
             s.Id == current,
             s.CreatedAt.ToDateTimeOffset(),
             s.LastSeenAt.ToDateTimeOffset(),
-            s.Ip?.ToString(),
             s.UserAgent))]));
     }
 
@@ -114,7 +113,6 @@ public sealed record SessionResponse(
     bool Current,
     DateTimeOffset CreatedAt,
     DateTimeOffset LastSeenAt,
-    string? IpAddress,
     string? UserAgent);
 
 public sealed record SessionListResponse(IReadOnlyList<SessionResponse> Items);
