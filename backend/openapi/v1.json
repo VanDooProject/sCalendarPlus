@@ -5900,8 +5900,8 @@
         "tags": [
           "Notifications"
         ],
-        "summary": "Change which notification types arrive by email and in Telegram (requires If-Match)",
-        "description": "Only the listed types change. telegram: on, silent (no sound) or off. email: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.",
+        "summary": "Change which notification types arrive by email, in Telegram and in my browsers (requires If-Match)",
+        "description": "Only the listed types change. telegram: on, silent (no sound) or off. email, push: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.",
         "operationId": "UpdateNotificationSettings",
         "parameters": [
           {
@@ -6026,6 +6026,93 @@
         "responses": {
           "202": {
             "description": "Accepted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/push-subscriptions": {
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Send my notifications to this browser (idempotent)",
+        "description": "Takes the members of the browser's PushSubscription, created with push.publicKey of GET /me/notifications. A browser that belonged to another account moves to mine. No VAPID keys on the instance: 409 conflict.",
+        "operationId": "SavePushSubscription",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePushSubscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/push-subscriptions/{id}": {
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Stop sending notifications to a browser",
+        "operationId": "DeletePushSubscription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "default": {
             "description": "Error (RFC 9457 problem details with a stable `code`).",
@@ -10205,6 +10292,7 @@
       "NotificationSettingsResponse": {
         "required": [
           "telegram",
+          "push",
           "types",
           "digest"
         ],
@@ -10212,6 +10300,9 @@
         "properties": {
           "telegram": {
             "$ref": "#/components/schemas/TelegramStatusResponse"
+          },
+          "push": {
+            "$ref": "#/components/schemas/PushStatusResponse"
           },
           "types": {
             "type": "array",
@@ -10228,7 +10319,8 @@
         "required": [
           "type",
           "telegram",
-          "email"
+          "email",
+          "push"
         ],
         "type": "object",
         "properties": {
@@ -10239,6 +10331,12 @@
             "type": "string"
           },
           "email": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "push": {
             "type": [
               "null",
               "boolean"
@@ -10262,6 +10360,12 @@
             ]
           },
           "email": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "push": {
             "type": [
               "null",
               "boolean"
@@ -10556,6 +10660,32 @@
         },
         "description": "RFC 9457 problem details. Further members depend on the code (e.g. `limit`, `plan` and `trialEndsAt` for `plan_limit_reached`; `required`, `actual`)."
       },
+      "PushStatusResponse": {
+        "required": [
+          "publicKey"
+        ],
+        "type": "object",
+        "properties": {
+          "publicKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PushSubscriptionResponse": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "PutCalendarPrefsRequest": {
         "required": [
           "hidden"
@@ -10829,6 +10959,26 @@
         "type": "object",
         "properties": {
           "response": {
+            "type": "string"
+          }
+        }
+      },
+      "SavePushSubscriptionRequest": {
+        "required": [
+          "endpoint",
+          "p256dh",
+          "auth"
+        ],
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "p256dh": {
+            "type": "string"
+          },
+          "auth": {
             "type": "string"
           }
         }

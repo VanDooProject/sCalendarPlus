@@ -316,3 +316,22 @@ internal sealed class EmailNotificationsExportSection(IAppDbContext db) : IDataE
         return row is null ? null : new { OffTypes = row.EmailOffTypes, Digest = DigestFrequencies.Format(row.Digest) };
     }
 }
+
+/// <summary><c>pushNotifications</c>: the types turned off for devices and the browsers that get notifications, by push service; never the address or keys.</summary>
+internal sealed class PushNotificationsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "pushNotifications";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var offTypes = await db.NotificationPreferences.AsNoTracking().Where(p => p.UserId == user.UserId).Select(p => p.PushOffTypes)
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? [];
+        var rows = await db.PushSubscriptions.AsNoTracking().Where(s => s.UserId == user.UserId)
+            .OrderBy(s => s.CreatedAt).ThenBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return new
+        {
+            OffTypes = offTypes,
+            Devices = rows.Select(s => new { Service = new Uri(s.Endpoint).Host, CreatedAt = s.CreatedAt.ToDateTimeOffset() }),
+        };
+    }
+}
