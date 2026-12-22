@@ -17,8 +17,8 @@ users ─┬─< group_members >─ groups ─?─ organizations
                                │──< event_exceptions (recurrence instances)
                                │──< event_attendees
                                │──< event_revisions
-                               │──< reminders (per user)
-users ──< feed_tokens, api_tokens, user_calendar_prefs, user_event_filters, telegram_links, notifications, passkeys (Identity)
+                               │──< event_reminders (per user)
+users ──< feed_tokens, api_tokens, user_calendar_prefs, user_event_filters, telegram_links, notifications, notification_preferences, push_subscriptions, passkeys (Identity)
 subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webhook_deliveries
 ```
 
@@ -35,16 +35,36 @@ subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webh
 | locale | text | `en`, `de` |
 | time_zone | text | IANA id, validated against tzdb |
 | week_start | smallint | 1=Mon … 7=Sun (NodaTime `IsoDayOfWeek`) |
+| time_format | text | `auto` (as usual for the locale, default), `12h`, `24h` |
 | acl_version | bigint | bumped on membership/role change and on grants/overrides naming the user (permission caches) |
 | created_at, updated_at | timestamptz | maintained by the user store |
-| deleted_at | timestamptz null | deletion grace period |
+| deleted_at | timestamptz null | deletion requested (14-day grace period; feeds answer 410); the `account.purge` job deletes the row after it (api.md "Account deletion") |
+| consent_version, consented_at | text ≤ 50 null, timestamptz null | explicit consent given at sign-up ([editions.md §7.1](../product/editions.md#71-gdpr-art-9)); null when none was asked |
+| is_admin | boolean | admin of the instance; only the command `admin grant` sets it |
+| suspended_at, suspension_reason | timestamptz null, text null | suspended by an admin: no sign-in, feeds, share links and booking pages answer 404 |
 | email_confirmed, password_hash, security_stamp, concurrency_stamp, lockout_end, lockout_enabled, access_failed_count, two_factor_enabled, phone_number, phone_number_confirmed | | ASP.NET Core Identity columns; `concurrency_stamp` changes on every update |
 
-Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator key; recovery codes as SHA-256 hashes, never in clear text) — `IdentityUserContext<AppUser, Guid>`, no Identity roles (roles are per group). `user_passkeys` follows with passkeys (v1).
+Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator key; recovery codes as SHA-256 hashes, never in clear text) — `IdentityUserContext<AppUser, Guid>`, no Identity roles (roles are per group). `user_logins` holds the Google/Microsoft logins (provider, its id of the account, and in `provider_display_name` the address it stated; api.md §3.6). `user_passkeys(credential_id bytea PK, user_id, data jsonb)` holds the passkeys (public key, name, signature counter …; api.md §3.4).
+
+### `user_sessions`
+
+`id, user_id, created_at, last_seen_at, user_agent`, index `(user_id, last_seen_at)`. One row per signed-in browser; deleting it signs that browser out (api.md §3.4). Deleted with the user, on logout, and once expired (14 days without a request).
 
 ### `telegram_links`
 
 `user_id PK FK → users (cascade), chat_id bigint null, chat_name text null (≤ 200), linked_at null, code_hash bytea null unique, code_expires_at null, silent_types text[], off_types text[], updated_at` — index `(chat_id)` (not unique: several users may link the same group). `chat_id` null = not linked; unlinking keeps the row and with it the chosen types. `code_hash` is the SHA-256 of the pending one-time link code (15 minutes). The arrays hold the notification types (`group_invite`, …) that differ from the default "with sound", so new types are on.
+
+### `notifications`
+
+`id (UUIDv7) PK, user_id FK → users (cascade), type varchar(50), event_id null (no FK), title, text, link null, created_at, read_at null` — indexes `(user_id, id)` and `(created_at)`. Rendered when sent. Rows with an `event_id` are shown only while the user can read the event. The link of a group invite contains its one-time token; that token only works for the invited address. The worker deletes rows older than 90 days.
+
+### `notification_preferences`
+
+`user_id PK FK → users (cascade), email_off_types text[], push_off_types text[], digest (0 off, 1 daily, 2 weekly), digest_since null, digest_next_at null, updated_at` — partial index `(digest_next_at)` where not null. `email_off_types`: the types not sent by email; `push_off_types`: not sent to browsers. `digest_since`: start of the changes the next digest covers (by `events.updated_at`, index `(calendar_id, updated_at)`). No row = all types on, no digest. Telegram's settings are in `telegram_links`.
+
+### `push_subscriptions`
+
+`id (UUIDv7) PK, user_id FK → users (cascade), endpoint varchar(2048) unique, p256dh bytea, auth bytea, created_at` — index `(user_id)`. A browser that gets the user's notifications. `endpoint` is a secret URL of the browser vendor's push service.
 
 ### `organizations` (v1, Team plan)
 
@@ -132,7 +152,7 @@ Unique `(calendar_id, principal_type, principal_id, min_role)` `NULLS NOT DISTIN
 | uid | text | iCalendar UID (≤ 255, RFC 5545-safe printable ASCII), unique per calendar among live events; `{id}@scalenderplus` for native events, preserved for imports/CalDAV. Multi-calendar feeds emit `{id}@scalenderplus` instead (the same external UID may exist in two calendars). |
 | creator_user_id | uuid null | null for system/import (then import source creator acts as creator); kept as tombstone after user deletion (no FK, no floor). Preserved on series split. |
 | title | text | ≤ 500 chars |
-| cover_title | text null | ≤ 200 chars; what `free_busy` viewers see instead of "Busy" (cover title, privacy level C); null = "Busy" |
+| cover_title | text null | ≤ 200 chars; what `free_busy` viewers see instead of "Busy" (cover title, [privacy-levels.md §5](privacy-levels.md#5-cover-titles)); null = "Busy" |
 | description | text | markdown subset, ≤ 20k |
 | location | text | ≤ 1000 |
 | url | text | absolute http(s), ≤ 2000 |
@@ -209,17 +229,17 @@ See [booking.md](booking.md).
 
 `event_id, user_id, optional bool, status smallint (0 needs-action, 1 accepted, 2 declined, 3 tentative), shared_by_invite bool, invited_by (no FK, tombstone), invited_at, responded_at null` — PK `(event_id, user_id)`, index `(user_id)`, both FKs cascade. Internal users only; `shared_by_invite` marks invitations that created the user's `read` override (permissions rule 7). External attendees (email, RSVP token) come with iTIP later.
 
-### `event_revisions` (v1)
+### `event_revisions`
 
-`id, event_id, revision int, snapshot jsonb, actor_user_id, actor_kind (user|import|api|caldav), created_at` — unique `(event_id, revision)`. Trimmed per plan retention.
+`id bigint identity, event_id FK → events (cascade), revision int, snapshot jsonb, actor_user_id (no FK), actor_kind smallint (0 user, 1 system), restored_from int null, created_at` — unique `(event_id, revision)`. The content (details with the cover title, times, recurrence, exceptions; not permissions or calendar) after each change, written by `EventWriter`. Revision 1 is the state before the first change and is written together with revision 2, so events that never change have no rows. Changes by the sync of an ICS subscription and changes of reminders alone add none. Removing a booking guest's data deletes all rows of the event. At most 100 per event; trimming per plan retention comes with the retention job (M5).
 
-### `reminders`
+### `event_reminders`
 
-`id, event_id, user_id, offset_minutes, channel (email|push), next_fire_utc` — index `(next_fire_utc)`. Recomputed when the event changes; recurring events store only the next fire time.
+`event_id FK → events (cascade), user_id FK → users (cascade), minutes_before int, next_fire_at null` — PK `(event_id, user_id, minutes_before)`, partial index `(next_fire_at)` where not null. Recomputed when the event or the user's time zone changes; recurring events store only the next fire time. `null` = nothing left to send. Channels are chosen per user and type in the notification settings, not per reminder.
 
 ### `calendar_changes` (sync log)
 
-`seq bigint identity PK, calendar_id FK → calendars (cascade), event_id (no FK), change smallint (0 upsert, 1 delete, 2 acl), at` — indexes `(calendar_id, seq)` and `(event_id, seq)` (the ETag of "Shared with me" feeds: the latest change of the events shared with a user). Appended by `EventWriter` in the transaction of every event change; `acl` = the event's overrides changed: clients re-resolve it, and where it now resolves to `none` for them it counts as a delete (per-user feeds key on `users.acl_version`, bumped for the named users). Powers CalDAV `sync-collection`, webhooks and incremental client sync (`/changes?since=`). Trimmed after 90 days (clients older than that do full resync).
+`seq bigint identity PK, calendar_id FK → calendars (cascade), event_id (no FK), change smallint (0 upsert, 1 delete, 2 acl), at, xid xid8 DEFAULT pg_current_xact_id(), overrides_before jsonb` — indexes `(calendar_id, seq)`, `(event_id, seq)` (the ETag of "Shared with me" feeds: the latest change of the events shared with a user), `(calendar_id, xid, seq)`, `(event_id, xid, seq)`. `xid` orders rows for readers: they stop at the oldest running transaction, so a row that commits late is never skipped (`seq` alone would). `overrides_before` (the set before an `acl` change) tells whether a reader could see the event before, so that hidden events are never mentioned. Appended by `EventWriter` in the transaction of every event change; `acl` = the event's overrides changed: clients re-resolve it, and where it now resolves to `none` for them it counts as a delete (per-user feeds key on `users.acl_version`, bumped for the named users). Powers CalDAV `sync-collection`, webhooks and incremental client sync (`/changes?since=`). Trimmed after 90 days (clients older than that do full resync).
 
 ### `caldav_resources`, `event_alarms` (CalDAV server)
 
@@ -233,6 +253,7 @@ See [booking.md](booking.md).
 `id, user_id FK → users (cascade), name ≤ 100, secret_hash bytea unique (SHA-256), created_at, last_used_at null (15 min resolution), revoked_at null` — see [api.md](api.md#app-passwords).
 
 - `feed_tokens` (built, M4): `id, user_id FK → users (cascade), scope smallint (0 calendar, 1 aggregate, 2 shared_with_me), calendar_id null FK → calendars (cascade; set exactly for scope calendar, CHECK ck_feed_tokens_scope), name ≤ 100 null, token_hash bytea unique, label_mode smallint (0 prefix_emoji, 1 prefix_emoji_both, 2 suffix_text, 3 description_only, 4 none), include_past_days int (0–365, default 90, CHECK), needs_new_link bool (secret replaced unseen by a password reset), last_used_at null (written at most every 15 minutes), rotated_at null, revoked_at null, created_at, updated_at` — indexes `(user_id)`, `(calendar_id)`. No row version: polls write `last_used_at`, settings changes are last-write-wins behind the representation's `If-Match`. Later: `label_texts jsonb` (Pro custom texts), `include_reminders bool` (with reminders).
+- `data_exports` (built, M7): `id, user_id unique FK → users (cascade), status smallint (0 pending, 1 ready, 2 failed), requested_at, completed_at, expires_at, content bytea, size`; the zip of a personal data export, one per user, deleted by a job after 7 days. In PostgreSQL because there is no object storage; exports are therefore also in database backups until those expire.
 - `api_tokens`: `id, user_id, name, token_prefix (the first 13 characters, for display), token_hash bytea unique, scopes text[], created_at, expires_at, last_used_at, revoked_at`.
 - `webhooks`: `id, owner_subject, calendar_ids uuid[], url, secret (encrypted), events text[], disabled_at, failure_count`.
 - `webhook_deliveries`: `id, webhook_id, payload jsonb, status, attempts, next_attempt_at, response_code` (trimmed 30 days).
@@ -258,9 +279,17 @@ Tokens are 32 random bytes (base64url) and stored only as SHA-256 hashes; lookup
 
 ## 8. Audit and jobs
 
-- `audit_events`: `id, at, actor_kind (user|anonymous|system), actor_user_id null, subject_id null (billing subject, for retention), resource_type, resource_id (text), action (dotted verb, e.g. group.member.role_changed), before jsonb null, after jsonb null, ip inet null (unused, §11), user_agent, correlation_id (W3C trace id of the request/job)` — index `(resource_type, resource_id, at)`, `(subject_id, at)`, `(actor_user_id, at)`. Written by use cases through `IAuditLog.Record` (explicit, semantic events rather than an EF change interceptor: actions like "role changed" carry meaning a row diff doesn't, and internal tables such as `jobs` stay out of the log); the event is staged in the same unit of work and committed by the same `SaveChangesAsync`, so it exists exactly when the mutation does. Snapshots are camelCase JSON with secrets redacted (`[Sensitive]` properties and secret-like names → `"[redacted]"`). Actor, user agent and trace id come from `IActorContext` (api: the request, after trusted forwarded headers; worker: system). Monthly partitions from v1 (cheap retention trimming via `DROP PARTITION`).
-- `data_protection_keys`: `id, friendly_name, xml` — ASP.NET Core Data Protection key ring (`PersistKeysToDbContext`), shared by api and worker replicas; keys are stored unencrypted (database access implies key access).
+- `audit_events`: `id, at, actor_kind (user|anonymous|system), actor_user_id null, subject_id null (billing subject, for retention), resource_type, resource_id (text), action (dotted verb, e.g. group.member.role_changed), before jsonb null, after jsonb null, ip inet null (unused, §11), user_agent, correlation_id (W3C trace id of the request/job)` — index `(resource_type, resource_id, at)`, `(subject_id, at)`, `(actor_user_id, at)`. Written by use cases through `IAuditLog.Record` (explicit, semantic events rather than an EF change interceptor: actions like "role changed" carry meaning a row diff doesn't, and internal tables such as `jobs` stay out of the log); the event is staged in the same unit of work and committed by the same `SaveChangesAsync`, so it exists exactly when the mutation does. Snapshots are camelCase JSON with secrets redacted (`[Sensitive]` properties and secret-like names → `"[redacted]"`). Actor, user agent and trace id come from `IActorContext` (api: the request, after trusted forwarded headers; worker: system). Monthly partitions from v1 (cheap retention trimming via `DROP PARTITION`). A deleted account's rows are pseudonymised, not deleted: own (`user`) snapshots removed, IP and user agent cleared, its email replaced in other snapshots; the user id stays as an unlinkable pseudonym (api.md "Account deletion").
+- `data_protection_keys`: `id, friendly_name, xml` — ASP.NET Core Data Protection key ring (`PersistKeysToDbContext`), shared by api and worker replicas; encrypted with `DataProtection__Certificate` if set, else in clear text ([coolify.md §4](../deployment/coolify.md#key-ring-certificate)).
 - `jobs`: `id, type, payload jsonb, run_at, attempts, max_attempts, locked_by, locked_until, last_error, dedupe_key null, created_at, dead_at null` — index `(run_at) WHERE dead_at IS NULL`; `dedupe_key` unique `WHERE dedupe_key IS NOT NULL AND dead_at IS NULL` (dead jobs don't block re-enqueueing). Claim: one `UPDATE … FROM (SELECT id … WHERE dead_at IS NULL AND run_at <= now AND (locked_until IS NULL OR locked_until <= now) ORDER BY run_at LIMIT 1 FOR UPDATE SKIP LOCKED)` that sets the lease (`locked_by`, `locked_until`) and increments `attempts`. Succeeded jobs are deleted; failed ones get `run_at` = now + exponential backoff (base · 2^(attempt−1), ±20 % jitter, capped); after `max_attempts` (or on a permanent failure) `dead_at` is set and the row stays as dead letter. Every update after the claim is conditional on `locked_by` + `attempts`, so a worker whose lease expired cannot overwrite the new owner's state. See `Infrastructure/Jobs/`.
+
+### `abuse_reports`
+
+`id, share_link_id FK (cascade), reason smallint (0 spam, 1 phishing, 2 illegal, 3 other), details null, reporter_email null, created_at, resolved_at null, resolved_by null (no FK), resolution smallint null (0 dismissed, 1 taken down), note null`. Partial index on the open ones. `details` and `reporter_email` are deleted when the report is resolved. No IP address.
+
+### `feature_flags`
+
+`key PK, enabled, updated_by, updated_at`. Features without a row are on.
 
 ## 9. Recurrence
 
@@ -306,6 +335,9 @@ The worker's daily job `retention.trim` (02:30 UTC, `Infrastructure/Retention/Re
 | `events` with `deleted_at` | deleted with exceptions and overrides (cascade); their `calendar_changes` rows stay. Events imported by a subscription stay until it is removed, or its next sync would import them again | `DeletedEventDays` (90) |
 | `group_invites` | deleted after `revoked_at` or `expires_at` | `InviteDays` (30) |
 | `jobs` with `dead_at` (e.g. undeliverable email) | deleted with payload | `FailedJobDays` (14) |
+| `user_sessions` | deleted 14 days after the last request, when the cookie has expired too | – |
+| `notifications` | deleted after 90 days, by the worker every 6 hours (`NotificationTrimService`) | – (fixed) |
+| `push_subscriptions` | deleted when the push service reports the browser as gone (`404`/`410`, also after sign-out), or when notifications are turned off there | – |
 
 **IP addresses** of users' actions are not stored, neither in the database nor in the logs; rate limiting keeps them in memory only. A feature that needs them for a purpose of its own (e.g. against spam from anonymous visitors) stores them with its own data and its own period.
 

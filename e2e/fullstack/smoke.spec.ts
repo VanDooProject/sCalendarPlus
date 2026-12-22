@@ -21,7 +21,7 @@ test('web serves the app and proxies a healthy api', async ({ page, request }) =
 
   // Signed out: the app sends the visitor to the login page.
   await expect(page).toHaveURL(/\/login$/)
-  await expect(page.getByTestId('app-title')).toHaveText('sCalenderPlus')
+  await expect(page.getByTestId('app-title')).toHaveText('sCalendarPlus')
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
   expect(errors).toEqual([])
 })

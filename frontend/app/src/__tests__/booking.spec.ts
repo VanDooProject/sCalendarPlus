@@ -22,7 +22,7 @@ import {
 } from './app'
 import { useMockApi } from './msw'
 
-useMockApi()
+const server = useMockApi()
 afterEach(resetDom)
 
 const text = (id: string) => byTestId(id).textContent?.replace(/\s+/g, ' ').trim() ?? ''
@@ -177,12 +177,20 @@ describe('embedded booking page', () => {
   it('has no app around it, tells the host page and never leads into the app', async () => {
     const post = vi.fn()
     vi.spyOn(window, 'parent', 'get').mockReturnValue({ postMessage: post } as never)
+    const requests: string[] = []
+    server.events.on('request:start', ({ request }) => {
+      requests.push(new URL(request.url).pathname)
+    })
     const { router } = await mountApp('/embed/book/first-call')
     expect(queryTestId('locale-switcher')).toBeNull()
     await pickFirstTime()
     await fillIn()
     await submit('booking-form')
     expect(post).toHaveBeenCalledWith({ type: 'scal:booked' }, '*')
+    // Nothing asks who the guest is: that would be a 401 on every website with the form.
+    expect(requests.length).toBeGreaterThan(0)
+    expect(requests).not.toContain('/api/v1/me')
+    server.events.removeAllListeners()
 
     await router.push('/calendar')
     expect(router.currentRoute.value.name).toBe('embed-book')
@@ -329,6 +337,29 @@ describe('managing booking pages', () => {
     expect(page.weeklyHours).toContainEqual({ day: 'saturday', start: '09:00', end: '24:00' })
     expect(page.busyCalendarIds).toEqual([mockPersonalCalendar.id])
     expect(byTestId('booking-page-save').hasAttribute('disabled')).toBe(true)
+  })
+
+  it('shows and reads times on the clock of the user', async () => {
+    resetMockAuth({ user: { timeFormat: '12h' } })
+    await mountApp(`${pagePath}/settings`)
+    await click('booking-hours-saturday-add')
+    const end = byTestId('booking-hours-saturday-end-0') as HTMLInputElement
+    expect(end.value).toMatch(/^5:00\sPM$/)
+    end.value = '12 am'
+    end.dispatchEvent(new Event('input', { bubbles: true }))
+    end.dispatchEvent(new Event('change', { bubbles: true }))
+    await settle(1)
+    await submit('booking-page-form')
+    expect(mockBookings.pages[0]!.page.weeklyHours).toContainEqual({
+      day: 'saturday',
+      start: '09:00',
+      end: '24:00',
+    })
+
+    resetMockAuth({ user: { timeFormat: '24h' } })
+    await mountApp(pagePath)
+    expect(text(`booking-${mockBooking.id}`)).toMatch(/\d{2}:\d{2}/)
+    expect(text(`booking-${mockBooking.id}`)).not.toMatch(/[AP]M/)
   })
 
   it('says when the address is taken', async () => {

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SCalenderPlus.Core.Administration;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
@@ -51,6 +52,9 @@ public interface IAppDbContext
     /// <summary>The sync log (<c>calendar_changes</c>), appended by <c>Events.EventWriter</c>.</summary>
     DbSet<CalendarChange> CalendarChanges { get; }
 
+    /// <summary>Earlier versions of events (<c>event_revisions</c>), appended by <c>Events.EventWriter</c>; read only after a level check on the event.</summary>
+    DbSet<EventRevision> EventRevisions { get; }
+
     /// <summary>Event permission overrides (<c>event_overrides</c>), changed only by the override use cases and the membership lifecycle.</summary>
     DbSet<EventOverrideEntry> EventOverrides { get; }
 
@@ -63,11 +67,20 @@ public interface IAppDbContext
     /// <summary>Appointments with the guests' answers (<c>bookings</c>).</summary>
     DbSet<Booking> Bookings { get; }
 
+    /// <summary>Personal reminders (<c>event_reminders</c>).</summary>
+    DbSet<EventReminder> EventReminders { get; }
+
     /// <summary>Anonymous share links of calendars (<c>share_links</c>): only the hash of the secret is stored.</summary>
     DbSet<ShareLink> ShareLinks { get; }
 
     /// <summary>Personal iCal feed tokens (<c>feed_tokens</c>): only the hash of the secret is stored.</summary>
     DbSet<FeedToken> FeedTokens { get; }
+
+    /// <summary>Reports about public share links (<c>abuse_reports</c>).</summary>
+    DbSet<AbuseReport> AbuseReports { get; }
+
+    /// <summary>Switches set by admins (<c>feature_flags</c>); read through <c>FeatureFlagService</c>.</summary>
+    DbSet<FeatureFlag> FeatureFlags { get; }
 
     /// <summary>External calendars that calendars subscribe to (<c>ics_subscriptions</c>).</summary>
     DbSet<IcsSubscription> IcsSubscriptions { get; }
@@ -77,6 +90,15 @@ public interface IAppDbContext
 
     /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
     DbSet<TelegramLink> TelegramLinks { get; }
+
+    /// <summary>Browsers with notifications turned on (<c>push_subscriptions</c>).</summary>
+    DbSet<PushSubscription> PushSubscriptions { get; }
+
+    /// <summary>The app's notification list (<c>notifications</c>).</summary>
+    DbSet<Notification> Notifications { get; }
+
+    /// <summary>Notification types turned off per user (<c>notification_preferences</c>).</summary>
+    DbSet<NotificationPreferences> NotificationPreferences { get; }
 
     /// <summary>Per-device credentials of CalDAV clients (<c>app_passwords</c>).</summary>
     DbSet<AppPassword> AppPasswords { get; }
@@ -95,6 +117,9 @@ public interface IAppDbContext
 
     /// <summary>Remote events of synced links (<c>caldav_linked_events</c>).</summary>
     DbSet<CalDavLinkedEvent> CalDavLinkedEvents { get; }
+
+    /// <summary>Personal data exports (<c>data_exports</c>), one per user.</summary>
+    DbSet<DataExport> DataExports { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
@@ -125,7 +150,17 @@ public interface IAppDbContext
     /// <c>Calendars.AccessFence</c>, which keeps the lock order.
     /// </summary>
     Task LockRowsAsync(LockedTable table, IReadOnlyCollection<Guid> ids, bool exclusive, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The end of the readable sync log: every <see cref="CalendarChange"/> with a smaller <see cref="CalendarChange.Xid"/>
+    /// is committed (or rolled back). <c>DatabaseId</c> tells databases of one server apart (a restored backup has
+    /// another one), since transaction numbers mean nothing across them.
+    /// </summary>
+    Task<ChangeHorizon> ChangeHorizonAsync(CancellationToken cancellationToken = default);
 }
+
+/// <inheritdoc cref="IAppDbContext.ChangeHorizonAsync"/>
+public sealed record ChangeHorizon(uint DatabaseId, ulong Xid);
 
 /// <summary>The tables whose rows fence access (<see cref="IAppDbContext.LockRowsAsync"/>).</summary>
 public enum LockedTable
@@ -133,4 +168,7 @@ public enum LockedTable
     Calendars,
     Groups,
     Users,
+
+    /// <summary>Exclusive only, after the access locks: numbers the revisions of an event one after another.</summary>
+    Events,
 }

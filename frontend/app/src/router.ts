@@ -76,6 +76,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 meta: { title: 'groups.tabs.members' },
               },
               {
+                path: 'availability',
+                name: 'group-availability',
+                component: () => import('./views/groups/GroupAvailabilityView.vue'),
+                meta: { title: 'groups.tabs.availability' },
+              },
+              {
                 path: 'invites',
                 name: 'group-invites',
                 component: () => import('./views/groups/GroupInvitesView.vue'),
@@ -156,6 +162,31 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
             ],
           },
           {
+            path: 'admin',
+            component: () => import('./layouts/AdminLayout.vue'),
+            children: [
+              { path: '', name: 'admin', redirect: { name: 'admin-users' } },
+              {
+                path: 'users',
+                name: 'admin-users',
+                component: () => import('./views/admin/AdminUsersView.vue'),
+                meta: { title: 'admin.title' },
+              },
+              {
+                path: 'reports',
+                name: 'admin-reports',
+                component: () => import('./views/admin/AdminReportsView.vue'),
+                meta: { title: 'admin.title' },
+              },
+              {
+                path: 'features',
+                name: 'admin-features',
+                component: () => import('./views/admin/AdminFeaturesView.vue'),
+                meta: { title: 'admin.title' },
+              },
+            ],
+          },
+          {
             path: 'settings',
             component: () => import('./layouts/SettingsLayout.vue'),
             children: [
@@ -205,6 +236,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
             meta: { title: 'auth.login.title', guestOnly: true },
           },
           {
+            path: 'login/external',
+            name: 'login-external',
+            component: () => import('./views/auth/ExternalLoginView.vue'),
+            meta: { title: 'auth.login.title' },
+          },
+          {
             path: 'register',
             name: 'register',
             component: () => import('./views/auth/RegisterView.vue'),
@@ -233,6 +270,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
             name: 'invite',
             component: () => import('./views/invite/InviteView.vue'),
             meta: { title: 'invite.title' },
+          },
+          {
+            path: 'report-abuse',
+            name: 'report-abuse',
+            component: () => import('./views/ReportAbuseView.vue'),
+            meta: { title: 'abuse.title' },
           },
           // Public for everyone, signed in or not.
           ...legalDocuments.map((doc) => ({

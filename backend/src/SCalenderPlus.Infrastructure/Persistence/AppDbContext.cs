@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Core.Administration;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
@@ -17,13 +18,15 @@ namespace SCalenderPlus.Infrastructure.Persistence;
 /// <summary>
 /// The system of record (PostgreSQL). Tables use snake_case names; instants map to <c>timestamptz</c>
 /// via NodaTime. Includes the ASP.NET Core Identity user tables (<c>users</c>, <c>user_claims</c>,
-/// <c>user_logins</c>, <c>user_tokens</c>; no Identity roles: roles are per group). See docs/architecture/data-model.md.
+/// <c>user_logins</c>, <c>user_tokens</c>, <c>user_passkeys</c>, <c>user_sessions</c>; no Identity roles: roles are per group). See docs/architecture/data-model.md.
 /// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityUserContext<AppUser, Guid>(options), IDataProtectionKeyContext, IAppDbContext
 {
     /// <summary>ASP.NET Core Data Protection key ring shared by every api and worker replica (<c>data_protection_keys</c>).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
 
     public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
 
@@ -45,7 +48,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<CalendarChange> CalendarChanges => Set<CalendarChange>();
 
+    public DbSet<EventRevision> EventRevisions => Set<EventRevision>();
+
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
+
+    public DbSet<EventReminder> EventReminders => Set<EventReminder>();
 
     public DbSet<EventAttendee> EventAttendees => Set<EventAttendee>();
 
@@ -61,9 +68,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<FeedToken> FeedTokens => Set<FeedToken>();
 
+    public DbSet<AbuseReport> AbuseReports => Set<AbuseReport>();
+
+    public DbSet<FeatureFlag> FeatureFlags => Set<FeatureFlag>();
+
     public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
+
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+
+    public DbSet<DataExport> DataExports => Set<DataExport>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<NotificationPreferences> NotificationPreferences => Set<NotificationPreferences>();
 
     public DbSet<AppPassword> AppPasswords => Set<AppPassword>();
 
@@ -129,10 +148,22 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             (LockedTable.Groups, true) => $"SELECT 1 FROM groups WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
             (LockedTable.Users, false) => $"SELECT 1 FROM users WHERE id = ANY({idList}) ORDER BY id FOR SHARE",
             (LockedTable.Users, true) => $"SELECT 1 FROM users WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
+            (LockedTable.Events, true) => $"SELECT 1 FROM events WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
             _ => throw new ArgumentOutOfRangeException(nameof(table), table, "Unknown table."),
         };
         await Database.ExecuteSqlAsync(sql, cancellationToken).ConfigureAwait(false);
     }
+
+    public async Task<ChangeHorizon> ChangeHorizonAsync(CancellationToken cancellationToken = default)
+    {
+        // As bigint: EF has no mapping for oid and xid8 columns of a raw query. Transaction numbers never get that large.
+        var row = await Database.SqlQuery<HorizonRow>(
+            $"SELECT oid::bigint AS database_id, pg_snapshot_xmin(pg_current_snapshot())::text::bigint AS xid FROM pg_database WHERE datname = current_database()")
+            .SingleAsync(cancellationToken).ConfigureAwait(false);
+        return new ChangeHorizon((uint)row.DatabaseId, (ulong)row.Xid);
+    }
+
+    private sealed record HorizonRow(long DatabaseId, long Xid);
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

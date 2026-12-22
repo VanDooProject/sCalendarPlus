@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CalendarClock, MapPin, User } from '@lucide/vue'
 
-/** When, where and for whom, in the guest's time zone. */
+/** When, where and for whom, in the guest's time zone. On the clock of the language: guests have no account, so nothing asks for one. */
 const props = defineProps<{
   start: string
   end: string

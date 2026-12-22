@@ -49,6 +49,7 @@ public sealed class FeedInjectionTests
         ev.RelatedTo = "uid-1@x.example" + Injection;
         var series = Timed(2, "Weekly", "2026-11-03T12:00:00", "2026-11-03T13:00:00").Series("FREQ=WEEKLY;COUNT=3" + Injection);
         var busy = Timed(3, "Busy one", "2026-11-04T10:00:00", "2026-11-04T11:00:00");
+        busy.CoverTitle = "Away" + Injection;
 
         foreach (var nativeUids in new[] { true, false })
         {

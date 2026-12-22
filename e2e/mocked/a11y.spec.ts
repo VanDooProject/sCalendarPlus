@@ -34,6 +34,7 @@ const signedInPages = [
   ['calendar feeds', '/settings/feeds', 'Settings'],
   ['notifications', '/settings/notifications', 'Settings'],
   ['group members', `/groups/${groups.lions}/members`, 'FC Lions'],
+  ['group availability', `/groups/${groups.lions}/availability`, 'FC Lions'],
   ['group invites', `/groups/${groups.lions}/invites`, 'FC Lions'],
   ['group settings', `/groups/${groups.lions}/settings`, 'FC Lions'],
   ['invite (signed in)', `/invite?token=${groups.inviteToken}`, 'Join Choir'],

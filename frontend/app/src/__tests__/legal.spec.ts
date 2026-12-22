@@ -60,7 +60,7 @@ describe('legal pages', () => {
     await mountApp('/legal/imprint')
     await until(() => queryTestId('legal-page-imprint') !== null)
 
-    expect(document.title).toBe('Imprint · sCalenderPlus')
+    expect(document.title).toBe('Imprint · sCalendarPlus')
     expect(text(byTestId('legal-template'))).toContain('PUBLIC_BRAND_IMPRINT_URL')
     expect(text(byTestId('legal-page-imprint'))).toContain('[Postal address]')
   })
