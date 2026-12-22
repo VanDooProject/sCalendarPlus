@@ -11,9 +11,9 @@ using SCalenderPlus.Api.Events;
 using SCalenderPlus.Api.Feeds;
 using SCalenderPlus.Api.Groups;
 using SCalenderPlus.Api.Notifications;
+using SCalenderPlus.Api.Organizations;
 using SCalenderPlus.Api.Webhooks;
 using SCalenderPlus.Api.WebImport;
-using SCalenderPlus.Api.Organizations;
 
 namespace SCalenderPlus.Api.Hosting;
 
