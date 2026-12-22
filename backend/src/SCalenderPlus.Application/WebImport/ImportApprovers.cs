@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Calendars;
+using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Notifications;
@@ -89,10 +90,9 @@ public sealed class ImportApprovers(IAppDbContext db, CalendarAccessLoader acces
     internal static EmailTemplate Render(BrandOptions brand, string locale, WebImportSource source, Calendar calendar, IReadOnlyList<ImportCandidate> waiting, Uri link)
     {
         var german = string.Equals(locale, "de", StringComparison.Ordinal);
-        var culture = CultureInfo.GetCultureInfo(german ? "de-DE" : "en-GB");
         var count = waiting.Count;
         // What the page says (public), not the event's own content: overrides may hide that from a recipient.
-        var lines = waiting.Take(MaxListed).Select(c => $"• {When(c.Original, culture)}: {c.Original.Title}{Kind(c.Action, german)}").ToList();
+        var lines = waiting.Take(MaxListed).Select(c => $"• {When(c.Original, german)}: {c.Original.Title}{Kind(c.Action, german)}").ToList();
         if (count > MaxListed)
         {
             lines.Add(german ? $"… und {count - MaxListed} weitere" : $"… and {count - MaxListed} more");
@@ -117,10 +117,10 @@ public sealed class ImportApprovers(IAppDbContext db, CalendarAccessLoader acces
             };
     }
 
-    private static string When(ImportedEvent ev, CultureInfo culture) =>
+    private static string When(ImportedEvent ev, bool german) =>
         ev.ToTimes() is not { } times ? ev.Start
-        : times.AllDay ? times.StartDate!.Value.ToString("ddd d MMM uuuu", culture)
-        : times.StartLocal!.Value.ToString("ddd d MMM uuuu HH:mm", culture);
+        : times.AllDay ? DateTexts.Short(times.StartDate!.Value, german)
+        : $"{DateTexts.Short(times.StartLocal!.Value.Date, german)}, {times.StartLocal!.Value.ToString("HH:mm", CultureInfo.InvariantCulture)}";
 
     private static string Kind(ImportAction action, bool german) => (action, german) switch
     {
