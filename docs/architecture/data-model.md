@@ -38,6 +38,7 @@ subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webh
 | acl_version | bigint | bumped on membership/role change and on grants/overrides naming the user (permission caches) |
 | created_at, updated_at | timestamptz | maintained by the user store |
 | deleted_at | timestamptz null | deletion grace period |
+| trial_reminder_sent_at | timestamptz null | when the trial-end email was queued; set at most once per account |
 | email_confirmed, password_hash, security_stamp, concurrency_stamp, lockout_end, lockout_enabled, access_failed_count, two_factor_enabled, phone_number, phone_number_confirmed | | ASP.NET Core Identity columns; `concurrency_stamp` changes on every update |
 
 Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator key; recovery codes as SHA-256 hashes, never in clear text) — `IdentityUserContext<AppUser, Guid>`, no Identity roles (roles are per group). `user_passkeys` follows with passkeys (v1).

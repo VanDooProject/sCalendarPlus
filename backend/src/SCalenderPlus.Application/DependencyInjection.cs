@@ -54,6 +54,7 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddSingleton<AccountEmails>();
+        services.AddSingleton<TrialEmails>();
         services.AddSingleton<EmailDomainPolicy>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
 
@@ -94,6 +95,8 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
         services.AddScoped<IJobHandler, BillingReconcileJobHandler>();
         services.AddSingleton(new RecurringJob(BillingReconcileJobHandler.JobType, new LocalTime(3, 0)));
+        services.AddScoped<IJobHandler, TrialReminderJobHandler>();
+        services.AddSingleton(new RecurringJob(TrialReminderJobHandler.JobType, new LocalTime(8, 0)));
 
         return services;
     }

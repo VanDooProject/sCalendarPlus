@@ -205,6 +205,30 @@ describe('reverse trial notice', () => {
     expect(queryTestId('trial-notice')).toBeNull()
   })
 
+  it('announces the end of the trial in its last 7 days until dismissed', async () => {
+    localStorage.removeItem('scal.trialEnding.dismissed')
+    server.use(entitlements({ trialEndsAt: new Date(Date.now() + 8 * day - 1000).toISOString() }))
+    await mountApp('/calendar')
+    expect(byTestId('trial-notice')).toBeTruthy()
+    expect(queryTestId('trial-ending-banner')).toBeNull()
+
+    resetDom()
+    const trialEndsAt = new Date(Date.now() + 7 * day - 1000).toISOString()
+    server.use(entitlements({ trialEndsAt }))
+    await mountApp('/calendar')
+    expect(byTestId('trial-ending-banner').textContent).toContain('Your Pro trial ends on')
+    expect(byTestId('trial-ending-banner').textContent).toContain('Nothing is deleted')
+    await click('trial-ending-dismiss')
+    expect(queryTestId('trial-ending-banner')).toBeNull()
+
+    // Remembered beyond the browser session, unlike the notice in the top bar.
+    unmountApp()
+    sessionStorage.clear()
+    await mountApp('/calendar')
+    expect(queryTestId('trial-ending-banner')).toBeNull()
+    localStorage.removeItem('scal.trialEnding.dismissed')
+  })
+
   it("does not show the previous user's trial after the session changes", async () => {
     server.use(entitlements({ trialEndsAt: new Date(Date.now() + 5 * day).toISOString() }))
     const { queryClient } = await mountApp('/calendar')

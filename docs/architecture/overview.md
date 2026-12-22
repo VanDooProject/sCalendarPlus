@@ -164,3 +164,4 @@ Queue mechanics (`Application/Jobs`, `Infrastructure/Jobs`, data-model.md §8): 
 | `retention.trim` | daily | Audit/history per plan retention; expired tokens/invites. |
 | `tzdb.recompute` | on deploy when tzdb version changes | Recompute UTC instants of future events. |
 | `billing.reconcile` | daily | Compare with Stripe; repair missed webhooks. |
+| `trial.remind` | daily | Email accounts whose reverse trial ends within 7 days, once each ([plans.md](../product/plans.md)). |

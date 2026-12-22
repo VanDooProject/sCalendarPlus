@@ -6,6 +6,7 @@ using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Email;
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<IJobScheduler, PostgresJobScheduler>();
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddScoped<ITrialReminderStore, TrialReminderStore>();
         services.AddHttpClient(StripeBillingProvider.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15));
         services.AddSingleton<IBillingProvider, StripeBillingProvider>();
         services.TryAddScoped<IActorContext, SystemActorContext>(); // the api registers the HTTP request's actor

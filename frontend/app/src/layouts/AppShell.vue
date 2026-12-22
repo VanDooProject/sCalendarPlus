@@ -11,6 +11,7 @@ import EnvironmentBadge from '@/components/EnvironmentBadge.vue'
 import LocaleMenu from '@/components/LocaleMenu.vue'
 import SkipLink from '@/components/SkipLink.vue'
 import ThemeMenu from '@/components/ThemeMenu.vue'
+import TrialEndingBanner from '@/components/TrialEndingBanner.vue'
 import TrialNotice from '@/components/TrialNotice.vue'
 import UserMenu from '@/components/UserMenu.vue'
 import { useEmailVerified, useSession } from '@/composables/session'
@@ -74,6 +75,7 @@ const drawerOpen = ref(false)
       </header>
 
       <EmailVerificationBanner v-if="user && !verified" :email="user.email" />
+      <TrialEndingBanner v-if="user" />
 
       <main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div v-if="query.isPending.value" class="flex justify-center py-24">

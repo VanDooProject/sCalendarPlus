@@ -779,7 +779,9 @@
   "trial": {
     "daysLeft": "Pro-Testphase: noch {n} Tag | Pro-Testphase: noch {n} Tage",
     "until": "Dein Konto hat bis {date} die Limits des Pro-Plans, danach die des Free-Plans.",
-    "dismiss": "Hinweis zur Testphase ausblenden"
+    "dismiss": "Hinweis zur Testphase ausblenden",
+    "ending": "Deine Pro-Testphase endet am {date}. Danach gelten die Limits des Free-Tarifs. Es wird nichts gelöscht, auch nicht über den Limits.",
+    "endingDismiss": "Diesen Hinweis ausblenden"
   },
   "paywall": {
     "title": {

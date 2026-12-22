@@ -1130,6 +1130,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("time_zone");
 
+                    b.Property<Instant?>("TrialReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("trial_reminder_sent_at");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean")
                         .HasColumnName("two_factor_enabled");

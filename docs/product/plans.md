@@ -80,7 +80,7 @@ Set via `Plans__Free__EventsWithOverrides`, `Plans__Free__OverridesPerEvent`, `P
 | Opening history older than 7 days | "See a year of changes with Pro." |
 | Adding a webhook / 2nd API token | "Connect sCalenderPlus to your tools with Pro." |
 | Org with > 1 Pro user in same group | Suggest Team (central billing, seats, admin console). |
-| Trial ends in 7 days (*planned*: email + in-app banner) | "Your Pro trial ends on {date}. Keep unlimited private entries and 150 members per group with Pro." |
+| Trial ends in 7 days (email + in-app banner) | "Your Pro trial ends on {date}. After that the Free plan's limits apply. Nothing is deleted, even above the limits." |
 
 Paywalls appear **in context, after the user tried to do something**, with a one-click upgrade and a "not now" that never nags again for 14 days. Implemented in the web app for the enforced limits ([overview.md §4.1](../architecture/overview.md#41-web-app-structure-implemented-m3)): the dialog shows the limit's numbers and the governing plan's wording from the `402` (Free, Pro trial with its end, paid Pro, Team, self-hosted); until billing exists (M5) it says "coming soon" instead of offering a checkout. Its messages avoid fixed Pro numbers, since every limit is configurable per deployment.
 
@@ -98,7 +98,7 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 | Audit/history | Retention job trims to new retention after 30-day grace. |
 | Payment failed | Stripe dunning (3 retries over 14 days) → then downgrade as above. |
 | Ownership transfer to a lower-plan subject | Same rules, applied immediately; UI warns before the transfer. |
-| Reverse trial ended | A downgrade from Pro limits to Free: same rules, applied at `trialEndsAt` without a job (entitlements are computed from `created_at`). *Planned:* reminder email and in-app banner 7 days before. |
+| Reverse trial ended | A downgrade from Pro limits to Free: same rules, applied at `trialEndsAt` without a job (entitlements are computed from `created_at`). A reminder goes out 7 days before: one email per account (daily worker job `trial.remind`, recorded in `users.trial_reminder_sent_at`; not to paying accounts, unverified addresses or instances without email) and an in-app banner until dismissed. |
 
 **Shared-quota note:** on a Free group calendar every contributor's overrides count against the billing owner's 10. A single member can exhaust it; the usage meter shows usage per creator and managers can remove overrides. Accepted for MVP; revisit with beta data.
 
