@@ -112,6 +112,7 @@
   },
   "errors": {
     "code": {
+      "account_deletion_blocked": "Hand over the constellations you own alone and stop sharing your calendars first.",
       "billing_owner_must_be_owner": "The billing owner must be an owner of the constellation.",
       "external_sharing_not_allowed": "Sharing outside the constellation is not allowed for this calendar.",
       "group_frozen": "This constellation is read-only because the plan limit was exceeded.",
@@ -148,6 +149,24 @@
       "members_per_group": "Your constellation is growing. Pro has room for many more members per constellation."
     }
   },
+  "onboarding": {
+    "steps": {
+      "group": {
+        "title": "Invite your constellation",
+        "text": "Create a constellation and share an invite link or its QR code with the people you plan with.",
+        "create": "Create constellation"
+      }
+    }
+  },
+  "accountDeletion": {
+    "effects": {
+      "shared": "Constellation calendars stay with their constellations; events you added there stay without your name. Your memberships and the access you were given end."
+    },
+    "blockers": {
+      "group": "You are its only owner | Only owner, 1 other member: make someone else an owner first | Only owner, {n} other members: make someone else an owner first",
+      "calendar": "Your calendar, not shared | Your calendar, shared with 1 person or constellation: transfer it, stop sharing it or delete it | Your calendar, shared with {n} people or constellations: transfer it, stop sharing it or delete it"
+    }
+  },
   "settings": {
     "notifications": {
       "types": {
@@ -170,6 +189,12 @@
     "approvers": {
       "hint": "People and constellations who can see this calendar. One approval is enough. The calendar’s managers can always approve; without a choice here they are notified.",
       "add": "Add a person or constellation"
+    }
+  },
+  "admin": {
+    "users": {
+      "ownedGroups": "Constellations billed to the account",
+      "memberships": "Constellation memberships"
     }
   }
 }

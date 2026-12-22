@@ -17,6 +17,7 @@
 #   also proxies `//ical/…` and `/%69cal/…`.
 # - Email links carry tokens in the query string (docs/architecture/api.md §3–4: `/verify-email`,
 #   `/reset-password`, `/invite`): the value of every parameter whose name contains `token`.
+# - The answer of a Google/Microsoft login carries a one-time code in the query string (api.md §3.6).
 # Client addresses are removed: they are not stored for user actions (docs/architecture/data-model.md §11).
 # Used by the access log and by the default logger, which receives the error logs (e.g. a 502 from
 # reverse_proxy) with the full request. Caddy already omits Cookie/Authorization header values.
@@ -34,6 +35,7 @@
 			request>headers>Cf-Connecting-Ip delete
 			request>headers>True-Client-Ip delete
 			request>uri multi_regexp {
+				regexp "(?i)(/auth/external/[^/?]+/callback)\?.*" "${1}?[REDACTED]"
 				regexp "(?i)/(?:i|%69)(?:c|%63)(?:a|%61)(?:l|%6c)(?:/|%2f|%5c|\x5c).*" "/ical/[REDACTED]"
 				regexp "(?i)((?:[?&]|%3f|%26)[^=&#]*token[^=&#]*=)[^&#]*" "${1}[REDACTED]"
 			}
@@ -115,6 +117,22 @@
 		file_server
 	}
 
+	# Web app manifest: the build's, with PUBLIC_BRAND_NAME as the installed app's name when set
+	# (manifest.webmanifest.tmpl). Not cached by the service worker either.
+	handle /manifest.webmanifest {
+		root * /srv
+		rewrite * /manifest.webmanifest.tmpl
+		header Content-Type "application/manifest+json"
+		header Cache-Control "no-cache"
+		templates {
+			mime application/manifest+json
+		}
+		file_server
+	}
+	handle /manifest.webmanifest.tmpl {
+		respond 404
+	}
+
 	@api path /api/* /ical/* /dav/* /.well-known/* /health/* /openapi/*
 	handle @api {
 		reverse_proxy {$API_UPSTREAM:api:8080}
@@ -124,6 +142,7 @@
 		root * /srv
 		@immutable path /assets/*
 		header @immutable Cache-Control "public, max-age=31536000, immutable"
+		# Everything else revalidates, the service worker (sw.js) included, so a new version is found.
 		header ?Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server

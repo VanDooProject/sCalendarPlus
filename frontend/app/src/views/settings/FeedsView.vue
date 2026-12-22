@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { CalendarSync, Plus, RefreshCw, Rss, Trash2, TriangleAlert } from '@lucide/vue'
 import { UiAlert, UiButton, UiDialog, UiSpinner, useToast } from '@scalenderplus/ui'
 import EmptyState from '@/components/EmptyState.vue'
@@ -8,8 +9,10 @@ import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import TextLink from '@/components/TextLink.vue'
 import AppPasswordsCard from '@/components/caldav/AppPasswordsCard.vue'
+import ConnectedAccountsCard from '@/components/caldav/ConnectedAccountsCard.vue'
 import CreateFeedDialog from '@/components/feeds/CreateFeedDialog.vue'
 import FeedRevealDialog from '@/components/feeds/FeedRevealDialog.vue'
+import { useBrand } from '@/config'
 import { useCalendars } from '@/composables/calendars'
 import {
   useFeedActions,
@@ -26,7 +29,7 @@ import { errorMessage } from '@/lib/errorMessages'
  */
 const { t } = useI18n()
 const toast = useToast()
-const app = t('app.name')
+const app = useBrand().name
 const tokens = useFeedTokens()
 const calendars = useCalendars()
 const { rotate, rotateAll, revoke } = useFeedActions()
@@ -109,6 +112,9 @@ async function confirm() {
     busy.value = false
   }
 }
+
+// The access check links here with `?replace=all`.
+if (useRoute().query.replace === 'all') ask({ kind: 'rotateAll' })
 
 const confirmTitle = computed(() => {
   const p = pending.value
@@ -250,6 +256,7 @@ const confirmText = computed(() => {
     </SettingsCard>
 
     <AppPasswordsCard />
+    <ConnectedAccountsCard />
 
     <CreateFeedDialog v-model:open="createOpen" />
     <FeedRevealDialog v-model:open="revealOpen" :title="revealTitle" :items="revealed" />

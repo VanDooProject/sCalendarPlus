@@ -2,10 +2,11 @@
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { computed, ref } from 'vue'
-import { CalendarDays, ClipboardCheck, Plus, Settings, Users } from '@lucide/vue'
+import { CalendarDays, ClipboardCheck, Plus, Settings, ShieldCheck, Users } from '@lucide/vue'
 import { useGroups } from '@/composables/groups'
 import { useApprovalCount } from '@/composables/webImports'
 import { useLoadState } from '@/composables/loadState'
+import { useSession } from '@/composables/session'
 import BrandMark from './BrandMark.vue'
 import CalendarLayerList from './calendar/CalendarLayerList.vue'
 import CategoryFilter from './calendar/CategoryFilter.vue'
@@ -21,7 +22,7 @@ const route = useRoute()
 const approvalCount = useApprovalCount()
 const waiting = computed(() => approvalCount.data.value ?? 0)
 
-const nav = computed(() => [
+const sections = computed(() => [
   { to: { name: 'calendar' }, prefix: '/calendar', label: 'nav.calendar', icon: CalendarDays },
   ...(waiting.value > 0 || isCurrent('/approvals')
     ? [
@@ -37,6 +38,14 @@ const nav = computed(() => [
   { to: { name: 'groups' }, prefix: '/groups', label: 'nav.groups', icon: Users },
   { to: { name: 'settings-profile' }, prefix: '/settings', label: 'nav.settings', icon: Settings },
 ])
+const admin = {
+  to: { name: 'admin-users' },
+  prefix: '/admin',
+  label: 'admin.title',
+  icon: ShieldCheck,
+} as const
+const { user } = useSession()
+const nav = computed(() => (user.value?.isAdmin ? [...sections.value, admin] : sections.value))
 
 /** A section is current on its own pages and below (`/settings/security` → Settings). */
 const isCurrent = (prefix: string) => route.path === prefix || route.path.startsWith(`${prefix}/`)

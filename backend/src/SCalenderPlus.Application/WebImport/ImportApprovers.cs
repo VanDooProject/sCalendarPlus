@@ -104,11 +104,17 @@ public sealed class ImportApprovers(IAppDbContext db, CalendarAccessLoader acces
                 count == 1 ? $"1 importierter Eintrag wartet auf Freigabe: {calendar.Name}" : $"{count} importierte Einträge warten auf Freigabe: {calendar.Name}",
                 ["Hallo,", $"der Import „{source.Name}“ hat Einträge für den Kalender „{calendar.Name}“ gefunden. Sie erscheinen erst nach deiner Freigabe.", .. lines],
                 new EmailAction("Einträge prüfen", link))
+            {
+                Discreet = new EmailTemplate(brand, "Einträge warten auf deine Freigabe", [$"Anzahl: {count}"], new EmailAction("Einträge prüfen", link)),
+            }
             : new EmailTemplate(
                 brand,
                 count == 1 ? $"1 imported entry is waiting for approval: {calendar.Name}" : $"{count} imported entries are waiting for approval: {calendar.Name}",
                 ["Hi,", $"the import “{source.Name}” found entries for the calendar “{calendar.Name}”. They only appear there once you approve them.", .. lines],
-                new EmailAction("Review entries", link));
+                new EmailAction("Review entries", link))
+            {
+                Discreet = new EmailTemplate(brand, "Entries are waiting for your approval", [$"Number of entries: {count}"], new EmailAction("Review entries", link)),
+            };
     }
 
     private static string When(ImportedEvent ev, CultureInfo culture) =>

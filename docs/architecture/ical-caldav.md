@@ -27,7 +27,7 @@ Status: **built** (M4) — `Application/Feeds` (`FeedService`, `FeedRenderer`, `
 
 ### 1.2 Content rules
 
-- `VCALENDAR` with `PRODID:-//sCalenderPlus//EN`, `VERSION:2.0`, `CALSCALE:GREGORIAN`, `METHOD:PUBLISH`, `X-WR-CALNAME` (single-calendar and share-link feeds: the calendar name — the product name once the token owner no longer sees the calendar, whose events shared with them still come; aggregate: the product name; shared with me: "Shared with me" / "Mit mir geteilt"), `X-WR-TIMEZONE` (the user's zone; share links: the calendar's default zone), `REFRESH-INTERVAL;VALUE=DURATION:PT1H` and `X-PUBLISHED-TTL:PT1H` (hint only; Google ignores it and polls ~every 8–24 h — documented in the UI help). `PRODID` is a technical identifier, like the UID domain.
+- `VCALENDAR` with `PRODID:-//sCalenderPlus//EN`, `VERSION:2.0`, `CALSCALE:GREGORIAN`, `METHOD:PUBLISH`, `X-WR-CALNAME` (single-calendar and share-link feeds: the calendar name — the product name once the token owner no longer sees the calendar, whose events shared with them still come; aggregate: `Brand__ProductName`; shared with me: "Shared with me" / "Mit mir geteilt"), `X-WR-TIMEZONE` (the user's zone; share links: the calendar's default zone), `REFRESH-INTERVAL;VALUE=DURATION:PT1H` and `X-PUBLISHED-TTL:PT1H` (hint only; Google ignores it and polls ~every 8–24 h — documented in the UI help). `PRODID` is a technical identifier and stays unbranded in every edition, like the UID domain ([editions.md §3.3](../product/editions.md#33-identifiers-that-stay-unbranded)); user-visible texts (calendar name of the aggregate feed, footer) use `Brand__ProductName`.
 - Window: events overlapping `[start of today − include_past_days (default 90, 0–365) in the user's zone, +∞)`; recurring series are emitted **as RRULE + RDATE + EXDATE + one `RECURRENCE-ID` VEVENT per modified occurrence** (not expanded) so the file stays small; cancelled occurrences are EXDATEs. Hard cap 5,000 VEVENTs per feed (`Feeds__MaxEvents`; exceptions count), the events ending latest kept — oldest past events dropped first.
 - `UID`: single-calendar and share-link feeds emit the stored UID for `read` and above; aggregated / shared-with-me feeds and all `free_busy` VEVENTs emit `{eventId}@scalenderplus` (stored UIDs are only unique per calendar and imported ones may carry text). This UID is **not opaque**: it is the event id, which the API also returns to `free_busy` viewers (window and event reads), so a busy viewer can correlate a feed entry with the API's busy block and follow it across edits and polls — by design, it reveals no field busy viewers cannot see anyway. What it hides is the stored UID (an import's text, e.g. `therapy-42@clinic.example`).
 - `RELATED-TO` (the series a split series came from) only when that series is in the same document with its full content, as the UID it is written with there (the stored UID in single-calendar feeds, `{eventId}@scalenderplus` in the others); otherwise it is left out — a target outside the feed, busy-only or in another calendar would leak its stored UID or point at something the viewer cannot see.
@@ -43,7 +43,7 @@ Status: **built** (M4) — `Application/Feeds` (`FeedService`, `FeedRenderer`, `
 | Effective level | VEVENT output |
 |---|---|
 | `none` | Omitted. |
-| `free_busy` | `SUMMARY:<busy label>` ("Busy" / "Beschäftigt"), `CLASS:CONFIDENTIAL`, `TRANSP:OPAQUE`, only DTSTART/DTEND/RRULE/RDATE/EXDATE/RECURRENCE-ID, the UID `{eventId}@scalenderplus` (never the stored one; see §1.2) and `DTSTAMP` = creation (edits of hidden fields leave no trace) kept. Exceptions stripped identically: only those that change what busy viewers see get a VEVENT (moved); transparent occurrences become EXDATEs, exceptions that only change hidden fields disappear. Transparent events omitted — a transparent series entirely, even if single occurrences are opaque (the API window shows those; the feed errs on hiding). No access label, no `X-SCALENDERPLUS-*`, no `SEQUENCE`/`STATUS`/`LAST-MODIFIED`. |
+| `free_busy` | `SUMMARY:<coverTitle>` if the event (or the occurrence) has a cover title ([privacy-levels.md §5](privacy-levels.md#5-cover-titles)), else `<busy label>` ("Busy" / "Beschäftigt"), `CLASS:CONFIDENTIAL`, `TRANSP:OPAQUE`, only DTSTART/DTEND/RRULE/RDATE/EXDATE/RECURRENCE-ID, the UID `{eventId}@scalenderplus` (never the stored one; see §1.2) and `DTSTAMP` = creation (edits of hidden fields leave no trace) kept. Exceptions stripped identically: only those that change what busy viewers see get a VEVENT (moved, or another cover title); transparent occurrences become EXDATEs, exceptions that only change hidden fields disappear. Transparent events omitted — a transparent series entirely, even if single occurrences are opaque (the API window shows those; the feed errs on hiding). No access label, no `X-SCALENDERPLUS-*`, no `SEQUENCE`/`STATUS`/`LAST-MODIFIED`. |
 | `read` | Full content + **read-only label**. |
 | `edit` / `manage` | Full content + **editable label**. |
 
@@ -63,7 +63,7 @@ Defaults rationale: in most shared calendars the majority of events a member see
 
 ```text
 —
-🔒 Read-only for you · View in sCalenderPlus: https://app.example.com/e/0192f…
+🔒 Read-only for you · View in sCalendarPlus: https://app.example.com/e/0192f…
 ```
 
 or
@@ -73,7 +73,7 @@ or
 ✏️ You can edit this event: https://app.example.com/e/0192f…/edit
 ```
 
-(`sCalenderPlus` is the product name, the links start with `App__PublicBaseUrl`; the web app's `/e/{id}` routes are described in §1.6.)
+(`sCalendarPlus` is `Brand__ProductName`, the links start with `App__PublicBaseUrl`; the web app's `/e/{id}` routes are described in §1.6.)
 
 Machine-readable: `X-SCALENDERPLUS-ACCESS:read|edit|manage` and `X-SCALENDERPLUS-EVENT-ID:<uuid>` on every non-busy VEVENT of personal feeds.
 
@@ -84,7 +84,7 @@ Note: native apps let users edit subscribed events locally only in a few cases (
 ### 1.4 Caching, ETags and performance
 
 - **Token check first**: every request resolves and validates the token (well-formed, known, not revoked/expired, owner not deleted) before ETag or cache lookup — a revoked token never reaches a cached render.
-- **State** (internal, never sent) = SHA-256 (16 bytes, base64url) of: max(`calendar_changes.seq`) per included calendar, each included calendar's `acl_version` and row version (name, settings), for "Shared with me" the latest `calendar_changes.seq` of the events whose overrides name the user or their groups (index `(event_id, seq)`), the ids of the calendars the user sees and the id, `acl_version` and row version of the calendars of those shared events the user does not see (found through the sync log), user `acl_version`, `acl_version` of the user's groups, the token settings (scope, label mode, past days), the owner's locale, zone and plan, the window's first day (date bucket), the product name, `App__PublicBaseUrl` and the feed format version (`FeedRenderer.FormatVersion`). Share-link feeds: link id and level, the calendar's state, locale, zone and date bucket. Computed by a handful of small queries that load no event rows (token, owner, memberships, visible calendars and their grants, hidden prefs, group versions, sync-log maxima). The state changes on *any* change that could affect the render — including ones the viewer cannot see — so it is only the cache key; an input it missed (e.g. a shared event whose sync-log rows were trimmed after 90 days) costs at most one cache duration (10 min) of stale answers: after that the feed is rendered and its ETag is the body's again.
+- **State** (internal, never sent) = SHA-256 (16 bytes, base64url) of: max(`calendar_changes.seq`) per included calendar, each included calendar's `acl_version` and row version (name, settings), for "Shared with me" the latest `calendar_changes.seq` of the events whose overrides name the user or their groups (index `(event_id, seq)`), the ids of the calendars the user sees and the id, `acl_version` and row version of the calendars of those shared events the user does not see (found through the sync log), user `acl_version`, `acl_version` of the user's groups, the token settings (scope, label mode, past days), the owner's locale, zone and plan, the window's first day (date bucket), `Brand__ProductName`, `App__PublicBaseUrl` and the feed format version (`FeedRenderer.FormatVersion`). Share-link feeds: link id and level, the calendar's state, locale, zone and date bucket. Computed by a handful of small queries that load no event rows (token, owner, memberships, visible calendars and their grants, hidden prefs, group versions, sync-log maxima). The state changes on *any* change that could affect the render — including ones the viewer cannot see — so it is only the cache key; an input it missed (e.g. a shared event whose sync-log rows were trimmed after 90 days) costs at most one cache duration (10 min) of stale answers: after that the feed is rendered and its ETag is the body's again.
 - **ETag** = `W/"<hash>"` of the **rendered body** (SHA-256, 16 bytes, base64url; weak because the api compresses). An edit of fields a busy viewer cannot see, or activity in a calendar an ex-member's link still names, changes the state but not the body, so the viewer's ETag — and `Last-Modified` — stay the same (tested). The body hash is deterministic, so replicas agree on it.
 - `If-None-Match` (weak comparison, `*` too): a render cached under token + state whose body ETag matches → `304` without loading events (tested with an EF command interceptor); after a state change (or eviction) the feed is rendered again and a body equal to the client's still answers `304`.
 - `Last-Modified` = since when this replica has served the current body: the token's last body ETag and its time are kept in the cache for 7 days (a few bytes, high priority), so a re-render with an unchanged body keeps it; when that entry is gone it restarts at the render time (never earlier). `If-Modified-Since` (only without `If-None-Match`) answers `304` when it is at or after `Last-Modified`.
@@ -186,3 +186,48 @@ Some clients ignore privileges and let the user edit locally; our `403` makes th
 ### 3.4 Testing
 
 `CalDavServerTests` covers discovery, sign-in, writes, permissions and sync over HTTP. Checked by hand with the Python `caldav` library (3.7). **Not yet checked with Apple Calendar, Thunderbird and DAVx⁵ on real devices.**
+
+## 4. CalDAV client
+
+Users connect an account on another CalDAV server (Zoho, iCloud, Fastmail, Nextcloud, …) and link its calendars with calendars here ([api.md](api.md#connected-caldav-accounts), Settings → Calendar feeds). Google and Outlook are not covered: they don't offer CalDAV with a password.
+
+### 4.1 Connecting
+
+- `Application/CalDav/CalDavClient` finds the calendars from any address: server, principal, home or one calendar. It uses only what every server has: ctag, ETag listing, `calendar-multiget` with single `GET`s as fallback. No `sync-collection`.
+- `Infrastructure/Net/DavTransport`: https on ports 443 and 8443, public addresses only (as in §2), bounded answers. A redirect or a listed address gets the password only on the same host, below it, or within iCloud's domain. `Outbound__AllowPrivateNetworks` lifts the network limits, e.g. for a Nextcloud in the same network.
+- The password is encrypted with the shared Data Protection key ring and never returned, logged or audited. After three refused sign-ins in a row (`needsReconnect`) the account waits for a new password.
+
+| Mode | |
+|---|---|
+| `two_way` | Changes go both ways. Not on the Free plan of the calendar's owner (then as `pull_only`, with a notice) |
+| `pull_only` | Remote changes arrive, nothing is sent |
+| `live_only` | Never copied: `IRemoteCalendars` asks the server on demand, for booking pages. A database check keeps these links without a local calendar |
+
+### 4.2 When it runs
+
+The worker looks every `CalDavClient__TickInterval` (20 s) for links that are due (every `CalDavClient__Interval`, 10 min) or whose calendar changed here, at most every 30 s per link. A run lists the remote calendar only if its ctag changed, and every 6 hours regardless. Failures double the interval, up to a day. It acts as the user who connected the account and stops when they can no longer manage the calendar.
+
+### 4.3 Rules
+
+Per event, `caldav_linked_events.base` keeps the last common state as our own rendering. What differs from it was changed, so neither an echo nor a server that rewrites events causes writes.
+
+| Situation | Result |
+|---|---|
+| Changed on one side | taken over on the other |
+| Changed on both sides | merged by property; the same property: ours wins. Start, end and recurrence count as one property, changed occurrences are taken over together |
+| Changed on one side, deleted on the other | the change wins |
+| The first sync finds the same UID on both sides | joined, the remote version counts |
+| More than 10 events and more than half of the calendar disappear remotely | nothing is deleted until the user confirms |
+| Event with permissions of its own | not sent, and removed there if it got them later, unless `sendRestricted`. Events that came from there keep syncing |
+| Event the user who connected the account can't edit or see | left alone |
+| Event we can't represent (unsupported rule, no `VEVENT`) | skipped and counted, tried again when it changes |
+
+`IcsMerge` writes a change into the remote text and leaves everything we don't store as it was: attendees, alarms, conference links, `X-` properties. Writes use `If-Match`; a conflict is resolved in the next run. Reminders are not synced.
+
+**Permissions end at the border:** whoever sees the calendar on the other server sees every event sent to it. The dialog says so.
+
+Limits: 10,000 events per calendar, 200 writes per run (the rest follows a minute later), 10 accounts per user, 50 links per account.
+
+### 4.4 Testing
+
+`CalDavSyncTests`, `CalDavConnectionTests` and `RemoteCalendarsTests` run against our own server in a second host, `IcsMergeTests` covers the merge. Checked by hand with Radicale 3.9. **Not yet checked with a real Zoho, iCloud, Fastmail or Nextcloud account.**

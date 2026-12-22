@@ -63,7 +63,7 @@ public sealed class TelegramApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("sendMessage", (string?)reply!["method"]);
         Assert.Equal(4711, (long)reply["chat_id"]!);
         Assert.Equal("HTML", (string?)reply["parse_mode"]);
-        Assert.Contains("Linked to the sCalenderPlus account of <b>Mia &lt;3</b>", (string?)reply["text"], StringComparison.Ordinal);
+        Assert.Contains("Linked to the sCalendarPlus account of <b>Mia &lt;3</b>", (string?)reply["text"], StringComparison.Ordinal);
 
         var (linked, sameEtag) = await GetSettingsAsync(client);
         Assert.True((bool)linked["telegram"]!["linked"]!);
@@ -200,13 +200,13 @@ public sealed class TelegramApiTests(PostgresFixture postgres) : IAsyncLifetime
         var una = await _host.CreateUserAsync(unverifiedEmail, emailConfirmed: false, displayName: "una");
         await LinkAsync(miaClient, -100);
         await LinkAsync(maxClient, -100);
-        await SetModeAsync(miaClient, "silent");
+        await SetModeAsync(miaClient, "silent", "event_reminder");
 
         await using (var scope = _host.Api.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<IUserNotifier>().QueueAsync(
                 [mia, max, una, max],
-                NotificationType.GroupInvite,
+                NotificationType.EventReminder,
                 user => new EmailTemplate(new BrandOptions(), "For " + user.DisplayName, ["Text"]),
                 cancellationToken: Ct);
             Assert.Empty(await QueuedAsync()); // nothing before the unit of work is saved
@@ -217,6 +217,7 @@ public sealed class TelegramApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(max, (Guid)message["userId"]!); // with sound wins
         Assert.Empty(await _host.EmailsToAsync(unverifiedEmail));
         Assert.Equal(2, await _host.QueryAsync(db => db.Set<Job>().CountAsync(j => j.Type == "email.send", Ct)));
+        Assert.Equal([mia, max, una], await _host.QueryAsync(db => db.Notifications.OrderBy(n => n.UserId).Select(n => n.UserId).ToListAsync(Ct)));
     }
 
     [Fact]
@@ -234,7 +235,7 @@ public sealed class TelegramApiTests(PostgresFixture postgres) : IAsyncLifetime
 
         var text = (string?)(await response.Content.ReadFromJsonAsync<JsonObject>(Ct))!["text"];
         Assert.Contains("This is the bot of Us &amp; Them.", text, StringComparison.Ordinal);
-        Assert.DoesNotContain("sCalenderPlus", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("sCalendarPlus", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -279,9 +280,9 @@ public sealed class TelegramApiTests(PostgresFixture postgres) : IAsyncLifetime
         return (await response.JsonAsync(), response.Headers.ETag!.ToString());
     }
 
-    private static async Task SetModeAsync(HttpClient client, string mode)
+    private static async Task SetModeAsync(HttpClient client, string mode, string type = "group_invite")
     {
-        using var response = await client.SendJsonAsync(HttpMethod.Patch, Settings, new { types = new[] { new { type = "group_invite", telegram = mode } } }, "*");
+        using var response = await client.SendJsonAsync(HttpMethod.Patch, Settings, new { types = new[] { new { type, telegram = mode } } }, "*");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 

@@ -3,7 +3,7 @@ namespace SCalenderPlus.Application.WebImport;
 /// <summary>robots.txt (RFC 9309): whether a path may be fetched by a user agent.</summary>
 public static class RobotsRules
 {
-    /// <param name="product">The product token of the user agent, e.g. <c>sCalenderPlusBot</c>.</param>
+    /// <param name="product">The product token of the user agent, e.g. <c>sCalendarPlusBot</c>.</param>
     /// <param name="pathAndQuery">The path (and query) to fetch.</param>
     public static bool IsAllowed(string robots, string product, string pathAndQuery)
     {

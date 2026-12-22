@@ -4,7 +4,11 @@ import { mockProblem } from './auth'
 
 type Settings = components['schemas']['NotificationSettingsResponse']
 
+type Item = components['schemas']['NotificationResponse']
+
 export interface MockNotificationsState extends Settings {
+  /** The list behind the bell, newest first. */
+  items: Item[]
   /** The `ETag` of the settings is derived from it. */
   version: number
   /** While a link waits, the chat counts as linked after this many reads (nobody opens Telegram here). */
@@ -14,9 +18,35 @@ export interface MockNotificationsState extends Settings {
 function initialState(): MockNotificationsState {
   return {
     telegram: { available: true, linked: false, chatName: null, linkedAt: null },
+    push: { publicKey: 'BMock' },
     types: [
-      { type: 'group_invite', telegram: 'on' },
-      { type: 'import_approval', telegram: 'on' },
+      { type: 'group_invite', telegram: 'on', email: null, push: true },
+      { type: 'import_approval', telegram: 'on', email: true, push: true },
+      { type: 'event_reminder', telegram: 'on', email: true, push: true },
+      { type: 'event_invite', telegram: 'on', email: true, push: true },
+      { type: 'event_change', telegram: 'on', email: true, push: true },
+      { type: 'digest', telegram: 'on', email: true, push: null },
+    ],
+    digest: 'off',
+    items: [
+      {
+        id: '01920000-0000-7000-8000-0000000000f2',
+        type: 'event_reminder',
+        title: 'Reminder: Training',
+        text: 'Mon, 2 Nov 2026, 18:00 – 20:00\nPitch 2',
+        link: '/calendar?view=day&date=2026-11-02',
+        createdAt: '2026-11-02T16:00:00Z',
+        read: false,
+      },
+      {
+        id: '01920000-0000-7000-8000-0000000000f1',
+        type: 'group_invite',
+        title: 'Invitation to the group “Tennis”',
+        text: 'Olga invites you to join as a member.',
+        link: '/invite?token=mock-invite',
+        createdAt: '2026-10-30T09:00:00Z',
+        read: true,
+      },
     ],
     version: 1,
     linksAfterReads: null,
@@ -33,10 +63,12 @@ export function resetMockNotifications(overrides: Partial<MockNotificationsState
 const etag = () => `"notifications-${mockNotifications.version}"`
 const body = (): Settings => ({
   telegram: mockNotifications.telegram,
+  push: mockNotifications.push,
   types: mockNotifications.types,
+  digest: mockNotifications.digest,
 })
 
-/** Stateful handlers for `/me/notifications` and `/me/telegram/*`. */
+/** Stateful handlers for `/me/notifications`, `/me/push-subscriptions` and `/me/telegram/*`. */
 export function notificationHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) {
   return [
     http.get('/api/v1/me/notifications', ({ response }) => {
@@ -60,13 +92,43 @@ export function notificationHandlers(http: ReturnType<typeof createOpenApiHttp<p
           { status: 412 },
         )
       }
-      const { types } = await request.json()
-      mockNotifications.types = mockNotifications.types.map(
-        (current) => types?.find((t) => t.type === current.type) ?? current,
-      )
+      const { types, digest } = await request.json()
+      mockNotifications.digest = digest ?? mockNotifications.digest
+      mockNotifications.types = mockNotifications.types.map((current) => {
+        const change = types?.find((t) => t.type === current.type)
+        return {
+          ...current,
+          telegram: change?.telegram ?? current.telegram,
+          email: change?.email ?? current.email,
+          push: change?.push ?? current.push,
+        }
+      })
       mockNotifications.version++
       return response(200).json(body(), { headers: { ETag: etag() } })
     }),
+
+    http.get('/api/v1/notifications', ({ response }) =>
+      response(200).json({
+        items: mockNotifications.items,
+        nextCursor: null,
+        unread: mockNotifications.items.filter((i) => !i.read).length,
+      }),
+    ),
+
+    http.post('/api/v1/notifications/read', async ({ request, response }) => {
+      const { ids, upTo } = await request.json()
+      mockNotifications.items = mockNotifications.items.map((i) => ({
+        ...i,
+        read: i.read || (ids?.includes(i.id) ?? false) || (upTo != null && i.id <= upTo),
+      }))
+      return response(204).empty()
+    }),
+
+    http.put('/api/v1/me/push-subscriptions', ({ response }) =>
+      response(200).json({ id: '01920000-0000-7000-8000-0000000000e1' }),
+    ),
+
+    http.delete('/api/v1/me/push-subscriptions/{id}', ({ response }) => response(204).empty()),
 
     http.post('/api/v1/me/telegram/link', ({ response }) => {
       mockNotifications.linksAfterReads = 1

@@ -60,7 +60,8 @@ internal sealed class ImportHost : IAsyncDisposable
         foreach (var job in jobs)
         {
             await using var scope = Api.Api.Services.CreateAsyncScope();
-            await scope.ServiceProvider.GetServices<IJobHandler>().Single(h => h.Type == job.Type)
+            // Not from GetServices: the api host lacks what other handlers of the worker need.
+            await ActivatorUtilities.CreateInstance<ImportRunJobHandler>(scope.ServiceProvider)
                 .HandleAsync(new JobContext(job.Id, job.Type, 1, 1, job.Payload), Ct);
             await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<Job>().Where(j => j.Id == job.Id).ExecuteDeleteAsync(Ct);
         }

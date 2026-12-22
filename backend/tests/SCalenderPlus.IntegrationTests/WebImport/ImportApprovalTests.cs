@@ -235,7 +235,8 @@ public sealed class ImportApprovalTests(PostgresFixture postgres) : IAsyncLifeti
         await olga.CreateImportAsync(calendar);
         for (var i = 0; i < 5; i++)
         {
-            await _host.NextRunAsync();
+            _host.Clock.Advance(Duration.FromDays(1)); // retries come sooner than the weekly runs
+            await _host.RunDueAsync();
         }
 
         var import = await olga.ImportAsync(calendar);

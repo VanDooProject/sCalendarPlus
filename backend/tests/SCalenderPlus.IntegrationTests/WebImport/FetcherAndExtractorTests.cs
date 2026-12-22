@@ -31,7 +31,7 @@ public sealed class FetcherAndExtractorTests
         Assert.Equal(("<p>Grüße</p>", "\"v1\""), (first.Content, first.ETag));
         Assert.Null(second.Content);
         Assert.Equal(["/robots.txt", "/events", "/events"], web.Requests.Select(r => r.AbsolutePath)); // robots.txt is cached
-        Assert.All(web.UserAgents, agent => Assert.Equal("sCalenderPlusBot/1.0", agent));
+        Assert.All(web.UserAgents, agent => Assert.Equal("sCalendarPlusBot/1.0", agent));
     }
 
     [Theory]
@@ -70,7 +70,7 @@ public sealed class FetcherAndExtractorTests
         await FailsAsync(ImportRunErrors.TooLarge, _ => Content(new byte[WebPageFetcher.MaxPageBytes + 1], "text/html"));
         await FailsAsync(ImportRunErrors.Unreachable, _ => throw new HttpRequestException("no route"));
 
-        using var refused = Fetcher(new StubHandler(r => r.RequestUri!.AbsolutePath == "/robots.txt" ? Content("User-agent: scalenderplusbot\nDisallow: /events"u8.ToArray(), "text/plain") : Html("no")));
+        using var refused = Fetcher(new StubHandler(r => r.RequestUri!.AbsolutePath == "/robots.txt" ? Content("User-agent: scalendarplusbot\nDisallow: /events"u8.ToArray(), "text/plain") : Html("no")));
         await AssertFailsAsync(refused, ImportRunErrors.BlockedByRobots);
         using var down = Fetcher(new StubHandler(r => r.RequestUri!.AbsolutePath == "/robots.txt" ? new(HttpStatusCode.ServiceUnavailable) : Html("no")));
         await AssertFailsAsync(down, ImportRunErrors.HttpError);

@@ -3,9 +3,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
+using SCalenderPlus.Application.Digests;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Events;
@@ -14,6 +16,8 @@ using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Import;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Notifications;
+using SCalenderPlus.Application.Push;
+using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Application.WebImport;
@@ -30,6 +34,11 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<AbuseOptions>()
+            .Bind(configuration.GetSection(AbuseOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddOptions<BrandOptions>()
             .Bind(configuration.GetSection(BrandOptions.SectionName))
             .PostConfigure(o => o.Normalize())
@@ -38,6 +47,8 @@ public static class DependencyInjection
 
         services.AddOptions<SignUpOptions>()
             .Bind(configuration.GetSection(SignUpOptions.SectionName))
+            .PostConfigure(o => o.Normalize())
+            .ValidateDataAnnotations()
             .ValidateOnStart();
 
         services.AddOptions<BillingOptions>()
@@ -55,6 +66,8 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddSingleton<AccountEmails>();
+        services.AddScoped<AccountDeletionService>();
+        services.AddScoped<AccountPurgeService>();
         services.AddSingleton<EmailDomainPolicy>();
         services.AddScoped<ApiTokenService>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
@@ -65,10 +78,20 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddScoped<TelegramLinkService>();
 
+        services.AddOptions<WebPushOptions>()
+            .Bind(configuration.GetSection(WebPushOptions.SectionName))
+            .PostConfigure(o => o.Normalize())
+            .Validate(o => o.IsValid(), "WebPush:VapidPublicKey and WebPush:VapidPrivateKey must be a matching pair (base64url), or both empty.")
+            .ValidateOnStart();
+        services.AddScoped<PushSubscriptionService>();
+
         services.AddScoped<IUserNotifier, UserNotifier>();
         services.AddScoped<INotificationChannel, EmailNotificationChannel>();
-        services.AddScoped<TelegramNotificationChannel>();
-        services.AddScoped<INotificationChannel>(sp => sp.GetRequiredService<TelegramNotificationChannel>());
+        services.AddScoped<INotificationChannel, TelegramNotificationChannel>();
+        services.AddScoped<INotificationChannel, PushNotificationChannel>();
+        services.AddScoped<INotificationChannel, InAppNotificationChannel>();
+        services.AddScoped<NotificationService>();
+        services.AddScoped<NotificationSettingsService>();
 
         services.AddScoped<GroupService>();
         services.AddScoped<GroupMembershipService>();
@@ -92,7 +115,12 @@ public static class DependencyInjection
         services.AddScoped<EventService>();
         services.AddScoped<EventOverrideService>();
         services.AddScoped<EventAttendeeService>();
+        services.AddScoped<AttendeeNotifier>();
         services.AddScoped<EventAccessExplainer>();
+        services.AddScoped<ReminderService>();
+        services.AddScoped<DigestService>();
+        services.AddSingleton<DigestNotice>();
+        services.AddSingleton<ReminderNotice>();
         services.AddScoped<EventMoveService>();
         services.AddScoped<EventOccurrenceService>();
         services.AddScoped<EventShareRevocation>();
@@ -124,6 +152,20 @@ public static class DependencyInjection
         services.AddScoped<EventIcsService>();
         services.AddScoped<AppPasswordService>();
         services.AddScoped<CalDavService>();
+        services.AddSingleton<CalDavClient>();
+        services.AddScoped<IRemoteCalendars, RemoteCalendars>();
+        services.AddOptions<CalDavClientOptions>()
+            .Bind(configuration.GetSection(CalDavClientOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<CalDavSyncService>();
+        services.AddScoped<CalDavConnectionService>();
+
+        services.AddScoped<AdminService>();
+        services.AddScoped<AbuseReportService>();
+        services.AddScoped<FeatureFlagService>();
+
+        services.AddScoped<DataExportService>();
 
         return services;
     }
@@ -137,9 +179,34 @@ public static class DependencyInjection
     {
         services.AddScoped<RecurringJobScheduler>();
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
+        services.AddScoped<IJobHandler, AccountPurgeJobHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
         services.AddScoped<IJobHandler, SendTelegramJobHandler>();
         services.AddScoped<IJobHandler, ImportRunJobHandler>();
+        services.AddScoped<IJobHandler, SendPushJobHandler>();
+        services.AddScoped<IJobHandler, ProcessRemindersJobHandler>();
+        services.AddScoped<IJobHandler, BuildDigestJobHandler>();
+        services.AddScoped<IJobHandler, CalDavSyncJobHandler>();
+
+        services.AddScoped<IJobHandler, BuildDataExportJobHandler>();
+        services.AddScoped<IJobHandler, ExpireDataExportJobHandler>();
+        services.AddScoped<DataExportBuilder>();
+        services.AddScoped<IDataExportSection, GroupsExportSection>();
+        services.AddScoped<IDataExportSection, InvitesExportSection>();
+        services.AddScoped<IDataExportSection, CalendarsExportSection>();
+        services.AddScoped<IDataExportSection, FeedLinksExportSection>();
+        services.AddScoped<IDataExportSection, ShareLinksExportSection>();
+        services.AddScoped<IDataExportSection, TelegramExportSection>();
+        services.AddScoped<IDataExportSection, EmailNotificationsExportSection>();
+        services.AddScoped<IDataExportSection, PushNotificationsExportSection>();
+        services.AddScoped<IDataExportSection, EventInvitationsExportSection>();
+        services.AddScoped<IDataExportSection, RemindersExportSection>();
+        services.AddScoped<IDataExportSection, ApiTokensExportSection>();
+        services.AddScoped<IDataExportSection, AppPasswordsExportSection>();
+        services.AddScoped<IDataExportSection, CalDavAccountsExportSection>();
+        services.AddScoped<IDataExportSection, IcsSubscriptionsExportSection>();
+        services.AddScoped<IDataExportSection, EventFilterExportSection>();
+        services.AddScoped<IDataExportSection, WebImportsExportSection>();
 
         return services;
     }

@@ -75,6 +75,7 @@ public sealed class CalDavService(
     IEntitlementService entitlements,
     IUserDirectory users,
     IOptions<AppOptions> app,
+    IOptions<BrandOptions> brand,
     IClock clock)
 {
     /// <summary>Path segment of the "Shared with me" collection.</summary>
@@ -259,7 +260,7 @@ public sealed class CalDavService(
                         throw EventErrors.UidConflict(); // another event must not take this one's place
                     }
                 },
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
             return false;
         }
 
@@ -415,7 +416,7 @@ public sealed class CalDavService(
     {
         var text = new StringBuilder()
             .Append(FeedRenderer.FormatVersion).Append('|').Append(owner.Id).Append('|').Append(owner.Locale).Append('|')
-            .Append(FeedTexts.ProductName).Append('|').Append(app.Value.PublicBaseUrl).Append('|')
+            .Append(brand.Value.ProductName).Append('|').Append(app.Value.PublicBaseUrl).Append('|')
             .Append(calendar.Id).Append('|').Append(acl.Owner).Append('|').Append(acl.RoleDefaults).Append('|')
             .Append(acl.CreatorsManageOwnEvents).Append('|').Append(acl.CreatorsMayShareExternally);
         foreach (var (group, role) in principal.Groups.OrderBy(g => g.Key))
@@ -546,7 +547,7 @@ public sealed class CalDavService(
                 canEdit ? FeedLabelMode.None : FeedLabelMode.DescriptionOnly,
                 NativeUids: calendarId is not null,
                 AccessProperties: true,
-                FeedTexts.ProductName,
+                brand.Value.ProductName,
                 baseUrl,
                 now,
                 [new FeedItem(view.Event, view.Level, ReadAlarms(alarms.GetValueOrDefault(view.Event.Id)))]);

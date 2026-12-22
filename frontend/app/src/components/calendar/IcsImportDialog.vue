@@ -6,6 +6,7 @@ import { CalendarCheck, CopyCheck, FileUp, Repeat, TriangleAlert } from '@lucide
 import { UiAlert, UiButton, UiDialog, useToast } from '@scalenderplus/ui'
 import type { CalendarResponse, IcsUploadItem, IcsUploadResponse } from '@scalenderplus/api-client'
 import FormAlert from '@/components/FormAlert.vue'
+import { useClock } from '@/composables/timeFormat'
 import { errorMessage } from '@/lib/errorMessages'
 import {
   formatItemStart,
@@ -26,6 +27,7 @@ const props = defineProps<{ calendar: CalendarResponse }>()
 const open = defineModel<boolean>('open', { default: false })
 
 const { t, locale } = useI18n()
+const clock = useClock()
 const toast = useToast()
 const queryClient = useQueryClient()
 
@@ -102,7 +104,7 @@ function badge(action: string): { label: string; tone: string } {
 }
 
 function detail(item: IcsUploadItem): string {
-  const parts = [formatItemStart(item, locale.value)]
+  const parts = [formatItemStart(item, locale.value, clock.value)]
   if (item.rrule) parts.push(t('icsImport.recurring'))
   if (item.modifiedOccurrences > 0) parts.push(t('icsImport.modified', item.modifiedOccurrences))
   if (item.cancelledOccurrences > 0) parts.push(t('icsImport.cancelled', item.cancelledOccurrences))

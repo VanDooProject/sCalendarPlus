@@ -77,10 +77,12 @@ test('register shows "check your email" and leads to the login', async ({ page }
   await page.getByLabel('Name').fill('Noah')
   await page.getByLabel('Email address').fill('noah@example.test')
   await page.getByLabel('Password', { exact: true }).fill('short')
+  await page.getByLabel('Repeat the password').fill('short')
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByTestId('field-error')).toHaveText('Use at least 10 characters.')
 
   await page.getByLabel('Password', { exact: true }).fill('a long passphrase')
+  await page.getByLabel('Repeat the password').fill('a long passphrase')
   await page.getByRole('button', { name: 'Create account' }).click()
 
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()

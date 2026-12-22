@@ -9,11 +9,13 @@ import { UiAlert, UiButton, UiDialog, UiField, UiInput, UiSpinner } from '@scale
 import { useCalendarLayers } from '@/composables/calendars'
 import { minSearchLength, useEventSearch, useOpenedResult } from '@/composables/eventSearch'
 import { useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { fallbackColor, sharedColor } from '@/lib/calendarColors'
 import { errorMessage } from '@/lib/errorMessages'
 
 /** Search button and dialog of the app shell (shortcut `/`); a result opens in the calendar. */
 const { t, locale } = useI18n()
+const clock = useClock()
 const route = useRoute()
 const router = useRouter()
 const { user } = useSession()
@@ -66,6 +68,7 @@ function when(event: EventResponse): string {
     hour: 'numeric',
     minute: '2-digit',
     timeZone: timeZone.value,
+    ...clock.value,
   }).format(new Date(event.start.utc!))
 }
 

@@ -61,6 +61,34 @@ internal sealed class AppUserStore(AppDbContext context, IClock clock, IdentityE
     }
 
     /// <summary>
+    /// Transports are optional in WebAuthn, but EF Core cannot read back a JSON collection stored as <c>null</c>: every
+    /// later query of the user's passkeys would fail. Unknown transports are stored as an empty list.
+    /// </summary>
+    public override Task AddOrUpdatePasskeyAsync(AppUser user, UserPasskeyInfo passkey, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(passkey);
+        if (passkey.Transports is null)
+        {
+            passkey = new UserPasskeyInfo(
+                passkey.CredentialId,
+                passkey.PublicKey,
+                passkey.CreatedAt,
+                passkey.SignCount,
+                transports: [],
+                passkey.IsUserVerified,
+                passkey.IsBackupEligible,
+                passkey.IsBackedUp,
+                passkey.AttestationObject,
+                passkey.ClientDataJson)
+            {
+                Name = passkey.Name,
+            };
+        }
+
+        return base.AddOrUpdatePasskeyAsync(user, passkey, cancellationToken);
+    }
+
+    /// <summary>
     /// Codes are random (50 bits, shown once), so an unsalted hash is sufficient (like API tokens, data-model.md §5).
     /// Input is normalized: case, whitespace and the dash between the two halves (<c>ABCDE-12345</c>) don't matter.
     /// </summary>

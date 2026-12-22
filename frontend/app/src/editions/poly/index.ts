@@ -1,5 +1,6 @@
 import type { EditionDefinition } from '../types'
 import brand from './brand.json'
+import { signUpConsent } from './consent'
 import de from './locales/de.json'
 import en from './locales/en.json'
 
@@ -13,5 +14,6 @@ export const edition: EditionDefinition = {
   marker: 'scalenderplus-edition-poly',
   brand,
   messages: { en, de },
-  features: {},
+  signUpConsent,
+  features: { quickHide: true, accessCheck: true },
 }

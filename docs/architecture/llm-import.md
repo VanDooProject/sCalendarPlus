@@ -1,6 +1,6 @@
 # Import from web pages (LLM-assisted) with approval
 
-A calendar manager points sCalenderPlus at an event page (venue program, league fixtures, school dates). Its events are read at regular intervals, and new, changed and vanished entries wait until an approver accepts them. **The language model is the last resort, not the first step.**
+A calendar manager points sCalendarPlus at an event page (venue program, league fixtures, school dates). Its events are read at regular intervals, and new, changed and vanished entries wait until an approver accepts them. **The language model is the last resort, not the first step.**
 
 Code: `Core/WebImport`, `Application/WebImport`, `Infrastructure/WebImport`, `Api/WebImport`; UI in `components/imports` and `views/approvals`. Calendar files (`.ics`) are not handled here: such an address fails with `is_calendar_file` and belongs to the link subscriptions.
 
@@ -80,7 +80,7 @@ See [plans.md](../product/plans.md): imports, shortest interval, language model 
 ## 9. Not implemented
 
 - Cron schedules (only an interval in hours) and a dry run before saving.
-- A global daily budget for Free, cost in money, alerts, and a pause between requests to the same domain across imports.
+- A global daily budget for Free, cost in money, alerts, and a pause between requests to the same domain across imports, and `Retry-After` (the landing's bot page describes what is implemented: change both together).
 - Microdata, following "next page" links, pages that need JavaScript.
 - A mail to managers when an import pauses, and automatic clean-up of old runs and decided entries.
 - An evaluation of extraction quality against real pages and models. Tests use scripted model answers.

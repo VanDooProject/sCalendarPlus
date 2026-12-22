@@ -43,7 +43,7 @@ internal static class ImportSchedule
 /// queue — or publish sure ones, if the source allows it. Network calls happen outside the transaction; the result
 /// is stored under the source's lock, and only if this is still the planned run. Every run plans the next one.
 /// </summary>
-internal sealed partial class ImportRunJobHandler(
+public sealed partial class ImportRunJobHandler(
     IAppDbContext db,
     AccessFence fence,
     CalendarAccessLoader access,

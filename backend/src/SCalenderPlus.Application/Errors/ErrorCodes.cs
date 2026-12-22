@@ -46,6 +46,12 @@ public static class ErrorCodes
     /// <summary>A sensitive account change (disable 2FA, new recovery codes) needs the current password or an authenticator code, and the one given is wrong.</summary>
     public const string ReauthenticationFailed = "reauthentication_failed";
 
+    /// <summary>
+    /// The change needs a confirmation, and the account has neither a password nor two-factor authentication to give
+    /// one: sign in again, then repeat it within ten minutes.
+    /// </summary>
+    public const string RecentLoginRequired = "recent_login_required";
+
     /// <summary>An email invite is used by an account whose verified email is a different address.</summary>
     public const string InviteEmailMismatch = "invite_email_mismatch";
 
@@ -61,6 +67,9 @@ public static class ErrorCodes
 
     /// <summary>The request needs outgoing email (email invite, password reset), and this instance runs with <c>Email:Enabled=false</c>.</summary>
     public const string EmailDisabled = "email_disabled";
+
+    /// <summary>The passkey or Google/Microsoft login is the account's only way to sign in and cannot be removed.</summary>
+    public const string LastSignInMethod = "last_sign_in_method";
     public const string PermissionSelfLockout = "permission_self_lockout";
     public const string CalendarFrozen = "calendar_frozen";
     public const string OverrideInvalidInTarget = "override_invalid_in_target";
@@ -81,6 +90,11 @@ public static class ErrorCodes
     /// <summary>The group still owns calendars: transfer or delete them before deleting the group.</summary>
     public const string GroupHasCalendars = "group_has_calendars";
 
+    /// <summary>
+    /// The account cannot be scheduled for deletion yet: the user is the only owner of groups with other members, or
+    /// owns calendars shared with others; carries <c>blockers</c> (what to hand over or stop sharing first).
+    /// </summary>
+    public const string AccountDeletionBlocked = "account_deletion_blocked";
     /// <summary>The calendar would be over the new owner's plan limit: repeat with <c>acceptFreeze</c> to transfer it frozen.</summary>
     public const string TransferWouldFreeze = "transfer_would_freeze";
 
@@ -122,8 +136,21 @@ public static class ErrorCodes
     /// <summary>The calendar at an external URL could not be loaded; carries <c>reason</c> (a stable code, see api.md "ICS subscriptions").</summary>
     public const string IcsFetchFailed = "ics_fetch_failed";
 
+    /// <summary>An external CalDAV server could not be used; carries <c>reason</c> (a stable code, see api.md "CalDAV").</summary>
+    public const string CalDavFailed = "caldav_failed";
+
     /// <summary>Sign-up with an email domain that is blocked (disposable-email providers, operator blocklist); carries <c>errors.email</c>.</summary>
     public const string EmailDomainNotAllowed = "email_domain_not_allowed";
+    public const string ConsentRequired = "consent_required";
+
+    /// <summary>Google or Microsoft shared no usable email address, which an account needs.</summary>
+    public const string ExternalEmailMissing = "external_email_missing";
+
+    /// <summary>An admin suspended the account; only told to who knows the password.</summary>
+    public const string AccountSuspended = "account_suspended";
+
+    /// <summary>An admin or the deployment switched the feature off (<c>feature_flags</c>).</summary>
+    public const string FeatureDisabled = "feature_disabled";
 
     // 429
     public const string RateLimited = "rate_limited";

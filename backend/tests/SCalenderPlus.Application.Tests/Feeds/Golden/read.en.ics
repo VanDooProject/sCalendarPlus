@@ -42,7 +42,7 @@ RRULE:FREQ=WEEKLY;COUNT=12
 RDATE;TZID=Europe/Berlin:20261219T100000
 EXDATE;TZID=Europe/Berlin:20261102T180000,20261130T180000
 SUMMARY:🔒 Training
-DESCRIPTION:—\n🔒 Read-only for you · View in sCalenderPlus: https://a
+DESCRIPTION:—\n🔒 Read-only for you · View in sCalendarPlus: https://a
  pp.example.test/e/01990000-0000-7000-8000-000000000003
 STATUS:CONFIRMED
 TRANSP:OPAQUE
@@ -59,7 +59,7 @@ RECURRENCE-ID;TZID=Europe/Berlin:20261026T180000
 DTSTART;TZID=Europe/Berlin:20261026T190000
 DTEND;TZID=Europe/Berlin:20261026T210000
 SUMMARY:🔒 Training
-DESCRIPTION:—\n🔒 Read-only for you · View in sCalenderPlus: https://a
+DESCRIPTION:—\n🔒 Read-only for you · View in sCalendarPlus: https://a
  pp.example.test/e/01990000-0000-7000-8000-000000000003
 STATUS:CONFIRMED
 TRANSP:OPAQUE
@@ -77,7 +77,7 @@ DTSTART;TZID=Europe/Berlin:20261109T180000
 DTEND;TZID=Europe/Berlin:20261109T200000
 SUMMARY:🔒 Training (gym B)
 DESCRIPTION:Gym B is closed for repairs\n\n—\n🔒 Read-only for you · V
- iew in sCalenderPlus: https://app.example.test/e/01990000-0000-7000-8000-0
+ iew in sCalendarPlus: https://app.example.test/e/01990000-0000-7000-8000-0
  00000000003
 STATUS:CONFIRMED
 TRANSP:OPAQUE
@@ -94,7 +94,7 @@ RECURRENCE-ID;TZID=Europe/Berlin:20261116T180000
 DTSTART;TZID=Europe/Berlin:20261116T180000
 DTEND;TZID=Europe/Berlin:20261116T200000
 SUMMARY:🔒 Training
-DESCRIPTION:—\n🔒 Read-only for you · View in sCalenderPlus: https://a
+DESCRIPTION:—\n🔒 Read-only for you · View in sCalendarPlus: https://a
  pp.example.test/e/01990000-0000-7000-8000-000000000003
 STATUS:CONFIRMED
 TRANSP:TRANSPARENT
@@ -110,8 +110,8 @@ SEQUENCE:0
 RECURRENCE-ID;TZID=Europe/Berlin:20261123T180000
 DTSTART;TZID=Europe/Berlin:20261123T180000
 DTEND;TZID=Europe/Berlin:20261123T200000
-SUMMARY:🔒 Training (away)
-DESCRIPTION:—\n🔒 Read-only for you · View in sCalenderPlus: https://a
+SUMMARY:🔒 Training
+DESCRIPTION:—\n🔒 Read-only for you · View in sCalendarPlus: https://a
  pp.example.test/e/01990000-0000-7000-8000-000000000003
 STATUS:CONFIRMED
 TRANSP:OPAQUE
@@ -128,7 +128,7 @@ DTSTART;TZID=Europe/Berlin:20261104T180000
 DTEND;TZID=Europe/Berlin:20261104T200000
 SUMMARY:🔒 Board meeting
 DESCRIPTION:Agenda:\n1. Budget\; 2. Plans\, misc \\ notes\n\n—\n🔒 Read
- -only for you · View in sCalenderPlus: https://app.example.test/e/0199000
+ -only for you · View in sCalendarPlus: https://app.example.test/e/0199000
  0-0000-7000-8000-000000000002
 LOCATION:Club house\, room 2
 URL:https://club.example/board
@@ -147,7 +147,7 @@ SEQUENCE:0
 DTSTART;VALUE=DATE:20261107
 DTEND;VALUE=DATE:20261109
 SUMMARY:🔒 Tournament
-DESCRIPTION:—\n🔒 Read-only for you · View in sCalenderPlus: https://a
+DESCRIPTION:—\n🔒 Read-only for you · View in sCalendarPlus: https://a
  pp.example.test/e/01990000-0000-7000-8000-000000000004
 STATUS:CONFIRMED
 TRANSP:OPAQUE
@@ -166,7 +166,7 @@ SUMMARY:🔒 Jahreshauptversammlung mit Wahlen\, Berichten und Ehrungen –
   bitte pünktlich 🎉 (Vereinsheim\, großer Saal)
 DESCRIPTION:Bitte Mitgliedsausweis mitbringen. Getränke gibt es an der The
  ke\; Snacks bringt jeder selbst mit.\n\n—\n🔒 Read-only for you · Vie
- w in sCalenderPlus: https://app.example.test/e/01990000-0000-7000-8000-000
+ w in sCalendarPlus: https://app.example.test/e/01990000-0000-7000-8000-000
  000000005
 STATUS:CONFIRMED
 TRANSP:OPAQUE

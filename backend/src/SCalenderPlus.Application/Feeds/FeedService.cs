@@ -73,6 +73,7 @@ public sealed class FeedService(
     FeedCache cache,
     IOptions<FeedOptions> options,
     IOptions<AppOptions> app,
+    IOptions<BrandOptions> brand,
     IClock clock)
 {
     /// <summary><c>last_used_at</c> is written at most this often per token or link (not on every poll).</summary>
@@ -98,7 +99,7 @@ public sealed class FeedService(
         }
 
         var owner = await users.FeedOwnerAsync(row.UserId, cancellationToken).ConfigureAwait(false);
-        if (owner is null)
+        if (owner is null or { Suspended: true })
         {
             return FeedResponse.NotFound;
         }
@@ -131,7 +132,7 @@ public sealed class FeedService(
                 included.Add(calendar);
 
                 // A calendar the owner no longer sees keeps feeding events shared with them, but not its (new) name.
-                name = PermissionEngine.ResolveCalendarLevel(principal, calendar.Acl) == CalendarLevel.None ? FeedTexts.ProductName : calendar.Calendar.Name;
+                name = PermissionEngine.ResolveCalendarLevel(principal, calendar.Acl) == CalendarLevel.None ? brand.Value.ProductName : calendar.Calendar.Name;
                 break;
             case FeedScope.Aggregate:
                 var visible = await calendars.VisibleAsync(principal, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -139,7 +140,7 @@ public sealed class FeedService(
                     .ToListAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();
                 visibleIds = [.. visible.Select(v => v.Calendar.Id)];
                 included.AddRange(visible.Where(v => !hidden.Contains(v.Calendar.Id)).Select(v => (v.Calendar, v.Acl)));
-                name = FeedTexts.ProductName;
+                name = brand.Value.ProductName;
                 break;
             default:
                 visibleIds = [.. (await calendars.VisibleAsync(principal, cancellationToken: cancellationToken).ConfigureAwait(false)).Select(v => v.Calendar.Id)];
@@ -201,7 +202,7 @@ public sealed class FeedService(
 
         var plan = (await entitlements.GetAsync(owner.Id, cancellationToken).ConfigureAwait(false)).Plan;
         state.Add(plan.ToString());
-        var stateKey = state.ToKey(FeedRenderer.FormatVersion, FeedTexts.ProductName, app.Value.PublicBaseUrl);
+        var stateKey = state.ToKey(FeedRenderer.FormatVersion, brand.Value.ProductName, app.Value.PublicBaseUrl);
 
         var key = "u:" + Convert.ToHexString(hash);
         var response = await RespondAsync(key, stateKey, conditions, async () =>
@@ -214,7 +215,7 @@ public sealed class FeedService(
                 row.LabelMode,
                 NativeUids: row.Scope == FeedScope.Calendar,
                 AccessProperties: true,
-                FeedTexts.ProductName,
+                brand.Value.ProductName,
                 AppBase(),
                 now,
                 Cap(views));
@@ -247,6 +248,12 @@ public sealed class FeedService(
             return FeedResponse.NotFound;
         }
 
+        Guid[] responsible = calendar.Calendar.OwnerUserId is { } owner ? [link.CreatedBy, owner] : [link.CreatedBy];
+        if (await users.AnySuspendedAsync(responsible, cancellationToken).ConfigureAwait(false))
+        {
+            return FeedResponse.NotFound;
+        }
+
         var principal = PrincipalContext.ForShareLink(link.CalendarId, link.Level);
         var zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(calendar.Calendar.DefaultTimeZone) ?? DateTimeZone.Utc;
         var fromDate = now.InZone(zone).Date.PlusDays(-ShareLinkPastDays);
@@ -257,7 +264,7 @@ public sealed class FeedService(
         var state = new FeedState()
             .Add("link").Add(link.Id).Add((int)link.Level).Add(locale).Add(zone.Id).Add(fromDate.ToString("R", CultureInfo.InvariantCulture));
         await AddCalendarStateAsync(state, [calendar], cancellationToken).ConfigureAwait(false);
-        var stateKey = state.ToKey(FeedRenderer.FormatVersion, FeedTexts.ProductName, app.Value.PublicBaseUrl);
+        var stateKey = state.ToKey(FeedRenderer.FormatVersion, brand.Value.ProductName, app.Value.PublicBaseUrl);
 
         var key = "s:" + Convert.ToHexString(hash);
         var response = await RespondAsync(key, stateKey, conditions, async () =>
@@ -270,7 +277,7 @@ public sealed class FeedService(
                 FeedLabelMode.None,
                 NativeUids: true,
                 AccessProperties: false,
-                FeedTexts.ProductName,
+                brand.Value.ProductName,
                 AppBase(),
                 now,
                 Cap(views));

@@ -12,7 +12,7 @@ public sealed class ImportOptions
 
     /// <summary>How the fetcher identifies itself, also matched against robots.txt (its part before the slash).</summary>
     [Required]
-    public string UserAgent { get; set; } = "sCalenderPlusBot/1.0";
+    public string UserAgent { get; set; } = "sCalendarPlusBot/1.0";
 
     /// <summary>Domains (with their subdomains) that may not be imported, separated by commas.</summary>
     public string BlockedDomains { get; set; } = string.Empty;

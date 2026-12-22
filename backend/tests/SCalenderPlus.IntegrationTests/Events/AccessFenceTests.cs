@@ -1,4 +1,7 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
+using NodaTime;
+using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
@@ -134,6 +137,25 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
         await AssertStatusAsync(HttpStatusCode.NoContent, revoke);
         Assert.DoesNotContain(await _host.StoredOverridesAsync(shared), o => o.PrincipalId == _miaId);
         Assert.Equal("none", await _mia.LevelOnAsync(shared));
+    }
+
+    [Fact]
+    public async Task An_account_purge_that_starts_during_an_override_replacement_removes_the_new_share()
+    {
+        var requestedAt = SystemClock.Instance.GetCurrentInstant().Minus(Duration.FromDays(15));
+        requestedAt = Instant.FromUnixTimeSeconds(requestedAt.ToUnixTimeSeconds());
+        await _host.ExecuteSqlAsync($"UPDATE users SET deleted_at = {requestedAt} WHERE id = {_miaId}");
+        await using var blocker = await _host.BlockAsync($"SELECT 1 FROM events WHERE id = '{_event}' FOR UPDATE");
+        var share = _olga.PutOverridesAsync(_event, [EventApi.User(_miaId, "edit")]);
+        await _host.WaitForLockWaitsAsync(1);
+        await using var scope = _host.Api.Services.CreateAsyncScope();
+        var purge = scope.ServiceProvider.GetRequiredService<AccountPurgeService>().PurgeAsync(_miaId, requestedAt, Ct);
+        await _host.WaitForLockWaitsAsync(2);
+        await blocker.CommitAsync();
+
+        await AssertStatusAsync(HttpStatusCode.OK, share);
+        Assert.True(await purge);
+        Assert.DoesNotContain(await _host.StoredOverridesAsync(_event), o => o.PrincipalId == _miaId);
     }
 
     [Fact]

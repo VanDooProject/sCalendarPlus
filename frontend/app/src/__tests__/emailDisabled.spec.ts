@@ -43,6 +43,7 @@ describe('instance without email', () => {
     await type('register-name', 'Mia')
     await type('register-email', 'new@example.test')
     await type('register-password', 'a long passphrase')
+    await type('register-confirm', 'a long passphrase')
     await submit('register-form')
 
     const done = byTestId('register-done').textContent ?? ''
