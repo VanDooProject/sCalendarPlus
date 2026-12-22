@@ -25,6 +25,10 @@ public static class EventErrors
     public static AppException Changed() =>
         new(ErrorCodes.PreconditionFailed, "The event was changed meanwhile. Reload it and try again.");
 
+    /// <summary><c>410</c>: the changes since the token cannot be told; the client loads everything again.</summary>
+    public static AppException SyncTokenInvalid() =>
+        new(ErrorCodes.SyncTokenInvalid, "Your access changed or the token is too old. Get a new token from GET /changes without since, then load the events again.");
+
     /// <summary><c>422 recurrence_invalid</c> (malformed) or <c>recurrence_not_supported</c> (valid RFC 5545 outside the supported subset) with the field in <c>errors</c>.</summary>
     public static AppException Recurrence(RecurrenceProblem problem)
     {
@@ -169,6 +173,9 @@ public static class EventAuditActions
     public const string Updated = "event.updated";
     public const string Deleted = "event.deleted";
 
+    /// <summary>A revision was restored (before: null for a deleted event; after: <c>{ event, revision }</c>).</summary>
+    public const string Restored = "event.restored";
+
     /// <summary>The event moved to another calendar (before/after <c>{ calendarId }</c>; recorded for both plan subjects when they differ).</summary>
     public const string Moved = "event.moved";
 
@@ -181,6 +188,8 @@ public static class EventAuditActions
     /// <summary>The group an entry named was deleted.</summary>
     public const string OverridesRemovedWithGroup = "event.overrides.removed_with_group";
 
+    /// <summary>The account an entry named was deleted (after the grace period).</summary>
+    public const string OverridesRemovedWithUser = "event.overrides.removed_with_user";
     /// <summary>Users were invited (after: <c>{ userIds }</c>).</summary>
     public const string AttendeesInvited = "event.attendees.invited";
 

@@ -9,7 +9,7 @@ import selectViewport from '../../node_modules/reka-ui/dist/Select/SelectViewpor
  * reka-ui changes the text, so the hashes are updated together with it.
  */
 async function styleHash(source: string): Promise<string> {
-  const match = /as: "style",[\s\S]*?createTextVNode\(("(?:[^"\\]|\\.)*")\)/.exec(source)
+  const match = /as: "style",[\s\S]*?createTextVNode\(("(?:[^"\\]|\\.)*")(?:, -1)?\)/.exec(source)
   if (!match) throw new Error('No inline style found')
   const text = JSON.parse(match[1]!) as string
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))

@@ -53,6 +53,9 @@ jobs:
             frontend:
               - 'frontend/**'
               - 'backend/openapi/**'
+              # plans.json is checked against the backend's plan defaults (frontend/packages/plans).
+              - 'backend/src/SCalenderPlus.Application/Entitlements/EntitlementOptions.cs'
+              - 'backend/src/SCalenderPlus.Core/Entitlements/Plans.cs'
               - 'backend/tests/SCalenderPlus.Application.Tests/Feeds/Golden/**' # parsed by ical.js
               - '.github/workflows/ci.yml'
             openapi:
@@ -85,7 +88,7 @@ jobs:
       # Config and globs: .markdownlint-cli2.jsonc
       - uses: DavidAnson/markdownlint-cli2-action@21c1be1b93ad9ed58fa840aacc3f279cde2a72ff # v24.2.0
 
-  # Workflows (actionlint, incl. shellcheck of run: blocks) and .github/scripts (shellcheck).
+  # Workflows (actionlint, incl. shellcheck of run: blocks), .github/scripts and deploy/backup (shellcheck).
   actionlint:
     name: actionlint
     runs-on: ubuntu-latest
@@ -107,14 +110,14 @@ jobs:
       - name: Lint workflows
         run: '"$RUNNER_TEMP/actionlint" -color'
       - name: Lint workflow scripts
-        run: shellcheck .github/scripts/*.sh deploy/docker/*.sh deploy/coolify/*.sh
+        run: shellcheck .github/scripts/*.sh deploy/docker/*.sh deploy/coolify/*.sh deploy/backup/*.sh
 
   backend:
     name: backend
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -156,7 +159,7 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: frontend/package.json
       - uses: actions/setup-node@v7
@@ -176,16 +179,21 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      # Builds the standard edition (frontend/app/src/editions): the default and the white-label build.
+      # Builds the standard edition (app/src/editions, landing/src/editions): the default and the
+      # white-label build. The landing build also checks its prerendered pages (scripts/check-dist.mjs).
       - run: pnpm build
-      - name: Edition leak check (standard build has no poly code or wording)
-        run: pnpm --filter app check:edition-leak
+      - name: Edition leak check (standard builds have no poly code or wording)
+        run: |
+          pnpm --filter app check:edition-leak
+          pnpm --filter landing check:edition-leak
       - name: Build the poly edition and check it
         env:
           VITE_EDITION: poly
         run: |
           pnpm --filter app build
           pnpm --filter app check:edition-leak --edition poly
+          pnpm --filter landing build
+          pnpm --filter landing check:edition-leak --edition poly
 
   openapi-breaking:
     name: openapi breaking changes
@@ -244,12 +252,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [api, worker, web, poly-web]
-        # poly-web: the web image of the poly edition (web.Dockerfile with EDITION=poly).
+        image: [api, worker, web, poly-web, landing, poly-landing, backup]
+        # poly-*: the images of the poly edition (web/landing.Dockerfile with EDITION=poly). The landing
+        # images are static sites, not part of the fullstack suite.
         include:
           - image: poly-web
             dockerfile: web
             edition: poly
+          - image: landing
+            static: true
+          - image: poly-landing
+            dockerfile: landing
+            edition: poly
+            static: true
     env:
       IMAGE: ghcr.io/vandooproject/scalenderplus-${{ matrix.image }}:ci
       TRIVY_VERSION: v0.75.0
@@ -290,10 +305,34 @@ jobs:
             echo "::error::expected exit code 64 for a mismatched WEB_IMAGE, got $rc"
             exit 1
           fi
+      # The landing serves its prerendered pages with the CSP, 404 page and healthcheck of
+      # deploy/caddy/landing.Caddyfile, hardened like the compose services.
+      - name: Landing image serves its pages
+        if: ${{ matrix.static }}
+        run: |
+          docker run -d --name landing --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8090:8080 "$IMAGE"
+          trap 'docker logs landing; docker rm -f landing >/dev/null' EXIT
+          for _ in $(seq 1 30); do
+            [ "$(docker inspect --format '{{.State.Health.Status}}' landing)" = healthy ] && break
+            sleep 1
+          done
+          check() { # path expected-status
+            status=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8090$1")
+            if [ "$status" != "$2" ]; then echo "::error::GET $1 returned $status, expected $2"; exit 1; fi
+          }
+          check /healthz 200
+          check / 200
+          check /de 200
+          check /de/legal/terms 200
+          check /bot 200
+          check /robots.txt 200
+          check /does-not-exist 404
+          curl -sI http://127.0.0.1:8090/ | grep -qi "^content-security-policy: default-src 'self'" \
+            || { echo "::error::landing serves no CSP"; exit 1; }
       # Coolify passes every compose variable as a build arg, blank ones included, and by default adds them all
       # to the Dockerfiles. Reuses the layers built above.
       - name: Build like Coolify (blank variables, no secret in the image)
-        if: ${{ !matrix.edition }}
+        if: ${{ !matrix.edition && !matrix.static }}
         run: deploy/coolify/test-build.sh ${{ matrix.image }}
       # No iCal feed secret in the proxy's access or error log (ical-caldav.md §1.1).
       - name: Web image redacts feed secrets in its logs
@@ -327,12 +366,12 @@ jobs:
           if [ -f "trivy-${{ matrix.image }}.txt" ]; then
             { echo "### Trivy: ${{ matrix.image }} (HIGH/CRITICAL)"; echo '```'; cat "trivy-${{ matrix.image }}.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
-      # The fullstack suite runs the standard edition.
+      # The fullstack suite runs the standard edition (without the landing).
       - name: Save image for e2e-fullstack
-        if: ${{ !matrix.edition }}
+        if: ${{ !matrix.edition && !matrix.static }}
         run: docker save "$IMAGE" | gzip -1 > "image-${{ matrix.image }}.tar.gz"
       - uses: actions/upload-artifact@v7
-        if: ${{ !matrix.edition }}
+        if: ${{ !matrix.edition && !matrix.static }}
         with:
           name: image-${{ matrix.image }}
           path: image-${{ matrix.image }}.tar.gz
@@ -347,7 +386,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: frontend/package.json
       - uses: actions/setup-node@v7
@@ -364,6 +403,8 @@ jobs:
       - run: pnpm -C e2e typecheck
       # Starts the app with `pnpm --filter app dev:mock` (Vite + MSW) via Playwright's webServer.
       - run: pnpm -C e2e test:mocked
+      # Builds the landing and serves it with `vite preview`: axe on every page, light and dark.
+      - run: pnpm -C e2e test:landing
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -399,9 +440,17 @@ jobs:
           merge-multiple: true
       - name: Load images
         run: for f in image-*.tar.gz; do gunzip -c "$f" | docker load; done
+      - name: Create web push keys
+        run: |
+          node -e '
+            const { x, y, d } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" })
+            const point = Buffer.concat([Buffer.from([4]), Buffer.from(x, "base64url"), Buffer.from(y, "base64url")])
+            console.log("WEB_PUSH_PUBLIC_KEY=" + point.toString("base64url"))
+            console.log("WEB_PUSH_PRIVATE_KEY=" + d)
+          ' >> "$GITHUB_ENV"
       - name: Start stack (migrate, api, worker, web, postgres, mailpit)
         run: docker compose up --detach --no-build --wait --wait-timeout 180
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: e2e/package.json
       - uses: actions/setup-node@v7
@@ -413,6 +462,29 @@ jobs:
       - name: Install Playwright Chromium
         uses: ./.github/actions/playwright-browsers
       - run: pnpm -C e2e test:fullstack
+      # An encrypted backup into an S3 server (rclone's, from the same image), then the runbook's restore drill
+      # (docs/deployment/runbook.md) with the downloaded file and a restore into the running stack; the smoke test
+      # must pass on the restored database.
+      - name: Backup, restore drill and restore
+        run: |
+          db="$(docker compose ps --quiet postgres)"
+          image=ghcr.io/vandooproject/scalenderplus-backup:ci
+          docker run --rm "$image" keygen > key.txt
+          BACKUP_AGE_RECIPIENTS="$(sed -n 's/^# public key: //p' key.txt)"
+          export BACKUP_AGE_RECIPIENTS BACKUP_KEY_FILE=key.txt BACKUP_IMAGE="$image"
+          export BACKUP_S3_ENDPOINT=http://s3:9000 BACKUP_S3_BUCKET=backups BACKUP_S3_ACCESS_KEY=ci BACKUP_S3_SECRET_KEY=ci
+          docker run --detach --rm --name s3 --network scalenderplus_default --entrypoint sh "$image" \
+            -c 'mkdir -p /tmp/s3/backups && exec rclone serve s3 --addr :9000 /tmp/s3'
+          docker compose --profile with-backup up --detach --no-build --no-deps --wait --wait-timeout 120 backup
+          # The same database as a URL, the form Coolify shows.
+          docker compose exec -T -e DATABASE_URL=postgres://scal:scal@postgres:5432/scal backup backup now
+          docker compose exec -T backup backup list
+          docker compose exec -T backup backup fetch > backup.dmp.age
+          deploy/backup/drill.sh backup.dmp.age
+          docker compose stop api worker
+          deploy/backup/restore.sh backup.dmp.age "$db" --yes
+          docker compose up --detach --no-build --wait --wait-timeout 180
+          pnpm -C e2e exec playwright test --project=fullstack smoke
       - name: Compose logs
         if: failure()
         run: docker compose logs --no-color --timestamps > compose-logs.txt

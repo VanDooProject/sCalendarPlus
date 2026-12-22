@@ -1,5 +1,5 @@
 /**
- * sCalenderPlus API client: types generated from `backend/openapi/v1.json` by openapi-typescript
+ * sCalendarPlus API client: types generated from `backend/openapi/v1.json` by openapi-typescript
  * (`pnpm --filter @scalenderplus/api-client generate`) and a typed openapi-fetch client.
  * See docs/architecture/api.md §6.
  */
@@ -55,9 +55,24 @@ export const API_BASE_PATH = '/api/v1'
 
 /** Status of two-factor authentication (`GET /api/v1/me/two-factor`). */
 export type TwoFactorStatus = components['schemas']['TwoFactorStatusResponse']
+export type DataExportResponse = components['schemas']['DataExportResponse']
+
+/** An entry of the notification list (`GET /api/v1/notifications`). */
+export type NotificationResponse = components['schemas']['NotificationResponse']
+
+/** Body of `PATCH /api/v1/me/notifications`; members left out stay unchanged. */
+export type UpdateNotificationSettingsRequest =
+  components['schemas']['UpdateNotificationSettingsRequest']
+
+/** A signed-in browser of the user (`GET /api/v1/auth/sessions`). */
+export type SessionResponse = components['schemas']['SessionResponse']
+
+/** A passkey of the user (`GET /api/v1/me/passkeys`). */
+export type PasskeyResponse = components['schemas']['PasskeyResponse']
 
 /** A personal API token (`GET /api/v1/api-tokens`); never contains the secret. */
 export type ApiTokenResponse = components['schemas']['ApiTokenResponse']
+
 /** Notification settings and the linked Telegram chat (`GET /api/v1/me/notifications`, with `ETag`). */
 export type NotificationSettingsResponse = components['schemas']['NotificationSettingsResponse']
 
@@ -75,6 +90,12 @@ export type EventFilterResponse = components['schemas']['EventFilterResponse']
 
 /** My personal overlay of a calendar (`hidden`, `color`; `etag` is the `If-Match` of changing it). */
 export type CalendarPrefsResponse = components['schemas']['CalendarPrefsResponse']
+
+/** The calendar behind a website link, for the widget (`GET /api/v1/embed/calendar`). */
+export type EmbeddedCalendarResponse = components['schemas']['EmbeddedCalendarResponse']
+
+/** An event as visitors of a website see it; `title: null` = busy. */
+export type EmbeddedEventResponse = components['schemas']['EmbeddedEventResponse']
 
 /** A grant on a calendar (`GET /api/v1/calendars/{id}/grants`; `etag` is the `If-Match` of changing it). */
 export type GrantResponse = components['schemas']['GrantResponse']
@@ -119,6 +140,12 @@ export type CreatedBookingResponse = components['schemas']['CreatedBookingRespon
 /** An answer with label and type of the field at booking time. */
 export type BookingAnswerResponse = components['schemas']['BookingAnswerResponse']
 
+/** Deletion state of my account (`GET /me/deletion`): the schedule, the grace period and what blocks it. */
+export type AccountDeletionResponse = components['schemas']['AccountDeletionResponse']
+
+/** A group I own alone (with other members) or a calendar of mine shared with others: blocks deleting the account. */
+export type AccountDeletionBlocker = components['schemas']['AccountDeletionBlocker']
+
 /** What fields for files take. */
 export type BookingFileLimitsResponse = components['schemas']['BookingFileLimitsResponse']
 
@@ -127,3 +154,9 @@ export type IcsUploadResponse = components['schemas']['IcsUploadResponse']
 
 /** One event of an uploaded file and what the upload does with it (`action`: create, duplicate, skip). */
 export type IcsUploadItem = components['schemas']['IcsUploadItem']
+
+/** A webhook of the user (`GET /api/v1/webhooks`); never contains the signing secret. */
+export type WebhookResponse = components['schemas']['WebhookResponse']
+
+/** An entry of a webhook's delivery log (`GET /api/v1/webhooks/{id}/deliveries`). */
+export type WebhookDeliveryResponse = components['schemas']['WebhookDeliveryResponse']

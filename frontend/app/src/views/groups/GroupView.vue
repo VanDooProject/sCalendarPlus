@@ -33,6 +33,7 @@ const notFound = computed(() => isApiError(query.error.value, 'not_found'))
 
 const tabs = computed(() => [
   { name: 'group-members', label: 'groups.tabs.members', testid: 'tab-members' },
+  { name: 'group-availability', label: 'groups.tabs.availability', testid: 'tab-availability' },
   ...(canManageInvites(myRole.value)
     ? [{ name: 'group-invites', label: 'groups.tabs.invites', testid: 'tab-invites' }]
     : []),

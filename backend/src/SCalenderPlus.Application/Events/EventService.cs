@@ -67,6 +67,7 @@ public sealed class EventService(
     AccessFence fence,
     EventQueryService queries,
     EventWriter writer,
+    AttendeeNotifier notifier,
     IAuditLog audit,
     IClock clock)
 {
@@ -176,6 +177,7 @@ public sealed class EventService(
             var view = await RequireAsync(actorId, eventId, EventAction.Edit, precondition, ct).ConfigureAwait(false);
             var ev = view.Event;
             var before = EventAudit.State(ev);
+            var old = EventNotice.Of(ev);
             var outcome = Apply(ev, changes, view.Calendar.DefaultTimeZone);
             var after = EventAudit.State(ev);
             if (after == before)
@@ -189,7 +191,8 @@ public sealed class EventService(
             }
 
             ev.UpdatedAt = clock.Now();
-            writer.Changed(ev);
+            await writer.ChangedAsync(ev, ct).ConfigureAwait(false);
+            await notifier.ChangedAsync(actorId, ev.Id, old, EventNotice.Of(ev), cancellationToken: ct).ConfigureAwait(false);
             audit.Record(EventAuditActions.Updated, EventAuditActions.ResourceType, ev.Id.ToString(), before, after, await SubjectAsync(view.Calendar, ct).ConfigureAwait(false));
             await SaveAsync(ct).ConfigureAwait(false);
             return new EventResult(
@@ -207,7 +210,8 @@ public sealed class EventService(
             var view = await RequireAsync(actorId, eventId, EventAction.Delete, precondition, ct).ConfigureAwait(false);
             var ev = view.Event;
             ev.DeletedAt = ev.UpdatedAt = clock.Now();
-            writer.Changed(ev);
+            await writer.ChangedAsync(ev, ct).ConfigureAwait(false);
+            await notifier.ChangedAsync(actorId, ev.Id, EventNotice.Of(ev), null, eventDeleted: true, cancellationToken: ct).ConfigureAwait(false);
             audit.Record(EventAuditActions.Deleted, EventAuditActions.ResourceType, ev.Id.ToString(), EventAudit.State(ev), null, await SubjectAsync(view.Calendar, ct).ConfigureAwait(false));
             await SaveAsync(ct).ConfigureAwait(false);
             return true;
@@ -219,11 +223,16 @@ public sealed class EventService(
     /// freeze (409; deleting is allowed in frozen calendars so owners can clean up, plans.md "Downgrades"). Call it in
     /// the transaction that saves the change: it holds off changes of the actor's access until then (<see cref="AccessFence"/>).
     /// </summary>
-    internal async Task<EventView> RequireAsync(Guid actorId, Guid eventId, EventAction action, Action<EventView>? precondition, CancellationToken cancellationToken)
+    internal Task<EventView> RequireAsync(Guid actorId, Guid eventId, EventAction action, Action<EventView>? precondition, CancellationToken cancellationToken) =>
+        RequireAsync(actorId, eventId, action, precondition, includeDeleted: false, cancellationToken);
+
+    /// <inheritdoc cref="RequireAsync(Guid, Guid, EventAction, Action{EventView}?, CancellationToken)"/>
+    /// <param name="includeDeleted">Also a deleted event (restore only).</param>
+    internal async Task<EventView> RequireAsync(Guid actorId, Guid eventId, EventAction action, Action<EventView>? precondition, bool includeDeleted, CancellationToken cancellationToken)
     {
-        var calendarId = await queries.CalendarOfAsync(eventId, cancellationToken).ConfigureAwait(false);
+        var calendarId = await queries.CalendarOfAsync(eventId, includeDeleted, cancellationToken).ConfigureAwait(false);
         await fence.ForWriteAsync(actorId, calendarId, cancellationToken).ConfigureAwait(false);
-        var view = await queries.GetAsync(actorId, eventId, forUpdate: true, cancellationToken).ConfigureAwait(false);
+        var view = await queries.GetAsync(actorId, eventId, forUpdate: true, includeDeleted, cancellationToken).ConfigureAwait(false);
         if (view.Event.CalendarId != calendarId)
         {
             throw EventErrors.Changed(); // moved while waiting: the locked calendar is no longer the one that decides

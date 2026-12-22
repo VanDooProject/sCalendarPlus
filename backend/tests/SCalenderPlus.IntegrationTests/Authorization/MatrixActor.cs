@@ -54,6 +54,15 @@ public static class Actors
     /// <summary>A verified user signed in anew for every case: for operations that end or replace the session (logout).</summary>
     public static readonly MatrixActor FreshSession = new("fresh-session", scenario => scenario.NewSessionClientAsync("fresh-session"));
 
+    /// <summary>
+    /// Has a second seeded session to revoke. Not <see cref="FreshSession"/>: its cases remove a passkey and a login,
+    /// which ends the user's other sessions, and the cases run in any order.
+    /// </summary>
+    public static readonly MatrixActor SessionOwner = new("session-owner", scenario => scenario.NewSessionClientAsync("session-owner"));
+
+    /// <summary>A verified user in no group who schedules the deletion of their account (<c>DELETE /me</c>): kept apart so no other case sees it.</summary>
+    public static readonly MatrixActor Leaver = new("leaver", scenario => Task.FromResult(scenario.SessionClient("leaver")));
+
     /// <summary>A verified user with two-factor authentication enabled, fully signed in.</summary>
     public static readonly MatrixActor TwoFactorUser = new("two-factor-user", scenario => Task.FromResult(scenario.SessionClient("two-factor-user")));
 
@@ -80,6 +89,12 @@ public static class Actors
 
     /// <summary>A verified user in no group: group routes must answer 404 (not 403) — no existence leaks.</summary>
     public static readonly MatrixActor NonMember = new("non-member", scenario => Task.FromResult(scenario.SessionClient("non-member")));
+
+    /// <summary>Admin of the instance with two-factor authentication: the only one the admin console opens for.</summary>
+    public static readonly MatrixActor InstanceAdmin = new("instance-admin", scenario => Task.FromResult(scenario.SessionClient("instance-admin")));
+
+    /// <summary>Admin of the instance without two-factor authentication: 403 until it is on.</summary>
+    public static readonly MatrixActor InstanceAdminWithoutTwoFactor = new("instance-admin-no-2fa", scenario => Task.FromResult(scenario.SessionClient("instance-admin-no-2fa")));
 
     /// <summary>Owner of another tenant's group ("other"): owning a group elsewhere grants nothing on "lions" (404).</summary>
     public static readonly MatrixActor OtherTenant = new("other-tenant", scenario => Task.FromResult(scenario.SessionClient("other-tenant")), isCrossTenant: true);

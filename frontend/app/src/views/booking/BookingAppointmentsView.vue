@@ -11,6 +11,7 @@ import FormAlert from '@/components/FormAlert.vue'
 import { bookingKeys, useBookings } from '@/composables/booking'
 import { useCurrentBookingPage } from '@/composables/currentBookingPage'
 import { useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { fileSize } from '@/lib/bookingFiles'
 import { call } from '@/lib/apiError'
 import { countryName } from '@/lib/countries'
@@ -22,6 +23,7 @@ const { t, locale } = useI18n()
 const toast = useToast()
 const queryClient = useQueryClient()
 const { user } = useSession()
+const clock = useClock()
 const { page } = useCurrentBookingPage()
 const query = useBookings(computed(() => page.value.id))
 const bookings = computed(() => query.data.value?.pages.flatMap((p) => p.items) ?? [])
@@ -33,6 +35,7 @@ const range = computed(
       dateStyle: 'full',
       timeStyle: 'short',
       timeZone: timeZone.value,
+      ...clock.value,
     }),
 )
 const day = computed(
@@ -227,7 +230,7 @@ async function removeGuest() {
             v-if="canCancel(booking)"
             variant="secondary"
             size="sm"
-            :aria-label="t('bookingPages.appointments.cancelOf', { name: title(booking) })"
+            :aria-label="`${t('booking.appointment.cancel')}: ${title(booking)}`"
             data-testid="booking-cancel"
             @click="ask(booking)"
           >
@@ -301,7 +304,7 @@ async function removeGuest() {
           <UiButton
             variant="ghost"
             size="sm"
-            :aria-label="t('bookingPages.guest.deleteOf', { name: title(booking) })"
+            :aria-label="`${t('bookingPages.guest.delete')}: ${title(booking)}`"
             data-testid="booking-delete"
             @click="askDelete(booking)"
           >

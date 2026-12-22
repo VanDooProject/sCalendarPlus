@@ -15,6 +15,8 @@ withDefaults(
   { align: 'end' },
 )
 const open = defineModel<boolean>('open', { default: false })
+/** Closing returns the focus to the trigger; `preventDefault()` keeps it where an item moved it. */
+defineEmits<{ closeAutoFocus: [event: Event] }>()
 </script>
 
 <template>
@@ -29,6 +31,7 @@ const open = defineModel<boolean>('open', { default: false })
         :collision-padding="8"
         :data-testid="testid"
         class="z-50 max-h-(--reka-dropdown-menu-content-available-height) min-w-56 animate-scale-in overflow-y-auto rounded-xl border border-border bg-surface-raised p-1 text-on-surface shadow-overlay"
+        @close-auto-focus="$emit('closeAutoFocus', $event)"
       >
         <slot />
       </DropdownMenuContent>

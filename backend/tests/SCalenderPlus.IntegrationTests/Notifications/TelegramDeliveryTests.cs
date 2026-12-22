@@ -29,7 +29,7 @@ public sealed class TelegramDeliveryTests(PostgresFixture postgres) : IAsyncLife
         _telegram = await FakeTelegram.StartAsync();
         var settings = new Dictionary<string, string?>();
         _telegram.Configure(settings);
-        _host = await JobTestHost.StartAsync(await postgres.CreateDatabaseAsync(), _clock, settings);
+        _host = await JobTestHost.StartAsync(await postgres.CreateMigratedDatabaseAsync(), _clock, settings);
         await using var scope = _host.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         db.Users.Add(new AppUser { Id = _userId, Email = "mia@example.test", UserName = "mia@example.test", DisplayName = "Mia" });

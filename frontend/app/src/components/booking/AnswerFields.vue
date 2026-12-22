@@ -114,7 +114,7 @@ const copySource = computed(() =>
         :model-value="values[field.key] === true"
         :label="label(field)"
         :description="field.help ?? undefined"
-        :errors="messages(`answers.${field.key}`)"
+        :error="messages(`answers.${field.key}`).join(' ') || undefined"
         :data-testid="`${testid}-${field.key}`"
         @update:model-value="set(field, $event === true)"
       />

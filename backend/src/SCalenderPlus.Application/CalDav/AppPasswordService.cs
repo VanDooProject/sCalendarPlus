@@ -24,6 +24,8 @@ public sealed class AppPasswordService(IAppDbContext db, IUserDirectory users, I
     /// <summary>Active app passwords per user.</summary>
     public const int MaxPerUser = 25;
 
+    public const string AuditResourceType = "app_password";
+
     private const string Alphabet = "abcdefghijklmnopqrstuvwxyz234567";
     private const int SecretLength = 24;
 
@@ -61,7 +63,7 @@ public sealed class AppPasswordService(IAppDbContext db, IUserDirectory users, I
                 CreatedAt = clock.Now(),
             };
             db.AppPasswords.Add(password);
-            audit.Record("app_password.created", "app_password", password.Id.ToString(), null, new { password.Name }, actorId);
+            audit.Record("app_password.created", AuditResourceType, password.Id.ToString(), null, new { password.Name }, actorId);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return new IssuedAppPassword(password, secret);
         }, cancellationToken).ConfigureAwait(false);
@@ -90,7 +92,7 @@ public sealed class AppPasswordService(IAppDbContext db, IUserDirectory users, I
 
     /// <summary>
     /// The user signing in with <paramref name="email"/> and an active app password of theirs; null when anything is
-    /// wrong (indistinguishable), also while the account is being deleted.
+    /// wrong (indistinguishable), also while the account is being deleted or suspended.
     /// </summary>
     public async Task<Guid?> AuthenticateAsync(string email, string secret, CancellationToken cancellationToken = default)
     {
@@ -106,7 +108,7 @@ public sealed class AppPasswordService(IAppDbContext db, IUserDirectory users, I
         if (password is null
             || await users.FindByEmailAsync(email, cancellationToken).ConfigureAwait(false) is not { } user
             || user.Id != password.UserId
-            || await users.FeedOwnerAsync(user.Id, cancellationToken).ConfigureAwait(false) is not { Deleted: false })
+            || await users.FeedOwnerAsync(user.Id, cancellationToken).ConfigureAwait(false) is not { Deleted: false, Suspended: false })
         {
             return null;
         }
@@ -124,7 +126,7 @@ public sealed class AppPasswordService(IAppDbContext db, IUserDirectory users, I
     private void Revoke(AppPassword password)
     {
         password.RevokedAt = clock.Now();
-        audit.Record("app_password.revoked", "app_password", password.Id.ToString(), new { password.Name }, null, password.UserId);
+        audit.Record("app_password.revoked", AuditResourceType, password.Id.ToString(), new { password.Name }, null, password.UserId);
     }
 
     private static string Generate() =>

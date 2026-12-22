@@ -15,6 +15,7 @@ import {
 import type { GroupRole, InviteResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
+import QrCode from '@/components/QrCode.vue'
 import RoleBadge from '@/components/groups/RoleBadge.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import { useCurrentGroup } from '@/composables/currentGroup'
@@ -22,12 +23,14 @@ import { groupKeys, useInvites } from '@/composables/groups'
 import { useForm, useValidators } from '@/composables/form'
 import { offerUpgrade } from '@/composables/paywall'
 import { useEmailVerified, useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { useConfig } from '@/config'
 import { call } from '@/lib/apiError'
 import { groupErrorMessage } from '@/lib/groupErrors'
 import { asRole, canManageInvites, canRevokeInvite, inviteRoles } from '@/lib/groupRoles'
 
 const { t, locale } = useI18n()
+const clock = useClock()
 const toast = useToast()
 const queryClient = useQueryClient()
 const rules = useValidators()
@@ -161,7 +164,12 @@ async function revoke() {
 
 const target = (invite: InviteResponse) => invite.email ?? t('groups.invites.linkInvite')
 const dateFormat = computed(
-  () => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }),
+  () =>
+    new Intl.DateTimeFormat(locale.value, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      ...clock.value,
+    }),
 )
 const expires = (invite: InviteResponse) =>
   t('groups.invites.expires', { date: dateFormat.value.format(new Date(invite.expiresAt)) })
@@ -301,6 +309,11 @@ const expires = (invite: InviteResponse) =>
                     <Copy class="size-4" aria-hidden="true" />{{ t('groups.invites.copyLink') }}
                   </UiButton>
                 </div>
+                <QrCode
+                  :value="createdLink"
+                  :label="t('groups.invites.linkQr')"
+                  class="mt-1 size-36 self-start"
+                />
               </div>
             </div>
             <template #footer>
