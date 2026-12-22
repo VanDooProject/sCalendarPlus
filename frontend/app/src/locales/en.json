@@ -1292,7 +1292,9 @@
   "trial": {
     "daysLeft": "Pro trial: {n} day left | Pro trial: {n} days left",
     "until": "Your account has the Pro plan's limits until {date}, then the Free plan's.",
-    "dismiss": "Hide the trial notice"
+    "dismiss": "Hide the trial notice",
+    "ending": "Your Pro trial ends on {date}. After that the Free plan's limits apply. Nothing is deleted, but whatever is above the limits becomes read-only.",
+    "endingDismiss": "Hide this notice"
   },
   "paywall": {
     "title": {

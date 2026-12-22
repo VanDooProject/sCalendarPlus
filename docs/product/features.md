@@ -147,7 +147,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Graceful downgrade (freeze, never delete, keep overrides enforced) | v1 | Prevents data loss and privacy leaks. |
 | ★ EU VAT handling via Stripe Tax, invoices | v1 | Legal requirement for EU B2C/B2B. |
 | Self-host mode (billing disabled, all features) | v1 | See plans.md. |
-| ★ Reverse trial (Pro limits for `Plans__TrialDays`, default 90, from account creation) | v1 (built) | Users experience the core feature unlimited before meeting limits; only with billing on. Trial-end reminder 7 days before is planned. |
+| ★ Reverse trial (Pro limits for `Plans__TrialDays`, default 90, from account creation) | v1 (built) | Users experience the core feature unlimited before meeting limits; only with billing on. Reminder by email and in-app banner 7 days before the end. |
 | ★ Entitlements endpoint `GET /me/entitlements` (plan, `trialEndsAt`, limits) | MVP (built) | The UI shows limits and trial end; usage counts follow in M5. |
 
 ## 10. Privacy, compliance, operations

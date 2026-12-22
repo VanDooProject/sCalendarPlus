@@ -9,6 +9,7 @@ using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Email;
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
@@ -48,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IAuditStore, AuditStore>();
         services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddScoped<ITrialReminderStore, TrialReminderStore>();
         services.AddHttpClient(StripeBillingProvider.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15));
         services.AddSingleton<IBillingProvider, StripeBillingProvider>();
         services.AddScoped<IAccountStore, AccountStore>();
