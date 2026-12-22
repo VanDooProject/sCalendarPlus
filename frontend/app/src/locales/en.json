@@ -48,7 +48,7 @@
         },
         "data": {
           "title": "What {app} stores",
-          "text": "Your account (email address, display name, password hash, two-factor settings, language and time zone); the calendars, events, permissions, memberships and invitations you create or that are shared with you; secret links to your personal calendar feeds; the addresses of external calendars you subscribe to; security records such as sign-ins and the change history of shared calendars."
+          "text": "Your account (email address, display name, password hash, two-factor settings, language and time zone); the calendars, events, permissions, memberships and invitations you create or that are shared with you; secret links to your personal calendar feeds; the addresses of external calendars you subscribe to; server, user name and encrypted password of calendar accounts you connect; names and times of use of your app passwords and API tokens; security records such as sign-ins and the change history of shared calendars."
         },
         "cookies": {
           "title": "Cookies and browser storage",
@@ -60,7 +60,7 @@
         },
         "calendarApps": {
           "title": "Calendar apps you connect",
-          "text": "When you subscribe to a feed in another calendar app (for example Google Calendar or Outlook), that provider receives and keeps a copy of what you may see, under its own privacy policy."
+          "text": "When you subscribe to a feed in another calendar app (for example Google Calendar or Outlook), that provider receives and keeps a copy of what you may see, under its own privacy policy. When you connect a calendar account (for example iCloud or Nextcloud), {app} exchanges the events of the calendars you choose with that provider."
         },
         "rights": {
           "title": "Your rights",
@@ -146,7 +146,8 @@
     "groups": "My groups",
     "noGroups": "No groups yet.",
     "groupsError": "Groups could not be loaded.",
-    "newCalendar": "New calendar"
+    "newCalendar": "New calendar",
+    "categories": "Categories"
   },
   "verifyBanner": {
     "text": "Please confirm your email address {email} to invite others and accept invitations.",
@@ -205,10 +206,12 @@
       "access": "Your access",
       "description": "Description",
       "recurring": "Repeats",
+      "categories": "Categories",
       "coverTitle": "Others who only see busy time see: {coverTitle}"
     },
     "settings": "Calendar settings",
-    "settingsOf": "Settings of {name}"
+    "settingsOf": "Settings of {name}",
+    "filteredBy": "Only events in: {categories}"
   },
   "calendarSettings": {
     "title": "{name}: settings",
@@ -678,7 +681,7 @@
     },
     "reset": {
       "title": "Choose a new password",
-      "description": "Your new password signs you out on all other devices.",
+      "description": "Your new password signs you out on all other devices and revokes the app passwords of your calendar apps.",
       "submit": "Set new password",
       "doneTitle": "Password changed",
       "doneText": "You can now sign in with your new password.",
@@ -764,7 +767,8 @@
       "ics_too_complex": "The file takes too long to process. Split it into smaller files (for example by year).",
       "ics_too_many_events": "The file has more than 5,000 events. Split it into smaller files.",
       "transfer_would_freeze": "The new owner's plan has no room for this calendar; it would be frozen.",
-      "ics_fetch_failed": "The calendar could not be loaded from this address."
+      "ics_fetch_failed": "The calendar could not be loaded from this address.",
+      "caldav_failed": "The other calendar server could not be used."
     }
   },
   "notFound": {
@@ -801,6 +805,8 @@
       "timeZone": "Time zone",
       "timeZoneHint": "The event keeps this zone's wall-clock time.",
       "endBeforeStart": "The end must be after the start.",
+      "categories": "Categories",
+      "categoriesHint": "Separate several with Enter or a comma.",
       "coverTitle": "Cover title",
       "coverTitleHint": "Optional. Shown instead of “Busy” to people who may only see that you're busy."
     },
@@ -811,6 +817,7 @@
       "all": "All events",
       "deleteThis": "Delete this event only",
       "deleteAll": "Delete all events of the series",
+      "categoriesHint": "Categories apply to the whole series, so they can’t be changed for one event only.",
       "ruleHint": "A new repeat rule can't apply to a single event.",
       "countHint": "The new series has {n} events, counted from this one.",
       "deleteFollowing": "Delete this and following events"
@@ -997,11 +1004,6 @@
     "until": "Your account has the Pro plan's limits until {date}, then the Free plan's.",
     "dismiss": "Hide the trial notice"
   },
-  "pwa": {
-    "updateAvailable": "A new version is available.",
-    "reload": "Reload",
-    "later": "Later"
-  },
   "paywall": {
     "title": {
       "owned_calendars": "Calendar limit reached",
@@ -1114,6 +1116,47 @@
       "orphan_occurrence": "1 changed date has no recurring event in the file; it is imported on its own. | {n} changed dates have no recurring event in the file; they are imported on their own.",
       "unsupported_components": "The file also contains tasks or notes; only events are imported. | The file also contains tasks or notes; only events are imported."
     }
+  },
+  "apiTokens": {
+    "title": "API tokens",
+    "description": "Let scripts and other tools use the API as you. A token never has more access than you do.",
+    "create": "New token",
+    "createTitle": "New API token",
+    "name": "Name",
+    "nameHint": "What the token is for, e.g. “Backup script”.",
+    "expiry": "Expires after",
+    "expiryDays": "{n} days",
+    "expiryNever": "Never",
+    "access": "Access",
+    "accessHint": "Give the token only what it needs.",
+    "accessRequired": "Choose access for at least one area.",
+    "areas": {
+      "calendars": "Calendars and sharing",
+      "events": "Events",
+      "groups": "Groups and members",
+      "account": "Your profile"
+    },
+    "levels": {
+      "none": "No access",
+      "read": "Read",
+      "write": "Read and change"
+    },
+    "none": "You have no API tokens.",
+    "createdOn": "Created {date}",
+    "expiresOn": "Expires {date}",
+    "noExpiry": "Does not expire",
+    "lastUsed": "Last used {date}",
+    "neverUsed": "Never used",
+    "disabled": "Disabled: your plan allows fewer tokens. Revoke older ones or upgrade.",
+    "revoke": "Revoke",
+    "revokeOf": "Revoke {name}",
+    "revokeTitle": "Revoke “{name}”?",
+    "revokeText": "Tools that use this token lose access at once. This can’t be undone.",
+    "revoked": "Token revoked.",
+    "secretTitle": "Copy your token",
+    "secretText": "This is the only time the token is shown. Store it like a password.",
+    "secretLabel": "API token",
+    "secretDone": "I’ve stored it"
   },
   "feeds": {
     "title": "Calendar feeds",
@@ -1332,6 +1375,16 @@
         "recall": "Removing someone's access stops future updates, but copies a calendar app has already downloaded stay there until its next refresh. Nobody can recall them sooner.",
         "busy": "Busy-only events appear as “Busy” in calendar apps too; hidden events don't appear at all.",
         "rate": "Links that are refreshed very often are slowed down; once every 15 minutes is enough."
+      },
+      "caldav": {
+        "title": "Two-way sync with CalDAV",
+        "intro": "To change events in a calendar app as well, connect it with an app password instead of a feed link. Create one under Settings → Calendar feeds; you get the server address, your user name and the password.",
+        "mac": "On a Mac: Calendar → Settings → Accounts → + → Other CalDAV Account, account type Manual.",
+        "ios": "On iPhone or iPad: Settings → Calendar (iOS 18: Settings → Apps → Calendar) → Calendar Accounts → Add Account → Other → Add CalDAV Account.",
+        "thunderbird": "Thunderbird: create a new calendar, choose On the Network, enter the user name and server address and click Find Calendars.",
+        "android": "Android has no built-in CalDAV support. Install an app such as DAVx⁵, add an account with the server address and user name, and select the calendars.",
+        "unsupported": "Google Calendar and Outlook can't connect this way. Use a feed link there.",
+        "limits": "Permissions are the same as in {app}: hidden events don't appear, busy-only events show as “Busy”, and changes to events you may not edit are refused. Invitations, colors and new calendars are managed in {app} only."
       }
     }
   },
@@ -1441,5 +1494,185 @@
       "creator_lost_access": "whoever added it can no longer manage this calendar. Resume it to take over.",
       "unknown": "unknown reason."
     }
+  },
+  "categories": {
+    "clear": "Clear filter",
+    "add": "Add a category",
+    "remove": "Remove {name}",
+    "changed": "Your filter was changed elsewhere. We loaded the latest one; please try again.",
+    "loadError": "Categories could not be loaded."
+  },
+  "search": {
+    "open": "Search events",
+    "title": "Search events",
+    "label": "Search",
+    "placeholder": "Title, description or location",
+    "hint": "Enter at least two characters.",
+    "results": "{n} event | {n} events",
+    "none": "No events found for “{query}”.",
+    "truncated": "Only the first {n} results are shown. Add a word to narrow the search.",
+    "error": "The search failed."
+  },
+  "caldav": {
+    "title": "Two-way sync (CalDAV)",
+    "description": "Connect a calendar app that supports CalDAV, such as Apple Calendar, Thunderbird or DAVx⁵ on Android. Changes you make there are saved in {app}, as far as you may edit the event.",
+    "server": "Server address",
+    "user": "User name",
+    "password": "App password",
+    "listTitle": "App passwords",
+    "empty": "No app is connected yet.",
+    "lastUsed": "Last used {when}",
+    "neverUsed": "Not used yet",
+    "created": "created {when}",
+    "help": "How to connect your calendar app",
+    "create": {
+      "action": "New app password",
+      "title": "New app password",
+      "description": "Use one password per device, so you can disconnect each on its own.",
+      "name": "Device or app",
+      "namePlaceholder": "e.g. iPhone",
+      "submit": "Create password"
+    },
+    "reveal": {
+      "title": "Connect {name}",
+      "text": "Enter these three values in your calendar app.",
+      "once": "Copy the password now: it is shown only this once. It works for calendar sync only, not for signing in to {app}.",
+      "done": "Done"
+    },
+    "revoke": {
+      "action": "Revoke",
+      "actionFor": "Revoke {name}",
+      "title": "Revoke {name}?",
+      "text": "The app can no longer sync. Events it has already downloaded stay on the device.",
+      "done": "{name} revoked."
+    }
+  },
+  "caldavAccounts": {
+    "title": "Other calendar accounts",
+    "description": "Sync calendars of Zoho, iCloud, Fastmail, Nextcloud or another CalDAV server with {app}.",
+    "empty": "No account is connected.",
+    "verifyFirst": "Confirm your email address to connect accounts.",
+    "noLinks": "No calendar of this account is synced yet.",
+    "syncedWith": "With “{name}” · {mode}",
+    "skipped": "1 event can't be synced. | {n} events can't be synced.",
+    "modes": {
+      "two_way": "Changes go both ways",
+      "pull_only": "Only receive changes",
+      "live_only": "For booking pages only, not copied"
+    },
+    "status": {
+      "waiting": "First sync is running",
+      "synced": "Synced {when}",
+      "stopped": "Sync stopped",
+      "problem": "Problem at the last sync: {reason}"
+    },
+    "providers": {
+      "zoho": "Zoho Calendar",
+      "icloud": "iCloud",
+      "fastmail": "Fastmail",
+      "other": "Nextcloud or another server"
+    },
+    "serverHints": {
+      "zoho": "Use the ending of your Zoho address, for example calendar.zoho.eu for accounts in the EU.",
+      "icloud": "You need an app-specific password from your Apple account.",
+      "fastmail": "You need an app password from the Fastmail settings.",
+      "other": "The CalDAV address from the provider's help. For Nextcloud it ends with /remote.php/dav."
+    },
+    "connect": {
+      "action": "Connect account",
+      "title": "Connect calendar account",
+      "description": "The sign-in is checked before it is saved. The password is stored encrypted.",
+      "provider": "Provider",
+      "server": "Server address",
+      "username": "User name",
+      "usernameHint": "Usually the email address of the account.",
+      "password": "Password",
+      "passwordHint": "If the account uses two-factor sign-in, create an app-specific password at the provider.",
+      "submit": "Connect"
+    },
+    "password": {
+      "needed": "The server no longer accepts the saved password. Nothing is synced until you enter the current one.",
+      "action": "Enter password",
+      "title": "New password for {name}",
+      "text": "The password is checked before it is saved. The sync then continues.",
+      "submit": "Save",
+      "done": "{name} is connected again."
+    },
+    "link": {
+      "action": "Add calendar",
+      "actionFor": "Add calendar from {name}",
+      "title": "Add calendar from {name}",
+      "description": "Choose a calendar and where its events appear in {app}.",
+      "loading": "Loading calendars",
+      "none": "There is no further calendar. If one is missing, check that CalDAV sync is switched on for it at the provider.",
+      "remote": "Calendar",
+      "remoteHint": "Is one missing? Zoho, for example, only offers the main calendar until you switch on CalDAV for others in its settings.",
+      "target": "Calendar in {app}",
+      "newCalendar": "New calendar “{name}”",
+      "mode": "Direction",
+      "readOnly": "You can only read this calendar on the other server.",
+      "restricted": "Also send events with their own permissions",
+      "restrictedHint": "Otherwise they stay here. {account} doesn't know these permissions.",
+      "visibility": "Permissions from {app} don't apply there: everyone who can see the calendar in {account} sees every event sent to it. Reminders are not synced.",
+      "submit": "Sync",
+      "done": "{name} is being synced. This can take a moment."
+    },
+    "sync": {
+      "action": "Sync now",
+      "actionFor": "Sync {name} now",
+      "started": "Syncing {name}."
+    },
+    "unlink": {
+      "action": "Remove",
+      "actionFor": "Remove {name}",
+      "title": "Stop syncing {name}?",
+      "text": "The events stay in both calendars. Later changes are no longer exchanged.",
+      "confirm": "Stop syncing",
+      "done": "{name} is no longer synced."
+    },
+    "disconnect": {
+      "action": "Disconnect",
+      "actionFor": "Disconnect {name}",
+      "title": "Disconnect {name}?",
+      "text": "{app} deletes the saved password and stops syncing all calendars of this account. The events stay in both places.",
+      "confirm": "Disconnect",
+      "done": "{name} is disconnected."
+    },
+    "deletions": {
+      "action": "Review deletions",
+      "title": "Delete events of {name} here too?",
+      "text": "Unusually many events ({count}) have disappeared on the other server. They stay here until you confirm. If that was a mistake, restore them there first.",
+      "confirm": "Delete here too",
+      "done": "The events of {name} are being deleted."
+    },
+    "errors": {
+      "failed": "This did not work: {reason}",
+      "address": "Enter the https:// address of the server and the user name without a colon.",
+      "exists": "This account is already connected, or you have reached 10 accounts.",
+      "linked": "One of the two calendars is already synced.",
+      "plan": "Two-way sync isn't included in the Free plan. Choose “Only receive changes”, or upgrade the plan of the calendar's owner."
+    },
+    "reasons": {
+      "unreachable": "the server can't be reached.",
+      "timeout": "the server took too long to answer.",
+      "blocked_address": "this server is not on the public internet.",
+      "redirect": "the address redirects to a place that can't be used.",
+      "access_denied": "the server refuses the user name or password. With two-factor sign-in you need an app-specific password.",
+      "forbidden": "the server refuses access to this calendar.",
+      "http_error": "the server reported an error.",
+      "too_large": "the calendar has more than 10,000 events or its answers are too large.",
+      "not_caldav": "there is no CalDAV calendar at this address.",
+      "calendar_gone": "the calendar no longer exists there.",
+      "calendar_frozen": "the calendar here is frozen because of the plan limit.",
+      "lost_access": "you can no longer manage the calendar here.",
+      "plan_read_only": "the plan only allows receiving changes; your changes are not sent.",
+      "many_deletions": "unusually many events were deleted there.",
+      "unknown": "something unexpected happened."
+    }
+  },
+  "pwa": {
+    "updateAvailable": "A new version is available.",
+    "reload": "Reload",
+    "later": "Later"
   }
 }

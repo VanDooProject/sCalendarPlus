@@ -175,7 +175,7 @@ public sealed class RateLimitingTests(PostgresFixture postgres)
 
         var partition = RateLimitingSetup.GlobalPartition(new ClaimsPrincipal(identity), settings);
 
-        Assert.Equal("token:t1", partition.PartitionKey);
+        Assert.Equal("token:t1:600", partition.PartitionKey);
         using var limiter = partition.Factory(partition.PartitionKey);
         Assert.True(limiter.AttemptAcquire(600).IsAcquired);
         Assert.False(limiter.AttemptAcquire(1).IsAcquired);

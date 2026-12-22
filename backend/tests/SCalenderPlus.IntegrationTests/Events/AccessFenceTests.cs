@@ -1,8 +1,10 @@
 using System.Net;
 using SCalenderPlus.Core.Calendars;
+using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.IntegrationTests.Auth;
+using SCalenderPlus.IntegrationTests.CalDav;
 using SCalenderPlus.IntegrationTests.Calendars;
 using SCalenderPlus.IntegrationTests.Groups;
 using SCalenderPlus.IntegrationTests.Infrastructure;
@@ -18,9 +20,13 @@ namespace SCalenderPlus.IntegrationTests.Events;
 [Trait(PostgresFixture.Category, PostgresFixture.Docker)]
 public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
 {
+    private const string IcsFile = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:fence@test\r\nDTSTAMP:20261001T080000Z\r\n"
+        + "DTSTART:20261005T080000Z\r\nDTEND:20261005T090000Z\r\nSUMMARY:Imported\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+
     private ApiTestHost _host = null!;
     private HttpClient _olga = null!;
     private HttpClient _mia = null!;
+    private CalDavClient _miaDav = null!;
     private Guid _miaId;
     private Guid _lions;
     private Guid _club;
@@ -32,8 +38,9 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         _host = await ApiTestHost.StartAsync(postgres);
-        (_, _olga) = await PersonAsync("olga");
-        (_miaId, _mia) = await PersonAsync("mia");
+        (_, _, _olga) = await PersonAsync("olga");
+        (_miaId, var miaEmail, _mia) = await PersonAsync("mia");
+        (_miaDav, _) = await CalDavClient.ConnectAsync(_host, _mia, _miaId, miaEmail);
         _lions = await _olga.CreateGroupAsync("Lions");
         await _host.AddMemberAsync(_lions, _miaId, GroupRole.Member);
         _club = await _olga.CreateCalendarAsync("Club", _lions);
@@ -44,10 +51,11 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
     {
         _olga.Dispose();
         _mia.Dispose();
+        _miaDav.Dispose();
         await _host.DisposeAsync();
     }
 
-    public static TheoryData<string> Writes => ["update", "delete", "create", "invite", "overrides", "import", "share-link", "subscribe"];
+    public static TheoryData<string> Writes => ["update", "delete", "create", "invite", "overrides", "import", "share-link", "subscribe", "caldav-create", "caldav-update"];
 
     [Theory]
     [MemberData(nameof(Writes))]
@@ -195,6 +203,8 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
             "share-link" => _mia.SendJsonAsync(HttpMethod.Post, $"/api/v1/calendars/{_club}/share-links", new { level = "read" }),
             "invite" => _mia.SendJsonAsync(HttpMethod.Post, $"/api/v1/events/{_event}/attendees", new { userIds = new[] { _miaId } }),
             "subscribe" => _mia.SendJsonAsync(HttpMethod.Post, $"/api/v1/calendars/{_club}/ics-subscriptions", new { url = "https://calendar.example.org/basic.ics" }),
+            "caldav-create" => _miaDav.SendAsync("PUT", $"{_miaDav.Calendar(_club)}fence.ics", IcsFile),
+            "caldav-update" => _miaDav.SendAsync("PUT", $"{_miaDav.Calendar(_club)}{_event}.ics", IcsFile.Replace("fence@test", Event.NativeUid(_event), StringComparison.Ordinal)),
             _ => _mia.PutOverridesAsync(_event, [EventApi.Everyone("read")]),
         };
         await _host.WaitForLockWaitsAsync(2);
@@ -217,9 +227,7 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
 
     private async Task<HttpResponseMessage> UploadAsync(HttpClient client)
     {
-        const string File = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:fence@test\r\nDTSTAMP:20261001T080000Z\r\n"
-            + "DTSTART:20261005T080000Z\r\nDTEND:20261005T090000Z\r\nSUMMARY:Imported\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
-        using var content = new StringContent(File, System.Text.Encoding.UTF8, "text/calendar");
+        using var content = new StringContent(IcsFile, System.Text.Encoding.UTF8, "text/calendar");
         return await client.PostAsync(new Uri($"/api/v1/calendars/{_club}/ics-upload?dryRun=false", UriKind.Relative), content, Ct);
     }
 
@@ -233,11 +241,11 @@ public sealed class AccessFenceTests(PostgresFixture postgres) : IAsyncLifetime
     private async Task RoleDefaultsAsync(string member) =>
         await AssertStatusAsync(HttpStatusCode.OK, _olga.SendJsonAsync(HttpMethod.Patch, $"/api/v1/calendars/{_club}", new { groupRoleDefaults = new { member } }, ifMatch: "*"));
 
-    private async Task<(Guid Id, HttpClient Client)> PersonAsync(string name)
+    private async Task<(Guid Id, string Email, HttpClient Client)> PersonAsync(string name)
     {
         var email = ApiTestHost.UniqueEmail(name);
         var id = await _host.CreateUserAsync(email, displayName: name);
-        return (id, await _host.SignedInClientAsync(email));
+        return (id, email, await _host.SignedInClientAsync(email));
     }
 
     private static async Task AssertStatusAsync(HttpStatusCode expected, Task<HttpResponseMessage> request)
