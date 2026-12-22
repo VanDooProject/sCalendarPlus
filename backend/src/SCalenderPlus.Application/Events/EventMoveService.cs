@@ -27,6 +27,7 @@ public sealed class EventMoveService(
     EventQueryService queries,
     EventWriter writer,
     IEventOverrideSource overrides,
+    AccessFence fence,
     AclVersions aclVersions,
     IEntitlementService entitlements,
     IAuditLog audit,
@@ -45,6 +46,11 @@ public sealed class EventMoveService(
         var (ev, target) = await db.InTransactionAsync(async ct =>
         {
             await db.LockAsync(eventId, ct).ConfigureAwait(false); // serializes with override replacements of the event
+            await fence.ForChangeAsync([await queries.CalendarOfAsync(eventId, ct).ConfigureAwait(false), targetCalendarId], [], [], ct).ConfigureAwait(false);
+            var named = (await overrides.ForEventsAsync([eventId], ct).ConfigureAwait(false)).GetValueOrDefault(eventId) ?? [];
+            var (namedGroups, namedUsers) = AccessFence.IdsOf(named.Select(o => o.Principal));
+            await fence.ForChangeAsync([], namedGroups, [actorId, .. namedUsers], ct).ConfigureAwait(false);
+
             var view = await queries.GetAsync(actorId, eventId, forUpdate: true, ct).ConfigureAwait(false);
             if (AccessPolicy.Check(view.Level, EventAction.Move) != AccessCheck.Allowed)
             {
@@ -76,14 +82,15 @@ public sealed class EventMoveService(
 
             var now = clock.Now();
             var sourceSubject = await CalendarAudit.BillingSubjectAsync(db, view.Calendar, ct).ConfigureAwait(false);
-            var targetSubject = await CalendarAudit.BillingSubjectAsync(db, target.Calendar, ct).ConfigureAwait(false);
+            var targetPlan = await CalendarAudit.PlanSubjectAsync(db, target.Calendar, ct).ConfigureAwait(false);
+            var targetSubject = targetPlan.BillingOwnerId;
             if (current.Count > 0 && targetSubject != sourceSubject)
             {
                 // The overrides are new to the target owner's plan (a move within one plan changes no count).
                 await db.LockAsync(targetSubject, ct).ConfigureAwait(false);
                 var active = await queries.ActiveEventsWithOverridesAsync(targetSubject, now, ct).ConfigureAwait(false);
                 await entitlements.EnsureCanChangeEventOverridesAsync(
-                    targetSubject,
+                    targetPlan,
                     new OverrideUsage(active, PlanLimits.IsActive(ev.OccursUntil, now), 0, current.Count, OnlyRemovals: false),
                     ct).ConfigureAwait(false);
             }

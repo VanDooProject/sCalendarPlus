@@ -2,6 +2,7 @@
   "name": "@scalenderplus/api-client",
   "version": "0.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Typed API client: openapi-typescript types generated from backend/openapi/v1.json, an openapi-fetch client and shared MSW mock handlers.",
   "exports": {

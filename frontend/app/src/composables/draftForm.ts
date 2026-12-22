@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { ApiError } from '@/lib/apiError'
 import type { PageError } from '@/lib/bookingPage'
 import { calendarErrorMessage } from '@/lib/calendarLevels'
+import { offerUpgrade } from './paywall'
 
 /**
  * A form that edits a copy of stored settings: what is unsaved, checks before saving, messages at the
@@ -81,6 +82,7 @@ export function useDraftForm<T extends object>(options: {
       const members = error instanceof ApiError ? Object.entries(error.fieldErrors) : []
       if (members.length === 0) {
         formError.value = calendarErrorMessage(t, error)
+        offerUpgrade(error)
         return
       }
       const known: Record<string, string> = {}

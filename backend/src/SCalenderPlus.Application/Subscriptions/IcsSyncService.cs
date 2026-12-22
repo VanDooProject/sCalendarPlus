@@ -39,13 +39,15 @@ public sealed class IcsSyncJobHandler(IcsSyncService sync) : JobHandler<IcsSyncJ
 
 /// <summary>
 /// One sync of a subscription (ical-caldav.md §2): fetch, compare (<see cref="IcsSyncPlanner"/>), write. The fetch runs
-/// outside the transaction; the writes run under the calendar's lock with access checked again. External failures are
+/// outside the transaction; the writes run under the calendar's lock with access
+/// checked again behind <see cref="AccessFence"/>. External failures are
 /// recorded on the subscription and slow it down (doubling, at most a day); after <see cref="FailuresToPause"/> in a
 /// row and <see cref="PauseAfter"/> without success it pauses.
 /// </summary>
 public sealed class IcsSyncService(
     IAppDbContext db,
     CalendarAccessLoader calendars,
+    AccessFence fence,
     EventQueryService queries,
     EventWriter writer,
     IEntitlementService entitlements,
@@ -125,17 +127,24 @@ public sealed class IcsSyncService(
     /// <returns>Why nothing was written, or null.</returns>
     private async Task<string?> ApplyAsync(Guid subscriptionId, CalendarFetchResult fetched, CancellationToken cancellationToken)
     {
-        var calendarId = await db.IcsSubscriptions.Where(s => s.Id == subscriptionId).Select(s => (Guid?)s.CalendarId).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        if (calendarId is not { } id)
+        var target = await db.IcsSubscriptions.Where(s => s.Id == subscriptionId).Select(s => new { s.CalendarId, s.CreatedBy }).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (target is null)
         {
             return null;
         }
 
+        var id = target.CalendarId;
+        await fence.ForWriteAsync(target.CreatedBy, id, cancellationToken).ConfigureAwait(false);
         await db.LockAsync(id, cancellationToken).ConfigureAwait(false); // the UID check of event creation takes the same lock
         var subscription = await db.IcsSubscriptions.SingleOrDefaultAsync(s => s.Id == subscriptionId, cancellationToken).ConfigureAwait(false);
         if (subscription is not { Enabled: true })
         {
             return null;
+        }
+
+        if (subscription.CreatedBy != target.CreatedBy)
+        {
+            await fence.ForWriteAsync(subscription.CreatedBy, id, cancellationToken).ConfigureAwait(false); // resumed by someone else meanwhile
         }
 
         var (access, denied) = await AccessAsync(subscription, cancellationToken).ConfigureAwait(false);
@@ -320,8 +329,8 @@ public sealed class IcsSyncService(
     /// <summary>The wanted interval, or the plan's minimum when that is longer (e.g. after a downgrade).</summary>
     private async Task<Duration> IntervalAsync(Calendar calendar, IcsSubscription subscription, CancellationToken cancellationToken)
     {
-        var owner = await CalendarAudit.BillingSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
-        var minimum = (await entitlements.GetAsync(owner, cancellationToken).ConfigureAwait(false)).Limits.MinIcsSyncMinutes;
+        var subject = await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
+        var minimum = (await entitlements.GetAsync(subject, cancellationToken).ConfigureAwait(false)).Limits.MinIcsSyncMinutes;
         return Duration.FromMinutes(Math.Max(minimum, subscription.IntervalMinutes));
     }
 
