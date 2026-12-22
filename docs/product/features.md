@@ -97,6 +97,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ ICS subscription import (external URL) | v1 (implemented) | Many sites already provide ICS. |
 | CalDAV read-only | done (M8) | Better sync than iCal polling. |
 | CalDAV read/write with per-event ACL enforcement | done (M8) | Two-way sync from native apps; Pro gate. |
+| CalDAV client: sync with Zoho, iCloud, Fastmail, Nextcloud, … | done (M8) | Teams keep their existing calendar; two-way is a Pro gate, receiving is free. |
 | ★ Native iOS/Android apps on the public API | later | After API stabilises; PWA covers until then. |
 
 ## 7. LLM import

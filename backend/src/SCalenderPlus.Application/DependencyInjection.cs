@@ -98,6 +98,12 @@ public static class DependencyInjection
         services.AddScoped<CalDavService>();
         services.AddSingleton<CalDavClient>();
         services.AddScoped<IRemoteCalendars, RemoteCalendars>();
+        services.AddOptions<CalDavClientOptions>()
+            .Bind(configuration.GetSection(CalDavClientOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<CalDavSyncService>();
+        services.AddScoped<CalDavConnectionService>();
 
         return services;
     }
@@ -112,6 +118,7 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
         services.AddScoped<IJobHandler, RemoteBookingCleanupHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
+        services.AddScoped<IJobHandler, CalDavSyncJobHandler>();
 
         return services;
     }

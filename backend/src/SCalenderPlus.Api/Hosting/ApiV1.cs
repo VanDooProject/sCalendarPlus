@@ -31,6 +31,7 @@ internal static class ApiV1
         group.MapBookingEndpoints();
         group.MapFeedTokenEndpoints();
         group.MapAppPasswordEndpoints();
+        group.MapCalDavConnectionEndpoints();
 
         return group;
     }

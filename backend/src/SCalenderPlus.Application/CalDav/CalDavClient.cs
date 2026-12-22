@@ -24,10 +24,10 @@ public sealed class CalDavClient(IDavTransport transport)
     /// <summary>Events per <c>calendar-multiget</c>.</summary>
     public const int BatchSize = 50;
 
-    private static readonly XNamespace D = "DAV:";
-    private static readonly XNamespace C = "urn:ietf:params:xml:ns:caldav";
-    private static readonly XNamespace CS = "http://calendarserver.org/ns/";
-    private static readonly XNamespace Apple = "http://apple.com/ns/ical/";
+    private static readonly XNamespace _dav = "DAV:";
+    private static readonly XNamespace _cal = "urn:ietf:params:xml:ns:caldav";
+    private static readonly XNamespace _cs = "http://calendarserver.org/ns/";
+    private static readonly XNamespace _apple = "http://apple.com/ns/ical/";
 
     /// <summary>
     /// The calendars of the account, from any address people have at hand: the server, the principal, the home or one
@@ -63,21 +63,21 @@ public sealed class CalDavClient(IDavTransport transport)
     /// <summary>The collection's version tag, or null when the server has none.</summary>
     public async Task<string?> CTagAsync(DavCredentials credentials, Uri calendar, CancellationToken cancellationToken = default)
     {
-        var items = await PropFindAsync(credentials, calendar, "0", [CS + "getctag", D + "sync-token"], cancellationToken).ConfigureAwait(false);
+        var items = await PropFindAsync(credentials, calendar, "0", [_cs + "getctag", _dav + "sync-token"], cancellationToken).ConfigureAwait(false);
         var properties = First(items.Items)?.Properties;
-        return Text(properties, CS + "getctag") ?? Text(properties, D + "sync-token");
+        return Text(properties, _cs + "getctag") ?? Text(properties, _dav + "sync-token");
     }
 
     /// <summary>Address and version of every event of the calendar.</summary>
     public async Task<IReadOnlyList<RemoteObject>> ListAsync(DavCredentials credentials, Uri calendar, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(calendar);
-        var (url, items) = await PropFindAsync(credentials, calendar, "1", [D + "getetag", D + "resourcetype", D + "getcontenttype"], cancellationToken).ConfigureAwait(false);
+        var (url, items) = await PropFindAsync(credentials, calendar, "1", [_dav + "getetag", _dav + "resourcetype", _dav + "getcontenttype"], cancellationToken).ConfigureAwait(false);
         return [.. items
-            .Where(i => i.Properties.GetValueOrDefault(D + "resourcetype")?.Element(D + "collection") is null
+            .Where(i => i.Properties.GetValueOrDefault(_dav + "resourcetype")?.Element(_dav + "collection") is null
                 && i.Href.TrimEnd('/') != url.AbsolutePath.TrimEnd('/')
-                && Text(i.Properties, D + "getcontenttype") is var type && (type is null || type.Contains("calendar", StringComparison.OrdinalIgnoreCase)) && type?.Contains("vtodo", StringComparison.OrdinalIgnoreCase) != true)
-            .Select(i => new RemoteObject(i.Href, Text(i.Properties, D + "getetag")))
+                && Text(i.Properties, _dav + "getcontenttype") is var type && (type is null || type.Contains("calendar", StringComparison.OrdinalIgnoreCase)) && type?.Contains("vtodo", StringComparison.OrdinalIgnoreCase) != true)
+            .Select(i => new RemoteObject(i.Href, Text(i.Properties, _dav + "getetag")))
             .DistinctBy(i => i.Href, StringComparer.Ordinal)];
     }
 
@@ -92,13 +92,13 @@ public sealed class CalDavClient(IDavTransport transport)
         }
 
         var found = new List<RemoteObject>();
-        var body = new XElement(C + "calendar-multiget", Prop([D + "getetag", C + "calendar-data"]), hrefs.Select(h => new XElement(D + "href", h)));
+        var body = new XElement(_cal + "calendar-multiget", Prop([_dav + "getetag", _cal + "calendar-data"]), hrefs.Select(h => new XElement(_dav + "href", h)));
         var response = await transport.SendAsync(credentials, new DavRequest("REPORT", calendar, Document(body), Depth: "1"), cancellationToken).ConfigureAwait(false);
         if (response.Status == 207)
         {
             found.AddRange(Objects(response));
         }
-        else if (response.Status is 401 or 402 or 403)
+        else if (response.Status == 401)
         {
             throw new RemoteCalendarAccessDeniedException();
         }
@@ -134,12 +134,12 @@ public sealed class CalDavClient(IDavTransport transport)
     public async Task<IReadOnlyList<RemoteObject>> QueryAsync(DavCredentials credentials, Uri calendar, Instant from, Instant to, CancellationToken cancellationToken = default)
     {
         var body = new XElement(
-            C + "calendar-query",
-            Prop([D + "getetag", C + "calendar-data"]),
-            new XElement(C + "filter", new XElement(
-                C + "comp-filter",
+            _cal + "calendar-query",
+            Prop([_dav + "getetag", _cal + "calendar-data"]),
+            new XElement(_cal + "filter", new XElement(
+                _cal + "comp-filter",
                 new XAttribute("name", "VCALENDAR"),
-                new XElement(C + "comp-filter", new XAttribute("name", "VEVENT"), new XElement(C + "time-range", new XAttribute("start", IcsWriter.FormatUtc(from)), new XAttribute("end", IcsWriter.FormatUtc(to)))))));
+                new XElement(_cal + "comp-filter", new XAttribute("name", "VEVENT"), new XElement(_cal + "time-range", new XAttribute("start", IcsWriter.FormatUtc(from)), new XAttribute("end", IcsWriter.FormatUtc(to)))))));
         var response = await transport.SendAsync(credentials, new DavRequest("REPORT", calendar, Document(body), Depth: "1"), cancellationToken).ConfigureAwait(false);
         Check(response, 207);
         return Objects(response);
@@ -198,11 +198,11 @@ public sealed class CalDavClient(IDavTransport transport)
         }
 
         var self = items.FirstOrDefault(i => i.Href.TrimEnd('/') == url.AbsolutePath.TrimEnd('/')) ?? First(items);
-        var home = Href(self, C + "calendar-home-set");
-        if (home is null && Href(self, D + "current-user-principal") is { } principal)
+        var home = Href(self, _cal + "calendar-home-set");
+        if (home is null && Href(self, _dav + "current-user-principal") is { } principal)
         {
-            (url, items) = await PropFindAsync(credentials, Resolve(url, principal), "0", [C + "calendar-home-set"], cancellationToken).ConfigureAwait(false);
-            home = Href(First(items), C + "calendar-home-set");
+            (url, items) = await PropFindAsync(credentials, Resolve(url, principal), "0", [_cal + "calendar-home-set"], cancellationToken).ConfigureAwait(false);
+            home = Href(First(items), _cal + "calendar-home-set");
         }
 
         if (home is null)
@@ -216,8 +216,8 @@ public sealed class CalDavClient(IDavTransport transport)
 
     private static readonly XName[] _calendarProperties =
     [
-        D + "resourcetype", D + "displayname", D + "current-user-principal", D + "current-user-privilege-set",
-        C + "calendar-home-set", C + "supported-calendar-component-set", Apple + "calendar-color",
+        _dav + "resourcetype", _dav + "displayname", _dav + "current-user-principal", _dav + "current-user-privilege-set",
+        _cal + "calendar-home-set", _cal + "supported-calendar-component-set", _apple + "calendar-color",
     ];
 
     private static List<RemoteCalendar> Calendars(Uri url, IReadOnlyList<Item> items)
@@ -225,8 +225,8 @@ public sealed class CalDavClient(IDavTransport transport)
         var result = new List<RemoteCalendar>();
         foreach (var item in items)
         {
-            var components = item.Properties.GetValueOrDefault(C + "supported-calendar-component-set")?.Elements(C + "comp").Select(c => c.Attribute("name")?.Value).ToList();
-            if (item.Properties.GetValueOrDefault(D + "resourcetype")?.Element(C + "calendar") is null
+            var components = item.Properties.GetValueOrDefault(_cal + "supported-calendar-component-set")?.Elements(_cal + "comp").Select(c => c.Attribute("name")?.Value).ToList();
+            if (item.Properties.GetValueOrDefault(_dav + "resourcetype")?.Element(_cal + "calendar") is null
                 || (components is { Count: > 0 } && !components.Contains("VEVENT", StringComparer.OrdinalIgnoreCase))
                 || !Uri.TryCreate(url, item.Href, out var address)
                 || !DavUrl.MaySendCredentials(url, address))
@@ -234,10 +234,10 @@ public sealed class CalDavClient(IDavTransport transport)
                 continue;
             }
 
-            var privileges = item.Properties.GetValueOrDefault(D + "current-user-privilege-set")?.Descendants(D + "privilege").Elements().Select(p => p.Name.LocalName).ToHashSet(StringComparer.Ordinal);
+            var privileges = item.Properties.GetValueOrDefault(_dav + "current-user-privilege-set")?.Descendants(_dav + "privilege").Elements().Select(p => p.Name.LocalName).ToHashSet(StringComparer.Ordinal);
             var readOnly = privileges is { Count: > 0 } && !privileges.Overlaps(["all", "write", "write-content", "bind"]);
-            var name = Text(item.Properties, D + "displayname") ?? Uri.UnescapeDataString(item.Href.TrimEnd('/').Split('/')[^1]);
-            var color = Text(item.Properties, Apple + "calendar-color") is { Length: >= 7 } c && Core.Events.Event.IsValidColor(c[..7]) ? c[..7] : null;
+            var name = Text(item.Properties, _dav + "displayname") ?? Uri.UnescapeDataString(item.Href.TrimEnd('/').Split('/')[^1]);
+            var color = Text(item.Properties, _apple + "calendar-color") is { Length: >= 7 } c && Core.Events.Event.IsValidColor(c[..7]) ? c[..7] : null;
             result.Add(new RemoteCalendar(address, name, color, readOnly));
         }
 
@@ -246,7 +246,7 @@ public sealed class CalDavClient(IDavTransport transport)
 
     private async Task<(Uri Url, IReadOnlyList<Item> Items)> PropFindAsync(DavCredentials credentials, Uri url, string depth, IReadOnlyList<XName> properties, CancellationToken cancellationToken)
     {
-        var response = await transport.SendAsync(credentials, new DavRequest("PROPFIND", url, Document(new XElement(D + "propfind", Prop(properties))), Depth: depth), cancellationToken).ConfigureAwait(false);
+        var response = await transport.SendAsync(credentials, new DavRequest("PROPFIND", url, Document(new XElement(_dav + "propfind", Prop(properties))), Depth: depth), cancellationToken).ConfigureAwait(false);
         Check(response, 207);
         return (response.Url, Parse(response));
     }
@@ -260,7 +260,8 @@ public sealed class CalDavClient(IDavTransport transport)
 
         throw response.Status switch
         {
-            401 or 402 or 403 => new RemoteCalendarAccessDeniedException(),
+            401 => new RemoteCalendarAccessDeniedException(),
+            402 or 403 => new RemoteCalendarAccessDeniedException(CalDavErrors.Forbidden),
             404 or 410 => new RemoteCalendarUnreachableException(CalDavErrors.CalendarGone),
             405 or (>= 200 and < 300) => new RemoteCalendarUnreachableException(CalDavErrors.NotCalDav),
             _ => new RemoteCalendarUnreachableException(CalDavErrors.HttpError),
@@ -268,7 +269,7 @@ public sealed class CalDavClient(IDavTransport transport)
     }
 
     private static List<RemoteObject> Objects(DavResponse response) =>
-        [.. Parse(response).Select(i => new RemoteObject(i.Href, Text(i.Properties, D + "getetag"), i.Properties.GetValueOrDefault(C + "calendar-data")?.Value)).Where(o => !string.IsNullOrWhiteSpace(o.Text))];
+        [.. Parse(response).Select(i => new RemoteObject(i.Href, Text(i.Properties, _dav + "getetag"), i.Properties.GetValueOrDefault(_cal + "calendar-data")?.Value)).Where(o => !string.IsNullOrWhiteSpace(o.Text))];
 
     /// <summary>One <c>response</c>: the path and the properties that were found.</summary>
     private sealed record Item(string Href, IReadOnlyDictionary<XName, XElement> Properties);
@@ -289,23 +290,23 @@ public sealed class CalDavClient(IDavTransport transport)
             throw new RemoteCalendarUnreachableException(CalDavErrors.NotCalDav);
         }
 
-        if (root?.Name != D + "multistatus")
+        if (root?.Name != _dav + "multistatus")
         {
             throw new RemoteCalendarUnreachableException(CalDavErrors.NotCalDav);
         }
 
         var items = new List<Item>();
-        foreach (var element in root.Elements(D + "response"))
+        foreach (var element in root.Elements(_dav + "response"))
         {
-            if (element.Element(D + "href")?.Value.Trim() is not { Length: > 0 } href || !Uri.TryCreate(response.Url, href, out var url))
+            if (element.Element(_dav + "href")?.Value.Trim() is not { Length: > 0 } href || !Uri.TryCreate(response.Url, href, out var url))
             {
                 continue;
             }
 
             var properties = new Dictionary<XName, XElement>();
-            foreach (var property in element.Elements(D + "propstat")
-                .Where(p => p.Element(D + "status")?.Value is not { } status || status.Contains(" 200", StringComparison.Ordinal))
-                .Elements(D + "prop").Elements())
+            foreach (var property in element.Elements(_dav + "propstat")
+                .Where(p => p.Element(_dav + "status")?.Value is not { } status || status.Contains(" 200", StringComparison.Ordinal))
+                .Elements(_dav + "prop").Elements())
             {
                 properties[property.Name] = property;
             }
@@ -322,14 +323,14 @@ public sealed class CalDavClient(IDavTransport transport)
         properties?.GetValueOrDefault(name)?.Value.Trim() is { Length: > 0 } value ? value : null;
 
     private static string? Href(Item? item, XName name) =>
-        item?.Properties.GetValueOrDefault(name)?.Element(D + "href")?.Value.Trim() is { Length: > 0 } value ? value : null;
+        item?.Properties.GetValueOrDefault(name)?.Element(_dav + "href")?.Value.Trim() is { Length: > 0 } value ? value : null;
 
-    private static XElement Prop(IEnumerable<XName> names) => new(D + "prop", names.Select(n => new XElement(n)));
+    private static XElement Prop(IEnumerable<XName> names) => new(_dav + "prop", names.Select(n => new XElement(n)));
 
     private static string Document(XElement root)
     {
-        root.SetAttributeValue(XNamespace.Xmlns + "d", D.NamespaceName);
-        root.SetAttributeValue(XNamespace.Xmlns + "c", C.NamespaceName);
+        root.SetAttributeValue(XNamespace.Xmlns + "d", _dav.NamespaceName);
+        root.SetAttributeValue(XNamespace.Xmlns + "c", _cal.NamespaceName);
         return new StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n").Append(root.ToString(SaveOptions.DisableFormatting)).ToString();
     }
 }
