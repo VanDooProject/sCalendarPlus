@@ -164,7 +164,7 @@ public sealed class WebPushTests(PostgresFixture postgres)
         listener.Start();
         var settings = new Dictionary<string, string?>();
         Configure(settings);
-        await using var host = await JobTestHost.StartAsync(await postgres.CreateDatabaseAsync(), new MutableClock(), settings);
+        await using var host = await JobTestHost.StartAsync(await postgres.CreateMigratedDatabaseAsync(), new MutableClock(), settings);
         using var browser = new Browser();
         var subscription = browser.Subscription($"https://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/");
         await using (var scope = host.Services.CreateAsyncScope())

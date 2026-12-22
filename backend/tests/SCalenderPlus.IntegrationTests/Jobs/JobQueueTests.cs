@@ -233,5 +233,5 @@ public sealed class JobQueueTests(PostgresFixture postgres)
     private Task<JobTestHost> StartAsync(IClock clock, params IJobHandler[] handlers) => StartAsync(clock, null, handlers);
 
     private async Task<JobTestHost> StartAsync(IClock clock, IReadOnlyDictionary<string, string?>? settings, params IJobHandler[] handlers) =>
-        await JobTestHost.StartAsync(await postgres.CreateDatabaseAsync(), clock, settings, handlers);
+        await JobTestHost.StartAsync(await postgres.CreateMigratedDatabaseAsync(), clock, settings, handlers);
 }
