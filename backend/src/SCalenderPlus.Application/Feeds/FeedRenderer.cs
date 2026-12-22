@@ -56,7 +56,7 @@ public static class FeedRenderer
     public const string ProductId = "-//sCalenderPlus//EN";
 
     /// <summary>Bump when the output changes for the same data: part of the feed ETag (cached renders and client caches refresh).</summary>
-    public const int FormatVersion = 2;
+    public const int FormatVersion = 3;
 
     public static string Render(FeedDocument document)
     {

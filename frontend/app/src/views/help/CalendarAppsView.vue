@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { Info, RefreshCw } from '@lucide/vue'
-import { useBrand } from '@/config'
 import PageHeader from '@/components/PageHeader.vue'
 import { useBrand } from '@/config'
 
