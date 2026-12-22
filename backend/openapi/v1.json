@@ -3674,6 +3674,61 @@
         ]
       }
     },
+    "/api/v1/events/{id}/registrations": {
+      "get": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Guests who registered for an event through a booking page (read)",
+        "description": "Numbers for everyone who sees the event's details; names for managers of the calendar, and for all readers when the page says so (nameInEvent). Series: with recurrenceId of the occurrence.",
+        "operationId": "GetEventRegistrations",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "recurrenceId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventRegistrationsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/changes": {
       "get": {
         "tags": [
@@ -5955,7 +6010,7 @@
           "Booking"
         ],
         "summary": "Appointments of a booking page with the answers, newest first (manage, cursor-paginated)",
-        "description": "start and end follow the event when it was moved in the calendar; an appointment whose event was deleted is cancelled. limit: 1–200 (default 50); cursor: nextCursor of the previous page.",
+        "description": "start and end follow the event when it was moved in the calendar; an appointment whose event was deleted is cancelled. limit: 1–200 (default 50); cursor: nextCursor of the previous page. date: only registrations of this date of an event page (key).",
         "operationId": "ListBookings",
         "parameters": [
           {
@@ -5977,6 +6032,13 @@
           },
           {
             "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
             "in": "query",
             "schema": {
               "type": "string"
@@ -6018,7 +6080,7 @@
           "Booking"
         ],
         "summary": "Cancel an appointment (manage)",
-        "description": "Deletes the event, so the time is free again, and mails the guest when the instance sends email. Cancelling again changes nothing. Already started: 409 conflict.",
+        "description": "Deletes the event, so the time is free again (a registration only frees its place), and mails the guest when the instance sends email. Cancelling again changes nothing. Already started: 409 conflict.",
         "operationId": "CancelBooking",
         "parameters": [
           {
@@ -6040,6 +6102,354 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/booking-pages/{id}/dates": {
+      "get": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Linked events of an event page and their dates with the numbers of guests (manage)",
+        "description": "Every occurrence of a series within the page's maxDaysAhead is a date; past dates only with registrations. At most 200 dates. Pages for appointments: 404.",
+        "operationId": "ListBookingDates",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDatesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/booking-pages/{id}/events/{eventId}": {
+      "put": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Let guests register for an event, or change its maximum (manage)",
+        "description": "The event must be in the page's calendar and have times: 400 otherwise. An event belongs to one page: 409 conflict. A higher maximum moves the waiting list up (pages without approval).",
+        "operationId": "LinkBookingEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkBookingEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDatesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "End registration for an event (manage)",
+        "description": "Existing registrations stay.",
+        "operationId": "UnlinkBookingEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/booking-pages/{id}/dates/cancel": {
+      "post": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Cancel a date: tell its guests and delete the event or occurrence (manage)",
+        "description": "Cancels all registrations of the date and mails the guests when the instance sends email. Already started: 409 conflict.",
+        "operationId": "CancelBookingDate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBookingDateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/booking-pages/{id}/bookings/{bookingId}/approve": {
+      "post": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Give a waiting or declined guest a place (manage)",
+        "description": "Mails the guest when the instance sends email. The date is full, or the registration is confirmed or cancelled already: 409 conflict.",
+        "operationId": "ApproveBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideBookingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/booking-pages/{id}/bookings/{bookingId}/decline": {
+      "post": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Decline a waiting guest (manage)",
+        "description": "Mails the guest when the instance sends email. Not waiting any more: 409 conflict; cancel confirmed registrations instead.",
+        "operationId": "DeclineBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideBookingRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -6350,13 +6760,55 @@
         }
       }
     },
+    "/api/v1/public/booking-pages/{slug}/dates": {
+      "get": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Coming dates of an event page (no sign-in)",
+        "description": "Empty for appointment pages. Full and closed dates are listed with their state.",
+        "operationId": "ListPublicBookingDates",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBookingDatesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/booking-pages/{slug}/bookings": {
       "post": {
         "tags": [
           "Booking"
         ],
-        "summary": "Book a free time (no sign-in)",
-        "description": "Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. Too many appointments from one network address within 24 hours: 429 rate_limited. A remote-only page whose calendar does not answer: 503 service_unavailable, nothing is booked. The response has the link to view and cancel the appointment, also when no mail is sent.",
+        "summary": "Book a free time, or register for a date (no sign-in)",
+        "description": "Appointment pages take start, event pages date. A registration can be confirmed, pending (the host approves guests) or waitlisted; a date that is full or closed: 409 conflict, unknown: 404. Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. Too many appointments from one network address within 24 hours: 429 rate_limited. A remote-only page whose calendar does not answer: 503 service_unavailable, nothing is booked. The response has the link to view and cancel the appointment, also when no mail is sent.",
         "operationId": "CreateBooking",
         "parameters": [
           {
@@ -12161,6 +12613,138 @@
           }
         }
       },
+      "BookingDateResponse": {
+        "required": [
+          "key",
+          "eventId",
+          "recurrenceId",
+          "title",
+          "start",
+          "end",
+          "maxAttendees",
+          "confirmed",
+          "pending",
+          "waitlisted",
+          "state",
+          "cancelled",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recurrenceId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxAttendees": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "confirmed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "waitlisted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "BookingDatesResponse": {
+        "required": [
+          "events",
+          "items",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingEventResponse"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingDateResponse"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BookingEventResponse": {
+        "required": [
+          "eventId",
+          "title",
+          "recurring",
+          "maxAttendees",
+          "problem"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "recurring": {
+            "type": "boolean"
+          },
+          "maxAttendees": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "problem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "BookingFieldEntry": {
         "required": [
           "key",
@@ -12377,6 +12961,10 @@
         "required": [
           "id",
           "calendarId",
+          "kind",
+          "requiresApproval",
+          "maxAttendees",
+          "waitlist",
           "slug",
           "url",
           "embedUrl",
@@ -12422,6 +13010,22 @@
           "calendarId": {
             "type": "string",
             "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "requiresApproval": {
+            "type": "boolean"
+          },
+          "maxAttendees": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "waitlist": {
+            "type": "boolean"
           },
           "slug": {
             "type": "string"
@@ -12703,6 +13307,7 @@
           "email",
           "answers",
           "status",
+          "message",
           "cancelledBy",
           "customer",
           "deleteAfter",
@@ -12747,6 +13352,12 @@
           },
           "status": {
             "type": "string"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "cancelledBy": {
             "type": [
@@ -13235,6 +13846,25 @@
           }
         }
       },
+      "CancelBookingDateRequest": {
+        "required": [
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ChangeMemberRoleRequest": {
         "required": [
           "role"
@@ -13458,14 +14088,19 @@
         "required": [
           "calendarId",
           "title",
-          "timeZone",
-          "durationMinutes"
+          "timeZone"
         ],
         "type": "object",
         "properties": {
           "calendarId": {
             "type": "string",
             "format": "uuid"
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "title": {
             "type": "string"
@@ -13513,7 +14148,10 @@
             "type": "string"
           },
           "durationMinutes": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "slotIntervalMinutes": {
@@ -13631,6 +14269,25 @@
             ],
             "format": "uuid"
           },
+          "requiresApproval": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "maxAttendees": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "waitlist": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "weeklyHours": {
             "type": [
               "null",
@@ -13662,14 +14319,24 @@
       },
       "CreateBookingRequest": {
         "required": [
-          "start",
           "name"
         ],
         "type": "object",
         "properties": {
           "start": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
+          },
+          "date": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "name": {
             "type": "string"
@@ -14487,6 +15154,17 @@
           }
         }
       },
+      "DecideBookingRequest": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "EmbeddedCalendarResponse": {
         "required": [
           "name",
@@ -14971,6 +15649,46 @@
             }
           },
           "exdates": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "EventRegistrationsResponse": {
+        "required": [
+          "pageId",
+          "canManage",
+          "date",
+          "names"
+        ],
+        "type": "object",
+        "properties": {
+          "pageId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "date": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BookingDateResponse"
+              }
+            ]
+          },
+          "names": {
             "type": [
               "null",
               "array"
@@ -15966,7 +16684,9 @@
           "start",
           "end",
           "timeZone",
+          "kind",
           "status",
+          "message",
           "canCancel",
           "mayHaveChanged",
           "brand",
@@ -16000,8 +16720,17 @@
           "timeZone": {
             "type": "string"
           },
+          "kind": {
+            "type": "string"
+          },
           "status": {
             "type": "string"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "canCancel": {
             "type": "boolean"
@@ -16841,6 +17570,18 @@
         }
       },
       "JsonElement": { },
+      "LinkBookingEventRequest": {
+        "type": "object",
+        "properties": {
+          "maxAttendees": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "LinkedLoginListResponse": {
         "required": [
           "items"
@@ -17809,9 +18550,62 @@
         },
         "description": "RFC 9457 problem details. Further members depend on the code (e.g. `limit`, `plan` and `trialEndsAt` for `plan_limit_reached`; `required`, `actual`)."
       },
+      "PublicBookingDateResponse": {
+        "required": [
+          "key",
+          "start",
+          "end",
+          "seatsLeft",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "seatsLeft": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "PublicBookingDatesResponse": {
+        "required": [
+          "items",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicBookingDateResponse"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
       "PublicBookingPageResponse": {
         "required": [
           "slug",
+          "kind",
+          "requiresApproval",
           "language",
           "title",
           "description",
@@ -17832,6 +18626,12 @@
         "properties": {
           "slug": {
             "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "requiresApproval": {
+            "type": "boolean"
           },
           "language": {
             "type": "string"
@@ -18264,8 +19064,7 @@
       "SaveBookingPageRequest": {
         "required": [
           "title",
-          "timeZone",
-          "durationMinutes"
+          "timeZone"
         ],
         "type": "object",
         "properties": {
@@ -18315,7 +19114,10 @@
             "type": "string"
           },
           "durationMinutes": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "slotIntervalMinutes": {
@@ -18432,6 +19234,25 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "requiresApproval": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "maxAttendees": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "waitlist": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "weeklyHours": {
             "type": [
@@ -19920,6 +20741,9 @@
       "name": "Calendars"
     },
     {
+      "name": "Booking"
+    },
+    {
       "name": "Events"
     },
     {
@@ -19930,9 +20754,6 @@
     },
     {
       "name": "Brands"
-    },
-    {
-      "name": "Booking"
     },
     {
       "name": "Webhooks"

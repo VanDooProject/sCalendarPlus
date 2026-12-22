@@ -1,6 +1,16 @@
 import { expect, test } from '@playwright/test'
 import { expectAccessible } from '../support/a11y'
-import { booking, calendars, embedTokens, groups, mock, organizations, startSignedOut, useBookingBrand } from './fixtures'
+import {
+  booking,
+  calendars,
+  embedTokens,
+  groups,
+  mock,
+  organizations,
+  startSignedOut,
+  useBookingBrand,
+  workshop,
+} from './fixtures'
 
 const signedOutPages = [
   ['login', '/login', 'Sign in'],
@@ -26,6 +36,9 @@ const signedOutPages = [
   ['invite (signed out)', `/invite?token=${groups.inviteToken}`, 'Join Choir'],
   ['booking page', `/book/${booking.slug}`, 'First call'],
   ['embedded booking page', `/embed/book/${booking.slug}`, 'First call'],
+  ['registration page', `/book/${workshop.slug}`, 'Pottery workshop'],
+  ['registration for a date', `/book/${workshop.slug}?date=${workshop.full}`, 'Pottery workshop'],
+  ['registration', `/appointment?token=${workshop.token}`, 'Pottery workshop'],
   ['appointment', `/appointment?token=${booking.token}`, 'First call'],
   ['imprint', '/legal/imprint', 'Imprint'],
   ['privacy policy', '/legal/privacy', 'Privacy policy'],
@@ -59,6 +72,9 @@ const signedInPages = [
   ['booking form builder', `/booking/${booking.pageId}/form`, 'First call'],
   ['booking settings', `/booking/${booking.pageId}/settings`, 'First call'],
   ['booking link and website', `/booking/${booking.pageId}/share`, 'First call'],
+  ['dates for registration', `/booking/${workshop.pageId}/dates`, 'Pottery workshop'],
+  ['registrations', `/booking/${workshop.pageId}/appointments`, 'Pottery workshop'],
+  ['registration settings', `/booking/${workshop.pageId}/settings`, 'Pottery workshop'],
   ['calendar apps help', '/help/calendar-apps', 'Calendar apps'],
 ] as const
 
@@ -82,6 +98,15 @@ for (const scheme of ['light', 'dark'] as const) {
         await expectAccessible(page, name)
       })
     }
+
+    test('the dialog to add a date has no serious a11y violations', async ({ page }) => {
+      await page.goto(`/booking/${workshop.pageId}/dates`)
+      await page.getByTestId('booking-date-new').click()
+      await page.getByTestId('booking-date-repeat').selectOption({ label: 'Every week' })
+      await page.getByTestId('booking-date-save').click()
+      await expect(page.getByTestId('field-error').first()).toBeVisible()
+      await expectAccessible(page, 'add date')
+    })
 
     test('login with errors and the 2FA step have no serious a11y violations', async ({ page }) => {
       await startSignedOut(page)

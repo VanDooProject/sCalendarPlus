@@ -1,7 +1,9 @@
+using Microsoft.EntityFrameworkCore;
 using NodaTime.Text;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.Permissions;
 
@@ -12,7 +14,7 @@ namespace SCalenderPlus.Application.Bookings;
 /// the guests' links (only their hash is stored) and IP addresses (only against spam). Of appointments in a remote
 /// calendar only the time is here; the guest's data is in that calendar.
 /// </summary>
-internal sealed class BookingPagesExportSection(BookingPageService pages, BookingService bookings) : IDataExportSection
+internal sealed class BookingPagesExportSection(IAppDbContext db, BookingPageService pages, BookingService bookings) : IDataExportSection
 {
     public string Name => "bookingPages";
 
@@ -26,6 +28,11 @@ internal sealed class BookingPagesExportSection(BookingPageService pages, Bookin
             {
                 page.Id,
                 page.CalendarId,
+                Kind = page.Kind.ToString().ToLowerInvariant(),
+                page.RequiresApproval,
+                page.MaxAttendees,
+                page.Waitlist,
+                Events = await db.BookingPageEvents.Where(l => l.PageId == page.Id).OrderBy(l => l.CreatedAt).Select(l => new { l.EventId, l.MaxAttendees }).ToListAsync(cancellationToken).ConfigureAwait(false),
                 page.Slug,
                 page.Language,
                 page.Title,
@@ -87,7 +94,7 @@ internal sealed class BookingPagesExportSection(BookingPageService pages, Bookin
         IReadOnlyList<BookingView> items;
         do
         {
-            items = (await bookings.ListAsync(userId, pageId, new PageRequest(PageRequest.MaxLimit, after), cancellationToken).ConfigureAwait(false)).Items;
+            items = (await bookings.ListAsync(userId, pageId, new PageRequest(PageRequest.MaxLimit, after), cancellationToken: cancellationToken).ConfigureAwait(false)).Items;
             foreach (var view in items)
             {
                 var b = view.Booking;
@@ -96,6 +103,7 @@ internal sealed class BookingPagesExportSection(BookingPageService pages, Bookin
                 {
                     b.Id,
                     b.EventId,
+                    b.RecurrenceId,
                     Remote = b.IsRemote,
                     Start = view.Start.ToDateTimeOffset(),
                     End = view.End.ToDateTimeOffset(),
@@ -103,7 +111,8 @@ internal sealed class BookingPagesExportSection(BookingPageService pages, Bookin
                     b.Email,
                     b.Customer,
                     Answers = b.Answers.Items.Select(a => new { a.Key, Type = BookingFieldTypes.Format(a.Type), a.Label, a.Text, a.Address, Files = a.Files?.Select(f => new { f.Name, f.Size }) }),
-                    Status = view.Cancelled ? "cancelled" : "confirmed",
+                    Status = view.Cancelled ? "cancelled" : b.Status.ToString().ToLowerInvariant(),
+                    b.HostMessage,
                     CancelledBy = b.CancelledBy?.ToString().ToLowerInvariant(),
                     CreatedAt = b.CreatedAt.ToDateTimeOffset(),
                 });

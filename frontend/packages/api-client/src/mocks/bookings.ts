@@ -9,6 +9,7 @@ type Page = components['schemas']['BookingPageResponse']
 type Settings = components['schemas']['SaveBookingPageRequest']
 type Booking = components['schemas']['BookingResponse']
 type Guest = components['schemas']['GuestBookingResponse']
+type DateEntry = components['schemas']['BookingDateResponse']
 type Field = components['schemas']['BookingFieldEntry']
 
 const origin = () => (typeof location === 'undefined' ? 'http://localhost' : location.origin)
@@ -100,6 +101,10 @@ export const mockFileLimits: components['schemas']['BookingFileLimitsResponse'] 
 /** An active booking page of {@link mockCalendar} (30 min before, 1 h after) with every kind of field. */
 export const mockBookingPage: Page = {
   id: '0192f2c4-0000-7000-8000-000000000801',
+  kind: 'appointment',
+  requiresApproval: false,
+  maxAttendees: null,
+  waitlist: false,
   calendarId: mockCalendar.id,
   slug: 'first-call',
   url: `${origin()}/book/first-call`,
@@ -141,6 +146,70 @@ export const mockBookingPage: Page = {
   createdAt: '2026-10-01T08:00:00Z',
   updatedAt: '2026-10-01T08:00:00Z',
 }
+
+/** A page for registrations: approval, 12 places per date and a waiting list. */
+export const mockWorkshopPage: Page = {
+  ...mockBookingPage,
+  id: '0192f2c4-0000-7000-8000-000000000802',
+  kind: 'event',
+  requiresApproval: true,
+  maxAttendees: 12,
+  waitlist: true,
+  slug: 'pottery',
+  url: `${origin()}/book/pottery`,
+  embedUrl: `${origin()}/embed/book/pottery`,
+  title: 'Pottery workshop',
+  description: 'Two hours at the wheel. Clay and tools are included.',
+  location: 'Studio 2',
+  translations: { de: { title: 'Töpferkurs' } },
+  weeklyHours: [],
+  fields: fields.filter((f) => ['email', 'message'].includes(f.key)),
+}
+
+/** An event of {@link mockWorkshopPage} with its dates. */
+export interface MockLinkedEvent {
+  pageId: string
+  eventId: string
+  title: string
+  recurring: boolean
+  maxAttendees: number | null
+  dates: { key: string; recurrenceId: string | null; start: string; end: string }[]
+}
+
+const seriesId = '0192f2c4-0000-7000-8000-000000000911'
+const singleId = '0192f2c4-0000-7000-8000-000000000912'
+
+/** A weekly series with three dates, and a single event with one place. */
+const linkedEvents = (): MockLinkedEvent[] => [
+  {
+    pageId: mockWorkshopPage.id,
+    eventId: seriesId,
+    title: 'Pottery workshop',
+    recurring: true,
+    maxAttendees: null,
+    dates: ['05', '12', '19'].map((d) => ({
+      key: `${seriesId}:2099-03-${d}T17:00:00Z`,
+      recurrenceId: `2099-03-${d}T17:00:00Z`,
+      start: `2099-03-${d}T17:00:00Z`,
+      end: `2099-03-${d}T19:00:00Z`,
+    })),
+  },
+  {
+    pageId: mockWorkshopPage.id,
+    eventId: singleId,
+    title: 'Glazing day',
+    recurring: false,
+    maxAttendees: 1,
+    dates: [
+      {
+        key: singleId,
+        recurrenceId: null,
+        start: '2099-04-10T08:00:00Z',
+        end: '2099-04-10T14:00:00Z',
+      },
+    ],
+  },
+]
 
 /** Token of the appointment link of {@link mockBooking}. */
 export const mockBookingToken = 'mock-booking-token'
@@ -198,11 +267,42 @@ export const mockBooking: Booking = {
     },
   ],
   status: 'confirmed',
+  message: null,
   cancelledBy: null,
   customer: false,
   deleteAfter: '2099-05-31T10:00:00Z',
   remoteOnly: false,
   createdAt: '2026-10-01T09:00:00Z',
+}
+
+const guest = (n: number, name: string, status: string, date: MockLinkedEvent['dates'][0]) => ({
+  booking: {
+    ...mockBooking,
+    id: `0192f2c4-0000-7000-8000-00000000092${n}`,
+    eventId: date.key.split(':')[0]!,
+    start: date.start,
+    end: date.end,
+    name,
+    email: `${name.split(' ')[0]!.toLowerCase()}@example.test`,
+    answers: [
+      { ...mockBooking.answers[0]!, text: `${name.split(' ')[0]!.toLowerCase()}@example.test` },
+    ],
+    status,
+  } satisfies Booking,
+  pageId: mockWorkshopPage.id,
+  token: `mock-registration-${n}`,
+  date: date.key,
+})
+
+/** Registrations: two confirmed and one waiting for approval on the first date, one on the full one. */
+const registrations = () => {
+  const [series, single] = linkedEvents()
+  return [
+    guest(1, 'Ada Ahorn', 'confirmed', series!.dates[0]!),
+    guest(2, 'Ben Buche', 'confirmed', series!.dates[0]!),
+    guest(3, 'Cem Tanne', 'pending', series!.dates[0]!),
+    guest(4, 'Dora Linde', 'confirmed', single!.dates[0]!),
+  ]
 }
 
 /** A connected remote calendar that can hold appointments; add it to `mockBookings.remoteCalendars`. */
@@ -218,15 +318,24 @@ export interface MockBookingsState {
   /** The remote calendar of remote-only pages gives no answer. */
   remoteDown: boolean
   pages: { page: Page; version: number }[]
-  bookings: { booking: Booking; pageId: string; token: string }[]
+  bookings: { booking: Booking; pageId: string; token: string; date?: string }[]
+  /** Events of the pages for registrations. */
+  linked: MockLinkedEvent[]
   /** Answers of `emailSent`: false like an instance without mail. */
   emailEnabled: boolean
   uploads: { token: string; name: string; size: number }[]
 }
 
 const initialState = (): MockBookingsState => ({
-  pages: [{ page: { ...mockBookingPage }, version: 1 }],
-  bookings: [{ booking: { ...mockBooking }, pageId: mockBookingPage.id, token: mockBookingToken }],
+  pages: [
+    { page: { ...mockBookingPage }, version: 1 },
+    { page: { ...mockWorkshopPage }, version: 1 },
+  ],
+  bookings: [
+    { booking: { ...mockBooking }, pageId: mockBookingPage.id, token: mockBookingToken },
+    ...registrations(),
+  ],
+  linked: linkedEvents(),
   emailEnabled: true,
   uploads: [],
   remoteCalendars: [],
@@ -263,7 +372,52 @@ function slots(page: Page, from: string, to: string) {
   return items
 }
 
+/** The dates of a page with their numbers of guests, by start. */
+function datesOf(page: Page): DateEntry[] {
+  return mockBookings.linked
+    .filter((e) => e.pageId === page.id)
+    .flatMap((e) =>
+      e.dates.map((d) => {
+        const count = (status: string) =>
+          mockBookings.bookings.filter((b) => b.date === d.key && b.booking.status === status)
+            .length
+        const maxAttendees = e.maxAttendees ?? page.maxAttendees
+        const full = maxAttendees !== null && count('confirmed') >= maxAttendees
+        const closed = Date.parse(d.start) - page.minNoticeMinutes * 60_000 <= Date.now()
+        return {
+          ...d,
+          eventId: e.eventId,
+          title: e.title,
+          maxAttendees,
+          confirmed: count('confirmed'),
+          pending: count('pending'),
+          waitlisted: count('waitlisted'),
+          state: closed ? 'closed' : !full ? 'open' : page.waitlist ? 'waitlist' : 'full',
+          cancelled: false,
+          url: `${page.url}?date=${encodeURIComponent(d.key)}`,
+        }
+      }),
+    )
+    .sort((a, b) => a.start.localeCompare(b.start))
+}
+
+const datesResponse = (page: Page): components['schemas']['BookingDatesResponse'] => ({
+  events: mockBookings.linked
+    .filter((e) => e.pageId === page.id)
+    .map(({ eventId, title, recurring, maxAttendees }) => ({
+      eventId,
+      title,
+      recurring,
+      maxAttendees,
+      problem: null,
+    })),
+  items: datesOf(page),
+  truncated: false,
+})
+
 const guestView = (page: Page, booking: Booking): Guest => ({
+  kind: page.kind,
+  message: booking.message,
   pageSlug: page.slug,
   title: page.title,
   location: page.location,
@@ -273,7 +427,7 @@ const guestView = (page: Page, booking: Booking): Guest => ({
   timeZone: page.timeZone,
   status: booking.status,
   canCancel:
-    booking.status === 'confirmed' &&
+    ['confirmed', 'pending', 'waitlisted'].includes(booking.status) &&
     Date.parse(booking.start) > Date.now() &&
     !(booking.remoteOnly && !page.remoteCalendarId),
   mayHaveChanged:
@@ -283,7 +437,9 @@ const guestView = (page: Page, booking: Booking): Guest => ({
   ...publicLook(page.brandId),
 })
 
-function fromSettings(s: Settings): Omit<Page, 'id' | 'calendarId' | 'createdAt' | 'updatedAt'> {
+function fromSettings(
+  s: Settings,
+): Omit<Page, 'id' | 'kind' | 'calendarId' | 'createdAt' | 'updatedAt'> {
   const slug = s.slug ?? `${s.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-mock`
   return {
     slug,
@@ -297,8 +453,11 @@ function fromSettings(s: Settings): Omit<Page, 'id' | 'calendarId' | 'createdAt'
     translations: s.translations ?? {},
     active: s.active ?? true,
     timeZone: s.timeZone,
-    durationMinutes: s.durationMinutes,
-    slotIntervalMinutes: s.slotIntervalMinutes ?? s.durationMinutes,
+    requiresApproval: s.requiresApproval ?? false,
+    maxAttendees: s.maxAttendees ?? null,
+    waitlist: s.waitlist ?? false,
+    durationMinutes: s.durationMinutes ?? 60,
+    slotIntervalMinutes: s.slotIntervalMinutes ?? s.durationMinutes ?? 60,
     bufferBeforeMinutes: s.bufferBeforeMinutes ?? 0,
     bufferAfterMinutes: s.bufferAfterMinutes ?? 0,
     minNoticeMinutes: s.minNoticeMinutes ?? 0,
@@ -369,6 +528,7 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
         page: {
           ...fromSettings(body),
           id: crypto.randomUUID(),
+          kind: body.kind ?? 'appointment',
           calendarId: body.calendarId,
           createdAt: now,
           updatedAt: now,
@@ -421,15 +581,112 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
       mockBookings.pages = mockBookings.pages.filter((p) => p.page.id !== params.id)
       return response(204).empty()
     }),
-    http.get('/api/v1/booking-pages/{id}/bookings', ({ params, response }) =>
-      response(200).json({
+    http.get('/api/v1/booking-pages/{id}/bookings', ({ params, request, response }) => {
+      const date = new URL(request.url).searchParams.get('date')
+      return response(200).json({
         items: mockBookings.bookings
-          .filter((b) => b.pageId === params.id)
+          .filter((b) => b.pageId === params.id && (!date || b.date === date))
           .map((b) => b.booking)
           .reverse(),
         nextCursor: null,
-      }),
+      })
+    }),
+    http.get('/api/v1/booking-pages/{id}/dates', ({ params, response }) => {
+      const page = find(params.id)?.page
+      return page
+        ? response(200).json(datesResponse(page))
+        : response('default').json(
+            ...failure('not_found', `/api/v1/booking-pages/${params.id}/dates`),
+          )
+    }),
+    http.put(
+      '/api/v1/booking-pages/{id}/events/{eventId}',
+      async ({ params, request, response }) => {
+        const instance = `/api/v1/booking-pages/${params.id}/events/${params.eventId}`
+        const page = find(params.id)?.page
+        const { maxAttendees = null } = await request.json()
+        const linked = mockBookings.linked.find((e) => e.eventId === params.eventId)
+        const event = mockCalendars.events.find((e) => e.id === params.eventId)
+        if (!page || (!linked && !event)) {
+          return response('default').json(...failure('not_found', instance))
+        }
+        if (linked && linked.pageId !== page.id) {
+          return response('default').json(...failure('conflict', instance))
+        }
+        if (linked) linked.maxAttendees = maxAttendees
+        else {
+          mockBookings.linked.push({
+            pageId: page.id,
+            eventId: event!.id,
+            title: event!.title ?? '',
+            recurring: false,
+            maxAttendees,
+            dates: [
+              {
+                key: event!.id,
+                recurrenceId: null,
+                start: event!.start.utc!,
+                end: event!.end.utc!,
+              },
+            ],
+          })
+        }
+        return response(200).json(datesResponse(page))
+      },
     ),
+    http.delete('/api/v1/booking-pages/{id}/events/{eventId}', ({ params, response }) => {
+      mockBookings.linked = mockBookings.linked.filter((e) => e.eventId !== params.eventId)
+      return response(204).empty()
+    }),
+    http.post('/api/v1/booking-pages/{id}/dates/cancel', async ({ request, response }) => {
+      const { date, message = null } = await request.json()
+      for (const e of mockBookings.linked) e.dates = e.dates.filter((d) => d.key !== date)
+      for (const b of mockBookings.bookings.filter((b) => b.date === date)) {
+        b.booking = { ...b.booking, status: 'cancelled', cancelledBy: 'host', message }
+      }
+      return response(204).empty()
+    }),
+    ...(['approve', 'decline'] as const).map((action) =>
+      http.post(
+        `/api/v1/booking-pages/{id}/bookings/{bookingId}/${action}`,
+        async ({ params, request, response }) => {
+          const instance = `/api/v1/booking-pages/${params.id}/bookings/${params.bookingId}/${action}`
+          const record = mockBookings.bookings.find((b) => b.booking.id === params.bookingId)
+          const page = find(params.id)?.page
+          if (!record || !page) return response('default').json(...failure('not_found', instance))
+          const date = datesOf(page).find((d) => d.key === record.date)
+          if (action === 'approve' && date?.maxAttendees === date?.confirmed) {
+            return response('default').json(...failure('conflict', instance))
+          }
+          const { message = null } = await request.json()
+          record.booking = {
+            ...record.booking,
+            status: action === 'approve' ? 'confirmed' : 'declined',
+            message,
+          }
+          return response(200).json(record.booking)
+        },
+      ),
+    ),
+    http.get('/api/v1/events/{id}/registrations', ({ params, request, response }) => {
+      const recurrenceId = new URL(request.url).searchParams.get('recurrenceId')
+      const page = find(
+        mockBookings.linked.find((e) => e.eventId === params.id)?.pageId ?? '',
+      )?.page
+      const date =
+        page &&
+        datesOf(page).find((d) => d.eventId === params.id && d.recurrenceId === recurrenceId)
+      return response(200).json({
+        pageId: date ? page.id : null,
+        canManage: !!date,
+        date: date ?? null,
+        names: date
+          ? mockBookings.bookings
+              .filter((b) => b.date === date.key && b.booking.status === 'confirmed')
+              .map((b) => b.booking.name)
+          : null,
+      })
+    }),
     http.post('/api/v1/booking-pages/{id}/bookings/{bookingId}/cancel', ({ params, response }) => {
       const record = mockBookings.bookings.find((b) => b.booking.id === params.bookingId)
       if (!record) {
@@ -480,6 +737,8 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
       }
       const today = Date.parse(isoDate(Date.now()))
       return response(200).json({
+        kind: page.kind,
+        requiresApproval: page.requiresApproval,
         slug: page.slug,
         title: page.title,
         description: page.description,
@@ -505,6 +764,24 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
           ? (page.files ?? null)
           : null,
         fields: page.fields.filter((f) => !f.hidden),
+      })
+    }),
+    http.get('/api/v1/public/booking-pages/{slug}/dates', ({ params, response }) => {
+      const page = open(params.slug)
+      if (!page) {
+        return response('default').json(
+          ...failure('not_found', `/api/v1/public/booking-pages/${params.slug}/dates`),
+        )
+      }
+      return response(200).json({
+        items: datesOf(page).map((d) => ({
+          key: d.key,
+          start: d.start,
+          end: d.end,
+          seatsLeft: d.maxAttendees === null ? null : Math.max(0, d.maxAttendees - d.confirmed),
+          state: d.state,
+        })),
+        truncated: false,
       })
     }),
     http.get('/api/v1/public/booking-pages/{slug}/slots', ({ params, request, response }) => {
@@ -557,19 +834,30 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
             }),
           )
         }
-        const start = iso(Date.parse(body.start))
+        const event = page.kind === 'event'
+        const chosen = event ? datesOf(page).find((d) => d.key === body.date) : undefined
+        const start = iso(Date.parse(chosen?.start ?? body.start ?? '1970-01-01'))
         const date = start.slice(0, 10)
         if (unreachable(page)) {
           return response('default').json(...failure('service_unavailable', instance))
         }
-        const slot = slots(page, date, date).find((s) => s.start === start)
-        if (!slot) return response('default').json(...failure('conflict', instance))
+        const slot = event
+          ? chosen && { start: chosen.start, end: chosen.end }
+          : slots(page, date, date).find((s) => s.start === start)
+        if (!slot || chosen?.state === 'full' || chosen?.state === 'closed')
+          return response('default').json(...failure('conflict', instance))
         const email = typeof answers.email === 'string' ? answers.email : null
         const booking: Booking = {
           ...mockBooking,
           ...slot,
           id: crypto.randomUUID(),
-          eventId: crypto.randomUUID(),
+          eventId: chosen?.eventId ?? crypto.randomUUID(),
+          status:
+            chosen?.state === 'waitlist'
+              ? 'waitlisted'
+              : page.requiresApproval
+                ? 'pending'
+                : 'confirmed',
           // Remote-only: the guest's data is in the remote calendar alone.
           remoteOnly: page.remoteOnly,
           name: page.remoteOnly ? '' : body.name.trim(),
@@ -594,7 +882,7 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
           createdAt: iso(Date.now()),
         }
         const token = `mock-booking-${mockBookings.bookings.length}`
-        mockBookings.bookings.push({ booking, pageId: page.id, token })
+        mockBookings.bookings.push({ booking, pageId: page.id, token, date: chosen?.key })
         return response(201).json({
           booking: { ...guestView(page, booking), name: body.name.trim() },
           token,

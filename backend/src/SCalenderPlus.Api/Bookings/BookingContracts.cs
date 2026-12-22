@@ -95,10 +95,18 @@ public sealed record BookingFieldEntry(
 /// <param name="BrandId">The brand guests see while the plan of the calendar's owner includes own branding.</param>
 /// <param name="RemoteOnly">Appointments are stored only in the remote calendar.</param>
 /// <param name="RemoteCalendarId">Null although remoteOnly: the calendar was disconnected and nothing can be booked.</param>
+/// <param name="Kind"><c>appointment</c> (guests pick a free time) or <c>event</c> (they register for events, see <c>…/dates</c>).</param>
+/// <param name="RequiresApproval">event: the host approves every guest.</param>
+/// <param name="MaxAttendees">event: guests per date unless the event has its own maximum; null = unlimited.</param>
+/// <param name="Waitlist">event: full dates take guests on a waiting list.</param>
 /// <param name="Files">What fields of type <c>file</c> take; null: the instance has no file storage, none can be added and guests are not asked existing ones.</param>
 public sealed record BookingPageResponse(
     Guid Id,
     Guid CalendarId,
+    string Kind,
+    bool RequiresApproval,
+    int? MaxAttendees,
+    bool Waitlist,
     string Slug,
     string Url,
     string EmbedUrl,
@@ -143,6 +151,10 @@ public sealed record BookingPageResponse(
         return new(
             p.Id,
             p.CalendarId,
+            BookingInput.Kind(p.Kind),
+            p.RequiresApproval,
+            p.MaxAttendees,
+            p.Waitlist,
             p.Slug,
             links.PageLink(p.Slug).AbsoluteUri,
             links.EmbedLink(p.Slug).AbsoluteUri,
@@ -217,9 +229,8 @@ public class SaveBookingPageRequest
     [Required]
     public string TimeZone { get; init; } = string.Empty;
 
-    /// <summary>5–1440.</summary>
-    [Required]
-    public int DurationMinutes { get; init; }
+    /// <summary>5–1440; required for appointments, ignored on event pages like hours, buffers and busy calendars.</summary>
+    public int? DurationMinutes { get; init; }
 
     /// <summary>Distance between offered starts, 5–1440; default: the duration.</summary>
     public int? SlotIntervalMinutes { get; init; }
@@ -275,6 +286,15 @@ public class SaveBookingPageRequest
     /// <summary>One of <c>GET /booking-pages/remote-calendars</c>; required to turn <c>remoteOnly</c> on.</summary>
     public Guid? RemoteCalendarId { get; init; }
 
+    /// <summary>Event pages: the host approves every guest; default false.</summary>
+    public bool? RequiresApproval { get; init; }
+
+    /// <summary>Event pages: confirmed guests per date (1–10000) unless the event has its own maximum; default unlimited.</summary>
+    public int? MaxAttendees { get; init; }
+
+    /// <summary>Event pages: full dates take guests on a waiting list; without approval they move up on their own. Default false.</summary>
+    public bool? Waitlist { get; init; }
+
     public IReadOnlyList<WeeklyHoursEntry>? WeeklyHours { get; init; }
 
     public IReadOnlyList<DateHoursEntry>? DateHours { get; init; }
@@ -284,7 +304,7 @@ public class SaveBookingPageRequest
     public BookingPageSettings Parse() => new(
         Title,
         TimeZone,
-        DurationMinutes,
+        DurationMinutes ?? 0,
         BookingInput.Hours(WeeklyHours ?? [], DateHours ?? []),
         BookingInput.Form(Fields ?? []),
         Slug,
@@ -309,7 +329,10 @@ public class SaveBookingPageRequest
         PrivacyUrl,
         RemoteOnly ?? false,
         RemoteCalendarId,
-        BrandId);
+        BrandId,
+        RequiresApproval: RequiresApproval ?? false,
+        MaxAttendees: MaxAttendees,
+        Waitlist: Waitlist ?? false);
 }
 
 public sealed class CreateBookingPageRequest : SaveBookingPageRequest
@@ -317,6 +340,11 @@ public sealed class CreateBookingPageRequest : SaveBookingPageRequest
     /// <summary>The calendar that receives the appointments; needs <c>manage</c>.</summary>
     [Required]
     public Guid CalendarId { get; init; }
+
+    /// <summary><c>appointment</c> (default) or <c>event</c>; cannot be changed later.</summary>
+    public string? Kind { get; init; }
+
+    public BookingPageSettings ParseCreate() => Parse() with { Kind = BookingInput.ParseKind(Kind) };
 }
 
 /// <summary>What the privacy notice tells guests.</summary>
@@ -347,6 +375,8 @@ public sealed record BookingFileLimitsResponse(int MaxCount, int MaxBytes, IRead
 public sealed record UploadedBookingFileResponse(string Token, string Name, int Size);
 
 /// <summary>A booking page as guests see it.</summary>
+/// <param name="Kind"><c>appointment</c>: pick one of <c>…/slots</c>; <c>event</c>: pick one of <c>…/dates</c>.</param>
+/// <param name="RequiresApproval">The host decides about every registration.</param>
 /// <param name="Language">Language of the texts; <paramref name="Translations"/> and the fields' have the others.</param>
 /// <param name="FirstDate">First day that can have free times (in <paramref name="TimeZone"/>).</param>
 /// <param name="LastDate">Last day that can be booked.</param>
@@ -355,6 +385,8 @@ public sealed record UploadedBookingFileResponse(string Token, string Name, int 
 /// <param name="PoweredBy">Name the product on the page.</param>
 public sealed record PublicBookingPageResponse(
     string Slug,
+    string Kind,
+    bool RequiresApproval,
     string Language,
     string Title,
     string? Description,
@@ -380,6 +412,8 @@ public sealed record PublicBookingPageResponse(
         var zone = DateTimeZoneProviders.Tzdb[page.TimeZone];
         return new(
             page.Slug,
+            BookingInput.Kind(page.Kind),
+            page.RequiresApproval,
             page.Language,
             page.Title,
             page.Description,
@@ -405,9 +439,12 @@ public sealed record BookingSlotsResponse(string TimeZone, IReadOnlyList<Booking
 
 public sealed class CreateBookingRequest
 {
-    /// <summary>The <c>start</c> of a free slot.</summary>
-    [Required]
-    public DateTimeOffset Start { get; init; }
+    /// <summary>Appointment pages: the <c>start</c> of a free slot.</summary>
+    public DateTimeOffset? Start { get; init; }
+
+    /// <summary>Event pages: the <c>key</c> of a date.</summary>
+    [StringLength(100)]
+    public string? Date { get; init; }
 
     [Required]
     public string Name { get; init; } = string.Empty;
@@ -441,7 +478,9 @@ public sealed class BookingTokenRequest
 }
 
 /// <summary>An appointment as its guest sees it, in the language it was booked in.</summary>
-/// <param name="Status"><c>confirmed</c> or <c>cancelled</c>.</param>
+/// <param name="Kind"><c>appointment</c> or <c>event</c> (a registration).</param>
+/// <param name="Status"><c>confirmed</c> or <c>cancelled</c>; registrations also <c>pending</c>, <c>waitlisted</c> and <c>declined</c>.</param>
+/// <param name="Message">What the host wrote with the last decision.</param>
 /// <param name="Name">Empty when the appointment is stored only in the host's own calendar.</param>
 /// <param name="CanCancel">Not cancelled, not started yet, and the host's calendar is still connected.</param>
 /// <param name="MayHaveChanged">The host's own calendar did not answer: time and status are as booked.</param>
@@ -455,7 +494,9 @@ public sealed record GuestBookingResponse(
     DateTimeOffset Start,
     DateTimeOffset End,
     string TimeZone,
+    string Kind,
     string Status,
+    string? Message,
     bool CanCancel,
     bool MayHaveChanged,
     PublicBrandResponse? Brand,
@@ -473,8 +514,10 @@ public sealed record GuestBookingResponse(
             view.Start.ToDateTimeOffset(),
             view.End.ToDateTimeOffset(),
             view.Booking.TimeZone,
+            BookingInput.Kind(view.Page.Kind),
             BookingInput.Status(view),
-            !view.Cancelled && view.Start > now && view.Remote != RemoteState.Disconnected,
+            view.Booking.HostMessage,
+            !view.Cancelled && view.Booking.Status != BookingStatus.Declined && view.Start > now && view.Remote != RemoteState.Disconnected,
             !view.Cancelled && (view.Remote is RemoteState.AsBooked or RemoteState.Disconnected),
             PublicBrandResponse.From(look.Brand),
             look.PoweredBy);
@@ -498,7 +541,8 @@ public sealed record BookingAnswerFileResponse(Guid Id, string Name, int Size, b
 
 /// <summary>An appointment as managers of the calendar see it.</summary>
 /// <param name="EventId">The event in the calendar; null once it is gone for good.</param>
-/// <param name="Status"><c>confirmed</c> or <c>cancelled</c>.</param>
+/// <param name="Status"><c>confirmed</c> or <c>cancelled</c>; registrations also <c>pending</c>, <c>waitlisted</c> and <c>declined</c>.</param>
+/// <param name="Message">What the host wrote to the guest with the last decision.</param>
 /// <param name="CancelledBy"><c>guest</c> or <c>host</c>; null also when the event was deleted in the calendar.</param>
 /// <param name="Customer">Marked as a current customer: not deleted by age.</param>
 /// <param name="DeleteAfter">When the guest's data is deleted; null for current customers. An event in a remote calendar stays.</param>
@@ -512,6 +556,7 @@ public sealed record BookingResponse(
     string? Email,
     IReadOnlyList<BookingAnswerResponse> Answers,
     string Status,
+    string? Message,
     string? CancelledBy,
     bool Customer,
     DateTimeOffset? DeleteAfter,
@@ -537,6 +582,7 @@ public sealed record BookingResponse(
                 a.Address is { } x ? new BookingAddressResponse(x.Street, x.Line2, x.PostalCode, x.City, x.Region, x.Country, x.Name, x.Company, x.VatId) : null,
                 a.Files is null ? null : [.. a.Files.Select(f => new BookingAnswerFileResponse(f.Id, f.Name, f.Size, view.Files?.Contains(f.Id) ?? false))]))],
             BookingInput.Status(view),
+            b.HostMessage,
             b.CancelledBy?.ToString().ToLowerInvariant(),
             b.Customer,
             b.Customer ? null : (Instant.Max(view.End, b.CustomerEndedAt ?? view.End) + Duration.FromDays(view.Page.GuestDataDays)).ToDateTimeOffset(),
@@ -548,6 +594,114 @@ public sealed record BookingResponse(
 /// <param name="NextCursor">Pass as <c>cursor</c> for the next page; null on the last page.</param>
 public sealed record BookingListResponse(IReadOnlyList<BookingResponse> Items, string? NextCursor);
 
+/// <summary>A date guests can register for.</summary>
+/// <param name="Key">Goes into <c>date</c> of the registration, and as <c>?date=</c> into a link to the page that opens with it.</param>
+/// <param name="SeatsLeft">Null = unlimited.</param>
+/// <param name="State"><c>open</c>, <c>waitlist</c> (full, but the waiting list is open), <c>full</c> or <c>closed</c>.</param>
+public sealed record PublicBookingDateResponse(string Key, DateTimeOffset Start, DateTimeOffset End, int? SeatsLeft, string State);
+
+/// <param name="Truncated">There are more dates than listed (200).</param>
+public sealed record PublicBookingDatesResponse(IReadOnlyList<PublicBookingDateResponse> Items, bool Truncated)
+{
+    public static PublicBookingDatesResponse From(PageDates dates)
+    {
+        ArgumentNullException.ThrowIfNull(dates);
+        return new(
+            [.. dates.Dates.Select(d => new PublicBookingDateResponse(d.Key, d.Start.ToDateTimeOffset(), d.End.ToDateTimeOffset(), d.MaxAttendees is { } max ? Math.Max(0, max - d.Counts.Confirmed) : null, BookingInput.Snake(d.State)))],
+            dates.Truncated);
+    }
+}
+
+/// <summary>An event guests can register for.</summary>
+/// <param name="Recurring">Every occurrence is a date of its own.</param>
+/// <param name="MaxAttendees">Its own maximum; null = the page's.</param>
+/// <param name="Problem">Why it has no dates: <c>other_calendar</c> or <c>all_day</c>; null = none.</param>
+public sealed record BookingEventResponse(Guid EventId, string Title, bool Recurring, int? MaxAttendees, string? Problem);
+
+/// <summary>A date with its numbers of guests.</summary>
+/// <param name="RecurrenceId">The occurrence of a series.</param>
+/// <param name="MaxAttendees">Null = unlimited.</param>
+/// <param name="Url">The public page with this date.</param>
+public sealed record BookingDateResponse(
+    string Key,
+    Guid EventId,
+    string? RecurrenceId,
+    string Title,
+    DateTimeOffset Start,
+    DateTimeOffset End,
+    int? MaxAttendees,
+    int Confirmed,
+    int Pending,
+    int Waitlisted,
+    string State,
+    bool Cancelled,
+    string Url)
+{
+    public static BookingDateResponse From(RegistrationDate d, BookingPage page, BookingEmails links)
+    {
+        ArgumentNullException.ThrowIfNull(d);
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(links);
+        return new(
+            d.Key,
+            d.Event.Id,
+            d.Key.Split(':', 2) is [_, var id] ? id : null,
+            d.Title,
+            d.Start.ToDateTimeOffset(),
+            d.End.ToDateTimeOffset(),
+            d.MaxAttendees,
+            d.Counts.Confirmed,
+            d.Counts.Pending,
+            d.Counts.Waitlisted,
+            BookingInput.Snake(d.State),
+            d.Cancelled,
+            $"{links.PageLink(page.Slug).AbsoluteUri}?date={Uri.EscapeDataString(d.Key)}");
+    }
+}
+
+/// <param name="Items">Coming dates, and past ones with registrations, by start.</param>
+/// <param name="Truncated">There are more dates than listed (200).</param>
+public sealed record BookingDatesResponse(IReadOnlyList<BookingEventResponse> Events, IReadOnlyList<BookingDateResponse> Items, bool Truncated)
+{
+    public static BookingDatesResponse From(PageDates dates, BookingEmails links)
+    {
+        ArgumentNullException.ThrowIfNull(dates);
+        return new(
+            [.. dates.Events.Select(e => new BookingEventResponse(e.Event.Id, e.Event.Title, e.Event.IsSeries, e.Link.MaxAttendees, e.Problem is { } problem ? BookingInput.Snake(problem) : null))],
+            [.. dates.Dates.Select(d => BookingDateResponse.From(d, dates.Page, links))],
+            dates.Truncated);
+    }
+}
+
+public sealed class LinkBookingEventRequest
+{
+    /// <summary>Guests per date of this event (1–10000); null = the page's maximum.</summary>
+    public int? MaxAttendees { get; init; }
+}
+
+public sealed class DecideBookingRequest
+{
+    /// <summary>Shown to the guest and part of the mail (up to 1000 characters).</summary>
+    public string? Message { get; init; }
+}
+
+public sealed class CancelBookingDateRequest
+{
+    /// <summary>The <c>key</c> of the date.</summary>
+    [Required]
+    [StringLength(100)]
+    public string Date { get; init; } = string.Empty;
+
+    /// <summary>Shown to the guests and part of the mail (up to 1000 characters).</summary>
+    public string? Message { get; init; }
+}
+
+/// <summary>Who registered for an event through a booking page.</summary>
+/// <param name="PageId">Null: nobody can register for the event (then the rest is empty).</param>
+/// <param name="CanManage">I manage the page and may open it.</param>
+/// <param name="Names">Confirmed guests by name; null when the page shows them only to managers.</param>
+public sealed record EventRegistrationsResponse(Guid? PageId, bool CanManage, BookingDateResponse? Date, IReadOnlyList<string>? Names);
+
 /// <summary>Parses the text formats of booking requests (<c>400 validation_failed</c> with the field).</summary>
 internal static class BookingInput
 {
@@ -556,7 +710,20 @@ internal static class BookingInput
 
     public static string DayName(IsoDayOfWeek day) => day.ToString().ToLowerInvariant();
 
-    public static string Status(BookingView view) => view.Cancelled ? "cancelled" : "confirmed";
+    public static string Status(BookingView view) => view.Cancelled ? "cancelled" : Snake(view.Booking.Status);
+
+    /// <summary><c>OtherCalendar</c> → <c>other_calendar</c>.</summary>
+    public static string Snake<T>(T value)
+        where T : struct, Enum => System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(value.ToString());
+
+    public static string Kind(BookingPageKind kind) => Snake(kind);
+
+    public static BookingPageKind ParseKind(string? kind) => kind switch
+    {
+        null or "appointment" => BookingPageKind.Appointment,
+        "event" => BookingPageKind.Event,
+        _ => throw Validation.Failed("kind", "Use appointment or event."),
+    };
 
     public static LocalDate Date(string? value, string field) =>
         value is not null && LocalDatePattern.Iso.Parse(value) is { Success: true, Value: { Year: >= 1970 and <= 9000 } date }

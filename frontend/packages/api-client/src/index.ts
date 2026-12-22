@@ -172,3 +172,12 @@ export type WebhookResponse = components['schemas']['WebhookResponse']
 
 /** An entry of a webhook's delivery log (`GET /api/v1/webhooks/{id}/deliveries`). */
 export type WebhookDeliveryResponse = components['schemas']['WebhookDeliveryResponse']
+
+/** Events and dates of a page for registrations (`GET /booking-pages/{id}/dates`). */
+export type BookingDatesResponse = components['schemas']['BookingDatesResponse']
+
+/** A date guests can register for, with its numbers. */
+export type BookingDateResponse = components['schemas']['BookingDateResponse']
+
+/** A date as guests see it (anonymous). */
+export type PublicBookingDateResponse = components['schemas']['PublicBookingDateResponse']

@@ -58,7 +58,10 @@ const calendarName = computed(
     <ul v-else class="flex flex-col gap-3" data-testid="booking-page-list">
       <li v-for="page in pages.data.value" :key="page.id">
         <RouterLink
-          :to="{ name: 'booking-appointments', params: { pageId: page.id } }"
+          :to="{
+            name: page.kind === 'event' ? 'booking-dates' : 'booking-appointments',
+            params: { pageId: page.id },
+          }"
           class="group flex items-center gap-4 rounded-2xl border border-border bg-surface-raised p-5 shadow-xs transition-colors hover:border-border-strong hover:bg-surface-hover/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <span class="flex min-w-0 flex-1 flex-col gap-1">
@@ -73,7 +76,12 @@ const calendarName = computed(
             </span>
             <span class="truncate text-sm text-on-surface-muted">
               {{ calendarName(page.calendarId) }} ·
-              {{ t('booking.minutes', { count: page.durationMinutes }) }} · /book/{{ page.slug }}
+              {{
+                page.kind === 'event'
+                  ? t('bookingPages.kinds.event')
+                  : t('booking.minutes', { count: page.durationMinutes })
+              }}
+              · /book/{{ page.slug }}
             </span>
           </span>
           <ChevronRight class="size-5 shrink-0 text-on-surface-muted" aria-hidden="true" />

@@ -7,6 +7,7 @@ import {
   organizations,
   mock,
   useBookingBrand,
+  workshop,
 } from '../mocked/fixtures'
 
 /**
@@ -341,6 +342,26 @@ test.describe('booking form', () => {
     await page.getByTestId('booking-submit').click()
     await expect(page.getByTestId('field-error').first()).toBeVisible()
     await shot(page, 'booking-form')
+  })
+})
+
+test('booking dates of a workshop', async ({ page }) => {
+  await prepare(page)
+  await page.goto(`/booking/${workshop.pageId}/dates`)
+  await expect(page.getByTestId('booking-dates')).toBeVisible()
+  await shot(page, 'booking-event-dates')
+  await page.goto(`/booking/${workshop.pageId}/appointments`)
+  await expect(page.getByTestId('booking-list')).toBeVisible()
+  await shot(page, 'booking-event-registrations')
+})
+
+test.describe('booking a workshop on a phone', () => {
+  test.use(mobile)
+  test('booking a workshop on a phone', async ({ page }) => {
+    await prepare(page, { signedOut: true })
+    await page.goto(`/book/${workshop.slug}`)
+    await expect(page.getByTestId('booking-event-dates')).toBeVisible()
+    await shot(page, 'booking-event-page-mobile')
   })
 })
 

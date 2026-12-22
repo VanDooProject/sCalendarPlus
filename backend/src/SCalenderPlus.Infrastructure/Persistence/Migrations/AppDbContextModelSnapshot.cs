@@ -477,6 +477,11 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("event_id");
 
+                    b.Property<string>("HostMessage")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("host_message");
+
                     b.Property<string>("Locale")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -492,6 +497,14 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PageId")
                         .HasColumnType("uuid")
                         .HasColumnName("page_id");
+
+                    b.Property<LocalDateTime?>("RecurrenceId")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("recurrence_id");
+
+                    b.Property<bool>("Registration")
+                        .HasColumnType("boolean")
+                        .HasColumnName("registration");
 
                     b.Property<Instant?>("RemoteConfirmedAt")
                         .HasColumnType("timestamp with time zone")
@@ -509,6 +522,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.Property<Instant>("StartUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("start_utc");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status");
 
                     b.Property<string>("TimeZone")
                         .IsRequired()
@@ -536,7 +553,8 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EventId")
                         .IsUnique()
-                        .HasDatabaseName("ix_bookings_event_id");
+                        .HasDatabaseName("ix_bookings_event_id")
+                        .HasFilter("NOT registration");
 
                     b.HasIndex("TokenHash")
                         .IsUnique()
@@ -545,6 +563,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.HasIndex("ClientIp", "CreatedAt")
                         .HasDatabaseName("ix_bookings_client_ip_created_at")
                         .HasFilter("client_ip IS NOT NULL");
+
+                    b.HasIndex("EventId", "RecurrenceId")
+                        .HasDatabaseName("ix_bookings_event_id_recurrence_id")
+                        .HasFilter("registration");
 
                     b.HasIndex("PageId", "Id")
                         .HasDatabaseName("ix_bookings_page_id_id");
@@ -730,6 +752,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("hours");
 
+                    b.Property<short>("Kind")
+                        .HasColumnType("smallint")
+                        .HasColumnName("kind");
+
                     b.Property<string>("Language")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -740,6 +766,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("location");
+
+                    b.Property<int?>("MaxAttendees")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_attendees");
 
                     b.Property<int>("MaxDaysAhead")
                         .HasColumnType("integer")
@@ -769,6 +799,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.Property<bool>("RemoteOnly")
                         .HasColumnType("boolean")
                         .HasColumnName("remote_only");
+
+                    b.Property<bool>("RequiresApproval")
+                        .HasColumnType("boolean")
+                        .HasColumnName("requires_approval");
 
                     b.Property<int>("SlotIntervalMinutes")
                         .HasColumnType("integer")
@@ -807,6 +841,10 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
+                    b.Property<bool>("Waitlist")
+                        .HasColumnType("boolean")
+                        .HasColumnName("waitlist");
+
                     b.HasKey("Id")
                         .HasName("pk_booking_pages");
 
@@ -827,6 +865,34 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_booking_pages_remote", "remote_only OR remote_link_id IS NULL");
                         });
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Bookings.BookingPageEvent", b =>
+                {
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("MaxAttendees")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_attendees");
+
+                    b.HasKey("PageId", "EventId")
+                        .HasName("pk_booking_page_events");
+
+                    b.HasIndex("EventId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_booking_page_events_event_id");
+
+                    b.ToTable("booking_page_events", (string)null);
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Branding.Brand", b =>
@@ -3818,6 +3884,23 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasForeignKey("RemoteLinkId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_booking_pages_cal_dav_links_remote_link_id");
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Bookings.BookingPageEvent", b =>
+                {
+                    b.HasOne("SCalenderPlus.Core.Events.Event", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_booking_page_events_events_event_id");
+
+                    b.HasOne("SCalenderPlus.Core.Bookings.BookingPage", null)
+                        .WithMany()
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_booking_page_events_booking_pages_page_id");
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Branding.Brand", b =>

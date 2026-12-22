@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NodaTime.Text;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Jobs;
@@ -251,6 +252,7 @@ public sealed class EventOccurrenceService(
 
             var old = EventNotice.Of(created);
             var outcome = events.Apply(created, changes, view.Calendar.DefaultTimeZone);
+            await RegistrationDates.SplitAsync(db, series, created, key, ct).ConfigureAwait(false);
             await notifier.ChangedAsync(actorId, series.Id, old, EventNotice.Of(created), created.Id, cancellationToken: ct).ConfigureAwait(false);
             await CopyOverridesAsync(series, created, ct).ConfigureAwait(false);
             await CopyRemindersAsync(series, created, ct).ConfigureAwait(false);

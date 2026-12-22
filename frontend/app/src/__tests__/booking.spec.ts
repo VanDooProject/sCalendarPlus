@@ -427,6 +427,7 @@ describe('managing booking pages', () => {
   })
 
   it('deletes a page after asking', async () => {
+    mockBookings.pages.length = 1
     const { router } = await mountApp(`${pagePath}/settings`)
     await click('booking-page-delete')
     await click('booking-page-delete-confirm')
@@ -516,7 +517,7 @@ describe('appointments only in a remote calendar', () => {
     await submit('booking-form')
     expect(text('booking-form')).toContain('Nothing was booked')
     expect((byTestId('booking-name') as HTMLInputElement).value).toBe('Gina Guest')
-    expect(mockBookings.bookings).toHaveLength(1)
+    expect(mockBookings.bookings.filter((b) => b.pageId === mockBookingPage.id)).toHaveLength(1)
     resetDom()
 
     await mountApp('/book/first-call')
@@ -607,6 +608,6 @@ describe('data of guests', () => {
     byTestId('booking-delete-all').querySelector<HTMLElement>('[role="checkbox"]')!.click()
     await click('booking-delete-confirm')
     await until(() => document.body.textContent!.includes('No appointments yet'))
-    expect(mockBookings.bookings).toHaveLength(0)
+    expect(mockBookings.bookings.filter((b) => b.pageId === mockBookingPage.id)).toHaveLength(0)
   })
 })

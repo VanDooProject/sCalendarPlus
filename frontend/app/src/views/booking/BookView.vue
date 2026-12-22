@@ -1,15 +1,20 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { ArrowLeft, CalendarX, CircleCheck, Clock, Download, MapPin } from '@lucide/vue'
-import type { BookingSlotResponse, CreatedBookingResponse } from '@scalenderplus/api-client'
+import type {
+  BookingSlotResponse,
+  CreatedBookingResponse,
+  PublicBookingDateResponse,
+} from '@scalenderplus/api-client'
 import { UiAlert, UiButton, UiSpinner } from '@scalenderplus/ui'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import AppointmentSummary from '@/components/booking/AppointmentSummary.vue'
+import DateList from '@/components/booking/DateList.vue'
 import GuestForm from '@/components/booking/GuestForm.vue'
 import SlotPicker from '@/components/booking/SlotPicker.vue'
 import { bookingKeys } from '@/composables/booking'
@@ -22,7 +27,10 @@ import { postToHost } from '@/lib/embed'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { browserTimeZone } from '@/lib/timeZones'
 
-/** `/book/{slug}` and, in other websites, `/embed/book/{slug}`: pick a time, fill in the form, done. */
+/**
+ * `/book/{slug}` and, in other websites, `/embed/book/{slug}`: pick a time, fill in the form, done.
+ * Pages for registrations offer the dates of events instead; `?date={key}` opens with one of them.
+ */
 const { t, locale } = useI18n()
 const route = useRoute()
 const queryClient = useQueryClient()
@@ -47,7 +55,7 @@ const page = computed(() => query.data.value && localizePage(query.data.value, l
 applyGuestLook(() => query.data.value ?? (query.isPending.value ? undefined : null))
 
 const timeZone = ref(browserTimeZone())
-const slot = ref<BookingSlotResponse | null>(null)
+const slot = ref<(BookingSlotResponse & Partial<PublicBookingDateResponse>) | null>(null)
 const name = ref('')
 const edited = ref<AnswerValues | null>(null)
 const answers = computed<AnswerValues>({
@@ -58,6 +66,55 @@ const answers = computed<AnswerValues>({
 const taken = ref(false)
 const result = ref<CreatedBookingResponse | null>(null)
 
+const isEvent = computed(() => page.value?.kind === 'event')
+const datesQuery = useQuery(
+  computed(() => ({
+    queryKey: bookingKeys.publicDates(slug.value),
+    queryFn: async () =>
+      (
+        await call(
+          api.GET('/api/v1/public/booking-pages/{slug}/dates', {
+            params: { path: { slug: slug.value } },
+          }),
+        )
+      ).data.items,
+    enabled: isEvent.value,
+    retry: (count: number, error: unknown) => !(error instanceof ApiError) && count < 2,
+  })),
+)
+const dates = computed(() => datesQuery.data.value ?? [])
+const linked = computed(() => (typeof route.query.date === 'string' ? route.query.date : null))
+/** The date of the link, once: afterwards the guest may look at the others. */
+watch(
+  () => datesQuery.data.value,
+  (found, before) => {
+    if (!found || before || !linked.value) return
+    const date = found.find((d) => d.key === linked.value)
+    if (date?.state === 'open' || date?.state === 'waitlist') slot.value = date
+    else unavailable.value = true
+  },
+)
+const unavailable = ref(false)
+
+const submitLabel = computed(() =>
+  !isEvent.value
+    ? t('booking.submit')
+    : slot.value?.state === 'waitlist'
+      ? t('booking.event.joinWaitlist')
+      : t(page.value?.requiresApproval ? 'booking.event.request' : 'booking.event.submit'),
+)
+/** Texts after sending: what the status means for the guest. */
+const done = computed(() => {
+  if (!result.value) return null
+  const { booking, emailSent } = result.value
+  const mail = t(emailSent ? 'booking.doneEmail' : 'booking.doneKeepLink')
+  if (booking.kind !== 'event') return { title: t('booking.doneTitle'), text: mail }
+  return {
+    title: t(`booking.event.done.${booking.status}`),
+    text: `${booking.status === 'confirmed' ? '' : `${t(`booking.event.next.${booking.status}`)} `}${t(emailSent ? 'booking.event.doneEmail' : 'booking.event.doneKeepLink')}`,
+  }
+})
+
 const content = ref<HTMLElement>()
 async function focusHeading() {
   await nextTick()
@@ -67,9 +124,9 @@ async function focusHeading() {
   heading.focus()
 }
 
-function pick(value: BookingSlotResponse) {
+function pick(value: BookingSlotResponse | PublicBookingDateResponse) {
   slot.value = value
-  taken.value = false
+  taken.value = unavailable.value = false
   void focusHeading()
 }
 
@@ -81,7 +138,9 @@ function back() {
 async function onTaken() {
   taken.value = true
   back()
-  await queryClient.invalidateQueries({ queryKey: bookingKeys.slots(slug.value) })
+  await queryClient.invalidateQueries({
+    queryKey: (isEvent.value ? bookingKeys.publicDates : bookingKeys.slots)(slug.value),
+  })
 }
 
 function onBooked(created: CreatedBookingResponse) {
@@ -123,11 +182,7 @@ function download() {
     </div>
 
     <div v-else-if="result" class="flex flex-col gap-5" data-testid="booking-done">
-      <AuthHeading
-        class="mb-0"
-        :title="t('booking.doneTitle')"
-        :description="result.emailSent ? t('booking.doneEmail') : t('booking.doneKeepLink')"
-      >
+      <AuthHeading class="mb-0" :title="done?.title ?? ''" :description="done?.text">
         <template #icon><CircleCheck aria-hidden="true" /></template>
       </AuthHeading>
       <AppointmentSummary v-bind="result.booking" :time-zone="timeZone" />
@@ -135,10 +190,15 @@ function download() {
         <!-- A new tab: from an embedded page the appointment opens in the app itself. -->
         <UiButton as-child>
           <a :href="result.url" target="_blank" rel="noopener" data-testid="booking-link">
-            {{ t('booking.openAppointment') }}
+            {{ t(isEvent ? 'booking.event.open' : 'booking.openAppointment') }}
           </a>
         </UiButton>
-        <UiButton variant="secondary" data-testid="booking-ics" @click="download">
+        <UiButton
+          v-if="result.booking.status === 'confirmed'"
+          variant="secondary"
+          data-testid="booking-ics"
+          @click="download"
+        >
           <Download class="size-4" aria-hidden="true" />{{ t('booking.addToCalendar') }}
         </UiButton>
       </div>
@@ -150,7 +210,7 @@ function download() {
           {{ page.title }}
         </h1>
         <ul class="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-on-surface-muted">
-          <li class="flex items-center gap-1.5">
+          <li v-if="!isEvent" class="flex items-center gap-1.5">
             <Clock class="size-4" aria-hidden="true" />
             {{ t('booking.minutes', { count: page.durationMinutes }) }}
           </li>
@@ -165,9 +225,34 @@ function download() {
 
       <template v-if="!slot">
         <UiAlert v-if="taken" variant="warning" role="alert" data-testid="booking-taken">
-          {{ t('booking.taken') }}
+          {{ t(isEvent ? 'booking.event.taken' : 'booking.taken') }}
         </UiAlert>
-        <SlotPicker v-model:time-zone="timeZone" :page="page" @pick="pick" />
+        <template v-if="isEvent">
+          <UiAlert
+            v-if="unavailable"
+            variant="warning"
+            role="alert"
+            data-testid="booking-date-unavailable"
+          >
+            {{ t('booking.event.unavailable') }}
+          </UiAlert>
+          <UiSpinner
+            v-if="datesQuery.isPending.value"
+            class="size-6 self-center text-primary"
+            :label="t('common.loading')"
+          />
+          <template v-else-if="datesQuery.isError.value">
+            <FormAlert :message="errorMessage(t, datesQuery.error.value)" />
+            <UiButton variant="secondary" class="self-start" @click="datesQuery.refetch()">
+              {{ t('common.retry') }}
+            </UiButton>
+          </template>
+          <p v-else-if="dates.length === 0" class="text-sm" data-testid="booking-no-dates">
+            {{ t('booking.event.none') }}
+          </p>
+          <DateList v-else :dates="dates" :time-zone="timeZone" @pick="pick" />
+        </template>
+        <SlotPicker v-else v-model:time-zone="timeZone" :page="page" @pick="pick" />
       </template>
       <template v-else>
         <div class="flex flex-col items-start gap-2">
@@ -177,8 +262,22 @@ function download() {
             :end="slot.end"
             :time-zone="timeZone"
           />
-          <UiButton variant="ghost" size="sm" data-testid="booking-change-time" @click="back">
-            <ArrowLeft class="size-4" aria-hidden="true" />{{ t('booking.changeTime') }}
+          <p v-if="slot.state === 'waitlist'" class="text-sm" data-testid="booking-waitlist-note">
+            {{ t('booking.event.waitlistNote') }}
+          </p>
+          <p v-else-if="isEvent && page.requiresApproval" class="text-sm">
+            {{ t('booking.event.approvalNote') }}
+          </p>
+          <UiButton
+            v-if="!isEvent || dates.length > 1"
+            variant="ghost"
+            size="sm"
+            data-testid="booking-change-time"
+            @click="back"
+          >
+            <ArrowLeft class="size-4" aria-hidden="true" />{{
+              t(isEvent ? 'booking.event.change' : 'booking.changeTime')
+            }}
           </UiButton>
         </div>
         <GuestForm
@@ -186,6 +285,7 @@ function download() {
           v-model:values="answers"
           :page="page"
           :chosen="slot"
+          :submit-label="submitLabel"
           :time-zone="timeZone"
           @booked="onBooked"
           @taken="onTaken"
