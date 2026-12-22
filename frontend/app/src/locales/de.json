@@ -2,109 +2,6 @@
   "app": {
     "tagline": "Geteilte Kalender mit Berechtigungen pro Termin."
   },
-  "legal": {
-    "label": "Rechtliches",
-    "imprint": "Impressum",
-    "privacy": "Datenschutz",
-    "terms": "Nutzungsbedingungen",
-    "support": "Support",
-    "agreement": "Mit dem Erstellen eines Kontos stimmst du den {terms} zu und nimmst die {privacy} zur Kenntnis.",
-    "termsLink": "Nutzungsbedingungen",
-    "privacyLink": "Datenschutzerklärung",
-    "help": "Hilfe",
-    "external": "Der Betreiber von {app} veröffentlicht diese Seite auf seiner eigenen Website:",
-    "contact": "Kontakt:",
-    "template": {
-      "title": "Vorlage",
-      "text": "Der Betreiber dieser {app}-Instanz hat diese Seite noch nicht veröffentlicht. Dies ist eine minimale Vorlage, die zeigt, was hierher gehört. Betreiber: Veröffentlicht eure eigene Seite und setzt"
-    },
-    "pages": {
-      "imprint": {
-        "title": "Impressum",
-        "variable": "PUBLIC_BRAND_IMPRINT_URL",
-        "provider": {
-          "title": "Anbieter",
-          "text": "[Name der Person oder des Unternehmens, die diesen Dienst betreiben] · [Postanschrift]"
-        },
-        "contact": {
-          "title": "Kontakt",
-          "text": "[E-Mail-Adresse] · [Telefonnummer, falls erforderlich]"
-        },
-        "register": {
-          "title": "Registereintrag und USt-IdNr.",
-          "text": "[Handelsregister, Registernummer und Umsatzsteuer-Identifikationsnummer, soweit vorhanden]"
-        },
-        "responsible": {
-          "title": "Verantwortlich für den Inhalt",
-          "text": "[Name und Anschrift der für den Inhalt verantwortlichen Person]"
-        }
-      },
-      "privacy": {
-        "title": "Datenschutzerklärung",
-        "variable": "PUBLIC_BRAND_PRIVACY_URL",
-        "controller": {
-          "title": "Verantwortlicher",
-          "text": "[Name und Kontaktdaten des Betreibers von {app}; Datenschutzbeauftragte, falls benannt]"
-        },
-        "data": {
-          "title": "Was {app} speichert",
-          "text": "Dein Konto (E-Mail-Adresse, Anzeigename, Passwort-Hash, Einstellungen der Zwei-Faktor-Anmeldung, Sprache und Zeitzone); die Kalender, Termine, Berechtigungen, Mitgliedschaften und Einladungen, die du anlegst oder die mit dir geteilt werden; geheime Links zu deinen persönlichen Kalender-Feeds; die Adressen externer Kalender, die du abonnierst; Server, Benutzername und verschlüsseltes Passwort verbundener Kalender-Konten; Namen und Nutzungszeiten deiner App-Passwörter und API-Tokens; Sicherheitsaufzeichnungen wie Anmeldungen und den Änderungsverlauf geteilter Kalender."
-        },
-        "cookies": {
-          "title": "Cookies und Browser-Speicher",
-          "text": "Ein Sitzungs-Cookie hält dich angemeldet. Deine Wahl von Sprache und Design sowie ausgeblendete Hinweise werden in deinem Browser gespeichert. {app} verwendet keine Tracking- oder Werbe-Cookies."
-        },
-        "emails": {
-          "title": "E-Mails und Nachrichten",
-          "text": "{app} sendet E-Mails, um deine Adresse zu bestätigen, dein Passwort zurückzusetzen und dir Einladungen zuzustellen. Wenn du einen Telegram-Chat verknüpfst, gehen Benachrichtigungen auch dorthin; Telegram erhält dann ihren Text und die Kennung deines Chats, es gilt die Datenschutzerklärung von Telegram."
-        },
-        "calendarApps": {
-          "title": "Verbundene Kalender-Apps",
-          "text": "Wenn du einen Feed in einer anderen Kalender-App abonnierst (zum Beispiel Google Kalender oder Outlook), erhält und speichert dieser Anbieter eine Kopie dessen, was du sehen darfst, nach seiner eigenen Datenschutzerklärung. Wenn du ein Kalender-Konto verbindest (zum Beispiel iCloud oder Nextcloud), tauscht {app} die Termine der gewählten Kalender mit diesem Anbieter aus."
-        },
-        "rights": {
-          "title": "Deine Rechte",
-          "text": "Du kannst deine Daten einsehen, berichtigen und exportieren, dein Konto löschen, der Verarbeitung widersprechen und dich bei einer Datenschutz-Aufsichtsbehörde beschweren."
-        },
-        "operator": {
-          "title": "Vom Betreiber zu ergänzen",
-          "text": "[Zwecke und Rechtsgrundlagen, Speicherdauer, Hosting-Anbieter und weitere Empfänger, Übermittlungen außerhalb der EU, Kontakt für Datenschutzanfragen]"
-        }
-      },
-      "terms": {
-        "title": "Nutzungsbedingungen",
-        "variable": "PUBLIC_BRAND_TERMS_URL",
-        "service": {
-          "title": "Der Dienst",
-          "text": "[Anbieter von {app}] stellt geteilte Kalender mit Berechtigungen pro Termin bereit, nutzbar im Browser und über Kalender-Feeds."
-        },
-        "account": {
-          "title": "Dein Konto",
-          "text": "Mache zutreffende Angaben, schütze dein Passwort und deinen zweiten Faktor und behandle deine Feed-Links wie Passwörter."
-        },
-        "use": {
-          "title": "Zulässige Nutzung",
-          "text": "Keine rechtswidrigen Inhalte, keine Belästigung oder Spam, keine Versuche, auf Daten anderer zuzugreifen oder den Dienst zu stören."
-        },
-        "content": {
-          "title": "Deine Inhalte",
-          "text": "Was du einträgst, bleibt deins und liegt in deiner Verantwortung. Du erlaubst dem Betreiber, es zu speichern und den Personen zu zeigen, mit denen du es teilst."
-        },
-        "plans": {
-          "title": "Tarife und Zahlung",
-          "text": "[Tarife, Preise, Abrechnung und Kündigung, falls kostenpflichtige Tarife angeboten werden]"
-        },
-        "end": {
-          "title": "Ende der Nutzung",
-          "text": "Du kannst dein Konto jederzeit löschen. [Bedingungen, unter denen der Betreiber Konten sperren oder beenden darf]"
-        },
-        "operator": {
-          "title": "Vom Betreiber zu ergänzen",
-          "text": "[Verfügbarkeit, Änderungen dieser Bedingungen, Haftung, anwendbares Recht und Gerichtsstand]"
-        }
-      }
-    }
-  },
   "environment": "Umgebung: {name}",
   "common": {
     "retry": "Erneut versuchen",
@@ -168,7 +65,6 @@
     },
     "allDay": "Ganztägig",
     "busy": "Belegt",
-    "busyCover": "{title} (belegt)",
     "readOnly": "nur lesen",
     "sharedWithMe": "Mit mir geteilt",
     "emptyRange": "Keine Termine in diesem Zeitraum.",
@@ -211,6 +107,7 @@
     },
     "settings": "Kalendereinstellungen",
     "settingsOf": "Einstellungen von {name}",
+    "busyCover": "{title} (belegt)",
     "filteredBy": "Nur Termine in: {categories}"
   },
   "calendarSettings": {
@@ -538,6 +435,16 @@
     "frozenText": "Die Gruppe liegt über ihrem Tariflimit. Bitte den Inhaber der Gruppe, Platz zu schaffen, und versuch es dann erneut.",
     "loadError": "Die Einladung konnte nicht geladen werden."
   },
+  "dataExport": {
+    "title": "Deine Daten",
+    "description": "Lade eine Kopie deines Kontos, deiner Mitgliedschaften, Kalender und Termine herunter (JSON- und iCalendar-Dateien).",
+    "request": "Export erstellen",
+    "again": "Neuen Export erstellen",
+    "pending": "Dein Export wird erstellt. Du kannst diese Seite verlassen.",
+    "ready": "Erstellt am {created}. Du kannst ihn bis {expires} herunterladen.",
+    "download": "Herunterladen ({size})",
+    "failed": "Der Export konnte nicht erstellt werden. Bitte versuche es erneut."
+  },
   "settings": {
     "description": "Verwalte dein Profil, deine Anmeldung und deine Benachrichtigungen.",
     "profile": {
@@ -625,8 +532,8 @@
     "notifications": {
       "title": "Benachrichtigungen",
       "saved": "Benachrichtigungen gespeichert.",
-      "typesTitle": "Was Telegram sendet",
-      "typesDescription": "E-Mails sind davon nicht betroffen.",
+      "typesTitle": "Wo Benachrichtigungen ankommen",
+      "typesDescription": "Die Glocke oben zeigt alle, außer der Zusammenfassung.",
       "modeLabel": "Telegram: {type}",
       "modes": {
         "on": "An",
@@ -634,7 +541,11 @@
         "off": "Aus"
       },
       "types": {
-        "group_invite": "Einladungen in Gruppen"
+        "group_invite": "Einladungen in Gruppen",
+        "event_reminder": "Erinnerungen an Termine",
+        "event_invite": "Einladungen zu Terminen",
+        "event_change": "Änderungen an Terminen, zu denen du eingeladen bist",
+        "digest": "Zusammenfassung der Änderungen"
       },
       "telegram": {
         "title": "Telegram",
@@ -655,6 +566,17 @@
         "unlink": "Verknüpfung aufheben",
         "unlinkedToast": "Die Verknüpfung mit Telegram ist aufgehoben.",
         "unavailable": "Telegram ist auf dieser Instanz nicht eingerichtet. Der Betreiber kann einen Bot hinterlegen."
+      },
+      "email": "E-Mail",
+      "emailAlways": "Immer per E-Mail",
+      "digest": {
+        "title": "Zusammenfassung der Änderungen",
+        "description": "Neue, geänderte und abgesagte Termine in deinen Kalendern, um 6:00 Uhr in deiner Zeitzone. Sie kommt per E-Mail oder Telegram, nicht in der Glocke. Ausgeblendete Kalender sind nicht dabei.",
+        "label": "Wie oft",
+        "off": "Nie",
+        "daily": "Jeden Tag",
+        "weekly": "Jeden Montag",
+        "notInPlan": "Dein Tarif enthält nur die wöchentliche Zusammenfassung."
       }
     }
   },
@@ -676,14 +598,14 @@
       "description": "Willkommen zurück. Melde dich bei deinen Kalendern an.",
       "forgot": "Passwort vergessen?",
       "rememberMe": "Angemeldet bleiben",
-      "rememberMeHint": "Speichert auch deine nächsten 14 Tage auf diesem Gerät, damit du sie offline lesen kannst.",
       "submit": "Anmelden",
       "noAccount": "Neu hier?",
       "register": "Konto erstellen",
       "secondFactorExpired": "Die Anmeldung hat zu lange gedauert. Bitte gib dein Passwort erneut ein.",
       "passkey": "Passkey verwenden",
       "passkeyRefused": "Dieser Passkey ist hier nicht bekannt. Melde dich auf anderem Weg an.",
-      "or": "oder"
+      "or": "oder",
+      "rememberMeHint": "Speichert auch deine nächsten 14 Tage auf diesem Gerät, damit du sie offline lesen kannst."
     },
     "twoFactor": {
       "title": "Zwei-Faktor-Authentifizierung",
@@ -743,7 +665,8 @@
     "logout": {
       "action": "Abmelden",
       "done": "Du bist abgemeldet."
-    }
+    },
+    "repeatPassword": "Passwort wiederholen"
   },
   "validation": {
     "required": "Bitte fülle dieses Feld aus.",
@@ -857,10 +780,10 @@
       "all": "Alle Termine",
       "deleteThis": "Nur diesen Termin löschen",
       "deleteAll": "Alle Termine der Serie löschen",
-      "categoriesHint": "Kategorien gelten für die ganze Serie und können nicht für einen einzelnen Termin geändert werden.",
       "ruleHint": "Eine neue Wiederholungsregel kann nicht für einen einzelnen Termin gelten.",
       "countHint": "Die neue Serie hat {n} Termine, ab diesem gezählt.",
-      "deleteFollowing": "Diesen und alle folgenden Termine löschen"
+      "deleteFollowing": "Diesen und alle folgenden Termine löschen",
+      "categoriesHint": "Kategorien gelten für die ganze Serie und können nicht für einen einzelnen Termin geändert werden."
     },
     "warnings": {
       "shifted": "{requested} gibt es an diesem Tag nicht (Zeitumstellung); der Termin wurde auf {resolved} gelegt.",
@@ -944,12 +867,6 @@
         "count": "Gib eine ganze Zahl von 1 bis 5000 ein."
       }
     }
-  },
-  "offline": {
-    "title": "Keine Verbindung",
-    "text": "Deine nächsten Tage, Stand {time}. Änderungen sind gerade nicht möglich.",
-    "empty": "Keine Termine in den gespeicherten Tagen.",
-    "untitled": "Termin ohne Titel"
   },
   "permissions": {
     "tabs": {
@@ -1044,6 +961,167 @@
       "unknown": "Schritt „{kind}“."
     },
     "busyPreview": "Wer „Nur belegt“ hat, sieht „{title}“ statt des Titels und keine Details."
+  },
+  "reminders": {
+    "title": "Meine Erinnerungen",
+    "private": "Nur du bekommst sie.",
+    "series": "Nur du bekommst sie, für jedes Datum dieses Termins.",
+    "add": "Erinnerung hinzufügen",
+    "addPlaceholder": "Erinnerung hinzufügen",
+    "remove": "Entfernen: {reminder}",
+    "atStart": "Zum Beginn",
+    "minutes": "1 Minute vorher | {n} Minuten vorher",
+    "hours": "1 Stunde vorher | {n} Stunden vorher",
+    "days": "1 Tag vorher | {n} Tage vorher",
+    "weeks": "1 Woche vorher | {n} Wochen vorher",
+    "sameDay": "Am selben Tag um {time}",
+    "dayBefore": "Am Vortag um {time}",
+    "daysBefore": "{n} Tage vorher um {time}",
+    "where": "Wie Erinnerungen ankommen"
+  },
+  "notifications": {
+    "title": "Benachrichtigungen",
+    "open": "Benachrichtigungen",
+    "openUnread": "Benachrichtigungen, {n} ungelesen",
+    "unreadMark": "(ungelesen)",
+    "empty": "Nichts Neues.",
+    "failed": "Benachrichtigungen konnten nicht geladen werden.",
+    "readAll": "Alle als gelesen markieren",
+    "settings": "Einstellungen für Benachrichtigungen"
+  },
+  "attendees": {
+    "title": "Teilnehmende",
+    "yourAnswer": "Deine Antwort",
+    "answers": {
+      "accepted": "Ja",
+      "tentative": "Vielleicht",
+      "declined": "Nein"
+    },
+    "status": {
+      "needs_action": "Noch keine Antwort",
+      "accepted": "Zugesagt",
+      "tentative": "Vielleicht",
+      "declined": "Abgesagt"
+    },
+    "optionalMark": "(optional)",
+    "remove": "{name} entfernen",
+    "invite": "Einladen",
+    "person": "Person",
+    "personPlaceholder": "Person aus deinen Gruppen wählen",
+    "hint": "Die Einladung gilt für den ganzen Termin mit allen Wiederholungen. Wer ihn noch nicht sieht, darf ihn dadurch ansehen.",
+    "optional": "Teilnahme ist optional",
+    "errors": {
+      "cannotShare": "Diese Person sieht den Termin nicht, und du darfst ihn nicht freigeben. Frag jemanden, der den Kalender verwaltet."
+    }
+  },
+  "legal": {
+    "label": "Rechtliches",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz",
+    "terms": "Nutzungsbedingungen",
+    "support": "Support",
+    "agreement": "Mit dem Erstellen eines Kontos stimmst du den {terms} zu und nimmst die {privacy} zur Kenntnis.",
+    "termsLink": "Nutzungsbedingungen",
+    "privacyLink": "Datenschutzerklärung",
+    "help": "Hilfe",
+    "external": "Der Betreiber von {app} veröffentlicht diese Seite auf seiner eigenen Website:",
+    "contact": "Kontakt:",
+    "template": {
+      "title": "Vorlage",
+      "text": "Der Betreiber dieser {app}-Instanz hat diese Seite noch nicht veröffentlicht. Dies ist eine minimale Vorlage, die zeigt, was hierher gehört. Betreiber: Veröffentlicht eure eigene Seite und setzt"
+    },
+    "pages": {
+      "imprint": {
+        "title": "Impressum",
+        "variable": "PUBLIC_BRAND_IMPRINT_URL",
+        "provider": {
+          "title": "Anbieter",
+          "text": "[Name der Person oder des Unternehmens, die diesen Dienst betreiben] · [Postanschrift]"
+        },
+        "contact": {
+          "title": "Kontakt",
+          "text": "[E-Mail-Adresse] · [Telefonnummer, falls erforderlich]"
+        },
+        "register": {
+          "title": "Registereintrag und USt-IdNr.",
+          "text": "[Handelsregister, Registernummer und Umsatzsteuer-Identifikationsnummer, soweit vorhanden]"
+        },
+        "responsible": {
+          "title": "Verantwortlich für den Inhalt",
+          "text": "[Name und Anschrift der für den Inhalt verantwortlichen Person]"
+        }
+      },
+      "privacy": {
+        "title": "Datenschutzerklärung",
+        "variable": "PUBLIC_BRAND_PRIVACY_URL",
+        "controller": {
+          "title": "Verantwortlicher",
+          "text": "[Name und Kontaktdaten des Betreibers von {app}; Datenschutzbeauftragte, falls benannt]"
+        },
+        "data": {
+          "title": "Was {app} speichert",
+          "text": "Dein Konto (E-Mail-Adresse, Anzeigename, Passwort-Hash, Einstellungen der Zwei-Faktor-Anmeldung, Sprache und Zeitzone); die Kalender, Termine, Berechtigungen, Mitgliedschaften und Einladungen, die du anlegst oder die mit dir geteilt werden; geheime Links zu deinen persönlichen Kalender-Feeds; die Adressen externer Kalender, die du abonnierst; Server, Benutzername und verschlüsseltes Passwort verbundener Kalender-Konten; Namen und Nutzungszeiten deiner App-Passwörter und API-Tokens; Sicherheitsaufzeichnungen wie Anmeldungen und den Änderungsverlauf geteilter Kalender."
+        },
+        "cookies": {
+          "title": "Cookies und Browser-Speicher",
+          "text": "Ein Sitzungs-Cookie hält dich angemeldet. Deine Wahl von Sprache und Design sowie ausgeblendete Hinweise werden in deinem Browser gespeichert. {app} verwendet keine Tracking- oder Werbe-Cookies."
+        },
+        "emails": {
+          "title": "E-Mails und Nachrichten",
+          "text": "{app} sendet E-Mails, um deine Adresse zu bestätigen, dein Passwort zurückzusetzen und dir Einladungen zuzustellen. Wenn du einen Telegram-Chat verknüpfst, gehen Benachrichtigungen auch dorthin; Telegram erhält dann ihren Text und die Kennung deines Chats, es gilt die Datenschutzerklärung von Telegram."
+        },
+        "calendarApps": {
+          "title": "Verbundene Kalender-Apps",
+          "text": "Wenn du einen Feed in einer anderen Kalender-App abonnierst (zum Beispiel Google Kalender oder Outlook), erhält und speichert dieser Anbieter eine Kopie dessen, was du sehen darfst, nach seiner eigenen Datenschutzerklärung. Wenn du ein Kalender-Konto verbindest (zum Beispiel iCloud oder Nextcloud), tauscht {app} die Termine der gewählten Kalender mit diesem Anbieter aus."
+        },
+        "rights": {
+          "title": "Deine Rechte",
+          "text": "Du kannst deine Daten einsehen, berichtigen und exportieren, dein Konto löschen, der Verarbeitung widersprechen und dich bei einer Datenschutz-Aufsichtsbehörde beschweren."
+        },
+        "operator": {
+          "title": "Vom Betreiber zu ergänzen",
+          "text": "[Zwecke und Rechtsgrundlagen, Speicherdauer, Hosting-Anbieter und weitere Empfänger, Übermittlungen außerhalb der EU, Kontakt für Datenschutzanfragen]"
+        }
+      },
+      "terms": {
+        "title": "Nutzungsbedingungen",
+        "variable": "PUBLIC_BRAND_TERMS_URL",
+        "service": {
+          "title": "Der Dienst",
+          "text": "[Anbieter von {app}] stellt geteilte Kalender mit Berechtigungen pro Termin bereit, nutzbar im Browser und über Kalender-Feeds."
+        },
+        "account": {
+          "title": "Dein Konto",
+          "text": "Mache zutreffende Angaben, schütze dein Passwort und deinen zweiten Faktor und behandle deine Feed-Links wie Passwörter."
+        },
+        "use": {
+          "title": "Zulässige Nutzung",
+          "text": "Keine rechtswidrigen Inhalte, keine Belästigung oder Spam, keine Versuche, auf Daten anderer zuzugreifen oder den Dienst zu stören."
+        },
+        "content": {
+          "title": "Deine Inhalte",
+          "text": "Was du einträgst, bleibt deins und liegt in deiner Verantwortung. Du erlaubst dem Betreiber, es zu speichern und den Personen zu zeigen, mit denen du es teilst."
+        },
+        "plans": {
+          "title": "Tarife und Zahlung",
+          "text": "[Tarife, Preise, Abrechnung und Kündigung, falls kostenpflichtige Tarife angeboten werden]"
+        },
+        "end": {
+          "title": "Ende der Nutzung",
+          "text": "Du kannst dein Konto jederzeit löschen. [Bedingungen, unter denen der Betreiber Konten sperren oder beenden darf]"
+        },
+        "operator": {
+          "title": "Vom Betreiber zu ergänzen",
+          "text": "[Verfügbarkeit, Änderungen dieser Bedingungen, Haftung, anwendbares Recht und Gerichtsstand]"
+        }
+      }
+    }
+  },
+  "offline": {
+    "title": "Keine Verbindung",
+    "text": "Deine nächsten Tage, Stand {time}. Änderungen sind gerade nicht möglich.",
+    "empty": "Keine Termine in den gespeicherten Tagen.",
+    "untitled": "Termin ohne Titel"
   },
   "trial": {
     "daysLeft": "Pro-Testphase: noch {n} Tag | Pro-Testphase: noch {n} Tage",
@@ -1543,31 +1621,6 @@
     "linkUnknown": "Unter dieser Adresse gibt es keinen aktiven geteilten Kalender.",
     "doneTitle": "Meldung gesendet",
     "doneText": "Danke. Der Betreiber prüft den Kalender."
-  },
-  "attendees": {
-    "title": "Teilnehmende",
-    "yourAnswer": "Deine Antwort",
-    "answers": {
-      "accepted": "Ja",
-      "tentative": "Vielleicht",
-      "declined": "Nein"
-    },
-    "status": {
-      "needs_action": "Noch keine Antwort",
-      "accepted": "Zugesagt",
-      "tentative": "Vielleicht",
-      "declined": "Abgesagt"
-    },
-    "optionalMark": "(optional)",
-    "remove": "{name} entfernen",
-    "invite": "Einladen",
-    "person": "Person",
-    "personPlaceholder": "Person aus deinen Gruppen wählen",
-    "hint": "Die Einladung gilt für den ganzen Termin mit allen Wiederholungen. Wer ihn noch nicht sieht, darf ihn dadurch ansehen.",
-    "optional": "Teilnahme ist optional",
-    "errors": {
-      "cannotShare": "Diese Person sieht den Termin nicht, und du darfst ihn nicht freigeben. Frag jemanden, der den Kalender verwaltet."
-    }
   },
   "icsSubscriptions": {
     "title": "Abonnierte Kalender",

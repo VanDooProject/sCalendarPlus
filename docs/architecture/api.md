@@ -128,25 +128,25 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 
 | Resource | Endpoints |
 |---|---|
-| **Me** | `GET/PATCH /me`, `GET/POST /me/two-factor…` (§3.2), `GET /me/entitlements` (`{ plan, trialEndsAt, limits }`, null = unlimited; implemented — usage counts later), `DELETE /me` (MVP, 14-day grace), `GET /me/export` (v1, GDPR, async job) |
+| **Me** | `GET/PATCH /me`, `GET/POST /me/two-factor…` (§3.2), `GET /me/entitlements` (`{ plan, trialEndsAt, limits }`, null = unlimited; implemented — usage counts later), `DELETE /me` (MVP, 14-day grace), `GET/POST /me/export`, `GET /me/export/download` (GDPR, async job, implemented) |
 | **Groups** | `GET/POST /groups`, `GET/PATCH/DELETE /groups/{id}`, `GET /groups/{id}/members`, `PATCH/DELETE /groups/{id}/members/{userId}`, `POST /groups/{id}/invites`, `GET /groups/{id}/invites`, `DELETE /invites/{id}`, `POST /invites/preview` and `POST /invites/accept` (`{ token }` in the body, not the path or query: keeps tokens out of access logs), `POST /groups/{id}/transfer` (billing owner); leaving = `DELETE /groups/{id}/members/{myUserId}` |
 | **Calendars** | `GET /calendars` (all visible, with `myLevel`), `POST /calendars`, `GET/PATCH/DELETE /calendars/{id}`, `POST /calendars/{id}/transfer`, `POST /calendars/{id}/archive` |
 | **Calendar grants** | `GET/POST /calendars/{id}/grants`, `PATCH/DELETE /calendars/{id}/grants/{grantId}` |
 | **Share links** | `GET/POST /calendars/{id}/share-links`, `DELETE /share-links/{id}` (implemented, M4, see "Share links") |
 | **Administration** | `/admin/*` (admins of the instance), `POST /abuse-reports` (anonymous) (implemented, M8, see "Administration") |
-| **My calendar prefs** | `GET /me/calendar-prefs`, `GET/PUT /calendars/{id}/prefs` (hidden, color; implemented M3, default reminders with reminders); `GET/PUT /me/event-filter` (categories) |
+| **My calendar prefs** | `GET /me/calendar-prefs`, `GET/PUT /calendars/{id}/prefs` (hidden, color; implemented M3, default reminders later); `GET/PUT /me/event-filter` (categories) |
 | **Events** | `GET /events?from&to&calendarIds&expand=occurrences` (window), `POST /events`, `GET/PATCH/DELETE /events/{id}`, `POST /events/{id}/move` (`{targetCalendarId}`, permissions §4.6, implemented), `GET /events/search?q=&limit=` and `GET /events/categories` (only `Le ≥ read`; implemented, see "Search and categories") |
 | **Occurrences** | `PATCH /events/{id}/occurrences/{recurrenceId}` (this), `POST /events/{id}/split` (this and following), `DELETE /events/{id}/occurrences/{recurrenceId}` (implemented, see "Recurring events") |
 | **Event overrides** | `GET /events/{id}/overrides`, `PUT /events/{id}/overrides` (replace full set, atomic), `GET /events/{id}/access/explain?userId=` (implemented); `GET /events/{id}/access` (my level + capabilities, later) |
+| **Reminders** | `GET/PUT /events/{id}/reminders` (mine; implemented, see "Reminders") |
 | **Attendees/RSVP** | `GET/POST /events/{id}/attendees`, `DELETE /events/{id}/attendees/{userId}`, `POST /events/{id}/rsvp` (implemented) |
-| **Reminders** | `GET/PUT /events/{id}/reminders` (mine) |
 | **Revisions** (v1) | `GET /events/{id}/revisions`, `POST /events/{id}/revisions/{rev}/restore` |
 | **Availability** (v1) | `POST /availability` (principals + window → busy blocks, respecting permissions) |
 | **Feeds** | `GET/POST /feed-tokens`, `POST /feed-tokens/rotate-all`, `GET/PATCH/DELETE /feed-tokens/{id}`, `POST /feed-tokens/{id}/rotate` (implemented, M4); the feeds themselves are `GET /ical/v1/{token}.ics` and `GET /ical/v1/s/{token}.ics` (outside `/api/v1`, see "Feeds") |
 | **ICS upload** (MVP) | `POST /calendars/{id}/ics-upload?dryRun=true\|false` (implemented, M4, see "ICS upload") |
 | **Imports** (v1) | `GET/POST /calendars/{id}/import-sources`, `GET/PATCH/DELETE /import-sources/{id}`, `POST /import-sources/{id}/dry-run`, `POST /import-sources/{id}/run`, `GET /import-sources/{id}/runs`, `GET /import-candidates?state=pending`, `POST /import-candidates/decide` (bulk) |
 | **Changes** (later, with CalDAV/native apps) | `GET /changes?since={seq}&calendarIds=` (incremental sync; must also emit deletes when an event becomes `none` for the caller) |
-| **Notifications** (v1) | `GET /notifications`, `POST /notifications/read`, `PUT /me/push-subscriptions` |
+| **Notifications** (v1) | `GET /notifications`, `POST /notifications/read` (implemented, see "Notifications in the app"); `PUT /me/push-subscriptions` |
 | **Notification settings** | `GET/PATCH /me/notifications`, `POST/DELETE /me/telegram/link`, `POST /me/telegram/test` (implemented, see "Notification settings and Telegram") |
 | **API tokens** (v1) | `GET/POST /api-tokens`, `DELETE /api-tokens/{id}` (implemented, §3.3) |
 | **Webhooks** (v1) | `GET/POST /webhooks`, `PATCH/DELETE /webhooks/{id}`, `GET /webhooks/{id}/deliveries`, `POST /webhooks/{id}/test` |
@@ -163,15 +163,39 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 
 ### Notification settings and Telegram
 
-Notifications go through `IUserNotifier` (`Application/Notifications`) to every registered `INotificationChannel`: email (confirmed addresses) and Telegram (linked chat, type not turned off). Both work without the other. Account emails (confirm address, reset password) are not notifications and never go to Telegram.
+Notifications go through `IUserNotifier` (`Application/Notifications`) to every registered `INotificationChannel`: the list in the app (always), email (confirmed addresses, type not turned off) and Telegram (linked chat, type not turned off). Each works without the others. Group invites have their own email, which also goes to addresses without an account, so the email channel skips that type. Account emails (confirm address, reset password) are not notifications and never go to Telegram.
 
-- `GET /me/notifications` → `{ telegram: { available, linked, chatName, linkedAt }, types: [{ type, telegram }] }` with an `ETag` of the types only. `available`: the instance has a bot token and an `https` public URL. `type`: `group_invite`; `telegram`: `on`, `silent` (no sound), `off`.
-- `PATCH /me/notifications { types: [{ type, telegram }] }` changes the listed types (`If-Match` as usual; unknown values → `400`).
+- `GET /me/notifications` → `{ telegram: { available, linked, chatName, linkedAt }, types: [{ type, telegram, email }], digest }` with an `ETag` that does not cover the chat. `available`: the instance has a bot token and an `https` public URL. `type`: `group_invite`, `event_reminder`, `event_invite`, `event_change`, `digest`; `telegram`: `on`, `silent` (no sound), `off`; `email`: `true`, `false`, or `null` when its email cannot be turned off (`group_invite`).
+- `PATCH /me/notifications { types?: [{ type, telegram?, email? }], digest? }` changes the listed types and members (`If-Match` as usual; unknown values → `400`).
 - `POST /me/telegram/link` → `{ url, groupUrl, command, botUsername, expiresAt }`: one-time deep links (15 minutes, a new one replaces the old) for the private chat or a group. Opening one sends `/start <code>` to the bot, which links the chat. No bot → `409 conflict`, Telegram unreachable → `503`. `DELETE` unlinks; so does `/stop` in the chat (in a group: for everyone who linked it), and blocking or removing the bot when the next message fails.
 - `POST /me/telegram/test` → `202`, queues a test message (`409` without a chat).
 - `POST /telegram/webhook` (anonymous, not in the OpenAPI document): called by Telegram, authenticated by the header `X-Telegram-Bot-Api-Secret-Token`, which is derived from the bot token. Wrong secret → `401`, no bot → `404`.
 
 Links in messages are plain links: the reader has to be signed in. Linking and unlinking are audited (`user.telegram_linked`, `user.telegram_unlinked`).
+
+### Digests
+
+`digest` is `off` (default), `daily` or `weekly` (Mondays), sent at 06:00 in the user's time zone. Free has weekly only: `daily` → `402 feature_not_in_plan` (`feature: daily_digest`), and after a downgrade daily ones are sent weekly.
+
+- Contents: events added, changed, cancelled or deleted since the last digest, in calendars the user sees and has not hidden, plus events shared with them. Past events and events they added themselves are left out. At most 40 are listed, the rest is counted.
+- Whether the user may read an event (`read`) is decided when the digest is built. No changes → nothing is sent.
+- Sent through `IUserNotifier` as type `digest`, by email and Telegram. The list in the app leaves it out, because access to the events it names could not be checked again when it is read.
+
+### Notifications in the app
+
+- `GET /notifications` → `{ items: [{ id, type, title, text, link, createdAt, read }], nextCursor, unread }`, newest first. `title` and `text` are in the user's language at the time of sending, `link` is a path of the web app, `unread` counts all unread ones up to 100.
+- Notifications about an event are left out, and not counted, while the user cannot read the event (level below `read`, or deleted). A page can therefore be shorter than `limit`.
+- `POST /notifications/read` with `{ ids }` or `{ upTo }` (that one and all older ones) → `204`.
+- Deleted after 90 days.
+
+### Reminders
+
+`GET /events/{id}/reminders` → `{ eventId, minutesBefore: [10, 60] }`, `PUT` with `{ minutesBefore }` replaces them. They belong to the caller, need `read` on the event (`free_busy` → `403`) and are not visible to anyone else. They apply to every occurrence of a series and continue on the new series after a split.
+
+- At most 5 per event, `0` to `40320` minutes (4 weeks) before the start. All-day events start at midnight in the user's time zone and also take `-1439` to `-1`: `900` is 09:00 the day before, `-540` is 09:00 on the day. Anything else → `400`.
+- Reminders go through `IUserNotifier` as type `event_reminder`, so the notification settings decide where they arrive.
+- Access, title and times are looked up when the reminder is sent. Who cannot read the event at that moment gets nothing, but keeps the setting.
+- Several reminders of one person that are due together for the same occurrence are sent as one. After an outage, reminders of occurrences that started more than 10 minutes ago are dropped.
 
 ### Groups (implemented, M1)
 
@@ -213,6 +237,14 @@ Use cases: `Application/Calendars/CalendarService`; access decisions only throug
   - Lifecycle: removing or lowering a grant revokes the individual event shares of the people who lose level through it (permissions.md §4.6, `EventShareRevocation`); optional `?revokeEventShares=false` on `PATCH`/`DELETE` keeps them.
 - `acl_version`: `calendars.acl_version` is bumped by changes of `groupRoleDefaults`, the `creators*` settings and every grant change; a grant change also bumps the `acl_version` of the user or group it names, a change of `groupRoleDefaults` that of the owning group (`AclVersions`). Creating a calendar bumps its owner's (user or group) `acl_version`; deleting one bumps the owner's and those of the users and groups its grants and its events' overrides named (their calendar lists and "Shared with me" change). The full list of mutations and what each bumps: [M2 review](../reviews/2026-10-m2-review.md#2-mutation-paths-change-log-and-acl_version).
 - Audit (resource `calendar`, subject = the plan subject): `calendar.created`, `calendar.updated` (before/after; permission settings under `aclRelevant`), `calendar.deleted`, `calendar.transferred` (before/after `{ owner, frozen, groupRoleDefaults }`, subject = the new plan subject), `calendar.grant.created`, `calendar.grant.updated`, `calendar.grant.removed` (before/after `{ grantId, principal, level }`), `calendar.grant.removed_with_group` (the named group was deleted).
+
+### Personal data export (implemented, M7)
+
+`POST /me/export` → `202 { status, requestedAt, completedAt, expiresAt, size }` queues the export (GDPR Art. 15 and 20); while one is pending it answers with that one, otherwise it replaces the previous export. `GET /me/export` → the same, `status` = `none` | `pending` | `ready` | `failed` (after 3 attempts). `GET /me/export/download` → the zip (`no-store`; `404` unless ready). An export is deleted 7 days after it was built. Requests and downloads are audited (`user.data_export_requested`, `user.data_export_downloaded`).
+
+- **Contents** (`Application/Accounts/DataExportBuilder`, run by the worker as `data_export.build`): `data.json` and one `calendars/{name}-{id}.ics` per calendar with `read` or above, plus `calendars/shared-with-me.ics`. `data.json` has `formatVersion`, `createdAt`, one member per registered section and `events`.
+- **Sections** (`IDataExportSection`): `account`, `activity` (audit entries by the user or about the account, without before/after snapshots), `sessions` (sign-in time, last use, browser), `passkeys` (name, creation date), `groups` (own memberships only), `groupInvites`, `calendars` (level, personal overlay; sharing only with `manage`), `feedLinks`, `shareLinks`, `telegram` (linked chat and notification settings), `emailNotifications` (types turned off, digest), `eventInvitations` (own invitations and answers), `reminders`, `apiTokens`, `appPasswords`, `calDavAccounts` (with their linked calendars), `icsSubscriptions` (only the host of the address), `categoryFilter`. Reminders set in calendar apps are in `events` (`myCalendarAppReminders`), because apps repeat the title in them; `notifications` leaves out those about events the user can no longer read, as the app does, and has no links, since that of a group invite holds its secret. Secrets and their hashes never appear. **A feature that stores personal data registers a section in the same PR.**
+- **Events** go through the permission engine as the user (`EventQueryService`) and only with level `read` or above. Busy-only events of others are left out completely. Events the user created but can no longer read (e.g. after leaving a group) are listed with id and creation time only, in `createdEventsWithoutAccess`: others may have changed them since.
 
 ### My calendar prefs (implemented, M3)
 
@@ -286,6 +318,8 @@ Internal users only (`Application/Events/EventAttendeeService`). An invitation c
 - `POST /events/{id}/rsvp` `{ response: accepted | declined | tentative }` → the list; can be repeated, also in frozen calendars. `404` when not invited.
 
 Attendees are not part of the event representation and do not change its `ETag`. Changing the event's time keeps the answers.
+
+Notifications (`IUserNotifier`): the invited person gets `event_invite`. Everyone invited who has not declined gets `event_change` when the time, repetition or location of the event or of one date changes, or when it is cancelled or deleted. Whoever made the change gets nothing, and nothing is sent for past events, moves to another calendar or people who can no longer read the event. Changes from CalDAV clients count too, except those of single dates of a series; changes by a calendar subscription do not.
 
 ### Event representation (excerpt)
 

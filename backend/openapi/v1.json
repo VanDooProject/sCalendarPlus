@@ -677,6 +677,107 @@
         ]
       }
     },
+    "/api/v1/me/export": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "State of my personal data export",
+        "operationId": "GetDataExport",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Request a personal data export (built in the background)",
+        "description": "Replaces a finished export; while one is pending, answers with that one. The zip holds data.json and one .ics file per calendar and can be downloaded for 7 days.",
+        "operationId": "RequestDataExport",
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/export/download": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Download my finished export (zip)",
+        "description": "404 unless the export is ready and not expired.",
+        "operationId": "DownloadDataExport",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/two-factor": {
       "get": {
         "tags": [
@@ -4398,6 +4499,109 @@
         ]
       }
     },
+    "/api/v1/events/{id}/reminders": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "My reminders of the event (event level read)",
+        "operationId": "GetEventReminders",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventRemindersResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Replace my reminders of the event (event level read)",
+        "description": "Only for me, for every occurrence of a series. My notification settings decide where reminders arrive. Nothing is sent once I can no longer read the event.",
+        "operationId": "ReplaceEventReminders",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceRemindersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventRemindersResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/events/{id}/attendees": {
       "get": {
         "tags": [
@@ -5405,7 +5609,7 @@
           "Notifications"
         ],
         "summary": "My notification settings and linked Telegram chat (with ETag)",
-        "description": "telegram.available: the instance has a Telegram bot. The ETag covers the types only, not the chat.",
+        "description": "telegram.available: the instance has a Telegram bot. The ETag does not cover the chat.",
         "operationId": "GetNotificationSettings",
         "responses": {
           "200": {
@@ -5439,8 +5643,8 @@
         "tags": [
           "Notifications"
         ],
-        "summary": "Change how notification types arrive in Telegram (requires If-Match)",
-        "description": "Only the listed types change. telegram: on, silent (no sound) or off. Emails are not affected.",
+        "summary": "Change which notification types arrive by email and in Telegram (requires If-Match)",
+        "description": "Only the listed types change. telegram: on, silent (no sound) or off. email: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.",
         "operationId": "UpdateNotificationSettings",
         "parameters": [
           {
@@ -5565,6 +5769,100 @@
         "responses": {
           "202": {
             "description": "Accepted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "My notifications, newest first",
+        "description": "Kept for 90 days. Those about an event I can no longer read are left out, so a page can be shorter than its limit although nextCursor is set.",
+        "operationId": "ListNotifications",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/read": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Mark notifications as read (idempotent)",
+        "description": "Either ids, or upTo: that notification and all older ones.",
+        "operationId": "MarkNotificationsRead",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkNotificationsReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "default": {
             "description": "Error (RFC 9457 problem details with a stable `code`).",
@@ -7558,6 +7856,49 @@
           }
         }
       },
+      "DataExportResponse": {
+        "required": [
+          "status",
+          "requestedAt",
+          "completedAt",
+          "expiresAt",
+          "size"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "size": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "EnableTwoFactorRequest": {
         "required": [
           "code",
@@ -7877,6 +8218,26 @@
             ],
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "EventRemindersResponse": {
+        "required": [
+          "eventId",
+          "minutesBefore"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minutesBefore": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
             }
           }
         }
@@ -9235,6 +9596,29 @@
           }
         }
       },
+      "MarkNotificationsReadRequest": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "maxItems": 200,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "upTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "MemberListResponse": {
         "required": [
           "items",
@@ -9360,10 +9744,77 @@
           }
         }
       },
+      "NotificationListResponse": {
+        "required": [
+          "items",
+          "nextCursor",
+          "unread"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationResponse"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unread": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "NotificationResponse": {
+        "required": [
+          "id",
+          "type",
+          "title",
+          "text",
+          "link",
+          "createdAt",
+          "read"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "read": {
+            "type": "boolean"
+          }
+        }
+      },
       "NotificationSettingsResponse": {
         "required": [
           "telegram",
-          "types"
+          "types",
+          "digest"
         ],
         "type": "object",
         "properties": {
@@ -9375,13 +9826,17 @@
             "items": {
               "$ref": "#/components/schemas/NotificationTypeResponse"
             }
+          },
+          "digest": {
+            "type": "string"
           }
         }
       },
       "NotificationTypeResponse": {
         "required": [
           "type",
-          "telegram"
+          "telegram",
+          "email"
         ],
         "type": "object",
         "properties": {
@@ -9390,6 +9845,35 @@
           },
           "telegram": {
             "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "NotificationTypeUpdate": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "telegram": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -9837,6 +10321,21 @@
             ],
             "items": {
               "$ref": "#/components/schemas/OverrideRequest"
+            }
+          }
+        }
+      },
+      "ReplaceRemindersRequest": {
+        "required": [
+          "minutesBefore"
+        ],
+        "type": "object",
+        "properties": {
+          "minutesBefore": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
             }
           }
         }
@@ -10630,9 +11129,6 @@
         }
       },
       "UpdateNotificationSettingsRequest": {
-        "required": [
-          "types"
-        ],
         "type": "object",
         "properties": {
           "types": {
@@ -10642,8 +11138,14 @@
               "array"
             ],
             "items": {
-              "$ref": "#/components/schemas/NotificationTypeResponse"
+              "$ref": "#/components/schemas/NotificationTypeUpdate"
             }
+          },
+          "digest": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

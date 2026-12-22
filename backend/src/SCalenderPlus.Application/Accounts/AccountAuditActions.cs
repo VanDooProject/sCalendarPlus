@@ -25,6 +25,8 @@ public static class AccountAuditActions
     public const string PasskeyAdded = "user.passkey_added";
     public const string PasskeyRemoved = "user.passkey_removed";
     public const string ProfileUpdated = "user.profile_updated";
+    public const string DataExportRequested = "user.data_export_requested";
+    public const string DataExportDownloaded = "user.data_export_downloaded";
     public const string Suspended = "user.suspended";
     public const string Unsuspended = "user.unsuspended";
     public const string AdminGranted = "user.admin_granted";

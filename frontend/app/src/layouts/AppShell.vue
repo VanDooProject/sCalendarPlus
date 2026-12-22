@@ -12,6 +12,7 @@ import OfflineAgenda from '@/components/calendar/OfflineAgenda.vue'
 import EnvironmentBadge from '@/components/EnvironmentBadge.vue'
 import LegalLinks from '@/components/LegalLinks.vue'
 import LocaleMenu from '@/components/LocaleMenu.vue'
+import NotificationMenu from '@/components/NotificationMenu.vue'
 import SkipLink from '@/components/SkipLink.vue'
 import ThemeMenu from '@/components/ThemeMenu.vue'
 import TrialNotice from '@/components/TrialNotice.vue'
@@ -83,7 +84,9 @@ onBeforeUnmount(() => window.removeEventListener('online', onOnline))
           <TrialNotice v-if="user" />
           <EnvironmentBadge />
           <EventSearch v-if="user" />
-          <LocaleMenu />
+          <NotificationMenu v-if="user" />
+          <!-- No room on phones; signed-in users also find the language in their profile. -->
+          <div :class="user && 'hidden sm:block'"><LocaleMenu /></div>
           <ThemeMenu />
           <span class="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
           <UserMenu v-if="user" :user="user" />

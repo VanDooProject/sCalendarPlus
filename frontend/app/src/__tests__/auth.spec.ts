@@ -156,11 +156,13 @@ describe('register', () => {
     await type('register-name', ' Mia ')
     await type('register-email', 'new@example.test')
     await type('register-password', 'a long passphrase')
+    await type('register-confirm', 'a long passphrase')
     await submit('register-form')
     server.events.removeAllListeners()
 
     expect(byTestId('register-done').textContent).toContain('new@example.test')
     expect(body).toMatchObject({ displayName: 'Mia', email: 'new@example.test', locale: 'en' })
+    expect(body).not.toHaveProperty('confirm')
     expect(mockAuth.signedIn).toBe(false)
     expect(byTestId('register-to-login').getAttribute('href')).toBe('/login?next=/invite?token=abc')
     expect(router.currentRoute.value.name).toBe('register')
@@ -171,9 +173,35 @@ describe('register', () => {
     await type('register-name', 'Mia')
     await type('register-email', 'new@example.test')
     await type('register-password', 'short')
+    await type('register-confirm', 'short')
     await submit('register-form')
 
     expect(fieldErrors()).toEqual(['Use at least 10 characters.'])
+  })
+
+  it('asks to repeat the password before calling the api', async () => {
+    let calls = 0
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.endsWith('/auth/register')) calls++
+    })
+    await mountApp('/register')
+    await type('register-name', 'Mia')
+    await type('register-email', 'new@example.test')
+    await type('register-password', 'a long passphrase')
+    await submit('register-form')
+    expect(fieldErrors()).toEqual(['Please fill in this field.'])
+
+    await type('register-confirm', 'a different one')
+    await submit('register-form')
+    expect(fieldErrors()).toEqual(["The passwords don't match."])
+    expect(document.activeElement).toBe(byTestId('register-confirm'))
+    expect(calls).toBe(0)
+
+    await type('register-confirm', 'a long passphrase')
+    await submit('register-form')
+    expect(byTestId('register-done')).toBeTruthy()
+    expect(calls).toBe(1)
+    server.events.removeAllListeners()
   })
 
   it('shows field errors of the problem response', async () => {
@@ -195,6 +223,7 @@ describe('register', () => {
     await type('register-name', 'Mia')
     await type('register-email', 'mia@trash.test')
     await type('register-password', 'a long passphrase')
+    await type('register-confirm', 'a long passphrase')
     await submit('register-form')
 
     expect(fieldErrors()).toEqual(['Use a permanent email address.'])
