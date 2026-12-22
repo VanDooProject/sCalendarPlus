@@ -14,7 +14,16 @@ public static class BookingErrors
     /// <summary><c>409 conflict</c>: someone else was faster, or the calendar changed.</summary>
     public static AppException SlotTaken() => new(ErrorCodes.Conflict, "This time is no longer available. Pick another one.");
 
+    /// <summary><c>503</c>: the page's remote calendar gives no answer or is disconnected; guests don't learn which.</summary>
+    public static AppException RemoteUnavailable() => new(ErrorCodes.ServiceUnavailable, "The calendar cannot be reached at the moment. Try again later.");
+
+    /// <summary><c>409 conflict</c>: we have no access to the event any more.</summary>
+    public static AppException RemoteDisconnected() => new(ErrorCodes.Conflict, "This appointment can no longer be cancelled online. Contact the host.");
+
     public static AppException AlreadyStarted() => new(ErrorCodes.Conflict, "The appointment has already started and can no longer be cancelled.");
+
+    /// <summary><c>429 rate_limited</c>: <see cref="BookingPrivacyOptions.MaxPerIpPerDay"/>.</summary>
+    public static AppException TooManyBookings() => new(ErrorCodes.RateLimited, "Too many appointments were booked from this connection today. Try again tomorrow or contact the host.");
 
     public static AppException TooManyPages() =>
         new(ErrorCodes.Conflict, $"A calendar can have at most {Core.Bookings.BookingPage.MaxPagesPerCalendar} booking pages.");
@@ -43,4 +52,7 @@ public static class BookingAuditActions
     public const string PageDeleted = "booking_page.deleted";
     public const string Booked = "booking.created";
     public const string Cancelled = "booking.cancelled";
+    public const string CustomerMarked = "booking.customer_marked";
+    public const string CustomerEnded = "booking.customer_ended";
+    public const string GuestDataDeleted = "booking.guest_data_deleted";
 }

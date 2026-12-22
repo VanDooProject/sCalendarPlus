@@ -26,6 +26,10 @@ public sealed partial class BookingPage
     public const int MaxHorizonDays = 365;
     public const int MaxBookingsPerDay = 1000;
     public const int MaxBusyCalendars = 20;
+    public const int MinGuestDataDays = 1;
+    public const int MaxGuestDataDays = 1095;
+    public const int ControllerMaxLength = 300;
+    public const int PrivacyUrlMaxLength = 500;
 
     /// <summary>Abuse limit, not a plan limit.</summary>
     public const int MaxPagesPerCalendar = 50;
@@ -89,8 +93,29 @@ public sealed partial class BookingPage
     /// </summary>
     public bool DetailsInEvent { get; set; }
 
+    /// <summary>Writes the guest's name into the event's title, for everyone who may read the event (feeds and share links too).</summary>
+    public bool NameInEvent { get; set; }
+
+    /// <summary>Days after the appointment until the guest's data is deleted (not for current customers).</summary>
+    public int GuestDataDays { get; set; } = 90;
+
+    /// <summary>Privacy notice: who is responsible for the guests' data, with contact details.</summary>
+    public string? Controller { get; set; }
+
+    /// <summary>Privacy notice: the host's own privacy policy (http or https).</summary>
+    public string? PrivacyUrl { get; set; }
+
     /// <summary>ISO 3166-1 alpha-2: country of phone numbers without prefix and preselected in addresses.</summary>
     public string? DefaultCountry { get; set; }
+
+    /// <summary>
+    /// Appointments are stored only in the remote calendar <see cref="RemoteLinkId"/>, not as events of
+    /// <see cref="CalendarId"/> (which still blocks times and says who manages the page).
+    /// </summary>
+    public bool RemoteOnly { get; set; }
+
+    /// <summary>A live-only CalDAV link. Null although <see cref="RemoteOnly"/>: it was disconnected, nothing can be booked.</summary>
+    public Guid? RemoteLinkId { get; set; }
 
     public BookingHours Hours { get; set; } = BookingHours.Empty;
 
@@ -144,13 +169,16 @@ public enum BookingCancelledBy : short
 
 /// <summary>
 /// An appointment (<c>bookings</c>): the guest's answers plus the event it created. The event is authoritative for
-/// time and existence: moving it moves the appointment, deleting it cancels the appointment.
+/// time and existence: moving it moves the appointment, deleting it cancels the appointment. Remote-only appointments
+/// (<see cref="IsRemote"/>) have no event here, and neither <see cref="Name"/>, <see cref="Email"/> nor
+/// <see cref="Answers"/>: those are only in the event of the remote calendar.
 /// </summary>
 public sealed class Booking
 {
     public const int NameMaxLength = 200;
     public const int EmailMaxLength = 254;
     public const int LocaleMaxLength = 10;
+    public const int ClientIpMaxLength = 50;
 
     public Guid Id { get; set; }
 
@@ -158,6 +186,17 @@ public sealed class Booking
 
     /// <summary>Null once the event is gone for good.</summary>
     public Guid? EventId { get; set; }
+
+    /// <summary>The remote calendar; null for appointments stored here, and once it was disconnected.</summary>
+    public Guid? RemoteLinkId { get; set; }
+
+    /// <summary>Address of the event in the remote calendar.</summary>
+    public string? RemoteHref { get; set; }
+
+    /// <summary>When the remote calendar had accepted the event; until then the row only reserves the time.</summary>
+    public Instant? RemoteConfirmedAt { get; set; }
+
+    public bool IsRemote => RemoteHref is not null;
 
     /// <summary>The booked time.</summary>
     public Instant StartUtc { get; set; }
@@ -175,6 +214,15 @@ public sealed class Booking
     public string? Email { get; set; }
 
     public BookingAnswers Answers { get; set; } = BookingAnswers.Empty;
+
+    /// <summary>The guest is a current customer of the host: nothing is deleted by age.</summary>
+    public bool Customer { get; set; }
+
+    /// <summary>When the host ended <see cref="Customer"/>; the days until deletion count from here.</summary>
+    public Instant? CustomerEndedAt { get; set; }
+
+    /// <summary>The guest's network address against spam (IPv6: its /64 network); deleted after some days.</summary>
+    public string? ClientIp { get; set; }
 
     /// <summary><c>en</c> or <c>de</c>.</summary>
     public string Locale { get; set; } = "en";

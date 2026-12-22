@@ -14,6 +14,7 @@ using SCalenderPlus.Application.Push;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Application.Users;
+using SCalenderPlus.Application.Webhooks;
 using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Infrastructure.Administration;
 using SCalenderPlus.Infrastructure.Auditing;
@@ -26,6 +27,7 @@ using SCalenderPlus.Infrastructure.Push;
 using SCalenderPlus.Infrastructure.Retention;
 using SCalenderPlus.Infrastructure.Security;
 using SCalenderPlus.Infrastructure.Telegram;
+using SCalenderPlus.Infrastructure.Webhooks;
 using SCalenderPlus.Infrastructure.WebImport;
 
 namespace SCalenderPlus.Infrastructure;
@@ -52,6 +54,8 @@ public static class DependencyInjection
         services.AddTelegram();
         services.AddSingleton<IDavTransport, DavTransport>();
         services.AddSingleton<ICredentialProtector, CredentialProtector>();
+        services.AddSingleton<IWebhookSender, WebhookSender>();
+        services.AddSingleton<IWebhookSecretProtector, WebhookSecretProtector>();
         services.TryAddScoped<IActorContext, SystemActorContext>(); // the api registers the HTTP request's actor
 
         return services;
@@ -163,7 +167,8 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddDbContext<AppDbContext>((sp, options) =>
-            options.UseAppDatabase(sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
+            options.UseAppDatabase(sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString)
+                .AddInterceptors(new WebhookOutbox(sp.GetService<IClock>() ?? SystemClock.Instance)));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<DatabaseMigrator>();
 

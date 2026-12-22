@@ -34,6 +34,12 @@ export const groups = {
   fullEmail: 'full@example.com',
 } as const
 
+/** Secrets of the website links the MSW embed mocks always know (`mockEmbedTokens` in mocks/embed.ts). */
+export const embedTokens = {
+  read: 'mockEmbedRead'.padEnd(43, 'x'),
+  busy: 'mockEmbedBusy'.padEnd(43, 'x'),
+} as const
+
 /** Mock mode starts signed in; this makes every page load of `page` start signed out. */
 export async function startSignedOut(page: Page) {
   await page.addInitScript(() => localStorage.setItem('scal.mock.session', 'signed-out'))

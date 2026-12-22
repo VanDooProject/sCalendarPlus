@@ -100,6 +100,24 @@ public sealed partial class EventQueryService(
             .Select(e => e.CalendarId).Distinct()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    /// <summary>
+    /// The event as the user sees it in <paramref name="calendarId"/>, or would see it there had it not been deleted or
+    /// moved away (<c>Gone</c>); null for level <c>none</c>. For webhooks, which report such changes.
+    /// </summary>
+    public async Task<(EventView View, bool Gone)?> FindIncludingGoneAsync(Guid userId, Guid eventId, Guid calendarId, CancellationToken cancellationToken = default)
+    {
+        var ev = await db.Events.Include(e => e.Exceptions).AsNoTracking().SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken).ConfigureAwait(false);
+        if (ev is null || await calendars.FindAclAsync(calendarId, cancellationToken).ConfigureAwait(false) is not { } calendar)
+        {
+            return null;
+        }
+
+        var gone = ev.IsDeleted || ev.CalendarId != calendarId;
+        ev.CalendarId = calendarId; // untracked: the engine only resolves an event with the ACL of its own calendar
+        var principal = await calendars.PrincipalAsync(userId, cancellationToken).ConfigureAwait(false);
+        return await ResolveAsync(principal, ev, calendar.Calendar, calendar.Acl, cancellationToken).ConfigureAwait(false) is { } view ? (view, gone) : null;
+    }
+
     /// <summary>The view of an event the actor just created or changed (resolved anew).</summary>
     public async Task<EventView> ViewAsync(Guid actorId, Event ev, Calendar calendar, CalendarAcl acl, CancellationToken cancellationToken = default)
     {
@@ -133,6 +151,13 @@ public sealed partial class EventQueryService(
         }
 
         return await events.ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Like <see cref="ForLifecycleAsync"/>, for removing a guest's data: with the exceptions of series.</summary>
+    public async Task<IReadOnlyList<Event>> WithExceptionsForLifecycleAsync(IReadOnlyCollection<Guid> eventIds, CancellationToken cancellationToken = default)
+    {
+        var ids = eventIds.ToList();
+        return ids.Count == 0 ? [] : await db.Events.Include(e => e.Exceptions).Where(e => ids.Contains(e.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -419,9 +444,29 @@ public sealed partial class EventQueryService(
         ArgumentNullException.ThrowIfNull(query);
         var principal = await calendars.PrincipalAsync(actorId, cancellationToken).ConfigureAwait(false);
         var visible = await calendars.VisibleAsync(principal, query.CalendarIds, cancellationToken).ConfigureAwait(false);
-        var calendarsById = visible.ToDictionary(v => v.Calendar.Id, v => (v.Calendar, v.Acl));
+        var window = await WindowAsync(principal, visible.ToDictionary(v => v.Calendar.Id, v => (v.Calendar, v.Acl)), query, cancellationToken).ConfigureAwait(false);
+        return window with { Items = await WithCreatorNamesAsync(window.Items, cancellationToken).ConfigureAwait(false) };
+    }
 
-        var rows = visible.Count == 0
+    /// <summary>
+    /// The window of one calendar for the holder of a share link (<see cref="PrincipalContext.ForShareLink"/>): the
+    /// same resolution as for users, the link's level as ceiling; nothing shared from other calendars and no
+    /// creator names (<see cref="EventView.CreatorName"/> is null).
+    /// </summary>
+    public Task<EventWindow> ShareLinkWindowAsync(CalendarLevel linkLevel, Calendar calendar, CalendarAcl acl, EventWindowQuery query, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(calendar);
+        ArgumentNullException.ThrowIfNull(query);
+        return WindowAsync(PrincipalContext.ForShareLink(calendar.Id, linkLevel), new() { [calendar.Id] = (calendar, acl) }, query, cancellationToken);
+    }
+
+    private async Task<EventWindow> WindowAsync(
+        PrincipalContext principal,
+        Dictionary<Guid, (Calendar Calendar, CalendarAcl Acl)> calendarsById,
+        EventWindowQuery query,
+        CancellationToken cancellationToken)
+    {
+        var rows = calendarsById.Count == 0
             ? []
             : await db.Events.FromSql(WindowSql([.. calendarsById.Keys], query.From, query.To, MaxWindowEvents + 1)).AsNoTracking()
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -436,10 +481,10 @@ public sealed partial class EventQueryService(
         // "Shared with me": events whose overrides name the actor (or one of their groups) above none, also in
         // calendars they cannot see (rule 7) — one query with the window's bounds (index event_overrides(principal_type,
         // principal_id)); events of visible calendars are in the rows already (or left out by the cutoff).
-        var userId = principal.UserId!.Value;
         var groupIds = principal.Groups.Keys.ToList();
         var visibleIds = calendarsById.Keys.ToList();
         var (from, to) = (query.From, query.To);
+        var userId = principal.UserId;
         var named = db.Events.AsNoTracking()
             .Where(e => e.DeletedAt == null
                 && !visibleIds.Contains(e.CalendarId)
@@ -454,7 +499,9 @@ public sealed partial class EventQueryService(
             named = named.Where(e => onlyIds.Contains(e.CalendarId));
         }
 
-        var sharedRows = await named.OrderBy(e => e.StartUtc).ThenBy(e => e.Id).Take(MaxWindowEvents + 1).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var sharedRows = userId is null
+            ? [] // the holder of a share link: no override of another calendar names them
+            : await named.OrderBy(e => e.StartUtc).ThenBy(e => e.Id).Take(MaxWindowEvents + 1).ToListAsync(cancellationToken).ConfigureAwait(false);
         if (sharedRows.Count > 0)
         {
             truncatedShared = sharedRows.Count > MaxWindowEvents;
@@ -524,7 +571,7 @@ public sealed partial class EventQueryService(
             truncated = true;
         }
 
-        return new EventWindow(await WithCreatorNamesAsync(views, cancellationToken).ConfigureAwait(false), truncated);
+        return new EventWindow(views, truncated);
     }
 
     /// <summary>

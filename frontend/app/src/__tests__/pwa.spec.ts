@@ -69,6 +69,7 @@ describe('service worker', () => {
     expect(denied('/healthz')).toBe(true)
     expect(denied('/embed/book/first-call?theme=dark')).toBe(true)
     expect(denied('/third-party-licenses.md')).toBe(true)
+    expect(denied('/embed/calendar?view=month')).toBe(true) // framing headers differ
   })
 
   it('answers the app routes with the shell', () => {

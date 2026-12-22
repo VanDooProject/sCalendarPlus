@@ -170,6 +170,7 @@
       "overridesPerEvent": "Permission rules per entry",
       "icsSubscriptions": "Subscribed external calendars",
       "minIcsSyncMinutes": "Their updates",
+      "embeddedCalendars": "Calendars on your website",
       "importSources": "Import sources (websites)",
       "importInterval": "Import schedule",
       "llmRunsPerMonth": "Website imports per month",

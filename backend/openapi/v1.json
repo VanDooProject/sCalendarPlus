@@ -1583,7 +1583,7 @@
           "API tokens"
         ],
         "summary": "Create an API token (the secret is shown once)",
-        "description": "scopes: account:read, calendars:read, calendars:write, events:read, events:write, groups:read, groups:write; a write scope does not include read. Scopes only narrow what I may do. expiresInDays: 1–366, or absent for no expiry. Over the plan's limit: 402 plan_limit_reached; write scopes on a read-only plan: 402 feature_not_in_plan.",
+        "description": "scopes: account:read, calendars:read, calendars:write, events:read, events:write, groups:read, groups:write, webhooks:write; a write scope does not include read. Scopes only narrow what I may do. expiresInDays: 1–366, or absent for no expiry. Over the plan's limit: 402 plan_limit_reached; write scopes on a read-only plan: 402 feature_not_in_plan.",
         "operationId": "CreateApiToken",
         "requestBody": {
           "content": {
@@ -3312,7 +3312,7 @@
           "Calendars"
         ],
         "summary": "Create an anonymous share link (manage; the URL is shown once)",
-        "description": "level: free_busy or read — a ceiling for everyone holding the link (event overrides for everyone/anonymous only restrict further). expiresInDays: 1–3650, absent = never. The response carries the secret and the feed URLs (https and webcal); only the hash is stored. Needs a verified email (403 email_not_verified). Frozen calendars: 409 calendar_frozen; at most 20 active links (409 conflict).",
+        "description": "level: free_busy or read — a ceiling for everyone holding the link (event overrides for everyone/anonymous only restrict further). expiresInDays: 1–3650, absent = never. The response carries the secret and the feed URLs (https and webcal); only the hash is stored. embed: true makes a link for a website, which also opens in the widget /embed/calendar#{token}; the first one of a calendar counts against the plan (402 plan_limit_reached, embedded_calendars). Needs a verified email (403 email_not_verified). Frozen calendars: 409 calendar_frozen; at most 20 active links (409 conflict).",
         "operationId": "CreateShareLink",
         "parameters": [
           {
@@ -5504,6 +5504,53 @@
         ]
       }
     },
+    "/api/v1/booking-pages/remote-calendars": {
+      "get": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Remote calendars that can hold appointments: mine, connected for live access",
+        "description": "With pageId also the one that page uses, even if another manager connected it.",
+        "operationId": "ListBookingRemoteCalendars",
+        "parameters": [
+          {
+            "name": "pageId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRemoteCalendarListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/booking-pages/{id}": {
       "get": {
         "tags": [
@@ -5618,7 +5665,7 @@
           "Booking"
         ],
         "summary": "Delete a booking page with the guests' answers (manage, requires If-Match)",
-        "description": "The events stay in the calendar; the guests' appointment links stop working.",
+        "description": "The events stay in the calendar without the guests' names and answers; the guests' appointment links stop working.",
         "operationId": "DeleteBookingPage",
         "parameters": [
           {
@@ -5780,6 +5827,123 @@
         ]
       }
     },
+    "/api/v1/booking-pages/{id}/bookings/{bookingId}/customer": {
+      "put": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Mark a guest as a current customer, or end that (manage)",
+        "description": "Data of current customers is not deleted by age; when it ends, the page's guestDataDays count from now. Applies to all bookings with the same email address in the calendar, and later ones take it over.",
+        "operationId": "SetBookingCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetBookingCustomerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/booking-pages/{id}/bookings/{bookingId}": {
+      "delete": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Delete a guest's data at once (manage)",
+        "description": "Deletes the booking with name, email and answers and takes them out of the event, which stays; the guest's link stops working. allOfGuest=true: also the other bookings with the same email address in the calendar.",
+        "operationId": "DeleteBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "allOfGuest",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/public/booking-pages/{slug}": {
       "get": {
         "tags": [
@@ -5828,6 +5992,7 @@
           "Booking"
         ],
         "summary": "Free times from … to (dates in the page's zone, inclusive, at most 42 days; no sign-in)",
+        "description": "Remote-only pages ask the remote calendar each time: 503 service_unavailable while it does not answer or is disconnected.",
         "operationId": "ListBookingSlots",
         "parameters": [
           {
@@ -5883,7 +6048,7 @@
           "Booking"
         ],
         "summary": "Book a free time (no sign-in)",
-        "description": "Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. The response has the link to view and cancel the appointment, also when no mail is sent.",
+        "description": "Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. Too many appointments from one network address within 24 hours: 429 rate_limited. A remote-only page whose calendar does not answer: 503 service_unavailable, nothing is booked. The response has the link to view and cancel the appointment, also when no mail is sent.",
         "operationId": "CreateBooking",
         "parameters": [
           {
@@ -5996,6 +6161,420 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GuestBookingResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks": {
+      "get": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Your webhooks",
+        "description": "Ordered by creation. The signing secret is never returned again.",
+        "operationId": "ListWebhooks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "webhooks:write"
+            ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Add a webhook",
+        "description": "Returns the signing secret once. calendarIds: 1 to 50 calendars you can see; events: event.created, event.updated, event.deleted, calendar.updated. url: https, default port, public host. Counts against webhooks of your plan (402 plan_limit_reached). Needs a verified email.",
+        "operationId": "CreateWebhook",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWebhookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedWebhookResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "webhooks:write"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/webhooks/{id}": {
+      "patch": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Change a webhook or switch it on or off (JSON Merge Patch)",
+        "description": "Absent or null members stay unchanged. enabled: false drops what waits to be sent; enabled: true also resets the failures.",
+        "operationId": "UpdateWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWebhookRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWebhookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "webhooks:write"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Remove a webhook and its delivery log",
+        "operationId": "DeleteWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "webhooks:write"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/webhooks/{id}/deliveries": {
+      "get": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "The latest 100 deliveries, newest first",
+        "description": "Kept for 30 days. Pending ones are retried for 24 hours.",
+        "operationId": "ListWebhookDeliveries",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDeliveryListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "webhooks:write"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/webhooks/{id}/test": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Send a ping",
+        "description": "Queues a message of type ping and answers 202 with its log entry; look at the deliveries for the result. Switched off or over the plan's limit: 409 conflict.",
+        "operationId": "TestWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDeliveryResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          },
+          {
+            "apiToken": [
+              "webhooks:write"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/embed/calendar": {
+      "get": {
+        "tags": [
+          "Embed"
+        ],
+        "summary": "The calendar behind a website link (X-Share-Token)",
+        "description": "Name, color and time zone for the widget. poweredBy: the widget names the product (Free plan of the calendar's owner). Unknown, revoked and expired links, and share links not created with embed: 404.",
+        "operationId": "GetEmbeddedCalendar",
+        "parameters": [
+          {
+            "name": "X-Share-Token",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddedCalendarResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/embed/calendar/events": {
+      "get": {
+        "tags": [
+          "Embed"
+        ],
+        "summary": "Events behind a website link in a window (X-Share-Token)",
+        "description": "Occurrences overlapping [from, to) (at most 62 days), ordered by start, as the anonymous principal sees them with the link's level as ceiling: with free_busy, or when an event restricts link holders to it, title is null and no details are sent; hidden events never appear. No creators, permissions or other internals.",
+        "operationId": "ListEmbeddedEvents",
+        "parameters": [
+          {
+            "name": "X-Share-Token",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "timeZone",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddedEventsResponse"
                 }
               }
             }
@@ -9515,8 +10094,14 @@
           "maxPerDay",
           "allDayEventsBlock",
           "detailsInEvent",
+          "nameInEvent",
+          "guestDataDays",
+          "controller",
+          "privacyUrl",
           "defaultCountry",
           "busyCalendarIds",
+          "remoteOnly",
+          "remoteCalendarId",
           "weeklyHours",
           "dateHours",
           "fields",
@@ -9612,6 +10197,25 @@
           "detailsInEvent": {
             "type": "boolean"
           },
+          "nameInEvent": {
+            "type": "boolean"
+          },
+          "guestDataDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "controller": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "privacyUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "defaultCountry": {
             "type": [
               "null",
@@ -9624,6 +10228,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "remoteOnly": {
+            "type": "boolean"
+          },
+          "remoteCalendarId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "weeklyHours": {
             "type": "array",
@@ -9676,6 +10290,87 @@
           }
         }
       },
+      "BookingPrivacyResponse": {
+        "required": [
+          "controller",
+          "policyUrl",
+          "guestDataDays",
+          "ipDays",
+          "nameInEvent",
+          "detailsInEvent",
+          "remoteOnly"
+        ],
+        "type": "object",
+        "properties": {
+          "controller": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "policyUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "guestDataDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ipDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nameInEvent": {
+            "type": "boolean"
+          },
+          "detailsInEvent": {
+            "type": "boolean"
+          },
+          "remoteOnly": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BookingRemoteCalendarListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingRemoteCalendarResponse"
+            }
+          }
+        }
+      },
+      "BookingRemoteCalendarResponse": {
+        "required": [
+          "id",
+          "name",
+          "account",
+          "needsReconnect"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "needsReconnect": {
+            "type": "boolean"
+          }
+        }
+      },
       "BookingResponse": {
         "required": [
           "id",
@@ -9687,6 +10382,9 @@
           "answers",
           "status",
           "cancelledBy",
+          "customer",
+          "deleteAfter",
+          "remoteOnly",
           "createdAt"
         ],
         "type": "object",
@@ -9733,6 +10431,19 @@
               "null",
               "string"
             ]
+          },
+          "customer": {
+            "type": "boolean"
+          },
+          "deleteAfter": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "remoteOnly": {
+            "type": "boolean"
           },
           "createdAt": {
             "type": "string",
@@ -9873,7 +10584,8 @@
           "lastError",
           "pendingDeletions",
           "eventCount",
-          "skippedCount"
+          "skippedCount",
+          "bookingPageCount"
         ],
         "type": "object",
         "properties": {
@@ -9930,6 +10642,10 @@
             "format": "int32"
           },
           "skippedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookingPageCount": {
             "type": "integer",
             "format": "int32"
           }
@@ -10379,6 +11095,31 @@
               "boolean"
             ]
           },
+          "nameInEvent": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "guestDataDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "controller": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "privacyUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "defaultCountry": {
             "type": [
               "null",
@@ -10394,6 +11135,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "remoteOnly": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "remoteCalendarId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "weeklyHours": {
             "type": [
@@ -10602,6 +11356,21 @@
           },
           "emailSent": {
             "type": "boolean"
+          }
+        }
+      },
+      "CreatedWebhookResponse": {
+        "required": [
+          "webhook",
+          "secret"
+        ],
+        "type": "object",
+        "properties": {
+          "webhook": {
+            "$ref": "#/components/schemas/WebhookResponse"
+          },
+          "secret": {
+            "type": "string"
           }
         }
       },
@@ -10907,6 +11676,9 @@
               "string"
             ]
           },
+          "embed": {
+            "type": "boolean"
+          },
           "expiresInDays": {
             "maximum": 3650,
             "minimum": 1,
@@ -10915,6 +11687,42 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "CreateWebhookRequest": {
+        "required": [
+          "url",
+          "calendarIds",
+          "events"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "calendarIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -11061,6 +11869,116 @@
           },
           "decision": {
             "type": "string"
+          }
+        }
+      },
+      "EmbeddedCalendarResponse": {
+        "required": [
+          "name",
+          "color",
+          "timeZone",
+          "level",
+          "poweredBy"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "poweredBy": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmbeddedEventResponse": {
+        "required": [
+          "id",
+          "title",
+          "description",
+          "location",
+          "url",
+          "status",
+          "color",
+          "start",
+          "end",
+          "allDay"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "start": {
+            "$ref": "#/components/schemas/EventTimeResponse"
+          },
+          "end": {
+            "$ref": "#/components/schemas/EventTimeResponse"
+          },
+          "allDay": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmbeddedEventsResponse": {
+        "required": [
+          "items",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmbeddedEventResponse"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
           }
         }
       },
@@ -12400,7 +13318,8 @@
           "end",
           "timeZone",
           "status",
-          "canCancel"
+          "canCancel",
+          "mayHaveChanged"
         ],
         "type": "object",
         "properties": {
@@ -12434,6 +13353,9 @@
             "type": "string"
           },
           "canCancel": {
+            "type": "boolean"
+          },
+          "mayHaveChanged": {
             "type": "boolean"
           }
         }
@@ -13831,6 +14753,7 @@
           "firstDate",
           "lastDate",
           "defaultCountry",
+          "privacy",
           "fields"
         ],
         "type": "object",
@@ -13880,6 +14803,9 @@
               "null",
               "string"
             ]
+          },
+          "privacy": {
+            "$ref": "#/components/schemas/BookingPrivacyResponse"
           },
           "fields": {
             "type": "array",
@@ -14311,6 +15237,31 @@
               "boolean"
             ]
           },
+          "nameInEvent": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "guestDataDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "controller": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "privacyUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "defaultCountry": {
             "type": [
               "null",
@@ -14326,6 +15277,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "remoteOnly": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "remoteCalendarId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "weeklyHours": {
             "type": [
@@ -14423,6 +15387,17 @@
           }
         }
       },
+      "SetBookingCustomerRequest": {
+        "required": [
+          "customer"
+        ],
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "boolean"
+          }
+        }
+      },
       "SetFeatureFlagRequest": {
         "required": [
           "enabled"
@@ -14457,6 +15432,7 @@
           "calendarId",
           "level",
           "label",
+          "embed",
           "expiresAt",
           "createdBy",
           "createdAt",
@@ -14480,6 +15456,9 @@
               "null",
               "string"
             ]
+          },
+          "embed": {
+            "type": "boolean"
           },
           "expiresAt": {
             "type": [
@@ -15247,6 +16226,52 @@
           }
         }
       },
+      "UpdateWebhookRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "calendarIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "events": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "UpdateWebImportRequest": {
         "type": "object",
         "properties": {
@@ -15310,6 +16335,176 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "WebhookDeliveryListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookDeliveryResponse"
+            }
+          }
+        }
+      },
+      "WebhookDeliveryResponse": {
+        "required": [
+          "id",
+          "type",
+          "calendarId",
+          "eventId",
+          "status",
+          "attempts",
+          "responseCode",
+          "error",
+          "occurredAt",
+          "lastAttemptAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "responseCode": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastAttemptAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "WebhookListResponse": {
+        "required": [
+          "items",
+          "max"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookResponse"
+            }
+          },
+          "max": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "WebhookResponse": {
+        "required": [
+          "id",
+          "name",
+          "url",
+          "calendarIds",
+          "events",
+          "enabled",
+          "disabledByFailures",
+          "overLimit",
+          "failureCount",
+          "nextAttemptAt",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "calendarIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "disabledByFailures": {
+            "type": "boolean"
+          },
+          "overLimit": {
+            "type": "boolean"
+          },
+          "failureCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextAttemptAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -15485,6 +16680,12 @@
     },
     {
       "name": "Booking"
+    },
+    {
+      "name": "Webhooks"
+    },
+    {
+      "name": "Embed"
     },
     {
       "name": "Feeds"

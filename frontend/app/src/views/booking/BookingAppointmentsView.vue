@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryClient } from '@tanstack/vue-query'
-import { CalendarClock } from '@lucide/vue'
+import { CalendarClock, Trash2 } from '@lucide/vue'
 import type { BookingAnswerResponse, BookingResponse } from '@scalenderplus/api-client'
-import { UiButton, UiDialog, useToast } from '@scalenderplus/ui'
+import { UiAlert, UiButton, UiCheckbox, UiDialog, useToast } from '@scalenderplus/ui'
 import { api } from '@/api'
 import EmptyState from '@/components/EmptyState.vue'
 import FormAlert from '@/components/FormAlert.vue'
@@ -43,6 +43,7 @@ const day = computed(
 const when = (b: BookingResponse) => range.value.formatRange(new Date(b.start), new Date(b.end))
 const canCancel = (b: BookingResponse) =>
   b.status === 'confirmed' && new Date(b.start).getTime() > Date.now()
+const title = (b: BookingResponse) => (b.remoteOnly ? t('bookingPages.storage.guest') : b.name)
 const status = (b: BookingResponse) =>
   b.status === 'confirmed'
     ? t('bookingPages.appointments.confirmed')
@@ -105,10 +106,74 @@ async function cancel() {
     ])
   } catch (error) {
     cancelError.value = isApiError(error, 'conflict')
-      ? t('booking.appointment.started')
+      ? t(
+          new Date(booking.start).getTime() > Date.now()
+            ? 'bookingPages.storage.cannotCancel'
+            : 'booking.appointment.started',
+        )
       : errorMessage(t, error)
   } finally {
     pending.value = false
+  }
+}
+
+const refresh = () =>
+  queryClient.invalidateQueries({ queryKey: bookingKeys.bookings(page.value.id) })
+
+const marking = ref<string | null>(null)
+/** Of all appointments with the same email address, so the whole list is loaded again. */
+async function setCustomer(booking: BookingResponse, customer: boolean) {
+  marking.value = booking.id
+  try {
+    await call(
+      api.PUT('/api/v1/booking-pages/{id}/bookings/{bookingId}/customer', {
+        params: { path: { id: page.value.id, bookingId: booking.id } },
+        body: { customer },
+      }),
+    )
+    await refresh()
+  } catch (error) {
+    toast.error(errorMessage(t, error))
+  } finally {
+    marking.value = null
+  }
+}
+
+const deleting = ref<BookingResponse | null>(null)
+const deleteOpen = computed({
+  get: () => deleting.value !== null,
+  set: (value) => {
+    if (!value) deleting.value = null
+  },
+})
+const allOfGuest = ref(false)
+const deletePending = ref(false)
+const deleteError = ref<string | null>(null)
+function askDelete(booking: BookingResponse) {
+  deleteError.value = null
+  allOfGuest.value = false
+  deleting.value = booking
+}
+async function removeGuest() {
+  const booking = deleting.value
+  if (!booking) return
+  deletePending.value = true
+  try {
+    await call(
+      api.DELETE('/api/v1/booking-pages/{id}/bookings/{bookingId}', {
+        params: {
+          path: { id: page.value.id, bookingId: booking.id },
+          query: { allOfGuest: allOfGuest.value },
+        },
+      }),
+    )
+    deleting.value = null
+    toast.success(t('bookingPages.guest.deleted'))
+    await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['events'] })])
+  } catch (error) {
+    deleteError.value = errorMessage(t, error)
+  } finally {
+    deletePending.value = false
   }
 }
 </script>
@@ -135,7 +200,10 @@ async function cancel() {
     >
       <template #icon><CalendarClock aria-hidden="true" /></template>
     </EmptyState>
-    <ul v-else class="flex flex-col gap-3" data-testid="booking-list">
+    <UiAlert v-if="bookings.some((b) => b.remoteOnly)" data-testid="booking-remote-note">
+      {{ t('bookingPages.storage.list') }}
+    </UiAlert>
+    <ul v-if="bookings.length > 0" class="flex flex-col gap-3" data-testid="booking-list">
       <li
         v-for="booking in bookings"
         :key="booking.id"
@@ -144,7 +212,7 @@ async function cancel() {
       >
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="flex min-w-0 flex-col gap-1">
-            <h2 class="font-semibold break-words">{{ booking.name }}</h2>
+            <h2 class="font-semibold break-words">{{ title(booking) }}</h2>
             <p class="text-sm" :class="{ 'line-through': booking.status === 'cancelled' }">
               {{ when(booking) }}
             </p>
@@ -161,7 +229,7 @@ async function cancel() {
             v-if="canCancel(booking)"
             variant="secondary"
             size="sm"
-            :aria-label="`${t('booking.appointment.cancel')}: ${booking.name}`"
+            :aria-label="`${t('booking.appointment.cancel')}: ${title(booking)}`"
             data-testid="booking-cancel"
             @click="ask(booking)"
           >
@@ -184,6 +252,43 @@ async function cancel() {
             </dd>
           </div>
         </dl>
+        <div
+          class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border pt-4"
+        >
+          <p v-if="booking.remoteOnly" class="text-sm text-on-surface-muted">
+            {{
+              booking.deleteAfter
+                ? t('bookingPages.storage.removedOn', {
+                    date: day.format(new Date(booking.deleteAfter)),
+                  })
+                : ''
+            }}
+          </p>
+          <UiCheckbox
+            v-else
+            :model-value="booking.customer"
+            :disabled="marking === booking.id"
+            :label="t('bookingPages.guest.customer')"
+            :description="
+              booking.deleteAfter
+                ? t('bookingPages.guest.deletedOn', {
+                    date: day.format(new Date(booking.deleteAfter)),
+                  })
+                : t('bookingPages.guest.kept')
+            "
+            data-testid="booking-customer"
+            @update:model-value="setCustomer(booking, $event === true)"
+          />
+          <UiButton
+            variant="ghost"
+            size="sm"
+            :aria-label="`${t('bookingPages.guest.delete')}: ${title(booking)}`"
+            data-testid="booking-delete"
+            @click="askDelete(booking)"
+          >
+            <Trash2 class="size-4" aria-hidden="true" />{{ t('bookingPages.guest.delete') }}
+          </UiButton>
+        </div>
       </li>
     </ul>
     <UiButton
@@ -199,7 +304,13 @@ async function cancel() {
     <UiDialog
       v-model:open="open"
       :title="t('booking.appointment.cancelTitle')"
-      :description="t('bookingPages.appointments.cancelText')"
+      :description="
+        t(
+          cancelling?.remoteOnly
+            ? 'bookingPages.storage.cancelText'
+            : 'bookingPages.appointments.cancelText',
+        )
+      "
       :close-label="t('common.close')"
       size="sm"
       testid="booking-cancel-dialog"
@@ -216,6 +327,49 @@ async function cancel() {
           @click="cancel"
         >
           {{ t('booking.appointment.cancel') }}
+        </UiButton>
+      </template>
+    </UiDialog>
+
+    <UiDialog
+      v-model:open="deleteOpen"
+      :title="
+        deleting?.remoteOnly
+          ? t('bookingPages.storage.deleteTitle')
+          : t('bookingPages.guest.confirmTitle', { name: deleting?.name ?? '' })
+      "
+      :description="
+        t(
+          deleting?.remoteOnly
+            ? 'bookingPages.storage.deleteText'
+            : 'bookingPages.guest.confirmText',
+        )
+      "
+      :close-label="t('common.close')"
+      size="sm"
+      testid="booking-delete-dialog"
+    >
+      <div class="flex flex-col gap-4">
+        <p v-if="deleting && !deleting.remoteOnly && canCancel(deleting)" class="text-sm">
+          {{ t('bookingPages.guest.upcoming') }}
+        </p>
+        <UiCheckbox
+          v-if="deleting?.email"
+          v-model="allOfGuest"
+          :label="t('bookingPages.guest.all', { email: deleting.email })"
+          data-testid="booking-delete-all"
+        />
+        <FormAlert :message="deleteError" />
+      </div>
+      <template #footer>
+        <UiButton variant="ghost" @click="deleteOpen = false">{{ t('common.cancel') }}</UiButton>
+        <UiButton
+          variant="danger"
+          :loading="deletePending"
+          data-testid="booking-delete-confirm"
+          @click="removeGuest"
+        >
+          {{ t('bookingPages.guest.delete') }}
         </UiButton>
       </template>
     </UiDialog>

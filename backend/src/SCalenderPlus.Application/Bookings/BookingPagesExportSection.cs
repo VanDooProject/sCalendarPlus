@@ -9,7 +9,8 @@ namespace SCalenderPlus.Application.Bookings;
 
 /// <summary>
 /// <c>bookingPages</c>: the pages the user created and still manages, with their appointments as in the app; never
-/// the guests' links (only their hash is stored).
+/// the guests' links (only their hash is stored) and IP addresses (only against spam). Of appointments in a remote
+/// calendar only the time is here; the guest's data is in that calendar.
 /// </summary>
 internal sealed class BookingPagesExportSection(BookingPageService pages, BookingService bookings) : IDataExportSection
 {
@@ -42,7 +43,12 @@ internal sealed class BookingPagesExportSection(BookingPageService pages, Bookin
                 page.MaxPerDay,
                 page.AllDayEventsBlock,
                 page.DetailsInEvent,
+                page.NameInEvent,
+                page.GuestDataDays,
+                page.Controller,
+                page.PrivacyUrl,
                 page.DefaultCountry,
+                page.RemoteOnly,
                 BusyCalendarIds = busyCalendarIds,
                 WeeklyHours = page.Hours.Weekly.OrderBy(d => d.Key).Select(d => new { Day = d.Key.ToString().ToLowerInvariant(), Ranges = Ranges(d.Value) }),
                 DateHours = page.Hours.Dates.Select(d => new { Date = LocalDatePattern.Iso.Format(d.Date), Ranges = Ranges(d.Ranges) }),
@@ -89,10 +95,12 @@ internal sealed class BookingPagesExportSection(BookingPageService pages, Bookin
                 {
                     b.Id,
                     b.EventId,
+                    Remote = b.IsRemote,
                     Start = view.Start.ToDateTimeOffset(),
                     End = view.End.ToDateTimeOffset(),
                     b.Name,
                     b.Email,
+                    b.Customer,
                     Answers = b.Answers.Items.Select(a => new { a.Key, Type = BookingFieldTypes.Format(a.Type), a.Label, a.Text, a.Address }),
                     Status = view.Cancelled ? "cancelled" : "confirmed",
                     CancelledBy = b.CancelledBy?.ToString().ToLowerInvariant(),

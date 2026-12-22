@@ -74,17 +74,20 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `RateLimiting__InviteCreate__*`, `RateLimiting__InviteAccept__*` | api | | `50`, `01:00:00` and `10`, `00:01:00` — per signed-in user: invites created, invite acceptances |
 | `RateLimiting__InvitePreview__PermitLimit`, `RateLimiting__InvitePreview__Window` | api | | `30`, `00:01:00` — per client IP: invite previews (invite page before sign-in) |
 | `RateLimiting__BookingRead__*`, `RateLimiting__BookingCreate__*` | api | | `120`, `00:01:00` and `20`, `00:10:00` — per client IP: reading public booking pages, booking |
+| `Booking__GuestDataDays`, `Booking__IpDays`, `Booking__MaxPerIpPerDay` | api, worker | | `90`, `90`, `20` — booking guests: days after the appointment until their data is deleted (default of new pages, 1–1095), days their IP address is kept (`0` = never stored), bookings per IP address and day. Compose: `BOOKING_GUEST_DATA_DAYS`, `BOOKING_IP_DAYS`, `BOOKING_MAX_PER_IP_PER_DAY` |
 | `RateLimiting__AbuseReport__PermitLimit`, `RateLimiting__AbuseReport__Window` | api | | `10`, `01:00:00` — per client IP: reports about share links |
 | `Features__sign_up`, `Features__share_links`, `Features__ics_import` | api | | unset: admins switch these features in the console; `true` or `false` fixes them |
 | `Abuse__NotifyEmail` (compose: `ABUSE_NOTIFY_EMAIL`) | api | | unset — gets an email when a share link is reported, one per link until its reports are resolved (needs email on the instance) |
 | `RateLimiting__Session__PermitLimit`, `RateLimiting__Session__Window` | api | | `600`, `00:01:00` — per signed-in user (web app sessions; abuse limit only) |
 | `RateLimiting__Feed__TokenLimit`, `__TokensPerPeriod`, `__ReplenishmentPeriod` | api | | `10`, `1`, `00:01:00` — per iCal feed token (token bucket: 60/h, bursts of 10) |
 | `RateLimiting__CalDav__PermitLimit`, `RateLimiting__CalDav__Window` | api | | `1200`, `00:01:00` — per client IP over all CalDAV requests |
+| `RateLimiting__EmbedRead__PermitLimit`, `RateLimiting__EmbedRead__Window` | api | | `120`, `00:01:00` — per client IP: reading embedded calendars |
 | `RateLimiting__FeedPerClient__PermitLimit`, `RateLimiting__FeedPerClient__Window` | api | | `600`, `01:00:00` — per client IP over all iCal feed requests (unknown tokens too) |
 | `Feeds__CacheSizeMegabytes`, `Feeds__CacheDuration`, `Feeds__MaxEvents`, `Feeds__MaxTokensPerUser`, `Feeds__MaxShareLinksPerCalendar` | api | | `64`, `00:10:00`, `5000`, `50`, `20` — in-process cache of rendered feeds (per replica), VEVENT cap per feed, active feed links per user and share links per calendar ([ical-caldav.md §1](../architecture/ical-caldav.md#1-ical-subscription-feeds-mvp)) |
 | `RateLimiting__ExternalFetch__PermitLimit`, `RateLimiting__ExternalFetch__Window` | api | | `30`, `01:00:00` — per signed-in user: requests that load external calendars |
-| `Outbound__AllowPrivateNetworks` | api, worker | | `false` — `true` lets calendar subscriptions and connected CalDAV accounts reach your own network and any port. Only when you trust every user with that |
+| `Outbound__AllowPrivateNetworks` | api, worker | | `false` — `true` lets calendar subscriptions, connected CalDAV accounts and webhooks reach your own network and any port, webhooks also without https. Only when you trust every user with that |
 | `Subscriptions__TickInterval` | worker | | `00:01:00` — how often due calendar subscriptions are looked up |
+| `Webhooks__TickInterval` | worker | | `00:00:15` — how often webhooks with waiting messages are looked up |
 | `CalDavClient__Interval`, `CalDavClient__TickInterval` | worker | | `00:10:00`, `00:00:20` — how often connected CalDAV calendars are checked for remote changes, and how often the worker looks for due ones and for local changes to send |
 | `RateLimiting__TokenPlans__Free`, `__Pro`, `__Team`, `__SelfHost` | api | | `60`, `600`, `1200`, `1200` requests/min per API token |
 | `SignUp__BlockDisposableEmailDomains`, `SignUp__BlockedEmailDomains` | api | | `true` (bundled list of disposable-email providers), extra comma-separated domains (subdomains included) |
@@ -101,7 +104,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `Llm__MaxInputCharacters`, `Llm__MaxOutputTokens`, `Llm__TimeoutSeconds` | worker | | `120000`, `16000`, `300` |
 | `Import__Enabled`, `Import__BlockedDomains`, `Import__UserAgent` | worker, api | | `true` (`false` stops all runs), empty (comma-separated, subdomains included), `sCalendarPlusBot/1.0` |
 | `Plans__{Free,Pro,Team,SelfHost}__Import__{Sources,MinIntervalHours,LlmRunsPerMonth,EventsPerRun,AutoPublish}` | api, worker | | limit overrides of imports; defaults as in plans.md, `SelfHost` unlimited. Set `Plans__SelfHost__Import__LlmRunsPerMonth` to cap what the operator pays |
-| `Plans__{Free,Pro,Team,SelfHost}__{OwnedCalendars,OwnedGroups,MembersPerGroup,EventsWithOverrides,OverridesPerEvent,ApiTokens}`, `Plans__{…}__ReadOnlyApiTokens` | api, worker | | limit overrides (empty = unlimited, negative fails start); defaults are the numbers of plans.md, `SelfHost` unlimited |
+| `Plans__{Free,Pro,Team,SelfHost}__{OwnedCalendars,OwnedGroups,MembersPerGroup,EventsWithOverrides,OverridesPerEvent,ApiTokens,EmbeddedCalendars}`, `Plans__{…}__ReadOnlyApiTokens` | api, worker | | limit overrides (empty = unlimited, negative fails start); defaults are the numbers of plans.md, `SelfHost` unlimited |
 | `Plans__TrialDays` | api, worker | | `90` — reverse trial: Pro limits for this many days from account creation; `0` disables; only with `Billing__Provider=stripe` ([plans.md](../product/plans.md)) |
 | `Brand__ProductName` | api, worker | | `sCalendarPlus` — product name in email subjects/bodies, the email sender name (unless `Smtp__FromName`), the 2FA issuer and other server-rendered text ([editions.md §3.2](../product/editions.md#32-backend)); compose: `BRAND_PRODUCT_NAME` |
 | `Brand__SupportEmail` | api, worker | | support address shown in emails (optional); compose: `BRAND_SUPPORT_EMAIL` |

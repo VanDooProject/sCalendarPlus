@@ -28,6 +28,9 @@ internal static class BookingEndpoints
         pages.MapGet(string.Empty, ListAsync).WithName("ListBookingPages")
             .WithSummary("Booking pages of the calendars I manage (not paged; at most 50 per calendar)")
             .WithDescription("With calendarId only that calendar's pages (empty when I don't manage it).");
+        pages.MapGet("/remote-calendars", RemoteCalendarsAsync).WithName("ListBookingRemoteCalendars")
+            .WithSummary("Remote calendars that can hold appointments: mine, connected for live access")
+            .WithDescription("With pageId also the one that page uses, even if another manager connected it.");
         pages.MapPost(string.Empty, CreateAsync).WithName("CreateBookingPage").RequireVerifiedEmail()
             .WithSummary("Create a public booking page for a calendar (manage)")
             .WithDescription("Free times are the opening hours minus the busy events of the calendar and of busyCalendarIds, with bufferBeforeMinutes and bufferAfterMinutes free around each. busyCalendarIds must be calendars you see; they count as long as you see them. A slug that is taken: 400 with errors.slug. More than 50 pages: 409 conflict. Below manage: 403; no level: 404. Frozen calendars: 409 calendar_frozen.");
@@ -38,7 +41,7 @@ internal static class BookingEndpoints
             .WithDescription("A full replace: members left out get their default (slug: unchanged). Existing appointments keep their time and buffers. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /booking-pages/{id} (or *); stale: 412.");
         pages.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteBookingPage")
             .WithSummary("Delete a booking page with the guests' answers (manage, requires If-Match)")
-            .WithDescription("The events stay in the calendar; the guests' appointment links stop working.");
+            .WithDescription("The events stay in the calendar without the guests' names and answers; the guests' appointment links stop working.");
         pages.MapGet("/{id:guid}/bookings", BookingsAsync).WithName("ListBookings")
             .WithSummary("Appointments of a booking page with the answers, newest first (manage, cursor-paginated)")
             .WithDescription("start and end follow the event when it was moved in the calendar; an appointment whose event was deleted is cancelled. limit: 1–200 (default 50); cursor: nextCursor of the previous page.");
@@ -46,15 +49,23 @@ internal static class BookingEndpoints
             .WithSummary("Cancel an appointment (manage)")
             .WithDescription("Deletes the event, so the time is free again, and mails the guest when the instance sends email. Cancelling again changes nothing. Already started: 409 conflict.");
 
+        pages.MapPut("/{id:guid}/bookings/{bookingId:guid}/customer", SetCustomerAsync).WithName("SetBookingCustomer")
+            .WithSummary("Mark a guest as a current customer, or end that (manage)")
+            .WithDescription("Data of current customers is not deleted by age; when it ends, the page's guestDataDays count from now. Applies to all bookings with the same email address in the calendar, and later ones take it over.");
+        pages.MapDelete("/{id:guid}/bookings/{bookingId:guid}", DeleteGuestAsync).WithName("DeleteBooking")
+            .WithSummary("Delete a guest's data at once (manage)")
+            .WithDescription("Deletes the booking with name, email and answers and takes them out of the event, which stays; the guest's link stops working. allOfGuest=true: also the other bookings with the same email address in the calendar.");
+
         var open = v1.MapGroup("/public").WithTags(Tag).AllowAnonymous();
         open.MapGet("/booking-pages/{slug}", PublicPageAsync).WithName("GetPublicBookingPage").RequireRateLimiting(RateLimitingSetup.BookingRead)
             .WithSummary("A booking page for guests (no sign-in)")
             .WithDescription("404 for unknown and inactive pages alike.");
         open.MapGet("/booking-pages/{slug}/slots", SlotsAsync).WithName("ListBookingSlots").RequireRateLimiting(RateLimitingSetup.BookingRead)
-            .WithSummary("Free times from … to (dates in the page's zone, inclusive, at most 42 days; no sign-in)");
+            .WithSummary("Free times from … to (dates in the page's zone, inclusive, at most 42 days; no sign-in)")
+            .WithDescription("Remote-only pages ask the remote calendar each time: 503 service_unavailable while it does not answer or is disconnected.");
         open.MapPost("/booking-pages/{slug}/bookings", BookAsync).WithName("CreateBooking").RequireRateLimiting(RateLimitingSetup.BookingCreate)
             .WithSummary("Book a free time (no sign-in)")
-            .WithDescription("Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. The response has the link to view and cancel the appointment, also when no mail is sent.");
+            .WithDescription("Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. Too many appointments from one network address within 24 hours: 429 rate_limited. A remote-only page whose calendar does not answer: 503 service_unavailable, nothing is booked. The response has the link to view and cancel the appointment, also when no mail is sent.");
         open.MapPost("/bookings/lookup", LookupAsync).WithName("LookupBooking").RequireRateLimiting(RateLimitingSetup.BookingRead)
             .WithSummary("The appointment of a link's token (no sign-in)")
             .WithDescription("The token goes in the body (never the URL: access logs). Unknown: 400 token_invalid.");
@@ -68,6 +79,12 @@ internal static class BookingEndpoints
     {
         var items = await pages.ListAsync(principal.UserId(), calendarId, cancellationToken).ConfigureAwait(false);
         return TypedResults.Ok(new BookingPageListResponse([.. items.Select(p => BookingPageResponse.From(p, links))]));
+    }
+
+    private static async Task<Ok<BookingRemoteCalendarListResponse>> RemoteCalendarsAsync([FromQuery] Guid? pageId, ClaimsPrincipal principal, BookingPageService pages, CancellationToken cancellationToken)
+    {
+        var items = await pages.RemoteCalendarsAsync(principal.UserId(), pageId, cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new BookingRemoteCalendarListResponse([.. items.Select(c => new BookingRemoteCalendarResponse(c.LinkId, c.Name, c.Account, c.NeedsReconnect))]));
     }
 
     private static async Task<Created<BookingPageResponse>> CreateAsync(CreateBookingPageRequest request, ClaimsPrincipal principal, BookingPageService pages, BookingEmails links, HttpResponse response, CancellationToken cancellationToken)
@@ -124,8 +141,20 @@ internal static class BookingEndpoints
     private static async Task<Ok<BookingResponse>> CancelByHostAsync(Guid id, Guid bookingId, ClaimsPrincipal principal, BookingService bookings, CancellationToken cancellationToken) =>
         TypedResults.Ok(BookingResponse.From(await bookings.CancelByHostAsync(principal.UserId(), id, bookingId, cancellationToken).ConfigureAwait(false)));
 
-    private static async Task<Ok<PublicBookingPageResponse>> PublicPageAsync(string slug, BookingService bookings, IClock clock, CancellationToken cancellationToken) =>
-        TypedResults.Ok(PublicBookingPageResponse.From(await bookings.PublicPageAsync(slug, cancellationToken).ConfigureAwait(false), clock.GetCurrentInstant()));
+    private static async Task<NoContent> SetCustomerAsync(Guid id, Guid bookingId, SetBookingCustomerRequest request, ClaimsPrincipal principal, BookingGuestData guests, CancellationToken cancellationToken)
+    {
+        await guests.SetCustomerAsync(principal.UserId(), id, bookingId, request.Customer, cancellationToken).ConfigureAwait(false);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<NoContent> DeleteGuestAsync(Guid id, Guid bookingId, [FromQuery] bool? allOfGuest, ClaimsPrincipal principal, BookingGuestData guests, CancellationToken cancellationToken)
+    {
+        await guests.DeleteAsync(principal.UserId(), id, bookingId, allOfGuest ?? false, cancellationToken).ConfigureAwait(false);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<Ok<PublicBookingPageResponse>> PublicPageAsync(string slug, BookingService bookings, IOptions<BookingPrivacyOptions> privacy, IClock clock, CancellationToken cancellationToken) =>
+        TypedResults.Ok(PublicBookingPageResponse.From(await bookings.PublicPageAsync(slug, cancellationToken).ConfigureAwait(false), privacy.Value.IpDays, clock.GetCurrentInstant()));
 
     private static async Task<Ok<BookingSlotsResponse>> SlotsAsync(string slug, [FromQuery] string? from, [FromQuery] string? to, BookingService bookings, CancellationToken cancellationToken)
     {
@@ -133,11 +162,11 @@ internal static class BookingEndpoints
         return TypedResults.Ok(new BookingSlotsResponse(page.TimeZone, [.. slots.Select(s => new BookingSlotResponse(s.Start.ToDateTimeOffset(), s.End.ToDateTimeOffset()))]));
     }
 
-    private static async Task<Created<CreatedBookingResponse>> BookAsync(string slug, CreateBookingRequest request, BookingService bookings, IOptions<EmailOptions> email, IClock clock, CancellationToken cancellationToken)
+    private static async Task<Created<CreatedBookingResponse>> BookAsync(string slug, CreateBookingRequest request, HttpContext http, BookingService bookings, IOptions<EmailOptions> email, IClock clock, CancellationToken cancellationToken)
     {
         var created = await bookings.BookAsync(
             slug,
-            new NewBooking(Instant.FromDateTimeOffset(request.Start), request.Name, request.Answers ?? new Dictionary<string, System.Text.Json.JsonElement>(), request.Locale, request.TimeZone),
+            new NewBooking(Instant.FromDateTimeOffset(request.Start), request.Name, request.Answers ?? new Dictionary<string, System.Text.Json.JsonElement>(), request.Locale, request.TimeZone, http.Connection.RemoteIpAddress is { } ip ? RateLimitingSetup.ClientKey(ip) : null),
             cancellationToken).ConfigureAwait(false);
         return TypedResults.Created(
             (string?)null,

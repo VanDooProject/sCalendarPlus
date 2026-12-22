@@ -45,6 +45,9 @@ x-backend-env: &backend-env
   Import__Enabled: ${IMPORT_ENABLED:-true}
   Import__BlockedDomains: ${IMPORT_BLOCKED_DOMAINS:-}
   Email__Enabled: ${EMAIL_ENABLED:-false}
+  Booking__GuestDataDays: ${BOOKING_GUEST_DATA_DAYS:-90}
+  Booking__IpDays: ${BOOKING_IP_DAYS:-90}
+  Booking__MaxPerIpPerDay: ${BOOKING_MAX_PER_IP_PER_DAY:-20}
   # Encrypts the key ring in the database (docs/deployment/coolify.md §4); empty: stored in clear text.
   DataProtection__Certificate: ${DATA_PROTECTION_CERTIFICATE:-}
   DataProtection__PreviousCertificates: ${DATA_PROTECTION_PREVIOUS_CERTIFICATES:-}

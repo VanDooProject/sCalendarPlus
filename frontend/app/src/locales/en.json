@@ -1383,6 +1383,7 @@
       "calendars": "Calendars and sharing",
       "events": "Events",
       "groups": "Groups and members",
+      "webhooks": "Webhooks (they send events you can see)",
       "account": "Your profile"
     },
     "levels": {
@@ -1551,7 +1552,8 @@
     "list": {
       "expires": "expires {when}",
       "expired": "expired {when}",
-      "noExpiry": "never expires"
+      "noExpiry": "never expires",
+      "website": "on a website"
     },
     "create": {
       "action": "New share link",
@@ -1564,7 +1566,9 @@
       "never": "Never",
       "days": "After one day | After {n} days",
       "submit": "Create link",
-      "createdTitle": "Your share link"
+      "createdTitle": "Your share link",
+      "website": "For a website",
+      "websiteHint": "You get code that shows the calendar on your page. Everyone who visits the page can see it."
     },
     "revoke": {
       "action": "Revoke",
@@ -1574,7 +1578,17 @@
       "done": "{name} revoked."
     },
     "errors": {
-      "limit": "This calendar has the maximum number of share links. Revoke one first."
+      "limit": "This calendar has the maximum number of share links. Revoke one first.",
+      "embedLimit": "Your plan allows no further calendar on a website. Revoke the website links of another calendar or upgrade."
+    },
+    "embed": {
+      "title": "Code for your website",
+      "once": "Copy the code now: it is shown only this once.",
+      "code": "Code",
+      "codeHint": "Put it where the calendar should appear. The height adjusts by itself.",
+      "iframe": "Without a script",
+      "iframeHint": "For website builders that allow no scripts. The height is fixed.",
+      "preview": "Preview"
     }
   },
   "eventLink": {
@@ -2081,7 +2095,10 @@
       "restrictedHint": "Otherwise they stay here. {account} doesn't know these permissions.",
       "visibility": "Permissions from {app} don't apply there: everyone who can see the calendar in {account} sees every event sent to it. Reminders are not synced.",
       "submit": "Sync",
-      "done": "{name} is being synced. This can take a moment."
+      "done": "{name} is being synced. This can take a moment.",
+      "liveHint": "Booking pages can look up free times in this calendar and store appointments only there. Its events don't appear in {app}.",
+      "submitLive": "Add",
+      "doneLive": "{name} can now be chosen in the settings of a booking page."
     },
     "sync": {
       "action": "Sync now",
@@ -2134,6 +2151,13 @@
       "plan_read_only": "the plan only allows receiving changes; your changes are not sent.",
       "many_deletions": "unusually many events were deleted there.",
       "unknown": "something unexpected happened."
+    },
+    "bookingPages": "1 booking page stores its appointments only there. It will offer no more times, and its guests can no longer cancel online. | {n} booking pages store their appointments only there. They will offer no more times, and their guests can no longer cancel online.",
+    "unlinkLive": {
+      "title": "Remove {name}?",
+      "text": "Booking pages can no longer use this calendar. Its events stay on the other server.",
+      "confirm": "Remove",
+      "done": "{name} was removed."
     }
   },
   "pwa": {
@@ -2248,8 +2272,27 @@
       "started": "The appointment has already started and can no longer be cancelled.",
       "bookAgain": "Book a new appointment",
       "invalidTitle": "Appointment not found",
-      "invalidText": "The link is incomplete or the appointment no longer exists."
-    }
+      "invalidText": "The link is incomplete or the appointment no longer exists.",
+      "mayHaveChanged": "The host's calendar cannot be reached at the moment. This is the appointment as booked; it may have been changed since.",
+      "disconnected": "It cannot be cancelled online. Please contact the host."
+    },
+    "privacy": {
+      "title": "Privacy",
+      "purpose": "Your entries are used to handle this appointment.",
+      "controller": "Responsible: {name}.",
+      "host": "The host of this page is responsible for them.",
+      "seenName": "Everyone who can read the host's calendar sees your name.",
+      "seenAnswers": "Everyone who can read the host's calendar sees your answers.",
+      "seenBoth": "Everyone who can read the host's calendar sees your name and answers.",
+      "deleted": "They are deleted {count} day after the appointment, for current customers later. You can ask the host to delete them earlier. | They are deleted {count} days after the appointment, for current customers later. You can ask the host to delete them earlier.",
+      "ip": "To prevent spam, your IP address is stored for {count} day. | To prevent spam, your IP address is stored for {count} days.",
+      "policy": "Privacy policy",
+      "remote": "Your name and answers are stored only in the host's calendar on another server. Everyone who can read that calendar sees them, and the host deletes them there.",
+      "deletedRemote": "This website keeps only the time of the appointment, until {count} day after it. | This website keeps only the time of the appointment, until {count} days after it."
+    },
+    "tooMany": "Too many appointments were booked from your connection today. Please try again tomorrow or contact the host.",
+    "unavailable": "The calendar cannot be reached at the moment, so no free times can be shown. Please try again later.",
+    "notBooked": "The calendar cannot be reached at the moment. Nothing was booked. Your answers are kept, please try again later."
   },
   "bookingPages": {
     "intro": "Public pages where others book appointments in your calendars.",
@@ -2279,7 +2322,7 @@
       "calendar": "Calendar",
       "calendarHint": "Receives the appointments. Its events block times.",
       "name": "Title",
-      "nameHint": "Also the title of the event, followed by the guest's name.",
+      "nameHint": "Also the title of the event.",
       "slug": "Address",
       "slugHint": "Lowercase letters, digits and hyphens. Leave empty to have one made from the title.",
       "text": "Description",
@@ -2402,7 +2445,8 @@
       "maxBelowMin": "This must not be less than the minimum.",
       "conditionGone": "The choice this depended on no longer exists. Pick another one or “Always”.",
       "conditionOrder": "This field must come after the choice it depends on.",
-      "conditionOptions": "Pick at least one answer."
+      "conditionOptions": "Pick at least one answer.",
+      "url": "Enter a full address starting with https://."
     },
     "share": {
       "link": "Link",
@@ -2431,7 +2475,7 @@
     },
     "danger": {
       "title": "Delete booking page",
-      "description": "Deletes the page and the guests' answers. The events stay in the calendar; the guests' links stop working.",
+      "description": "Deletes the page and the guests' data. The events stay in the calendar without names and answers; the guests' links stop working. Events in a remote calendar are not changed.",
       "delete": "Delete booking page",
       "deleted": "Booking page deleted.",
       "confirmTitle": "Delete this booking page?"
@@ -2451,6 +2495,127 @@
       "check": "Check answers",
       "ok": "These answers would be accepted.",
       "reset": "Clear"
+    },
+    "privacy": {
+      "title": "Guests' data",
+      "description": "How long it is kept, and what guests read about it before they book.",
+      "days": "Delete after … days",
+      "daysHint": "Counted from the appointment: name, email address and answers. Not for guests you mark as current customers. Empty: the default of this instance.",
+      "controller": "Responsible for the data",
+      "controllerHint": "Your name or company with an address or email address. Guests must be told who handles their data.",
+      "url": "Your privacy policy",
+      "urlHint": "Link shown to guests. Optional.",
+      "name": "Write the guest's name into the event's title",
+      "nameHint": "Then everyone who can read the event sees it, also in calendar feeds and share links. Otherwise only people who manage the calendar do, in the list of appointments."
+    },
+    "guest": {
+      "customer": "Current customer",
+      "deletedOn": "Data is deleted on {date}.",
+      "kept": "Data is kept until you remove this mark.",
+      "delete": "Delete data",
+      "confirmTitle": "Delete the data of {name}?",
+      "confirmText": "Name, email address and answers are deleted for good, also from the event. The event stays, and the guest's link stops working.",
+      "upcoming": "This appointment has not taken place yet. Cancel it first if it should not happen.",
+      "all": "Also all other appointments of {email} in this calendar",
+      "deleted": "Data deleted."
+    },
+    "storage": {
+      "label": "Store appointments",
+      "here": "Here, in the calendar of this page",
+      "hereHint": "The event, the guest's name and their answers are stored here.",
+      "remote": "Only in “{calendar}” ({account})",
+      "remoteHint": "Name and answers go straight into the event there and are visible to everyone who can read that calendar. Only the time, the event's address and, for a while, the guest's IP address are stored here. If that calendar cannot be reached, nothing can be booked. Existing appointments stay where they are.",
+      "disconnected": "Only in a remote calendar (disconnected)",
+      "disconnectedText": "The remote calendar was disconnected, so nothing can be booked. Choose another place for new appointments.",
+      "reconnect": "The remote server refuses the sign-in, so nothing can be booked. Reconnect the account.",
+      "answers": "Answers are always written to the event, because this page stores appointments only in a remote calendar.",
+      "list": "Names, answers and later changes of the time are only in the remote calendar. The times below are as booked.",
+      "guest": "Appointment in the remote calendar",
+      "cancelText": "The event is removed from the remote calendar. The guest is not told, because their address is not stored here. Look it up there first if you want to tell them.",
+      "cannotCancel": "The remote calendar is no longer connected. Cancel the appointment there.",
+      "connectHint": "Appointments can also be stored only in a calendar on another server. Add it there with “{mode}”.",
+      "connect": "Connect a calendar",
+      "daysHint": "Counted from the appointment: its entry here. The event with name and answers stays in the remote calendar until you delete it there. Empty: the default of this instance.",
+      "removedOn": "This entry is removed on {date}. The event stays in the remote calendar.",
+      "deleteTitle": "Delete this appointment's data?",
+      "deleteText": "The event with name and answers is deleted from the remote calendar, and so is this entry. The guest's link stops working, and the guest is not told. If that calendar is no longer connected, delete the event there yourself."
     }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "description": "Tell another server when something changes in your calendars. It only gets what you can see yourself.",
+    "add": "Add webhook",
+    "addTitle": "Add a webhook",
+    "editTitle": "Edit webhook",
+    "editOf": "Edit {name}",
+    "saved": "Webhook saved.",
+    "none": "You have no webhooks.",
+    "notInPlan": "Your plan does not include webhooks.",
+    "url": "Address",
+    "urlHint": "The https:// address that receives the messages.",
+    "urlInvalid": "Enter an https:// address without user name and password.",
+    "name": "Name",
+    "nameHint": "Leave empty to use the server's name.",
+    "calendars": "Calendars",
+    "calendarsRequired": "Choose at least one calendar.",
+    "events": "Send a message when",
+    "eventsRequired": "Choose at least one kind of message.",
+    "gone": "{n} calendar you can't see | {n} calendars you can't see",
+    "types": {
+      "event_created": "Event created",
+      "event_updated": "Event changed",
+      "event_deleted": "Event deleted",
+      "calendar_updated": "Calendar settings changed",
+      "ping": "Test message"
+    },
+    "off": "Paused",
+    "overLimit": "Not in use: your plan allows fewer webhooks. Remove older ones or upgrade.",
+    "disabledByFailures": "Switched off, because the server kept failing. Resume it once the server works again.",
+    "failing": "The last message failed. Next attempt: {when}",
+    "pause": "Pause",
+    "pauseOf": "Pause {name}",
+    "resume": "Resume",
+    "resumeOf": "Resume {name}",
+    "remove": "Remove",
+    "removeOf": "Remove {name}",
+    "removeTitle": "Remove “{name}”?",
+    "removeText": "No more messages are sent, and the delivery log is deleted.",
+    "removed": "Webhook removed.",
+    "secretTitle": "Copy the signing secret",
+    "secretText": "Your server uses it to check that messages come from this app. This is the only time it is shown.",
+    "secretDone": "I’ve stored it",
+    "log": "Deliveries",
+    "logOf": "Deliveries of {name}",
+    "logTitle": "Deliveries of “{name}”",
+    "logText": "The latest 100 messages of the past 30 days. Failed ones are sent again for up to 24 hours.",
+    "logEmpty": "Nothing has been sent yet.",
+    "attempts": "no attempts yet | {n} attempt | {n} attempts",
+    "test": "Send test message",
+    "status": {
+      "pending": "Waiting",
+      "succeeded": "Delivered",
+      "failed": "Not delivered"
+    },
+    "reasons": {
+      "unreachable": "the server can't be reached",
+      "timeout": "the server took too long to answer",
+      "blocked_address": "this server is not on the public internet",
+      "http_error": "the server answered with an error",
+      "disabled": "the webhook was switched off",
+      "secret_unreadable": "the signing secret is lost, add the webhook again"
+    },
+    "edit": "Edit"
+  },
+  "widget": {
+    "notFoundTitle": "This calendar is not available",
+    "notFoundText": "The link was revoked, has expired or is wrong.",
+    "notFoundPage": "This page is not available",
+    "back": "Back to the calendar",
+    "timeZone": "Times in {zone}",
+    "poweredBy": "Powered by {name}",
+    "report": "Report this calendar",
+    "cancelled": "Cancelled",
+    "tentative": "Tentative",
+    "link": "More information"
   }
 }

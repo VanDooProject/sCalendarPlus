@@ -103,6 +103,16 @@ public static class AuthorizationMatrix
             "/api/v1/abuse-reports",
             "Report of a public share link; knowing the link is the only requirement, the answer says nothing about it.",
             s => JsonContent.Create(new { url = $"https://localhost/ical/v1/s/{s.Get("share-secret:lions")}.ics", reason = "spam" })),
+
+        // Calendar widget on other websites: visitors have no account; the secret of a share link made for a website
+        // is the credential (in a header) and its level the ceiling.
+        Anonymous("GET", "/api/v1/embed/calendar", "Widget of a calendar; the share link's token is the credential.", headers: WebsiteLink),
+        Anonymous(
+            "GET",
+            "/api/v1/embed/calendar/events",
+            "Events of the widget; the share link's level is the ceiling for every event.",
+            headers: WebsiteLink,
+            query: _ => "from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z"),
     ];
 
     public static IReadOnlyList<MatrixCase> Cases { get; } =
@@ -968,6 +978,9 @@ public static class AuthorizationMatrix
         .. For("GET", "/api/v1/booking-pages")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.User, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/booking-pages/remote-calendars")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.OK),
         .. For("POST", "/api/v1/booking-pages")
             .WithBody(s => BookingPageBody(s.Get("calendar:lions")))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
@@ -1041,6 +1054,31 @@ public static class AuthorizationMatrix
             .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
             .WithRoute(s => LionsBooking(s, "cancelled-by-owner"))
             .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("PUT", "/api/v1/booking-pages/{id}/bookings/{bookingId}/customer")
+            .WithRoute(s => LionsBooking(s, "kept"))
+            .WithBody(_ => JsonContent.Create(new { customer = true }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.NoContent)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
+        .. For("DELETE", "/api/v1/booking-pages/{id}/bookings/{bookingId}")
+            .WithRoute(s => LionsBooking(s, "kept"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .WithRoute(s => LionsBooking(s, "deleted-by-admin"))
+            .Expect(Actors.GroupAdmin, HttpStatusCode.NoContent)
+            .WithRoute(s => LionsBooking(s, "deleted-by-owner"))
+            .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
 
         // App passwords for CalDAV: every user manages only their own; others' are 404.
         .. For("GET", "/api/v1/app-passwords")
@@ -1377,6 +1415,54 @@ public static class AuthorizationMatrix
             .Expect(Actors.GroupAdmin, HttpStatusCode.NoContent)
             .WithRoute(s => Route(s, "ics-subscription:lions-removed-by-owner"))
             .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
+
+        // Webhooks (v1): every user manages only their own, others' are 404 (also for the calendar's owner). Writes
+        // except DELETE need a verified email, watching a calendar any level on it.
+        .. For("GET", "/api/v1/webhooks")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.User, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/webhooks")
+            .WithBody(s => JsonContent.Create(new { url = "https://example.test/hook", calendarIds = new[] { s.Get("calendar:lions") }, events = new[] { "event.created" } }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherTenant, HttpStatusCode.BadRequest, "validation_failed")
+            .Expect(Actors.NonMember, HttpStatusCode.BadRequest, "validation_failed")
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Created)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Created),
+        .. For("PATCH", "/api/v1/webhooks/{id}")
+            .WithRoute(s => Route(s, "webhook:lions"))
+            .WithBody(_ => JsonContent.Create(new { name = "Matrix" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/webhooks/{id}/deliveries")
+            .WithRoute(s => Route(s, "webhook:lions"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/webhooks/{id}/test")
+            .WithRoute(s => Route(s, "webhook:lions"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.Accepted),
+        .. For("DELETE", "/api/v1/webhooks/{id}")
+            .WithRoute(s => Route(s, "webhook:lions-removed"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupOwner, HttpStatusCode.NotFound)
+            .Expect(Actors.GroupMember, HttpStatusCode.NoContent),
     ];
 
     // A property, not a field: Cases is initialized first (static initializers run in declaration order).
@@ -1429,8 +1515,13 @@ public static class AuthorizationMatrix
         string reason,
         Func<MatrixScenario, HttpContent?>? body = null,
         HttpStatusCode? expected = null,
-        Func<MatrixScenario, IReadOnlyDictionary<string, string>>? routeValues = null) =>
-        new(new ApiOperation(method, path), reason, body, expected, routeValues);
+        Func<MatrixScenario, IReadOnlyDictionary<string, string>>? routeValues = null,
+        Func<MatrixScenario, IReadOnlyDictionary<string, string>>? headers = null,
+        Func<MatrixScenario, string>? query = null) =>
+        new(new ApiOperation(method, path), reason, body, expected, routeValues, headers, query);
+
+    private static Dictionary<string, string> WebsiteLink(MatrixScenario s) =>
+        new(StringComparer.Ordinal) { ["X-Share-Token"] = s.Get("share-secret:lions-website") };
 
     /// <summary>Starts the cases of one operation: <c>.. For("GET", "/api/v1/groups/{id}").Expect(...)</c>.</summary>
     internal static OperationCases For(string method, string path) => new(new ApiOperation(method, path));

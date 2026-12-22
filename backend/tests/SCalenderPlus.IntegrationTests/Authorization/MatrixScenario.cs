@@ -19,6 +19,7 @@ using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Subscriptions;
+using SCalenderPlus.Application.Webhooks;
 using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Core.Administration;
 using SCalenderPlus.Core.Bookings;
@@ -189,7 +190,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
 
         // Booking pages: "lions" (admin and owner manage the calendar) with one appointment per successful cancel,
         // and one page per successful delete.
-        await SeedBookingPageAsync("lions", "lions", Actors.GroupAdmin.Name, "kept", "cancelled-by-admin", "cancelled-by-owner", "cancelled-by-guest");
+        await SeedBookingPageAsync("lions", "lions", Actors.GroupAdmin.Name, "kept", "cancelled-by-admin", "cancelled-by-owner", "cancelled-by-guest", "deleted-by-admin", "deleted-by-owner");
         await SeedBookingPageAsync("lions-deleted-by-admin", "lions", Actors.GroupAdmin.Name);
         await SeedBookingPageAsync("lions-deleted-by-owner", "lions", Actors.GroupAdmin.Name);
 
@@ -224,6 +225,13 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         {
             await SeedIcsSubscriptionAsync(name, "lions");
         }
+
+        foreach (var name in new[] { "lions", "lions-removed" })
+        {
+            await SeedWebhookAsync(name, "lions");
+        }
+
+        await SeedShareLinkAsync("lions-website", "lions", embed: true);
     }
 
     /// <summary>An import of the calendar "lions" with an entry that waits for approval; resources <c>web-import:{name}</c> and <c>approval:{name}</c>.</summary>
@@ -346,13 +354,23 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
     }
 
     /// <summary>A read share link of the calendar, created by the group admin: resources <c>share-link:{name}</c> and <c>share-secret:{name}</c>.</summary>
-    private async Task SeedShareLinkAsync(string name, string calendar)
+    private async Task SeedShareLinkAsync(string name, string calendar, bool embed = false)
     {
         await using var scope = Api.Services.CreateAsyncScope();
         var issued = await scope.ServiceProvider.GetRequiredService<ShareLinkService>()
-            .CreateAsync(Guid.Parse(Get("user:" + Actors.GroupAdmin.Name)), Guid.Parse(Get("calendar:" + calendar)), CalendarLevel.Read, name, null);
+            .CreateAsync(Guid.Parse(Get("user:" + Actors.GroupAdmin.Name)), Guid.Parse(Get("calendar:" + calendar)), CalendarLevel.Read, name, null, embed);
         Set("share-link:" + name, issued.Link.Id.ToString());
         Set("share-secret:" + name, issued.Secret);
+    }
+
+    /// <summary>A webhook of the group member on the calendar: resource <c>webhook:{name}</c>.</summary>
+    private async Task SeedWebhookAsync(string name, string calendar)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var (view, _) = await scope.ServiceProvider.GetRequiredService<WebhookService>().CreateAsync(
+            Guid.Parse(Get("user:" + Actors.GroupMember.Name)),
+            new WebhookInput(name, "https://example.test/hook", [Guid.Parse(Get("calendar:" + calendar))], [Core.Webhooks.WebhookEventTypes.EventCreated], null));
+        Set("webhook:" + name, view.Webhook.Id.ToString());
     }
 
     /// <summary>A subscription of the calendar, added by the group admin: resource <c>ics-subscription:{name}</c>.</summary>

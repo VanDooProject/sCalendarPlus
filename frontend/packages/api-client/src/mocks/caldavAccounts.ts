@@ -22,6 +22,7 @@ export const mockCalDavLink: Link = {
   pendingDeletions: 0,
   eventCount: 12,
   skippedCount: 0,
+  bookingPageCount: 0,
 }
 
 export const mockCalDavAccount: Account = {
@@ -117,9 +118,11 @@ export function caldavAccountHandlers(http: ReturnType<typeof createOpenApiHttp<
       const found = account(params.id)
       const body = await request.json()
       const remote = mockRemoteCalendars.find((c) => c.url === body.url)
-      if (!found || !mockCalendars.calendars.some((c) => c.id === body.calendarId))
+      const live = body.mode === 'live_only'
+      if (!found || (!live && !mockCalendars.calendars.some((c) => c.id === body.calendarId)))
         return problem('not_found', 404, instance)
-      if (!remote) return problem('validation_failed', 400, instance)
+      if (!remote || (live && (body.calendarId || remote.readOnly)))
+        return problem('validation_failed', 400, instance)
       const now = new Date().toISOString()
       const created: Link = {
         ...mockCalDavLink,
@@ -129,8 +132,8 @@ export function caldavAccountHandlers(http: ReturnType<typeof createOpenApiHttp<
         mode: body.mode,
         calendarId: body.calendarId ?? null,
         sendRestricted: body.sendRestricted ?? false,
-        lastRunAt: now,
-        lastSuccessAt: now,
+        lastRunAt: live ? null : now,
+        lastSuccessAt: live ? null : now,
         eventCount: 0,
       }
       found.links = [...found.links, created]
