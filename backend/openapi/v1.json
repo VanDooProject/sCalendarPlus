@@ -4939,6 +4939,118 @@
         ]
       }
     },
+    "/api/v1/events/{id}/revisions": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Earlier versions of an event, newest first (edit; also for deleted events)",
+        "description": "The content after each change, the newest being the current one: details, times, recurrence and exceptions, not permissions or the calendar. Empty when the event never changed. Up to 100 are kept. Below edit: 403; no level: 404. ETag: of the event, for the If-Match of a restore (also when it is deleted).",
+        "operationId": "ListEventRevisions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventRevisionsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{id}/revisions/{revision}/restore": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Restore a version of an event, or bring back a deleted one (edit; requires If-Match)",
+        "description": "The version's content becomes the event's, as a new revision; permissions and calendar stay. A series split by \"this and following\" keeps the series split off, so occurrences may appear twice. Free plan of the calendar's owner: 402 feature_not_in_plan (feature event_restore). Frozen calendar: 409. Deleted event whose UID is in use again: 409 uid_conflict. If-Match: the ETag of GET /events/{id} or of the revisions (or *); stale: 412.",
+        "operationId": "RestoreEventRevision",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/events/{id}/reminders": {
       "get": {
         "tags": [
@@ -9163,6 +9275,138 @@
             ],
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "EventRevisionResponse": {
+        "required": [
+          "revision",
+          "createdAt",
+          "title",
+          "status",
+          "transparency",
+          "categories",
+          "start",
+          "end",
+          "allDay"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EventCreatorResponse"
+              }
+            ]
+          },
+          "restoredFrom": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "coverTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "transparency": {
+            "type": "string"
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "start": {
+            "$ref": "#/components/schemas/EventTimeResponse"
+          },
+          "end": {
+            "$ref": "#/components/schemas/EventTimeResponse"
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "recurrence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EventRecurrenceResponse"
+              }
+            ]
+          },
+          "exceptions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EventExceptionResponse"
+            }
+          }
+        }
+      },
+      "EventRevisionsResponse": {
+        "required": [
+          "deleted",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventRevisionResponse"
             }
           }
         }

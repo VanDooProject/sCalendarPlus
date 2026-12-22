@@ -247,7 +247,7 @@ public sealed class EventOccurrenceService(
             series.RefreshSeriesBounds();
             series.Sequence++;
             series.UpdatedAt = now;
-            writer.Changed(series);
+            await writer.ChangedAsync(series, ct).ConfigureAwait(false);
 
             var old = EventNotice.Of(created);
             var outcome = events.Apply(created, changes, view.Calendar.DefaultTimeZone);
@@ -333,7 +333,7 @@ public sealed class EventOccurrenceService(
         var series = view.Event;
         series.RefreshSeriesBounds();
         series.UpdatedAt = now;
-        writer.Changed(series);
+        await writer.ChangedAsync(series, cancellationToken).ConfigureAwait(false);
         audit.Record(action, EventAuditActions.ResourceType, series.Id.ToString(), before, after, await CalendarAudit.BillingSubjectAsync(db, view.Calendar, cancellationToken).ConfigureAwait(false));
         try
         {

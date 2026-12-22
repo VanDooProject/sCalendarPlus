@@ -1450,6 +1450,46 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/events/{id}/revisions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Earlier versions of an event, newest first (edit; also for deleted events)
+     * @description The content after each change, the newest being the current one: details, times, recurrence and exceptions, not permissions or the calendar. Empty when the event never changed. Up to 100 are kept. Below edit: 403; no level: 404. ETag: of the event, for the If-Match of a restore (also when it is deleted).
+     */
+    get: operations['ListEventRevisions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/events/{id}/revisions/{revision}/restore': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Restore a version of an event, or bring back a deleted one (edit; requires If-Match)
+     * @description The version's content becomes the event's, as a new revision; permissions and calendar stay. A series split by "this and following" keeps the series split off, so occurrences may appear twice. Free plan of the calendar's owner: 402 feature_not_in_plan (feature event_restore). Frozen calendar: 409. Deleted event whose UID is in use again: 409 uid_conflict. If-Match: the ETag of GET /events/{id} or of the revisions (or *); stale: 412.
+     */
+    post: operations['RestoreEventRevision']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/events/{id}/reminders': {
     parameters: {
       query?: never
@@ -2672,6 +2712,33 @@ export interface components {
       recurrenceId?: null | string
       modified?: null | boolean
       droppedExceptions?: null | string[]
+    }
+    EventRevisionResponse: {
+      /** Format: int32 */
+      revision: number
+      /** Format: date-time */
+      createdAt: string
+      changedBy?: null | components['schemas']['EventCreatorResponse']
+      /** Format: int32 */
+      restoredFrom?: null | number
+      title: string
+      coverTitle?: null | string
+      description?: null | string
+      location?: null | string
+      url?: null | string
+      status: string
+      transparency: string
+      color?: null | string
+      categories: string[]
+      start: components['schemas']['EventTimeResponse']
+      end: components['schemas']['EventTimeResponse']
+      allDay: boolean
+      recurrence?: null | components['schemas']['EventRecurrenceResponse']
+      exceptions?: null | components['schemas']['EventExceptionResponse'][]
+    }
+    EventRevisionsResponse: {
+      deleted: boolean
+      items: components['schemas']['EventRevisionResponse'][]
     }
     EventSearchResponse: {
       items: components['schemas']['EventResponse'][]
@@ -6579,6 +6646,71 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['AccessExplanationResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListEventRevisions: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventRevisionsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RestoreEventRevision: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+        revision: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventResponse']
         }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */

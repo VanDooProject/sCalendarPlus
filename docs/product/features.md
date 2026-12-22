@@ -69,7 +69,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Reminders (per-user, email + web push) | v1 | Retention driver; per-user so they don't need edit rights; only for events with `Le ≥ read`. |
 | ★ Conflict detection (warn on overlap in selected calendars) | later (M8) | Cheap, high perceived value for teams. |
 | ★ Event history view (from audit log) | v1 | Shared editing needs "who changed what"; retention is a plan gate. |
-| ★ Event restore (revisions) | later (M8) | Undo; Pro gate once shipped. |
+| ★ Event restore (revisions) | later (M8) | Undo; Pro gate. API done, no web UI yet. |
 | ★ Attachments (files) | later | Storage costs; links cover most needs initially. |
 | ★ Event comments | later | Nice for clubs, but not core. |
 | ★ Per-occurrence permission overrides | later | MVP: exceptions inherit series ACL (keeps engine simple). |

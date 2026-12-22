@@ -112,6 +112,7 @@ public static class DependencyInjection
         services.AddScoped<EventQueryService>();
         services.AddScoped<EventWriter>();
         services.AddScoped<EventChangeFeed>();
+        services.AddScoped<EventRevisionService>();
         services.AddScoped<EventService>();
         services.AddScoped<EventOverrideService>();
         services.AddScoped<EventAttendeeService>();

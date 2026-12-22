@@ -179,7 +179,7 @@ Later in this track:
 - [x] **feat(caldav): client for external calendars** — Connect accounts (Zoho, iCloud, Fastmail, Nextcloud, …), sync calendars both ways or receive only, live access for booking pages. *AC:* changes and deletions arrive on both sides without echo; data we don't store survives. *Status:* done; tested with Radicale, real accounts still to be checked.
 - [x] **feat(api): incremental changes endpoint** — `/changes?since=` with access-loss deletes. *AC:* event restricted to `none` appears as delete for that user.
 - [ ] **feat(web): availability view and conflict warnings** — *AC:* busy blocks respect permissions.
-- [ ] **feat(api): event revisions and restore** — *AC:* restore creates new revision and audit entry.
+- [x] **feat(api): event revisions and restore** — *AC:* restore creates new revision and audit entry.
 - [x] **feat(web): offline read cache** — *AC:* agenda of next 14 days visible offline.
 - [x] **feat(api): admin console** — Users, subscriptions, abuse flags, feature flags, import cost dashboard. *AC:* admin-only authz tested. (Import cost dashboard and subscriptions follow with M6 and M5; the console shows the plan.)
 - [x] **perf: load tests for feeds and window queries** — k6 scenarios ([load-tests.md](development/load-tests.md)). *AC:* 200 feed req/s with 90 % 304 on 2 vCPU api.

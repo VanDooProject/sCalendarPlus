@@ -769,6 +769,25 @@ public static class AuthorizationMatrix
             .Expect(Actors.GroupViewer, HttpStatusCode.OK),
 
         // Move (#48): manage on the event and contribute on the target.
+        .. For("GET", "/api/v1/events/{id}/revisions")
+            .WithRoute(LionsEvent)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden) // not the creator
+            .Expect(Actors.CalendarEditor, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/events/{id}/revisions/{revision}/restore")
+            .WithRoute(s => new Dictionary<string, string>(StringComparer.Ordinal) { ["id"] = s.Get("event:lions"), ["revision"] = "1" })
+            .WithHeaders(IfMatchAny)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden),
         .. For("POST", "/api/v1/events/{id}/move")
             .WithRoute(LionsEvent)
             .WithBody(s => JsonContent.Create(new { targetCalendarId = s.Get("calendar:lions-target") }))
