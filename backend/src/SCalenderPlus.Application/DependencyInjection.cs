@@ -2,8 +2,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
+using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
@@ -17,11 +20,13 @@ using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Import;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Notifications;
+using SCalenderPlus.Application.Organizations;
 using SCalenderPlus.Application.Push;
 using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Application.Webhooks;
+using SCalenderPlus.Application.WebImport;
 
 namespace SCalenderPlus.Application;
 
@@ -55,12 +60,23 @@ public static class DependencyInjection
         services.AddOptions<BillingOptions>()
             .Bind(configuration.GetSection(BillingOptions.SectionName))
             .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<BillingOptions>, BillingOptionsValidator>();
+        services.AddScoped<BillingService>();
+        services.AddScoped<SubscriptionSync>();
+        services.AddScoped<SeatSync>();
+        services.AddScoped<PlanGrantService>();
+        services.AddScoped<OrganizationService>();
+        services.AddScoped<OrganizationAccountPurge>();
 
         services.AddOptions<PlansOptions>()
             .Bind(configuration.GetSection(PlansOptions.SectionName))
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<PlansOptions>, PlansOptionsValidator>();
         services.TryAddScoped<IEntitlementService, EntitlementService>();
+        services.AddScoped<PlanUsageService>();
+        services.AddScoped<PlanEnforcementService>();
+
+        services.AddScoped<AuditHistoryService>();
 
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))
@@ -104,6 +120,7 @@ public static class DependencyInjection
         services.AddScoped<NotificationService>();
         services.AddScoped<NotificationSettingsService>();
 
+        services.AddScoped<AudienceService>();
         services.AddScoped<GroupService>();
         services.AddScoped<GroupMembershipService>();
         services.AddScoped<GroupInviteService>();
@@ -155,6 +172,15 @@ public static class DependencyInjection
         services.AddScoped<WebhookDispatcher>();
         services.AddScoped<IGroupMembershipObserver>(sp => sp.GetRequiredService<EventShareRevocation>());
 
+        services.AddOptions<ImportOptions>()
+            .Bind(configuration.GetSection(ImportOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<ImportSourceService>();
+        services.AddScoped<ImportReviewService>();
+        services.AddScoped<ImportPublisher>();
+        services.AddScoped<ImportApprovers>();
+
         services.AddScoped<BookingPageService>();
         services.AddScoped<BookingService>();
         services.AddScoped<RemoteBookings>();
@@ -182,6 +208,7 @@ public static class DependencyInjection
         services.AddScoped<CalDavConnectionService>();
 
         services.AddScoped<AdminService>();
+        services.AddScoped<OrganizationAdministration>();
         services.AddScoped<AbuseReportService>();
         services.AddScoped<FeatureFlagService>();
 
@@ -201,9 +228,13 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
         services.AddScoped<IJobHandler, BookingRetentionJobHandler>();
         services.AddScoped<IJobHandler, RemoteBookingCleanupHandler>();
+        services.AddScoped<IJobHandler, BillingReconcileJobHandler>();
+        services.AddScoped<IJobHandler, BillingCancelJobHandler>();
+        services.AddSingleton(new RecurringJob(BillingReconcileJobHandler.JobType, new LocalTime(3, 0)));
         services.AddScoped<IJobHandler, AccountPurgeJobHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
         services.AddScoped<IJobHandler, SendTelegramJobHandler>();
+        services.AddScoped<IJobHandler, ImportRunJobHandler>();
         services.AddScoped<IJobHandler, SendPushJobHandler>();
         services.AddScoped<IJobHandler, ProcessRemindersJobHandler>();
         services.AddScoped<IJobHandler, BuildDigestJobHandler>();
@@ -228,9 +259,18 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, IcsSubscriptionsExportSection>();
         services.AddScoped<IDataExportSection, WebhooksExportSection>();
         services.AddScoped<IDataExportSection, EventFilterExportSection>();
+        services.AddScoped<IDataExportSection, WebImportsExportSection>();
         services.AddScoped<IDataExportSection, BookingPagesExportSection>();
         services.AddScoped<IJobHandler, WebhookFanOutJobHandler>();
         services.AddScoped<IJobHandler, WebhookDeliverJobHandler>();
+        services.AddScoped<IDataExportSection, SubscriptionsExportSection>();
+        services.AddScoped<IDataExportSection, PlanGrantsExportSection>();
+        services.AddScoped<IDataExportSection, OrganizationsExportSection>();
+
+        services.AddScoped<IJobHandler, HistoryTrimJobHandler>();
+        services.AddSingleton(new RecurringJob(HistoryTrimJobHandler.JobType, new LocalTime(3, 30)));
+        services.AddScoped<IJobHandler, PlanEnforcementJobHandler>();
+        services.AddSingleton(new RecurringJob(PlanEnforcementJobHandler.JobType, new LocalTime(2, 30)));
 
         return services;
     }

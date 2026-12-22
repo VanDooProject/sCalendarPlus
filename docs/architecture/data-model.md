@@ -11,7 +11,7 @@ users ─┬─< group_members >─ groups ─?─ organizations
        │                       ▼
        ├────────────────── calendars ──< calendar_grants
        │                       │──< share_links
-       │                       │──< import_sources ──< import_runs ──< import_candidates
+       │                       │──< web_import_sources ──< web_import_runs, web_import_items, web_import_candidates, web_import_approvers
        │                       ▼
        └── creator ──────── events ──< event_overrides
                                │──< event_exceptions (recurrence instances)
@@ -66,10 +66,10 @@ Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator 
 
 `id (UUIDv7) PK, user_id FK → users (cascade), endpoint varchar(2048) unique, p256dh bytea, auth bytea, created_at` — index `(user_id)`. A browser that gets the user's notifications. `endpoint` is a secret URL of the browser vendor's push service.
 
-### `organizations` (v1, Team plan)
+### `organizations` (Team plan)
 
-`id, name, slug unique, billing_subject_id, created_by`.
-`organization_members(org_id, user_id, role [owner|admin|member], PK(org_id,user_id))`.
+`id, name (≤ 100), created_by, created_at, updated_at`. The organization itself is the billing subject of its groups.
+`organization_members(organization_id, user_id, role [0 member, 1 admin, 2 owner], joined_at, PK(organization_id, user_id))`. Membership gives no access to calendars.
 
 ### `groups`
 
@@ -77,8 +77,8 @@ Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator 
 |---|---|---|
 | id | uuid PK | |
 | name, description | text | name ≤ 100, description ≤ 1000 (null = none) |
-| organization_id | uuid null | Team plan (FK added with `organizations`) |
-| owner_user_id | uuid FK → users (restrict) | **billing owner**: one of the role-owners; plan of this user governs when no org |
+| organization_id | uuid null | FK → organizations (restrict); set: the organization's plan governs |
+| owner_user_id | uuid FK → users (restrict) | **billing owner**: one of the role-owners; the plan of this user governs without an organization |
 | acl_version | bigint | bumped on grants/overrides naming the group |
 | frozen_at | timestamptz null | over plan limit: no invites/role changes |
 | member_list_visibility | smallint | 0 all members (default), 1 members and above (hidden from viewers) |
@@ -232,7 +232,7 @@ See [booking.md](booking.md).
 
 ### `event_revisions`
 
-`id bigint identity, event_id FK → events (cascade), revision int, snapshot jsonb, actor_user_id (no FK), actor_kind smallint (0 user, 1 system), restored_from int null, created_at` — unique `(event_id, revision)`. The content (details with the cover title, times, recurrence, exceptions; not permissions or calendar) after each change, written by `EventWriter`. Revision 1 is the state before the first change and is written together with revision 2, so events that never change have no rows. Changes by the sync of an ICS subscription and changes of reminders alone add none. Removing a booking guest's data deletes all rows of the event. At most 100 per event; trimming per plan retention comes with the retention job (M5).
+`id bigint identity, event_id FK → events (cascade), revision int, snapshot jsonb, actor_user_id (no FK), actor_kind smallint (0 user, 1 system), restored_from int null, created_at` — unique `(event_id, revision)`. The content (details with the cover title, times, recurrence, exceptions; not permissions or calendar) after each change, written by `EventWriter`. Revision 1 is the state before the first change and is written together with revision 2, so events that never change have no rows. Changes by the sync of an ICS subscription and changes of reminders alone add none. Removing a booking guest's data deletes all rows of the event. It also clears the values of the event's audit entries. At most 100 per event; the daily job `history.trim` deletes versions that were replaced longer ago than the plan's `HistoryDays`, the newest one always stays.
 
 ### `event_reminders`
 
@@ -268,19 +268,24 @@ Tokens are 32 random bytes (base64url) and stored only as SHA-256 hashes; lookup
   - `caldav_connections`: `id, user_id (cascade), name, server_url, username, protected_password (Data Protection), needs_reconnect, created_at, updated_at`.
   - `caldav_links`: `id, connection_id (cascade), url, name, mode (0 two_way | 1 pull_only | 2 live_only), calendar_id (cascade) null, send_restricted, c_tag, last_listed_at, sent_seq, next_run_at, last_run_at, last_success_at, last_error, consecutive_failures, pending_deletions, created_at, updated_at, xmin`. Unique `(connection_id, url)` and `calendar_id`; `ck_caldav_links_live_only`: `calendar_id` is null exactly for `live_only`.
   - `caldav_linked_events`: `id, link_id (cascade), href, event_id (set null), e_tag, base, sent_from_here, skipped`. Unique `(link_id, href)` and `(link_id, event_id)`.
-- `import_sources`: `id, calendar_id, created_by, kind (html_llm|ics|jsonld_auto), url, schedule_cron, time_zone, hints text, mode (review|auto), auto_threshold, enabled, last_content_hash, http_etag, http_last_modified, next_run_at, consecutive_failures, tos_attested_at`.
-- `import_runs`: `id, source_id, started_at, finished_at, status, path (ics|jsonld|llm|skipped_unchanged), tokens_in, tokens_out, cost_micros, stats jsonb, error`.
-- `import_candidates`: `id, run_id, source_id, import_key, payload jsonb, confidence, match_event_id null, action (create|update|cancel|duplicate?), review_state (pending|accepted|rejected|auto), reviewed_by, reviewed_at`.
+- `web_import_sources`: `id, calendar_id, created_by (no FK), name, url, interval_hours, time_zone, hints, approval (always|when_unsure), paused_reason, next_run_at, schedule_id, last_content_hash, http_etag, http_last_modified, consecutive_failures, terms_accepted_at`.
+- `web_import_approvers`: `id, source_id, principal_type (user|group), principal_id (no FK), min_role, notify`. No rows = the calendar's managers.
+- `web_import_runs`: `id, source_id null (kept after deletion: quota), billing_owner_id, started_at, finished_at, status (succeeded|unchanged|failed), path (structured|llm|none), error, found, pending, published, skipped, incomplete, model, prompt_version, tokens_in, tokens_out`.
+- `web_import_items`: `id, source_id, key, event_id, applied jsonb, missed_runs` — which event an entry of the page became, and the page's version last applied to it (local edits are the difference).
+- `web_import_candidates`: `id, source_id, run_id, key, action (create|update|cancel), proposed jsonb, original jsonb, fields, confidence, event_id, duplicate_of_event_id, state (pending|accepted|rejected|published|obsolete), reviewed_by, reviewed_at, ends_at`.
 
 ## 7. Billing and entitlements
 
-- `subscriptions`: `id, subject_type (user|org), subject_id, provider, provider_customer_id, provider_subscription_id, plan (free|pro|team), interval, seats, status, current_period_end, cancel_at`.
-- `plan_limits` (with billing, optional): `plan, key, value`. Until then limits come from configuration (`Plans__{Plan}__{Limit}`, defaults in `PlansOptions`, see plans.md); keys are the API keys of `PlanLimit` (`owned_calendars`, `owned_groups`, `members_per_group`, `events_with_overrides`, `overrides_per_event`, `api_tokens`).
+- `billing_customers`: `subject_type (0 user, 1 organization), subject_id, provider_customer_id unique, created_at` — PK `(subject_type, subject_id)`; created at the first checkout.
+- `subscriptions`: `id, subject_type, subject_id, provider_subscription_id unique, plan, interval, seats, status, started_at, current_period_end, cancel_at, entitled_until, updated_at` — mirror of Stripe, written only by `SubscriptionSync`; `trialing`, `active` and `past_due` grant the plan, `entitled_until` is when it stopped doing so. No FK on the subject (the record outlives the account).
+- `billing_events`: `id (provider event id), type, processed_at` — webhook deduplication, trimmed after 30 days.
+- `plan_grants`: `id, subject_type, subject_id, plan, ends_at, note, created_by, created_at, revoked_at` — paid plans given by an instance admin without a subscription, written only by `PlanGrantService`. Active until `revoked_at` or `ends_at`; both null: open-ended. A new grant revokes the one before. No FKs, like `subscriptions`.
+- `plan_limits` (with billing, optional): `plan, key, value`. Until then limits come from configuration (`Plans__{Plan}__{Limit}`, defaults in `PlansOptions`, see plans.md); keys are the API keys of `PlanLimit` (`owned_calendars`, `owned_groups`, `members_per_group`, `events_with_overrides`, `overrides_per_event`, `api_tokens`, `editors`).
 - `usage_counters`: `subject_id, key, period (yyyy-mm or 'current'), value` — e.g. LLM runs this month. Countable resources (calendars, overrides) are counted live with indexed queries, not counters, to avoid drift.
 
 ## 8. Audit and jobs
 
-- `audit_events`: `id, at, actor_kind (user|anonymous|system), actor_user_id null, subject_id null (billing subject, for retention), resource_type, resource_id (text), action (dotted verb, e.g. group.member.role_changed), before jsonb null, after jsonb null, ip inet null (unused, §11), user_agent, correlation_id (W3C trace id of the request/job)` — index `(resource_type, resource_id, at)`, `(subject_id, at)`, `(actor_user_id, at)`. Written by use cases through `IAuditLog.Record` (explicit, semantic events rather than an EF change interceptor: actions like "role changed" carry meaning a row diff doesn't, and internal tables such as `jobs` stay out of the log); the event is staged in the same unit of work and committed by the same `SaveChangesAsync`, so it exists exactly when the mutation does. Snapshots are camelCase JSON with secrets redacted (`[Sensitive]` properties and secret-like names → `"[redacted]"`). Actor, user agent and trace id come from `IActorContext` (api: the request, after trusted forwarded headers; worker: system). Monthly partitions from v1 (cheap retention trimming via `DROP PARTITION`). A deleted account's rows are pseudonymised, not deleted: own (`user`) snapshots removed, IP and user agent cleared, its email replaced in other snapshots; the user id stays as an unlinkable pseudonym (api.md "Account deletion").
+- `audit_events`: `id, at, actor_kind (user|anonymous|system), actor_user_id null, subject_id null (billing subject, for retention), resource_type, resource_id (text), action (dotted verb, e.g. group.member.role_changed), before jsonb null, after jsonb null, ip inet null (unused, §11), user_agent, correlation_id (W3C trace id of the request/job)` — index `(resource_type, resource_id, at)`, `(subject_id, at)`, `(actor_user_id, at)`. Written by use cases through `IAuditLog.Record` (explicit, semantic events rather than an EF change interceptor: actions like "role changed" carry meaning a row diff doesn't, and internal tables such as `jobs` stay out of the log); the event is staged in the same unit of work and committed by the same `SaveChangesAsync`, so it exists exactly when the mutation does. Snapshots are camelCase JSON with secrets redacted (`[Sensitive]` properties and secret-like names → `"[redacted]"`). Actor, user agent and trace id come from `IActorContext` (api: the request, after trusted forwarded headers; worker: system). Not partitioned: how long a row stays depends on the plan of its `subject_id`, so whole months can't be dropped; the daily job `history.trim` deletes in batches of 5,000 ([plans.md](../product/plans.md#event-history)). A deleted account's rows are pseudonymised, not deleted: own (`user`) snapshots removed, IP and user agent cleared, its email replaced in other snapshots; the user id stays as an unlinkable pseudonym (api.md "Account deletion").
 - `data_protection_keys`: `id, friendly_name, xml` — ASP.NET Core Data Protection key ring (`PersistKeysToDbContext`), shared by api and worker replicas; encrypted with `DataProtection__Certificate` if set, else in clear text ([coolify.md §4](../deployment/coolify.md#key-ring-certificate)).
 - `jobs`: `id, type, payload jsonb, run_at, attempts, max_attempts, locked_by, locked_until, last_error, dedupe_key null, created_at, dead_at null` — index `(run_at) WHERE dead_at IS NULL`; `dedupe_key` unique `WHERE dedupe_key IS NOT NULL AND dead_at IS NULL` (dead jobs don't block re-enqueueing). Claim: one `UPDATE … FROM (SELECT id … WHERE dead_at IS NULL AND run_at <= now AND (locked_until IS NULL OR locked_until <= now) ORDER BY run_at LIMIT 1 FOR UPDATE SKIP LOCKED)` that sets the lease (`locked_by`, `locked_until`) and increments `attempts`. Succeeded jobs are deleted; failed ones get `run_at` = now + exponential backoff (base · 2^(attempt−1), ±20 % jitter, capped); after `max_attempts` (or on a permanent failure) `dead_at` is set and the row stays as dead letter. Every update after the claim is conditional on `locked_by` + `attempts`, so a worker whose lease expired cannot overwrite the new owner's state. See `Infrastructure/Jobs/`.
 
@@ -332,14 +337,28 @@ The worker's daily job `retention.trim` (02:30 UTC, `Infrastructure/Retention/Re
 |---|---|---|
 | `audit_events.user_agent` | cleared; the entry stays | `AuditUserAgentDays` (90) |
 | `audit_events.ip` | not written any more; old values are cleared on the next run, whatever their age. The column is dropped in a later release | – |
-| `audit_events.before`, `after` of events and accounts | cleared; who, what and when stay. Permission changes (`event.overrides.*`) and entries of groups and calendars keep their snapshot, without the key `email` | `AuditContentDays` (90) |
+| `audit_events.before`, `after` of events, accounts and decisions about imported entries (`web_import.entry.*`) | cleared; who, what and when stay. Permission changes (`event.overrides.*`) and entries of groups and calendars keep their snapshot, without the key `email` | `AuditContentDays` (90) |
 | `events` with `deleted_at` | deleted with exceptions and overrides (cascade); their `calendar_changes` rows stay. Events imported by a subscription stay until it is removed, or its next sync would import them again | `DeletedEventDays` (90) |
 | `group_invites` | deleted after `revoked_at` or `expires_at` | `InviteDays` (30) |
+| `web_import_candidates`, `web_import_items` | no period: texts from public web pages, deleted with the import. Rejected entries are kept so that later runs do not propose them again | – |
 | `jobs` with `dead_at` (e.g. undeliverable email) | deleted with payload | `FailedJobDays` (14) |
 | `user_sessions` | deleted 14 days after the last request, when the cookie has expired too | – |
 | `notifications` | deleted after 90 days, by the worker every 6 hours (`NotificationTrimService`) | – (fixed) |
 | `push_subscriptions` | deleted when the push service reports the browser as gone (`404`/`410`, also after sign-out), or when notifications are turned off there | – |
+| `billing_customers`, `subscriptions` | no period and no foreign key to the account: which plan was paid from when to when has to outlive it (accounting). Ids only; names, addresses and invoices are at the payment provider | – |
+| `plan_grants` | with the account or organization it is for; the admin's note may name a person | – |
+| `erasures` | deleted; must be longer than the oldest backup | `ErasureDays` (210, for 6 months of backups) |
 
 **IP addresses** of users' actions are not stored, neither in the database nor in the logs; rate limiting keeps them in memory only. A feature that needs them for a purpose of its own (e.g. against spam from anonymous visitors) stores them with its own data and its own period.
 
 Events are never deleted because of their age. Each statement handles 1,000 rows and commits on its own, so an interrupted run continues with the next one. A new table with personal data needs a rule here or a reason why it has none; a new kind of `event.*` or `user.*` audit entry is cleared by default.
+
+### `erasures` (repeating deletions after a restore)
+
+`kind (account|organization|group|calendar|event|booking), subject_id uuid, erased_at` — PK `(kind, subject_id)`, index `(erased_at)`. Ids only, no names or addresses. Written in the transaction of every final deletion: accounts by the purge, organizations, groups and calendars when they are deleted, events by `retention.trim` (an event deleted by its user is only marked until then), bookings when the host deletes a guest's data or the booking page (deletion by age repeats itself). Events that go with their calendar get no row of their own.
+
+A restored backup can bring deleted subjects back. The restore copies the newer `erasures` rows into the restored database; `migrate`, which runs before api and worker start, then repeats those deletions with the code of the original deletion (`ErasureReplay`; no second goodbye email). The same step alone: api command `reapply-erasures` (repeatable, logs counts and ids only, exit code 1 on failure). A failure fails the deployment.
+
+What was deleted together with an account or group has a record of its own. If such a subject still owns a calendar or is the only member of a group or an organization after those were repeated, that calendar, group or organization was handed over after the backup, and deleting it would destroy someone else's data. The subject is then kept and logged as a warning on every `migrate`, until the operator has decided ([runbook.md §3](../deployment/runbook.md#3-restore)).
+
+Everything else with personal data needs no kind of its own: sessions, passkeys, linked logins, tokens, app passwords, connected accounts, notifications, push subscriptions, reminders and exports go with the account; the sync log, share links, abuse reports, attendees, older versions, subscriptions, booking pages and web page imports with the calendar or event; webhooks with their owner. A new table without such a foreign key needs a kind here. Single rows a user removed after the backup (e.g. a session or a feed link) do come back with it.

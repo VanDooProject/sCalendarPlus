@@ -82,7 +82,7 @@ An appointment is an ordinary event of the calendar plus a `bookings` row. The e
 - The network address limits bookings to `Booking__MaxPerIpPerDay` (20) within 24 hours on all pages together (`429 rate_limited`). It is not shown to managers.
 - **Privacy notice**: above the button the form says who is responsible (`controller`), what the data is for, who sees it, how long it and the address are kept, and links the host's policy (`privacyUrl`). For remote-only pages (§6) it says that the entries are in the host's calendar on another server. Without `controller` it only says that the host is responsible, so hosts should fill it in.
 
-Not covered here: copies guests' data has already reached, such as calendar apps that loaded the event, sent mails and backups.
+Not covered here: copies guests' data has already reached, such as calendar apps that loaded the event, sent mails and backups. If a backup is restored, deletions made since on request are repeated ([data-model.md §11](data-model.md#11-retention)).
 
 ## 6. Appointments only in a remote calendar
 
@@ -115,11 +115,26 @@ Limits: events other people add to the remote calendar between steps 1 and 3 are
 ## 7. Embedding
 
 ```html
-<div data-scal-booking="first-visit" data-title="First visit" data-theme="light" data-lang="de"></div>
+<scal-booking page="first-visit" title="First visit" theme="light" lang="de"></scal-booking>
 <script async src="https://app.example.com/embed.js"></script>
 ```
 
-The script adds an iframe with `/embed/book/{slug}` that follows the height of its content. `data-theme` (`light`, `dark`) and `data-lang` (`en`, `de`) are optional. After a booking the element fires the bubbling event `scal:booked`. Website builders that allow no scripts can use the plain `<iframe>` shown in the app, with a fixed height. The website's own CSP must allow the app's origin (`script-src`, `frame-src`).
+`embed.js` defines the element, which shows an iframe with `/embed/book/{slug}` that follows the height of its content. It starts whenever it is added to a page, also after the script has run. `title` (name of the iframe for screen readers), `theme` (`light`, `dark`) and `lang` (`en`, `de`) are optional. After a booking the element fires the bubbling event `scal:booked`. `<div data-scal-booking="first-visit" data-title="…" data-theme="…" data-lang="…"></div>` works too, but only if it is on the page when the script starts.
+
+The iframe has `color-scheme: normal`: on a website with `color-scheme: dark` it would otherwise get an opaque background, also behind a transparent booking page.
+
+Without scripts, the plain `<iframe>` shown in the app has a fixed height. The website's own CSP must allow the app's origin (`script-src`, `frame-src`).
+
+**Website builders**: the Share tab has steps for each. The requirements come from the builders' help pages; neither has been tried on a real site yet.
+
+| Builder | What the owner enters | Needs |
+|---|---|---|
+| Squarespace | the code above in a code block | plan Core, Plus or Advanced |
+| Wix | a custom element: server URL `…/embed.js?page=first-visit`, tag name `scal-booking-first-visit` | Premium plan, own domain, no Wix ads; otherwise the `<iframe>` as an HTML embed |
+
+- `?page={slug}` defines a tag of its own per booking page, because Wix does not let every user set attributes. A shared tag would not do: a tag is defined once per document, so the second booking page of a website would show the first. `theme`, `lang` and `title` can be added to that address too.
+- The script finds its own address in `document.currentScript`, or in a stack trace when a builder loads it as a module. For modules `web.Caddyfile` allows every origin to read `embed.js`.
+- The brand and "Powered by" belong to the page inside the iframe, never to the code, so changing them does not mean pasting it again.
 
 Security:
 

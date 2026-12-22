@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using SCalenderPlus.Application.Calendars;
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Calendars;
@@ -161,6 +162,39 @@ public sealed partial class EventQueryService(
     }
 
     /// <summary>
+    /// The events of <paramref name="eventIds"/> whose details the actor may read (≥ <c>read</c>), untracked, in one
+    /// batch; the others are left out.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, Event>> ReadableAsync(Guid actorId, IReadOnlyCollection<Guid> eventIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(eventIds);
+        if (eventIds.Count == 0)
+        {
+            return new Dictionary<Guid, Event>();
+        }
+
+        var ids = eventIds.ToList();
+        var rows = await db.Events.AsNoTracking().Where(e => ids.Contains(e.Id) && e.DeletedAt == null).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var calendarIds = rows.Select(e => e.CalendarId).Distinct().ToList();
+        var acls = await calendars.AclsAsync(await db.Calendars.AsNoTracking().Where(c => calendarIds.Contains(c.Id)).ToListAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        var eventOverrides = await OverridesAsync(rows, cancellationToken).ConfigureAwait(false);
+        var principal = await calendars.PrincipalAsync(actorId, cancellationToken).ConfigureAwait(false);
+        return rows
+            .Where(e => acls.TryGetValue(e.CalendarId, out var acl) && PermissionEngine.ResolveLevel(principal, acl, e.ToAcl(eventOverrides.GetValueOrDefault(e.Id))) >= EventLevel.Read)
+            .ToDictionary(e => e.Id);
+    }
+
+    /// <summary>
+    /// Id, title and times of the calendar's live single events overlapping the window, for the duplicate check of
+    /// imports: a system use case without an actor that must not pass titles on.
+    /// </summary>
+    internal async Task<IReadOnlyList<Event>> ForDuplicateCheckAsync(Guid calendarId, Instant from, Instant to, CancellationToken cancellationToken) =>
+        await db.Events.AsNoTracking()
+            .Where(e => e.CalendarId == calendarId && e.DeletedAt == null && e.Rrule == null && e.StartUtc < to && e.EndUtc >= from)
+            .OrderBy(e => e.StartUtc).Take(MaxWindowEvents)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    /// <summary>
     /// Live events by id as <paramref name="principal"/> sees them, for the change feed; events they don't see are
     /// missing. <paramref name="calendarIds"/> limits them to events that are in these calendars now.
     /// </summary>
@@ -311,19 +345,49 @@ public sealed partial class EventQueryService(
     }
 
     /// <summary>
+    /// Ids of all events of a calendar, deleted ones included, as a part of other queries (the calendar's history).
+    /// No level check: callers require calendar level <c>manage</c>, which sees every event.
+    /// </summary>
+    public IQueryable<Guid> IdsInCalendar(Guid calendarId) => db.Events.Where(e => e.CalendarId == calendarId).Select(e => e.Id);
+
+    /// <summary>
     /// Plan limit <c>events_with_overrides</c> (plans.md): live events with overrides that are still active at
     /// <paramref name="now"/> (<see cref="Core.Entitlements.PlanLimits.IsActive"/> of <see cref="Event.OccursUntil"/>)
     /// in calendars whose plan subject is <paramref name="billingOwnerId"/> — owned by them or by a group they are
     /// the billing owner of.
     /// </summary>
     public Task<int> ActiveEventsWithOverridesAsync(Guid billingOwnerId, Instant now, CancellationToken cancellationToken = default) =>
-        db.Events.CountAsync(
+        ActiveWithOverrides(billingOwnerId, now).CountAsync(cancellationToken);
+
+    /// <summary><see cref="ActiveEventsWithOverridesAsync"/> broken down by the events' creators, most first (null: no creator, e.g. imported).</summary>
+    public async Task<IReadOnlyList<(Guid? CreatorId, int Count)>> ActiveEventsWithOverridesByCreatorAsync(Guid billingOwnerId, Instant now, CancellationToken cancellationToken = default)
+    {
+        var rows = await ActiveWithOverrides(billingOwnerId, now)
+            .GroupBy(e => e.CreatorUserId)
+            .Select(g => new { CreatorId = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.OrderByDescending(r => r.Count).ThenBy(r => r.CreatorId).Select(r => (r.CreatorId, r.Count))];
+    }
+
+    /// <summary>The rules of those events, for counting who can edit (<see cref="AudienceService"/>).</summary>
+    public async Task<IReadOnlyList<EventAcl>> ActiveOverrideAclsAsync(Guid billingOwnerId, Instant now, CancellationToken cancellationToken = default)
+    {
+        var rows = await ActiveWithOverrides(billingOwnerId, now).AsNoTracking()
+            .Select(e => new { e.Id, e.CalendarId, e.CreatorUserId })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var byEvent = await overrides.ForEventsAsync([.. rows.Select(e => e.Id)], cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(e => new EventAcl(e.Id, e.CalendarId, e.CreatorUserId, byEvent.GetValueOrDefault(e.Id)))];
+    }
+
+    private IQueryable<Event> ActiveWithOverrides(Guid billingOwnerId, Instant now)
+    {
+        var calendars = db.CalendarsBilledTo(billingOwnerId);
+        return db.Events.Where(
             e => e.HasOverrides
                 && e.DeletedAt == null
                 && ((e.Rrule == null && e.EndUtc > now) || (e.Rrule != null && (e.SeriesUntilUtc == null || e.SeriesUntilUtc > now)))
-                && db.Calendars.Any(c => c.Id == e.CalendarId
-                    && (c.OwnerUserId == billingOwnerId || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == billingOwnerId))),
-            cancellationToken);
+                && calendars.Any(c => c.Id == e.CalendarId));
+    }
 
     /// <summary>
     /// The users and groups the overrides of the calendar's events name (deleted events included): their

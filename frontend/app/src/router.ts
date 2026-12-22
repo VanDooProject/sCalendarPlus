@@ -55,6 +55,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
             meta: { title: 'calendar.settings' },
           },
           {
+            path: 'approvals',
+            name: 'approvals',
+            component: () => import('./views/approvals/ApprovalsView.vue'),
+            meta: { title: 'approvals.title' },
+          },
+          {
             path: 'groups',
             name: 'groups',
             component: () => import('./views/groups/GroupsView.vue'),
@@ -173,6 +179,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 meta: { title: 'admin.title' },
               },
               {
+                path: 'organizations',
+                name: 'admin-organizations',
+                component: () => import('./views/admin/AdminOrganizationsView.vue'),
+                meta: { title: 'admin.title' },
+              },
+              {
                 path: 'reports',
                 name: 'admin-reports',
                 component: () => import('./views/admin/AdminReportsView.vue'),
@@ -227,7 +239,25 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 component: () => import('./views/settings/NotificationsView.vue'),
                 meta: { title: 'settings.notifications.title' },
               },
+              {
+                path: 'billing',
+                name: 'settings-billing',
+                component: () => import('./views/settings/BillingView.vue'),
+                meta: { title: 'settings.billing.title' },
+              },
+              {
+                path: 'organizations',
+                name: 'settings-organizations',
+                component: () => import('./views/settings/OrganizationsView.vue'),
+                meta: { title: 'organizations.title' },
+              },
             ],
+          },
+          {
+            path: 'organizations/:organizationId',
+            name: 'organization',
+            component: () => import('./views/organizations/OrganizationView.vue'),
+            meta: { title: 'organizations.one' },
           },
         ],
       },

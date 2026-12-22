@@ -4,6 +4,7 @@ using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
@@ -25,6 +26,7 @@ public sealed class BookingGuestData(
     RemoteBookings remote,
     BookingFiles files,
     EventQueryService events,
+    IErasureLog erasures,
     IOptions<BookingPrivacyOptions> options,
     IAuditLog audit,
     IClock clock)
@@ -85,8 +87,26 @@ public sealed class BookingGuestData(
             foreach (var each in removed)
             {
                 audit.Record(BookingAuditActions.GuestDataDeleted, BookingAuditActions.BookingResourceType, each.Id.ToString(), null, null, subject);
+                await erasures.RecordAsync(ErasureKinds.Booking, each.Id, ct).ConfigureAwait(false);
             }
 
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
+
+    /// <summary>
+    /// Removes the data of a guest that was deleted before and came back with a restored backup. An event in a remote
+    /// calendar is not touched: the backup did not bring it back. False when the booking does not exist.
+    /// </summary>
+    public Task<bool> EraseAsync(Guid bookingId, CancellationToken cancellationToken = default) =>
+        db.InTransactionAsync(async ct =>
+        {
+            if (await db.Bookings.SingleOrDefaultAsync(b => b.Id == bookingId, ct).ConfigureAwait(false) is not { } booking)
+            {
+                return false;
+            }
+
+            await RemoveAsync([booking], ct).ConfigureAwait(false);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return true;
         }, cancellationToken);
@@ -163,7 +183,7 @@ public sealed class BookingGuestData(
 }
 
 /// <summary>What a booking writes into its event, and how that is taken out again.</summary>
-public sealed class BookingEvents(EventWriter writer, IClock clock)
+public sealed class BookingEvents(EventWriter writer, IAuditStore history, IClock clock)
 {
     /// <summary>The page's title; with the guest's name here only when the page says so, as every reader of the calendar sees it, feeds and share links included.</summary>
     public static string Title(BookingPage page, string name, bool withName)
@@ -183,7 +203,8 @@ public sealed class BookingEvents(EventWriter writer, IClock clock)
     /// <summary>
     /// Takes the guest out of the (tracked) event and its exceptions: the name out of the title, and the whole
     /// description when it holds the name or an answer, since notes among them are about the guest too.
-    /// Its older versions go as well: they may hold the guest even if the event no longer does.
+    /// Its older versions and what its history says about its content go as well: they may hold the guest even if the
+    /// event no longer does.
     /// </summary>
     public async Task RemoveGuestAsync(Core.Events.Event ev, Booking booking, CancellationToken cancellationToken)
     {
@@ -208,6 +229,7 @@ public sealed class BookingEvents(EventWriter writer, IClock clock)
         }
 
         await writer.ForgetHistoryAsync(ev, cancellationToken).ConfigureAwait(false);
+        await history.ForgetEventContentAsync(ev.Id, cancellationToken).ConfigureAwait(false);
     }
 
     private static string WithoutName(string title, string name)

@@ -6,8 +6,10 @@ using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Email;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Push;
@@ -16,9 +18,12 @@ using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Application.Webhooks;
+using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Infrastructure.Administration;
 using SCalenderPlus.Infrastructure.Auditing;
+using SCalenderPlus.Infrastructure.Billing;
 using SCalenderPlus.Infrastructure.Email;
+using SCalenderPlus.Infrastructure.Erasures;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.Infrastructure.Net;
@@ -29,6 +34,7 @@ using SCalenderPlus.Infrastructure.Security;
 using SCalenderPlus.Infrastructure.Storage;
 using SCalenderPlus.Infrastructure.Telegram;
 using SCalenderPlus.Infrastructure.Webhooks;
+using SCalenderPlus.Infrastructure.WebImport;
 
 namespace SCalenderPlus.Infrastructure;
 
@@ -42,7 +48,10 @@ public static class DependencyInjection
         services.AddPersistentDataProtection(configuration);
         services.AddScoped<IJobScheduler, PostgresJobScheduler>();
         services.AddScoped<IAuditLog, AuditLog>();
+        services.AddScoped<IAuditStore, AuditStore>();
         services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddHttpClient(StripeBillingProvider.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15));
+        services.AddSingleton<IBillingProvider, StripeBillingProvider>();
         services.AddScoped<IAccountStore, AccountStore>();
         services.AddScoped<UserSessions>();
         services.AddScoped<IDataExportSection, AccountExportSection>();
@@ -59,6 +68,8 @@ public static class DependencyInjection
         services.AddOptions<S3Options>().Bind(configuration.GetSection(S3Options.SectionName)).ValidateDataAnnotations().ValidateOnStart();
         services.AddSingleton<IFileStorage, S3Storage>();
         services.AddSingleton<IFileCipher, FileCipher>();
+        services.AddScoped<IErasureLog, ErasureLog>();
+        services.AddSingleton<ErasureReplay>();
         services.TryAddScoped<IActorContext, SystemActorContext>(); // the api registers the HTTP request's actor
 
         return services;
@@ -121,6 +132,27 @@ public static class DependencyInjection
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<TelegramWebhookRegistration>();
+        return services.AddWebImport(configuration);
+    }
+
+    /// <summary>What import runs need: the page fetcher and the language model (<c>Llm__*</c>).</summary>
+    private static IServiceCollection AddWebImport(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<LlmOptions>()
+            .Bind(configuration.GetSection(LlmOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<IWebPageFetcher, WebPageFetcher>();
+        services.AddSingleton<ILlmExtractor>(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<LlmOptions>>();
+            return options.Value.Provider switch
+            {
+                LlmProvider.Anthropic => new AnthropicExtractor(options),
+                LlmProvider.OpenAiCompatible => new OpenAiCompatibleExtractor(options),
+                _ => new UnconfiguredExtractor(),
+            };
+        });
 
         return services;
     }

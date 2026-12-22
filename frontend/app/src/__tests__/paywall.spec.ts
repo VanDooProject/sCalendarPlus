@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  http,
   mockEvent,
+  http,
+  mockBilling,
   mockFullGroupEmail,
   mockGroup,
   mockGroupLimitName,
@@ -107,15 +108,18 @@ describe('upgrade dialog', () => {
     expect(text(byTestId('paywall-numbers'))).toBe('3 of 3')
     expect(text(byTestId('paywall-plan'))).toBe('This is the limit of the Free plan.')
     expect(text(byTestId('paywall-benefit'))).toContain('Pro has room for many more calendars')
-    expect(text(byTestId('paywall-coming-soon'))).toContain('coming soon')
+    expect(queryTestId('paywall-coming-soon')).toBeNull()
     // The form keeps its own explanation.
     expect(text(byTestId('form-error'))).not.toBe('')
   })
 
-  it('"Not now" hides the same dialog for 14 days, "OK" does not', async () => {
+  it('"Not now" hides the same dialog for 14 days, closing it does not', async () => {
     await mountApp('/calendar')
     await createCalendarOverLimit()
-    await click('paywall-ok')
+    byTestId('paywall-dialog').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    )
+    await settle()
     expect(queryTestId('paywall-dialog')).toBeNull()
 
     byTestId('create-calendar-submit').click()
@@ -132,6 +136,31 @@ describe('upgrade dialog', () => {
     offerUpgrade(limitError({ limit: { key: 'owned_groups', max: 1, used: 1 }, plan: 'free' }))
     await settle()
     expect(text(byTestId('paywall-dialog'))).toContain('Group limit reached')
+  })
+
+  it('leads to the billing page while a checkout is possible', async () => {
+    const { router } = await mountApp('/calendar')
+    await createCalendarOverLimit()
+    await until(() => queryTestId('paywall-upgrade') !== null)
+    await click('paywall-upgrade')
+    await until(() => queryTestId('billing-plan') !== null)
+    expect(router.currentRoute.value.fullPath).toBe('/settings/billing')
+    expect(queryTestId('paywall-dialog')).toBeNull()
+  })
+
+  it('says upgrades are coming soon without a payment provider', async () => {
+    server.use(
+      http.get('/api/v1/billing/subscription', ({ response }) =>
+        response(200).json({ ...mockBilling, checkoutAvailable: false }),
+      ),
+    )
+    await mountApp('/calendar')
+    await createCalendarOverLimit()
+    await until(() => queryTestId('paywall-coming-soon') !== null)
+    expect(text(byTestId('paywall-coming-soon'))).toContain('coming soon')
+    expect(queryTestId('paywall-upgrade')).toBeNull()
+    await click('paywall-ok')
+    expect(queryTestId('paywall-dialog')).toBeNull()
   })
 
   it('uses the trial wording with its end date', async () => {
@@ -197,6 +226,14 @@ describe('upgrade dialog', () => {
     expect(queryTestId('paywall-owner-only')).not.toBeNull()
     expect(queryTestId('paywall-coming-soon')).toBeNull()
     expect(queryTestId('paywall-benefit')).toBeNull()
+  })
+
+  it('says that readers do not count as editors', async () => {
+    await mountApp('/calendar')
+    offerUpgrade(limitError({ limit: { key: 'editors', max: 25, used: 25 }, plan: 'pro' }))
+    await settle()
+    expect(text(byTestId('paywall-numbers'))).toBe('25 of 25')
+    expect(text(byTestId('paywall-editors-hint'))).toContain('invite them as viewers')
   })
 
   it('words paid Pro, self-hosted limits and missing features', async () => {

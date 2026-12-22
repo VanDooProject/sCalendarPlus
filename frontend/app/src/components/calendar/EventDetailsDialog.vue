@@ -16,6 +16,7 @@ import {
 } from '@lucide/vue'
 import type { EventResponse } from '@scalenderplus/api-client'
 import { UiButton, UiDialog } from '@scalenderplus/ui'
+import HistoryList from '@/components/HistoryList.vue'
 import EventAccessExplain from '@/components/calendar/EventAccessExplain.vue'
 import EventAttendees from '@/components/calendar/EventAttendees.vue'
 import EventPermissions from '@/components/calendar/EventPermissions.vue'
@@ -53,8 +54,8 @@ const level = computed(() => {
   return isEditable(e) ? t('calendar.level.edit') : t('calendar.level.read')
 })
 
-// Tabs: details, permissions (event level `manage`), access ("Why can I see this?").
-type Tab = 'details' | 'permissions' | 'access'
+// Tabs: details, permissions and history (event level `manage`), access ("Why can I see this?").
+type Tab = 'details' | 'permissions' | 'access' | 'history'
 const tab = ref<Tab>('details')
 watch([open, () => props.event?.id], () => (tab.value = 'details'))
 const canManage = computed(() => props.event?.myLevel === 'manage')
@@ -70,6 +71,7 @@ const tabs = computed<{ id: Tab; label: string }[]>(() => [
       ? t('permissions.tabs.accessManager')
       : t('permissions.tabs.access'),
   },
+  ...(canManage.value ? [{ id: 'history' as const, label: t('history.title') }] : []),
 ])
 const tabIds = (id: Tab) => ({ tab: `event-tab-${id}`, panel: `event-panel-${id}` })
 
@@ -141,6 +143,14 @@ function onTabKey(event: KeyboardEvent) {
       :aria-labelledby="tabIds('access').tab"
     >
       <EventAccessExplain :event="event" :can-explain-others="canExplainOthers" />
+    </div>
+    <div
+      v-else-if="event && tab === 'history' && canManage"
+      :id="tabIds('history').panel"
+      role="tabpanel"
+      :aria-labelledby="tabIds('history').tab"
+    >
+      <HistoryList :id="event.id" :key="event.id" type="event" />
     </div>
     <div
       v-else-if="event"

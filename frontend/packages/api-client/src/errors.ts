@@ -54,6 +54,7 @@ const errorCodeSet = {
   recurrence_not_supported: true,
   service_unavailable: true,
   sync_token_invalid: true,
+  subscription_exists: true,
   time_zone_invalid: true,
   token_expired: true,
   token_invalid: true,

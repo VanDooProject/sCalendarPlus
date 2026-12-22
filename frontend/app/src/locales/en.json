@@ -28,6 +28,8 @@
     "language": "Language",
     "languageLabel": "Language: {current}",
     "userMenu": "Account menu for {name}",
+    "approvals": "Approvals",
+    "approvalsWaiting": "{n} entry waiting | {n} entries waiting",
     "booking": "Booking"
   },
   "theme": {
@@ -117,6 +119,7 @@
     "effects": {
       "personal": "Your personal calendars with their events, your feed links and your settings are deleted. Your calendar subscriptions, API tokens and app passwords stop working at once.",
       "shared": "Group calendars stay with their groups; events you added there stay without your name. Your memberships and the access you were given end.",
+      "plan": "Your paid plan ends with the account, without a refund for the time left. To stop paying earlier, cancel it under “Plan & billing”.",
       "grace": "You can sign in and cancel for {days} days; after that the deletion is final."
     },
     "blockedIntro": "Before your account can be deleted, hand these over or stop sharing them:",
@@ -254,7 +257,7 @@
     "errors": {
       "selfLockout": "This change would take away your own right to manage the calendar. Ask an owner, or keep your access.",
       "frozen": "The calendar is frozen (over the plan limit): only deleting, moving events out and lowering access are possible.",
-      "planLimit": "Your plan does not allow more calendars. See plans (coming soon) or delete a calendar you no longer need.",
+      "planLimit": "Your plan does not allow more calendars. Upgrade it or delete a calendar you no longer need.",
       "changed": "Someone else changed this calendar. The current version was loaded; your edits are kept, please check and save again.",
       "forbidden": "You are not allowed to do that in this calendar.",
       "grantExists": "This person or group already has access. Change their level in the list instead."
@@ -450,7 +453,8 @@
       "deleteTitle": "Delete {group}?",
       "deleteConfirm": "This can't be undone. Type the group name to confirm.",
       "deleteConfirmLabel": "Group name",
-      "deleted": "{group} was deleted."
+      "deleted": "{group} was deleted.",
+      "billingOrganizationText": "An organization pays for this group; its plan governs the limits."
     }
   },
   "invite": {
@@ -546,6 +550,54 @@
       "useCodeInstead": "Use an authenticator code instead",
       "usePasswordInstead": "Use your password instead"
     },
+    "billing": {
+      "title": "Plan & billing",
+      "planTitle": "Your plan",
+      "planDescription": "It governs your calendars and the groups you are billing owner of.",
+      "trialTitle": "Pro (trial)",
+      "trialText": "Pro limits until {date}, then the Free plan applies. Nothing is deleted and nothing is charged.",
+      "freeText": "Free of charge, for as long as you like.",
+      "paid": {
+        "month": "Billed monthly",
+        "year": "Billed yearly"
+      },
+      "renewsOn": "{interval}, renews on {date}.",
+      "granted": "Active without a subscription.",
+      "grantedUntil": "Active without a subscription until {date}, then the Free plan applies.",
+      "endsOn": "Cancelled. {plan} ends on {date}, then the Free plan applies.",
+      "pastDue": "The last payment failed and will be retried. Please check your payment method, otherwise the subscription ends.",
+      "upgradeText": "More calendars, larger groups and unlimited events with custom permissions.",
+      "upgradeInTrial": "The subscription starts right away. Remaining trial days are not added.",
+      "price": {
+        "month": "{price} per month",
+        "year": "{price} per year"
+      },
+      "priceNote": "Prices exclude VAT. You can cancel at any time.",
+      "verifyFirst": "Confirm your email address first, then you can subscribe.",
+      "portal": "Manage subscription",
+      "portalText": "Payment method, invoices and cancellation, on the pages of our payment provider.",
+      "returned": {
+        "waiting": "Checkout complete. Waiting for the payment to be confirmed…",
+        "done": "{plan} is active. Thank you!",
+        "slow": "The payment is not confirmed yet. {plan} starts as soon as it is; you can leave this page.",
+        "cancelled": "Checkout cancelled. Nothing was charged."
+      },
+      "usageTitle": "Usage",
+      "usageDescription": "What counts towards the limits of your plan.",
+      "byCreator": "By person",
+      "membersOf": "Members: {name}",
+      "formerMember": "Former member",
+      "readers": "Plus {count} person who only reads (free). | Plus {count} people who only read (free).",
+      "overLimit": "More than your plan allows: the surplus is read-only until you upgrade or delete some. Nothing is lost.",
+      "choose": {
+        "open": "Choose what stays active",
+        "calendars": "Which calendars stay active?",
+        "groups": "Which groups stay active?",
+        "description": "The others stay visible but become read-only. You can change this at any time.",
+        "count": "{count} of {max} chosen",
+        "saved": "Choice saved."
+      }
+    },
     "accessCheck": {
       "title": "Who can still get in?",
       "description": "After a breakup or a lost device: take away access that others may still have.",
@@ -618,6 +670,7 @@
       },
       "types": {
         "group_invite": "Group invitations",
+        "import_approval": "Imported entries that wait for approval",
         "event_reminder": "Event reminders",
         "event_invite": "Event invitations",
         "event_change": "Changes to events you are invited to",
@@ -820,6 +873,7 @@
       "recurrence_invalid": "The repeat rule is not valid.",
       "recurrence_not_supported": "This repeat rule is not supported.",
       "service_unavailable": "The service is temporarily unavailable. Please try again in a moment.",
+      "subscription_exists": "You already have a subscription. Change it in the customer portal.",
       "sync_token_invalid": "Your calendar data is out of date. Reload the page.",
       "time_zone_invalid": "Choose a valid time zone.",
       "token_expired": "Your session has expired. Please sign in again.",
@@ -1247,7 +1301,9 @@
       "members_per_group": "This group is full",
       "events_with_overrides": "Limit for custom permissions reached",
       "overrides_per_event": "Too many custom permissions on this event",
+      "editors": "Limit for editors reached",
       "ics_subscriptions": "Limit for subscribed calendars reached",
+      "web_imports": "Limit for web page imports reached",
       "booking_form_fields": "Limit for form fields reached",
       "booking_form_flows": "Fields that depend on an answer aren't included",
       "booking_form_files": "Files in forms aren't included",
@@ -1261,7 +1317,9 @@
       "members_per_group": "Members of this group",
       "events_with_overrides": "Upcoming events with custom permissions",
       "overrides_per_event": "Custom permission entries on this event",
+      "editors": "People who can add or edit events",
       "ics_subscriptions": "Subscribed calendars",
+      "web_imports": "Web page imports",
       "booking_form_fields": "Form fields besides the name",
       "booking_form_flows": "Fields that depend on an answer",
       "booking_form_files": "File fields",
@@ -1292,7 +1350,9 @@
       "members_per_group": "Your group is growing. Pro has room for many more members per group.",
       "events_with_overrides": "Private and locked entries are Pro's superpower: unlimited with Pro.",
       "overrides_per_event": "Pro allows many more custom permission entries per event.",
+      "editors": "Pro has room for more editors.",
       "ics_subscriptions": "Pro lets your calendars follow many more external calendars, and updates them every hour.",
+      "web_imports": "Pro lets your calendars follow more web pages, and checks them every day.",
       "booking_form_fields": "Pro has no limit on the fields of a booking form.",
       "booking_form_flows": "With Pro, answers can lead to their own fields.",
       "booking_form_files": "With Pro, guests can attach files.",
@@ -1301,10 +1361,230 @@
       "feature": "Pro includes it.",
       "trial": "After the trial ends on {date}, the Free plan's limits apply unless you upgrade to Pro."
     },
+    "editorsHint": "People who only read don't count: invite them as viewers, or lower what members may do in the calendar.",
     "ownerOnly": "This limit comes from the owner's plan, so only the owner can upgrade it.",
-    "comingSoon": "Upgrades are coming soon: there is no checkout during the beta.",
+    "comingSoon": "Upgrades are coming soon: there is no checkout yet.",
     "notNow": "Not now",
-    "ok": "OK"
+    "upgrade": "See plans",
+    "ok": "OK",
+    "organizationOnly": "This limit comes from the plan of the group's organization, so only the organization's owners can change it."
+  },
+  "usage": {
+    "unlimited": "{used} (unlimited)"
+  },
+  "history": {
+    "title": "History",
+    "calendarDescription": "Who changed what in this calendar and its events.",
+    "groupDescription": "Who changed what in this group.",
+    "empty": "No changes in this period.",
+    "more": "Show older changes",
+    "before": "before:",
+    "after": "now:",
+    "limit": "The history goes back {days} days.",
+    "upgrade": "Pro keeps it for a year.",
+    "actor": {
+      "system": "System",
+      "anonymous": "Someone without an account",
+      "former": "Deleted account"
+    },
+    "actions": {
+      "calendarCreated": "Calendar created",
+      "calendarUpdated": "Calendar settings changed",
+      "calendarDeleted": "Calendar deleted",
+      "frozen": "Set to read-only (over the plan limit)",
+      "unfrozen": "Active again",
+      "grantCreated": "Calendar shared",
+      "grantUpdated": "Sharing changed",
+      "grantRemoved": "Sharing ended",
+      "grantRemovedWithGroup": "Sharing ended because the group was deleted",
+      "eventCreated": "Event created",
+      "eventUpdated": "Event changed",
+      "eventDeleted": "Event deleted",
+      "eventMoved": "Event moved here",
+      "eventSplit": "Series split",
+      "occurrenceUpdated": "One occurrence changed",
+      "occurrenceCancelled": "One occurrence deleted",
+      "overridesChanged": "Custom permissions changed",
+      "overridesRevoked": "Custom permissions of someone who lost access removed",
+      "overridesRemovedWithGroup": "Custom permissions removed because the group was deleted",
+      "groupCreated": "Group created",
+      "groupUpdated": "Group settings changed",
+      "groupDeleted": "Group deleted",
+      "billingOwnerTransferred": "Billing transferred",
+      "inviteCreated": "Invitation created",
+      "inviteRevoked": "Invitation revoked",
+      "memberJoined": "Member joined",
+      "memberLeft": "Member left",
+      "memberRemoved": "Member removed",
+      "memberRoleChanged": "Role changed",
+      "calendarTransferred": "Calendar transferred",
+      "grantRemovedWithUser": "Sharing ended because the account was deleted",
+      "icsImported": "Calendar file imported",
+      "icsSubscriptionCreated": "Calendar subscription added",
+      "icsSubscriptionUpdated": "Calendar subscription changed",
+      "icsSubscriptionDeleted": "Calendar subscription removed",
+      "shareLinkCreated": "Share link created",
+      "shareLinkRevoked": "Share link revoked",
+      "shareLinkTakenDown": "Share link taken down by an administrator",
+      "eventRestored": "Earlier version restored",
+      "attendeesInvited": "People invited",
+      "attendeesRemoved": "Invitations withdrawn",
+      "overridesRemovedWithUser": "Custom permissions removed because the account was deleted",
+      "ownerHandedOver": "New owner because the account of the last one was deleted",
+      "changed": "Changed",
+      "organizationChanged": "Organization changed"
+    },
+    "fields": {
+      "title": "Title",
+      "name": "Name",
+      "description": "Description",
+      "location": "Location",
+      "url": "Link",
+      "status": "Status",
+      "transparency": "Shown as",
+      "color": "Color",
+      "categories": "Categories",
+      "recurrence": "Repeats",
+      "occurrence": "Occurrence",
+      "allDay": "All day",
+      "start": "Start",
+      "end": "End",
+      "timeZone": "Time zone",
+      "overrides": "Custom permissions",
+      "owner": "Owner",
+      "principal": "With",
+      "level": "Access",
+      "creatorsManage": "Creators manage their own events",
+      "creatorsShare": "Creators may share outside",
+      "defaultAdmin": "Access of admins",
+      "defaultMember": "Access of members",
+      "defaultViewer": "Access of viewers",
+      "memberListVisibility": "Member list visible to",
+      "billingOwner": "Billing owner",
+      "person": "Person",
+      "role": "Role",
+      "inviteKind": "Invited by",
+      "email": "Email address",
+      "maxUses": "Uses allowed",
+      "expiresAt": "Valid until",
+      "organization": "Organization"
+    },
+    "values": {
+      "none": "not set",
+      "yes": "yes",
+      "no": "no",
+      "status": {
+        "confirmed": "confirmed",
+        "tentative": "tentative",
+        "cancelled": "cancelled"
+      },
+      "transparency": {
+        "opaque": "busy",
+        "transparent": "free"
+      },
+      "inviteKind": {
+        "email": "email",
+        "link": "link"
+      },
+      "memberListVisibility": {
+        "all_members": "all members",
+        "members_and_above": "members, admins and owners"
+      }
+    }
+  },
+  "organizations": {
+    "title": "Organizations",
+    "one": "Organization",
+    "description": "An organization pays for groups with one Team subscription.",
+    "name": "Name",
+    "loadError": "Organizations could not be loaded.",
+    "emptyTitle": "No organization yet",
+    "emptyText": "For clubs, schools and companies with several groups: one subscription, several people who manage it.",
+    "memberCount": "{count} member | {count} members",
+    "back": "All organizations",
+    "notFoundTitle": "Organization not found",
+    "notFoundText": "This organization does not exist, or you are not a member (any more).",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "create": {
+      "open": "New organization",
+      "title": "Create an organization",
+      "description": "You become its owner. Subscribe to Team next, then bring in your groups.",
+      "submit": "Create organization",
+      "created": "{name} created."
+    },
+    "plan": {
+      "title": "Plan",
+      "description": "It governs the organization's groups and their calendars.",
+      "freeText": "No subscription yet.",
+      "seats": "{count} seat | {count} seats",
+      "seatsNext": "{count} seat is in use now; the subscription follows within a day. | {count} seats are in use now; the subscription follows within a day.",
+      "seatsHint": "A seat is a person who can add or edit events in the groups' calendars. People who only read are free, up to {readers} per seat; every further {readers} count as one seat.",
+      "upgradeText": "Any number of groups, and far higher limits for calendars and members, paid per seat.",
+      "price": {
+        "month": "{price} per seat and month",
+        "year": "{price} per seat and year"
+      },
+      "priceNote": "Prices exclude VAT. Seats are the people who can add or edit events, at least {count}, adjusted daily. You can cancel at any time.",
+      "usageDescription": "What the organization's groups use together."
+    },
+    "groups": {
+      "title": "Groups",
+      "description": "The organization's plan governs these groups. Roles and access in them stay as they are.",
+      "empty": "No groups yet.",
+      "needsTeam": "Subscribe to Team first, then you can bring in groups.",
+      "add": "Bring in a group",
+      "addHint": "Groups you are billing owner of.",
+      "choose": "Choose a group",
+      "submit": "Bring in",
+      "noneToAdd": "To bring in a group, you have to be its billing owner.",
+      "added": "{group} now belongs to the organization.",
+      "remove": "Take out",
+      "removeNamed": "Take out {group}",
+      "removeTitle": "Take {group} out?",
+      "removeText": "The plan of the group's billing owner applies again. What is over its limits becomes read-only; nothing is deleted.",
+      "removed": "{group} no longer belongs to the organization."
+    },
+    "members": {
+      "title": "Members",
+      "description": "Admins bring in groups and members, owners also manage the subscription. Membership gives no access to calendars.",
+      "add": "Add a member",
+      "addHint": "People you share a group with.",
+      "choose": "Choose a person",
+      "role": "Role",
+      "roleOf": "Role of {name}",
+      "submit": "Add",
+      "saved": "{name}: {role}",
+      "remove": "Remove",
+      "removeNamed": "Remove {name}",
+      "removeTitle": "Remove {name}?",
+      "removeText": "They stay in their groups; the groups stay in the organization.",
+      "removed": "{name} was removed.",
+      "leave": "Leave",
+      "leaveTitle": "Leave {name}?",
+      "leaveText": "You stay in your groups; the groups stay in the organization.",
+      "left": "You left {name}."
+    },
+    "settings": {
+      "title": "Name",
+      "description": "Shown to members of the organization.",
+      "saved": "Organization saved.",
+      "deleteTitle": "Delete organization",
+      "deleteText": "Possible once it has no groups and its subscription has ended.",
+      "delete": "Delete organization",
+      "deleteAsk": "Delete {name}?",
+      "deleteAskText": "This can't be undone. Groups and calendars are not affected.",
+      "deleted": "{name} was deleted."
+    },
+    "errors": {
+      "lastOwner": "An organization needs at least one owner. Make someone else an owner first, or delete the organization.",
+      "forbidden": "Your role in this organization doesn't allow this.",
+      "deleteConflict": "Take all groups out first and wait until the subscription has ended.",
+      "groupTaken": "This group belongs to another organization. It has to be taken out there first."
+    }
   },
   "quickHide": {
     "action": "Hide now",
@@ -1699,6 +1979,33 @@
       "suspendedDone": "{email} is suspended.",
       "unsuspended": "The suspension of {email} is lifted."
     },
+    "organizations": {
+      "title": "Organizations",
+      "description": "Newest first. An organization pays for its groups with one plan.",
+      "search": "Search by name",
+      "empty": "No organizations found.",
+      "detailsFor": "Details of {name}",
+      "members": "Members",
+      "groups": "Groups",
+      "owners": "Owners"
+    },
+    "planGrants": {
+      "title": "Plan given by hand",
+      "subscribed": "Pays with a subscription. A plan can only be given once that has ended.",
+      "none": "For customers who pay outside the app, such as by invoice: {plan} without a subscription.",
+      "until": "{plan} is given until {when}.",
+      "openEnded": "{plan} is given without an end date.",
+      "give": "Give {plan}",
+      "change": "Change",
+      "revoke": "Take back",
+      "save": "Save",
+      "endsAt": "Last day",
+      "endsAtHint": "Leave empty to keep it until you take it back.",
+      "note": "Note",
+      "noteHint": "Such as the invoice number. Only admins see it.",
+      "given": "{plan} is given.",
+      "revoked": "{plan} is taken back."
+    },
     "reports": {
       "title": "Reports",
       "description": "Reports about public share links.",
@@ -1900,6 +2207,138 @@
       "text": "The app can no longer sync. Events it has already downloaded stay on the device.",
       "done": "{name} revoked."
     }
+  },
+  "imports": {
+    "title": "Import from web pages",
+    "description": "Reads events from a public web page at regular intervals. New and changed entries wait for approval.",
+    "empty": "No web page is imported yet.",
+    "add": "Import a page",
+    "edit": "Edit",
+    "delete": "Delete",
+    "run": "Run now",
+    "pause": "Pause",
+    "resume": "Resume",
+    "running": "Running soon…",
+    "neverRun": "Not run yet",
+    "lastSucceeded": "Last run {at}: {found} entries found",
+    "lastUnchanged": "Last run {at}: page unchanged",
+    "lastFailed": "Last run {at} failed",
+    "incomplete": "The page has more entries than could be read.",
+    "pending": "{n} entry waits for approval | {n} entries wait for approval",
+    "approvedBy": "Approved by {names}, or a calendar manager",
+    "approvedByManagers": "Approved by the calendar’s managers",
+    "paused": {
+      "user": "Paused",
+      "too_many_failures": "Paused after five failed runs in a row",
+      "creator_lost_access": "Paused: the person who set it up can no longer manage this calendar"
+    },
+    "runStarted": "The import runs in a moment.",
+    "pausedNow": "Import paused.",
+    "resumed": "Import resumed.",
+    "deleted": "Import deleted.",
+    "saved": "Import saved.",
+    "added": "Import added. The first run starts in a moment.",
+    "deleteTitle": "Delete the import “{name}”?",
+    "deleteHint": "Entries that wait for approval are discarded. Events already in the calendar stay.",
+    "interval": {
+      "hourly": "Every hour",
+      "daily": "Every day",
+      "weekly": "Every week",
+      "hours": "Every {n} hours",
+      "days": "Every {n} days"
+    },
+    "form": {
+      "addTitle": "Import a web page",
+      "editTitle": "Edit the import",
+      "description": "The page is read by a language model if it has no machine-readable events.",
+      "url": "Web page",
+      "urlHint": "A public page that lists events. For calendar files (.ics) use a subscription instead.",
+      "name": "Name",
+      "nameHint": "Empty: the website’s name.",
+      "hints": "Which events?",
+      "hintsHint": "In your own words, e.g. “only home games”. Empty: all.",
+      "interval": "How often",
+      "timeZone": "Time zone of the page",
+      "approval": "Approval",
+      "approvalAlways": "Every entry needs approval",
+      "approvalWhenUnsure": "Only unclear entries need approval",
+      "approvalAlwaysHint": "Nothing appears in the calendar before someone approves it.",
+      "approvalWhenUnsureHint": "Clear entries are published at once. Unclear ones, possible duplicates and events that disappear from the page still need approval.",
+      "terms": "I may import this page",
+      "termsHint": "The website’s terms allow it, and I follow its copyright."
+    },
+    "approvers": {
+      "title": "Who approves",
+      "hint": "People and groups who can see this calendar. One approval is enough. The calendar’s managers can always approve; without a choice here they are notified.",
+      "add": "Add a person or group",
+      "remove": "Remove {name}",
+      "roleOf": "Members of {name} who may approve",
+      "notify": "Notify about new entries",
+      "gone": "No longer available"
+    },
+    "runErrors": {
+      "address_not_allowed": "This address cannot be imported.",
+      "blocked_by_robots": "The website does not allow automatic reading (robots.txt).",
+      "unreachable": "The website could not be reached.",
+      "http_error": "The website refused the request or answered with an error.",
+      "too_large": "The page is too large.",
+      "unsupported_content": "The address is not a web page.",
+      "is_calendar_file": "The address is a calendar file. Subscribe to it instead of importing it.",
+      "no_content": "The page has no readable text. It may only work with JavaScript.",
+      "llm_not_configured": "This page has no machine-readable events, and no language model is set up on this instance.",
+      "llm_failed": "The language model gave no usable answer.",
+      "quota_exceeded": "The plan’s runs for this month are used up.",
+      "internal": "Something went wrong while reading the page."
+    }
+  },
+  "approvals": {
+    "title": "Approvals",
+    "description": "Imported entries that wait for your decision.",
+    "emptyTitle": "Nothing to approve",
+    "empty": "New entries of your imports show up here.",
+    "filtered": "Only entries of one import. {name}",
+    "showAll": "Show all",
+    "selectAll": "Select all",
+    "acceptSelected": "Accept selected",
+    "rejectSelected": "Reject selected",
+    "accept": "Accept",
+    "reject": "Reject",
+    "edit": "Edit",
+    "acceptName": "Accept {title}",
+    "rejectName": "Reject {title}",
+    "editName": "Edit {title}",
+    "action": {
+      "create": "New",
+      "update": "Change",
+      "cancel": "Cancellation"
+    },
+    "field": {
+      "title": "Title",
+      "times": "Time",
+      "location": "Location",
+      "description": "Description",
+      "url": "Link",
+      "status": "Status"
+    },
+    "status": {
+      "confirmed": "Confirmed",
+      "tentative": "Tentative",
+      "cancelled": "Cancelled"
+    },
+    "none": "(none)",
+    "cancelHint": "The page no longer lists this event. Accepting marks it as cancelled.",
+    "duplicate": "Possibly already in the calendar: “{title}”.",
+    "unsure": "The import was not sure about this entry. Compare it with the page.",
+    "from": "For {calendar}, from",
+    "editedMark": "edited",
+    "done": {
+      "accept": "{n} entry accepted. | {n} entries accepted.",
+      "reject": "{n} entry rejected. | {n} entries rejected."
+    },
+    "failed": "{n} entry could not be decided. It may have changed or been decided already. | {n} entries could not be decided. They may have changed or been decided already.",
+    "editTitle": "Correct the entry",
+    "editHint": "This is what goes into the calendar when the entry is accepted.",
+    "edited": "Entry changed."
   },
   "caldavAccounts": {
     "title": "Other calendar accounts",
@@ -2348,11 +2787,42 @@
     "share": {
       "link": "Link",
       "linkHint": "Share it in mails, messages or on your website.",
-      "script": "Embed in a website",
-      "scriptHint": "Paste this where the booking page should appear. The height adapts to the content.",
-      "iframe": "Embed without a script",
-      "iframeHint": "For website builders that only allow iframes. The height is fixed.",
-      "inactive": "This page is switched off: the link and the embedded page show that it is not available."
+      "inactive": "This page is switched off: the link and the embedded page show that it is not available.",
+      "website": "On your website",
+      "websiteHint": "The booking page appears inside your page, and guests book without leaving it.",
+      "builder": "Your website is made with",
+      "builders": {
+        "squarespace": "Squarespace",
+        "wix": "Wix",
+        "other": "Something else"
+      },
+      "script": "Code",
+      "serverUrl": "Server URL",
+      "tagName": "Tag name",
+      "iframe": "Code with a fixed height",
+      "help": "{builder} help",
+      "squarespace": {
+        "plan": "Squarespace allows this on the Core, Plus and Advanced plans. On other plans, add a button that opens the link above.",
+        "steps": {
+          "1": "Edit the page, choose “Add block” and then “Code”.",
+          "2": "Replace the content of the block with the code below. Leave “Display Source” off.",
+          "3": "Save. If the booking page is missing while you are logged in, choose “Preview in Safe Mode”. Visitors see it either way."
+        }
+      },
+      "wix": {
+        "plan": "Wix shows this only on sites with a Premium plan, their own domain and no Wix ads. For other sites, use the code with a fixed height below.",
+        "steps": {
+          "1": "In the editor choose “Add Elements”, then “Embed Code” (in Wix Studio “Embed & Social”), then “Custom Element”.",
+          "2": "Click “Choose Source”, then “Server URL”, and enter both values below.",
+          "3": "Make the element as wide as the form should be, then publish. Check the height on the published site, the editor can show it differently."
+        }
+      },
+      "other": {
+        "steps": {
+          "1": "Paste the code where the booking page should appear. The height adapts to the content."
+        }
+      },
+      "iframeHint": "For websites that allow no scripts. Long forms scroll inside the frame. In Wix, add it with “Embed Code” as an HTML embed."
     },
     "appointments": {
       "emptyTitle": "No appointments yet",

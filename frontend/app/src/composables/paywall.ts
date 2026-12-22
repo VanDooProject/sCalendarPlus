@@ -4,9 +4,19 @@ import { isSuppressed, planProblemOf, suppressionKey, type PlanProblem } from '@
 export interface PaywallContext {
   /**
    * Whose plan the limit is: `me` when I own the resource (my calendar, a group I'm billing owner
-   * of), `other` when only someone else can upgrade (the dialog then says so); unknown: omitted.
+   * of), `other` when only someone else can upgrade (the dialog then says so), `organization` when
+   * an organization pays for the group; unknown: omitted.
    */
-  owner?: 'me' | 'other'
+  owner?: 'me' | 'other' | 'organization'
+}
+
+/** Whose plan governs a group, as seen by `userId`. */
+export function planOwnerOf(
+  group: { billingOwnerId: string; organizationId?: string | null } | null | undefined,
+  userId: string | undefined,
+): 'me' | 'other' | 'organization' {
+  if (group?.organizationId) return 'organization'
+  return group && group.billingOwnerId === userId ? 'me' : 'other'
 }
 
 export interface PaywallOffer extends PaywallContext {

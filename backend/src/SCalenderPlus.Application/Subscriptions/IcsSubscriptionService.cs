@@ -99,10 +99,8 @@ public sealed class IcsSubscriptionService(
                 throw new AppException(ErrorCodes.Conflict, "The calendar already subscribes to this address.");
             }
 
-            var used = await db.IcsSubscriptions.CountAsync(
-                s => db.Calendars.Any(c => c.Id == s.CalendarId
-                    && (c.OwnerUserId == owner || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == owner))),
-                ct).ConfigureAwait(false);
+            var billed = db.CalendarsBilledTo(owner);
+            var used = await db.IcsSubscriptions.CountAsync(s => billed.Any(c => c.Id == s.CalendarId), ct).ConfigureAwait(false);
             await entitlements.EnsureCanAddIcsSubscriptionAsync(subject, used, ct).ConfigureAwait(false);
 
             var now = clock.Now();

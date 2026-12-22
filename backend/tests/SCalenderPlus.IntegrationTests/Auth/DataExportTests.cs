@@ -11,14 +11,18 @@ using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
+using SCalenderPlus.Core.Entitlements;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.Core.Users;
 using SCalenderPlus.Core.Webhooks;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.IntegrationTests.Calendars;
 using SCalenderPlus.IntegrationTests.Events;
 using SCalenderPlus.IntegrationTests.Groups;
@@ -230,6 +234,19 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
                 CreatedAt = now,
                 UpdatedAt = now,
             });
+            db.WebImportSources.Add(new WebImportSource
+            {
+                Id = Guid.CreateVersion7(),
+                CalendarId = calendar,
+                CreatedBy = _miaId,
+                Name = "League",
+                Url = "https://league.example.org/fixtures",
+                TimeZone = "Europe/Berlin",
+                IntervalHours = 168,
+                TermsAcceptedAt = now,
+                CreatedAt = now,
+                UpdatedAt = now,
+            });
             db.Webhooks.Add(new Webhook
             {
                 Id = Guid.CreateVersion7(),
@@ -275,6 +292,7 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("Backup script", (string)Assert.Single(data["apiTokens"]!.AsArray())!["name"]!);
         Assert.Equal("iPhone", (string)Assert.Single(data["appPasswords"]!.AsArray())!["name"]!);
         Assert.Equal("ics.example.org", (string)Assert.Single(data["icsSubscriptions"]!.AsArray())!["host"]!);
+        Assert.Equal("League", (string)Assert.Single(data["webImports"]!.AsArray())!["name"]!);
         Assert.Equal("hooks.example.org", (string)Assert.Single(data["webhooks"]!.AsArray())!["host"]!);
         Assert.Equal("Sport", (string)Assert.Single(data["categoryFilter"]!.AsArray())!);
         var account = Assert.Single(data["calDavAccounts"]!.AsArray())!;
@@ -286,7 +304,7 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         }
 
         var other = JsonNode.Parse((await ExportAsync(_olga))["data.json"])!;
-        foreach (var section in new[] { "apiTokens", "appPasswords", "icsSubscriptions", "webhooks", "categoryFilter", "calDavAccounts" })
+        foreach (var section in new[] { "apiTokens", "appPasswords", "icsSubscriptions", "webhooks", "webImports", "categoryFilter", "calDavAccounts" })
         {
             Assert.Empty(other[section]!.AsArray());
         }
@@ -426,6 +444,68 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("failed", (string?)(await StateAsync(_mia))["status"]);
 
         await ExportAsync(_mia); // another try works
+    }
+
+    [Fact]
+    public async Task The_export_holds_the_users_own_subscriptions_and_organizations()
+    {
+        await _host.QueryAsync(async db =>
+        {
+            foreach (var subject in new[] { _miaId, _olgaId })
+            {
+                db.Subscriptions.Add(new()
+                {
+                    Id = Guid.CreateVersion7(),
+                    SubjectType = BillingSubjectType.User,
+                    SubjectId = subject,
+                    ProviderSubscriptionId = $"sub_{subject:N}",
+                    Plan = Plan.Pro,
+                    Interval = BillingInterval.Year,
+                    Seats = 1,
+                    Status = SubscriptionStatus.PastDue,
+                    StartedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+                    UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+                });
+            }
+
+            var now = Instant.FromUtc(2026, 1, 1, 0, 0);
+            var club = new Organization { Id = Guid.CreateVersion7(), Name = "Sports club", CreatedBy = _olgaId, CreatedAt = now, UpdatedAt = now };
+            db.Organizations.Add(club);
+            db.OrganizationMembers.Add(new() { OrganizationId = club.Id, UserId = _olgaId, Role = OrganizationRole.Owner, JoinedAt = now });
+            db.OrganizationMembers.Add(new() { OrganizationId = club.Id, UserId = _miaId, Role = OrganizationRole.Admin, JoinedAt = now });
+            db.Subscriptions.Add(new()
+            {
+                Id = Guid.CreateVersion7(),
+                SubjectType = BillingSubjectType.Organization,
+                SubjectId = club.Id,
+                ProviderSubscriptionId = "sub_club",
+                Plan = Plan.Team,
+                Seats = 7,
+                Status = SubscriptionStatus.Active,
+                StartedAt = now,
+                UpdatedAt = now,
+            });
+            db.PlanGrants.Add(new() { Id = Guid.CreateVersion7(), SubjectType = BillingSubjectType.User, SubjectId = _miaId, Plan = Plan.Pro, Note = "Pays by invoice", CreatedAt = now });
+            db.PlanGrants.Add(new() { Id = Guid.CreateVersion7(), SubjectType = BillingSubjectType.Organization, SubjectId = club.Id, Plan = Plan.Team, CreatedAt = now });
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var files = await ExportAsync(_mia);
+
+        Assert.Equal("pro", (string?)Assert.Single(JsonNode.Parse(files["data.json"])!["planGrants"]!.AsArray())!["plan"]);
+        Assert.DoesNotContain("Pays by invoice", files["data.json"], StringComparison.Ordinal); // for the admins only
+        var organization = Assert.Single(JsonNode.Parse(files["data.json"])!["organizations"]!.AsArray())!;
+        Assert.Equal(("Sports club", "admin"), ((string?)organization["name"], (string?)organization["role"]));
+        Assert.Empty(organization["subscriptions"]!.AsArray()); // for its owners only
+        Assert.Empty(organization["planGrants"]!.AsArray());
+        var owned = Assert.Single(JsonNode.Parse((await ExportAsync(_olga))["data.json"])!["organizations"]!.AsArray())!;
+        Assert.Equal(("team", 7), ((string?)Assert.Single(owned["subscriptions"]!.AsArray())!["plan"], (int)owned["subscriptions"]![0]!["seats"]!));
+        Assert.Equal("team", (string?)Assert.Single(owned["planGrants"]!.AsArray())!["plan"]);
+
+        var subscription = Assert.Single(JsonNode.Parse(files["data.json"])!["subscriptions"]!.AsArray())!;
+        Assert.Equal("pro", (string?)subscription["plan"]);
+        Assert.Equal("year", (string?)subscription["interval"]);
+        Assert.Equal("past_due", (string?)subscription["status"]);
     }
 
     [Fact]

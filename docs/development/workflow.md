@@ -94,8 +94,9 @@ Database migrations: one EF migration per PR, named descriptively (`AddEventOver
             │
  trigger ───┼── backend ── build + format check + analyzers ─┬─ unit tests (Core, Application)
             │                                               ├─ permission engine coverage gate (100 % lines + branches)
-            │                                               ├─ integration tests (Postgres service / Testcontainers)
             │                                               └─ openapi export + diff check + oasdiff breaking
+            │
+            ├── backend-integration (1–3) ── integration tests (Testcontainers) in three parallel parts (backend/scripts/integration-tests.sh)
             │
             ├── frontend ─ install (pnpm cache) ─ lint (eslint, prettier) ─ typecheck (vue-tsc) ─ unit (vitest) ─ build app + landing (+ landing dist check)
             │              │                      └─ api-client regenerate + diff check

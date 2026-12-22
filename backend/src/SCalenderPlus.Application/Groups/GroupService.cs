@@ -4,6 +4,7 @@ using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Entitlements;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Groups;
@@ -28,8 +29,10 @@ public sealed class GroupService(
     IAuditLog audit,
     IUserDirectory users,
     IEntitlementService entitlements,
+    PlanEnforcementService enforcement,
     IEnumerable<IGroupMembershipObserver> observers,
     CalendarGroupLifecycle calendars,
+    IErasureLog erasures,
     IClock clock)
 {
     public async Task<GroupView> CreateAsync(Guid actorId, string name, string? description, CancellationToken cancellationToken = default)
@@ -107,7 +110,7 @@ public sealed class GroupService(
         if (after != before)
         {
             group.UpdatedAt = clock.Now();
-            audit.Record(GroupAuditActions.Updated, GroupAuditActions.ResourceType, group.Id.ToString(), before, after, group.OwnerUserId);
+            audit.Record(GroupAuditActions.Updated, GroupAuditActions.ResourceType, group.Id.ToString(), before, after, group.BillingSubjectId);
             await SaveAsync(cancellationToken).ConfigureAwait(false);
         }
 
@@ -123,14 +126,15 @@ public sealed class GroupService(
     /// </summary>
     public async Task DeleteAsync(Guid actorId, Guid groupId, Action<GroupView>? precondition = null, CancellationToken cancellationToken = default)
     {
-        await db.InTransactionAsync(async ct =>
+        var billingSubjectId = await db.InTransactionAsync(async ct =>
         {
             await calendars.LockForDeletionAsync(actorId, groupId, ct).ConfigureAwait(false);
             var (group, _) = await LoadForAsync(actorId, groupId, GroupAction.Delete, precondition, ct).ConfigureAwait(false);
             await RemoveAsync(group, ct).ConfigureAwait(false);
             await SaveAsync(ct).ConfigureAwait(false);
-            return true;
+            return group.BillingSubjectId;
         }, cancellationToken).ConfigureAwait(false);
+        await enforcement.EnforceAsync(billingSubjectId, cancellationToken).ConfigureAwait(false); // there may be room for a frozen group now
     }
 
     /// <summary>
@@ -154,10 +158,27 @@ public sealed class GroupService(
             group.Id.ToString(),
             GroupAudit.State(group) with { MemberCount = members.Count },
             null,
-            group.OwnerUserId);
+            group.BillingSubjectId);
         db.GroupMembers.RemoveRange(members);
         db.Groups.Remove(group);
+        await erasures.RecordAsync(ErasureKinds.Group, group.Id, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Deletes a group that was deleted before and came back with a restored backup. False when it does not exist.</summary>
+    public Task<bool> EraseAsync(Guid groupId, CancellationToken cancellationToken = default) =>
+        db.InTransactionAsync(async ct =>
+        {
+            await calendars.LockForDeletionAsync(null, groupId, ct).ConfigureAwait(false);
+            var group = await db.Groups.SingleOrDefaultAsync(g => g.Id == groupId, ct).ConfigureAwait(false);
+            if (group is null)
+            {
+                return false;
+            }
+
+            await RemoveAsync(group, ct).ConfigureAwait(false);
+            await SaveAsync(ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
 
     private async Task<(Group Group, GroupRole Role)> LoadForAsync(Guid actorId, Guid groupId, GroupAction action, Action<GroupView>? precondition, CancellationToken cancellationToken)
     {

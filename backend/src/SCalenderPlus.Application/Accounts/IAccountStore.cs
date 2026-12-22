@@ -16,11 +16,15 @@ public interface IAccountStore
 
     /// <summary>
     /// Pseudonymises the audit trail of the account: the snapshots of its own records (resource <c>user</c>: email,
-    /// display name, profile), of its app passwords and of its connected calendar accounts are removed, IP address and user agent are cleared on every record it acted in, and
-    /// its email address is replaced in other records' snapshots (e.g. an invite to that address). The user id
-    /// stays as the pseudonym: once the account row is gone nothing maps it to a person.
+    /// display name, profile), of its app passwords, connected calendar accounts and webhooks, and of the calendars and groups deleted with it (<paramref name="deletedResources"/>) are
+    /// removed, IP address and user agent are cleared on every record it acted in or that is about it, and its email address is replaced in other records' snapshots (e.g. an invite to that address). The user id
+    /// stays as the pseudonym: once the account row is gone nothing maps it to a person. Invites to the address are
+    /// deleted.
     /// </summary>
-    Task PseudonymiseAuditAsync(Guid userId, string email, CancellationToken cancellationToken = default);
+    Task PseudonymiseAuditAsync(Guid userId, string email, IReadOnlyCollection<Guid> deletedResources, CancellationToken cancellationToken = default);
+
+    /// <summary>Removes the snapshots (title, description, …) of the calendar's events from the audit trail; call it before the calendar is deleted.</summary>
+    Task ClearEventAuditAsync(Guid calendarId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes the account row; Identity data (logins, tokens, claims), feed links, calendar prefs and memberships go
