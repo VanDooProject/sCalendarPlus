@@ -98,7 +98,7 @@ jobs:
       - name: Lint workflows
         run: '"$RUNNER_TEMP/actionlint" -color'
       - name: Lint workflow scripts
-        run: shellcheck .github/scripts/*.sh
+        run: shellcheck .github/scripts/*.sh deploy/docker/*.sh
 
   backend:
     name: backend
