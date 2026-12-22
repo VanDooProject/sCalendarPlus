@@ -77,7 +77,7 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 - [x] **test(ical): cross-parser validation** — Parse output with ical.js in Vitest and Ical.Net. *AC:* CI fails on unparsable output.
 - [x] **feat(import): one-time ICS upload** — Preview + commit, limits per ical-caldav.md §2. *AC:* Google Calendar export imports with recurrence and exceptions intact; re-upload of the same file creates 0 duplicates (UID match). *Status:* API (`POST /calendars/{id}/ics-upload`, Windows zone names, UID dedupe, MSW mocks) and the import dialog in the calendar settings (contribute and up; preview with counts, warnings and every event, then import).
 - [x] **docs: native app subscription guide** — Apple, Google, Outlook, Thunderbird with refresh caveats ([guides/calendar-apps.md](guides/calendar-apps.md); in the app at `/help/calendar-apps`, en/de). *AC:* linked from the app footer (and from the feed UI once it exists).
-- [ ] **feat(api): account deletion** — `DELETE /me` with 14-day grace, lifecycle rules of permissions §4.6, blocks while sole owner of groups/calendars with members. *AC:* deleted user's feeds → 410; their user overrides gone; shared calendars survive.
+- [x] **feat(api): account deletion** — `DELETE /me` with 14-day grace, lifecycle rules of permissions §4.6, blocks while sole owner of groups/calendars with members. *AC:* deleted user's feeds → 410; their user overrides gone; shared calendars survive. *Status:* API (`DELETE /me`, `GET /me/deletion`, `POST /me/deletion/cancel`, purge job, emails, audit pseudonymisation) and the danger zone in the security settings (blockers with links, confirmation with password or code, grace-period banner on every page, cancel).
 - [x] **feat(web): legal pages (minimal)** — Imprint, privacy policy, terms; linked from app footer and sign-up; the deployment's `PUBLIC_BRAND_*_URL` pages when set, else built-in templates marked for the operator. *AC:* links present on all app pages.
 - [ ] **build(deploy): production environment and backups** — Prod Coolify project, `release.yml` deploy, backups to off-site S3, restore drill, uptime monitor. *AC:* documented restore into staging succeeds and smoke e2e passes on it.
 
@@ -99,10 +99,10 @@ Spec: [product/editions.md](product/editions.md), [architecture/privacy-levels.m
 - [x] **build(deploy): per-edition web image** — `web.Dockerfile` build arg `EDITION` (the image knows its name and refuses to start under another `WEB_IMAGE`); publish `scalenderplus-poly-web` alongside `scalenderplus-web` in `images.yml` and releases (`build-images.yml` matrix); compose files take the web image name from `WEB_IMAGE` (default `scalenderplus-web`). *AC:* both images published; the leak check runs on each image's own assets in its build stage (`check:edition-leak --edition $EDITION`) and on both CI builds.
 - [x] **feat(web): poly wording overlay** — Poly-only locale JSON (`src/editions/poly/locales/`) merged over base messages ("group" → "constellation" / "Konstellation"). *AC:* `editions.spec.ts` checks the overlay (only existing keys, same placeholders, no "group"/"Gruppe" left in the merged poly messages); standard build unchanged (leak check).
 - [ ] **feat(billing): trial-end reminder** — Email and in-app banner 7 days before `trialEndsAt`, once per account. *AC:* worker test sends exactly one email at day 83 with `Plans__TrialDays=90`.
-- [ ] **feat(ical): cover titles in feeds** — `free_busy` VEVENTs use `coverTitle` as `SUMMARY` (part of M4 feed rendering). *AC:* golden file for a busy event with cover title.
-- [ ] **feat(auth): special-category consent (poly)** — Explicit Art. 9 consent at sign-up, recorded with timestamp and text version. *AC:* sign-up without consent → 422; consent text version stored.
-- [ ] **docs(poly): DPIA and sub-processor list** — Data protection impact assessment and minimal sub-processor list for the poly deployment. *AC:* reviewed by the DPIA owner (open question 15) before poly launch.
-- [ ] **feat(web): discretion features (poly)** — Neutral app name/icon option (manifest), discreet notification/email texts, quick-hide; prominent session revoke and feed rotation. *AC:* with discreet mode on, no event title or person name appears in push or email payloads (test).
+- [x] **feat(ical): cover titles in feeds** — `free_busy` VEVENTs use `coverTitle` as `SUMMARY` (part of M4 feed rendering). *AC:* golden file for a busy event with cover title.
+- [x] **feat(auth): special-category consent (poly)** — Explicit Art. 9 consent at sign-up, recorded with timestamp and text version. *AC:* sign-up without consent → 422; consent text version stored.
+- [ ] **docs(poly): DPIA and sub-processor list** — Data protection impact assessment and minimal sub-processor list for the poly deployment (draft: [poly-dpia.md](product/poly-dpia.md), open until reviewed). *AC:* reviewed by the DPIA owner (open question 15) before poly launch.
+- [x] **feat(web): discretion features (poly)** — Neutral app name/icon option (manifest), discreet notification/email texts, quick-hide; prominent session revoke and feed rotation. *AC:* with discreet mode on, no event title or person name appears in push or email payloads (test).
 
 Later in this track:
 
@@ -110,8 +110,15 @@ Later in this track:
 - [ ] **feat(api): real-time updates for own clients** — SSE (or websocket) stream of change notifications from `calendar_changes`, permission-filtered; web app refetches affected windows. *AC:* second browser sees an edit within 2 s (fullstack e2e).
 - [ ] **feat(sync): Google Calendar and Microsoft Graph write-through** — Connect account, dedicated target calendar, per-user projection incl. busy-only/cover titles, reconcile job. *AC:* access revoked → event removed from the connected calendar on the next run.
 - [ ] **feat(sync): Google and Microsoft import connectors** — Two-way: import the user's own calendars with ICS-subscription dedupe. *AC:* re-import creates 0 duplicates.
-- [ ] **feat(privacy): privacy level B (content encrypted)** — Per-user key pairs, device pairing (QR, safety numbers), recovery key, event keys wrapped for `read`+, re-key on revoke, raise-only level. *AC:* server DB contains no plaintext title for a level-B event; `free_busy` viewer gets no wrapped key.
-- [ ] **feat(privacy): privacy level A (end-to-end)** — Only if demand is proven; client-side recurrence, reminders, search. *AC:* feeds/CalDAV/sync refuse level-A calendars.
+- [ ] **build(deploy): encryption at rest** — Encrypted database disk, backups encrypted before upload with a key kept off the server, key ring protected by a certificate. *AC:* restore drill passes with an encrypted backup.
+- [ ] **feat(privacy): privacy level per calendar** — `privacy_level` and one central check every feature asks before reading event texts. *AC:* an architecture test fails for a feature that reads texts without it.
+- [ ] **feat(privacy): account keys and recovery** — Key pair, recovery code, device pairing, passkey (PRF), optional trusted person, two ways required at setup. *AC:* a new device opens an encrypted calendar with each way; a password reset loses no text and alone opens none.
+- [ ] **feat(privacy): levels 1 and 2 with sharing** — Calendar and event keys, overrides, new key on revoke, opt-in in create dialog and settings, projection in feeds, CalDAV and reminders. *AC:* the database and audit log contain no encrypted field in clear text; `free_busy` viewers get no key.
+- [ ] **feat(caldav): write to encrypted calendars** — Switch per calendar; at level 2 the app's title becomes the cover title. *AC:* description and location sent by an app are not stored; existing encrypted texts stay unchanged.
+- [ ] **feat(privacy): raise the level of existing calendars** — Encrypts existing and deleted events on the owner's device. *AC:* no clear text of the calendar is left in events and audit log.
+- [ ] **build(web): verifiable web releases** — Separate hosting of the web app's files, reproducible builds, published checksums. *AC:* CI rebuilds a release and gets the same checksums.
+- [ ] **feat(privacy): level 3 (sealed)** — Encrypted month blobs, merge on conflict, recurrence, search and reminders on the device, permissions for the whole calendar only. *AC:* the database contains no time, name or event count of a sealed calendar; two clients editing the same month lose no change.
+- [ ] **feat(app): packaged apps** — Phone and desktop apps with the web app's code in the package, key storage of the system, local reminders with the real title. *AC:* the app loads no code from a server.
 - [ ] **feat(directory): event directory (poly)** — Regional calendars, organiser verification and claiming, moderation queue, moderator platform role, reports/takedown/bans/audit, going/interested with per-event visibility. *AC:* unverified submission is invisible until approved; moderator cannot read private calendars (authz test).
 - [ ] **feat(directory): adult add-on (poly)** — Opt-in with age verification, web-only, separate payment provider. *AC:* store/PWA-store builds cannot unlock it; without the add-on explicit listings are hidden.
 
@@ -143,14 +150,14 @@ Later in this track:
 
 ## M7 — Landing page and launch readiness
 
-- [ ] **feat(landing): marketing site with vite-ssg** — Landing Dockerfile + Coolify resource, hero (per-event permissions), feature sections, pricing table from `plans.json`, FAQ, de/en, SEO meta, OG images. *AC:* Lighthouse ≥ 95 all categories.
-- [ ] **feat(landing): legal pages and bot page** — Full terms, DPA download, importer bot page. *AC:* linked from footer of app and landing.
+- [x] **feat(landing): marketing site with vite-ssg** — Landing Dockerfile + Coolify resource, hero (per-event permissions), feature sections, pricing table from `plans.json`, FAQ, de/en, SEO meta, OG images. *AC:* Lighthouse ≥ 95 all categories.
+- [x] **feat(landing): legal pages and bot page** — Full terms, DPA download, importer bot page. *AC:* linked from footer of app and landing.
 - [x] **feat(api): GDPR export** — Async export zip (JSON + ICS). *AC:* export contains all own events and memberships, no events of others below `read`.
 - [x] **feat(api): calendar transfer between user and group** — `POST /calendars/{id}/transfer` with plan check and warning. *AC:* transfer to Free owner over limit → frozen per downgrade rules.
-- [ ] **feat(web): onboarding flow** — First calendar, invite group, subscribe feed checklist. *AC:* new user completes in < 2 min in usability test.
+- [x] **feat(web): onboarding flow** — First calendar, invite group, subscribe feed checklist. *AC:* new user completes in < 2 min in usability test.
 - [x] **feat(api): reminders** — Per-user reminders through `IUserNotifier`, `reminder.process` job, only `Le ≥ read`. *AC:* reminder fires within 1 min of due time in fullstack test.
-- [ ] **feat(web): web push for reminders** — VAPID, push subscriptions. *AC:* push delivered in Chromium e2e with mocked push service.
-- [ ] **feat(api): in-app notifications and email digests** — Permission evaluated at send time. *AC:* user who lost access gets no digest entry for that event.
+- [x] **feat(web): web push for reminders** — VAPID, push subscriptions. *AC:* push delivered in Chromium e2e with mocked push service.
+- [x] **feat(api): in-app notifications and email digests** — Permission evaluated at send time. *AC:* user who lost access gets no digest entry for that event.
 - [x] **feat(api): attendees and RSVP (internal)** — Invite users, RSVP, implicit read override under override rights. *AC:* `edit` user inviting an outsider → 403; manager invite → outsider sees event in Shared with me.
 - [x] **feat(api): Telegram notifications** — Linked chat per user (private or group), per-type setting, shared `IUserNotifier` for all channels. *AC:* invitation arrives in the linked chat; without a bot token nothing changes.
 - [x] **feat(web): full-text search** — Within permissions, `Le ≥ read` only. *AC:* search never matches `none` or `free_busy` events (authz test).
@@ -158,8 +165,8 @@ Later in this track:
 - [x] **feat(api): personal API tokens** — Scoped PATs, plan limits. *AC:* scope without `events:write` → 403 on POST /events.
 - [x] **feat(api): webhooks** — Signed webhooks with retries and delivery log, evaluated as owner. *AC:* signature verification sample passes; plan limits enforced.
 - [ ] **feat(auth): passkeys** — .NET 10 Identity passkeys. *AC:* Playwright virtual authenticator test passes.
-- [ ] **feat(auth): session management** — List/revoke sessions, "sign out everywhere" with feed-token rotation option. *AC:* revoked session cookie → 401.
-- [ ] **feat(auth): OAuth login (Google, Microsoft, Apple)** — *AC:* account linking to existing email requires verification.
+- [ ] **feat(auth): session management** — List/revoke sessions, "sign out everywhere" (the feed-token rotation option is still open). *AC:* revoked session cookie → 401.
+- [ ] **feat(auth): OAuth login (Google, Microsoft, Apple)** — Hosted service only, off unless configured; Apple follows with the iOS app. *AC:* account linking to existing email requires verification.
 - [ ] **feat(web): embeddable calendar widget** — Share-link based iframe, "Powered by" on Free, abuse report link. *AC:* widget shows only what the link level allows.
 
 **→ Paid launch (v1).**
@@ -176,7 +183,7 @@ Later in this track:
 - [x] **feat(web): offline read cache** — *AC:* agenda of next 14 days visible offline.
 - [x] **feat(api): admin console** — Users, subscriptions, abuse flags, feature flags, import cost dashboard. *AC:* admin-only authz tested. (Import cost dashboard and subscriptions follow with M6 and M5; the console shows the plan.)
 - [x] **perf: load tests for feeds and window queries** — k6 scenarios ([load-tests.md](development/load-tests.md)). *AC:* 200 feed req/s with 90 % 304 on 2 vCPU api.
-- [ ] **docs: operations runbook** — Incidents, restore, key rotation, abuse takedown. *AC:* restore drill follows the runbook verbatim.
+- [x] **docs: operations runbook** ([runbook.md](deployment/runbook.md), [abuse-takedown.md](deployment/abuse-takedown.md)) — Incidents, restore, key rotation, abuse takedown. *AC:* restore drill follows the runbook verbatim.
 
 ## M9+ — Later
 
@@ -192,7 +199,7 @@ Later in this track:
 
 1. **Name**: decided 2026-12-22: sCalendarPlus (corrected from "sCalenderPlus"). Namespaces, project folders and image names still have the old spelling and follow separately. Stored and protocol identifiers keep it: the Data Protection application name, the UID domain `@scalenderplus`, `PRODID`, `X-SCALENDERPLUS-*`, the CalDAV sync token prefix `urn:scalenderplus:sync:`, the problem `type` URIs, the Telegram webhook secret label and the compose project name (it names the database volume).
 2. **License / self-host**: decided 2026-12-22: proprietary, all rights reserved (`LICENSE`); self-hosting later with a paid license. Still open: its price and terms.
-3. **Pricing**: confirm Pro €12/month and Team €8/seat with free read-only people; non-profit discount yes/no.
+3. **Pricing**: decided 2026-12-22 for the landing page: Pro €12/month, Team €8/seat/month. Still open: a non-profit discount.
 4. **Free override limit**: 10 active events with overrides — generous enough to hook, strict enough to convert? A family using "private" entries may hit it within weeks (Fiona persona). Validate in beta.
 5. **Primary market/language**: DACH + EN at launch as assumed?
 6. **LLM provider & data processing**: Anthropic as default sub-processor (EU data processing terms needed), and should the SaaS offer EU-only model hosting?

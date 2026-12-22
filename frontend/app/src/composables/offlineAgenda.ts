@@ -30,6 +30,7 @@ export function useOfflineAgendaSync() {
 
   const source = computed(() => ({
     timeZone: timeZone.value,
+    timeFormat: user.value?.timeFormat,
     calendarIds: layers.value
       .filter((l) => !l.hidden)
       .map((l) => l.calendar.id)
@@ -40,7 +41,7 @@ export function useOfflineAgendaSync() {
   const query = useQuery({
     queryKey: computed(() => ['events', 'offline', user.value?.id, source.value] as const),
     queryFn: async () => {
-      const { timeZone, calendarIds, sharedWithMe } = source.value
+      const { timeZone, timeFormat, calendarIds, sharedWithMe } = source.value
       // The window moves on with the day, so it is not part of the key.
       const from = today(timeZone)
       const to = from.add({ days: offlineDays })
@@ -67,6 +68,7 @@ export function useOfflineAgendaSync() {
       return {
         items,
         timeZone,
+        timeFormat,
         from: from.toString(),
         to: to.toString(),
         savedAt: new Date().toISOString(),

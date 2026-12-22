@@ -58,10 +58,11 @@
 │   ├── package.json                   # pnpm workspace root
 │   ├── packages/
 │   │   ├── api-client/                # generated OpenAPI types + typed fetch client + MSW mocks
-│   │   └── ui/                        # shared design tokens & components (used by app + landing)
+│   │   ├── ui/                        # shared design tokens & components (used by app + landing)
+│   │   └── plans/                     # plans.json: plan prices and limits (landing pricing; checked against PlansOptions)
 │   ├── app/                           # Vue 3 SPA / PWA (src/editions/<edition>: build-time editions)
-│   └── landing/                       # marketing site (vite-ssg)
-├── e2e/                               # Playwright: mocked/ and fullstack/ projects
+│   └── landing/                       # marketing site (vite-ssg; src/editions/<edition> like the app)
+├── e2e/                               # Playwright: mocked/, fullstack/ and landing/ projects
 ├── deploy/
 │   ├── docker/                        # Dockerfiles: api, worker, web, landing
 │   ├── docker-compose.yml             # production-like stack (Coolify)
@@ -118,7 +119,7 @@
 | QR codes | **uqr** (encoder only, ~10 kB), rendered as SVG in the page | The 2FA secret never leaves the browser for a QR service. |
 | i18n | **vue-i18n** (en, de) | |
 | Dates | **Temporal polyfill** (`temporal-polyfill`) | Correct time zones in the browser; aligns with NodaTime concepts. |
-| PWA | **vite-plugin-pwa** (Workbox `generateSW`) | Install, offline shell (precached app files only), update prompt; web push later. |
+| PWA | **vite-plugin-pwa** (Workbox `generateSW`) | Install, offline shell (precached app files only), update prompt, web push (`public/push-sw.js`). |
 | Mocks | **MSW** handlers in `packages/api-client` | Shared by dev "mock mode", Vitest and Playwright mocked e2e. |
 | Unit tests | **Vitest** + Vue Test Utils | |
 | Landing | **vite-ssg** + shared `ui` package | Prerendered static HTML for SEO; same stack as app. |
@@ -143,6 +144,17 @@
 - **Offline agenda** (`lib/offlineAgenda.ts`, `composables/offlineAgenda.ts`, `OfflineAgenda.vue`): while signed in, the app keeps the next 14 days of the shown calendars in `localStorage` (title, time, place, color; no descriptions or people) and refreshes them on start, after event changes, on focus and every 15 minutes. It is read-only and replaces the "can't reach the server" page, or a calendar window that was not loaded before the connection was lost. The copy is **not encrypted**, so it exists only after a login with "Keep me signed in" (the checkbox says so) and is deleted at once by signing out (also without a connection), by a `401` (session ended on the server), by the next login and when its days are over. `localStorage` rather than IndexedDB, because deleting is synchronous and holds for every open tab.
 - **Calendar apps guide**: `/help/calendar-apps` (signed in, linked from the footer) renders the subscription guide of [guides/calendar-apps.md](../guides/calendar-apps.md) in en/de.
 - **Mock mode**: the MSW handlers keep a small session (`mockAuth`: signed in, pending second factor, profile with a version-based `ETag`, 2FA state) and answer `401` for protected paths while signed out; `mockGroups` holds groups, members and invites with the server's role rules and `ETag`s (the mock user owns "FC Lions", is a member of "Book club"; `mockInviteTokens` lead to "Choir", a frozen group, an email invite for someone else or nowhere); `mockCredentials` lists the inputs that trigger 2FA, rate limits or invalid links. `mockCalendars` holds calendars (owned group and personal ones, a read-only group calendar, Adam's calendar shared at `free_busy`), overlays and a seed anchored to the current week (a weekly series with a cancelled occurrence; series are expanded from their RRULE, all-day events, busy blocks, a "Shared with me" event; `truncateAt` simulates `truncated`). `overrides` holds event overrides ("Training" through the creator floor refuses external shares such as Olga, "Dentist" is private, the league match is shared with Max) and the explainer answers with a small copy of the engine. Mock mode starts signed in; `localStorage['scal.mock.session'] = 'signed-out'` starts at the login page (used by the mocked e2e suite).
+
+### 4.2 Landing structure (implemented, M7)
+
+`frontend/landing` is prerendered with vite-ssg into one static HTML file per page and locale and hydrated in the browser (only the hero demo's viewer switch and the pricing period switch are interactive).
+
+- **Pages and locales** ([`src/lib/routes.ts`](../../frontend/landing/src/lib/routes.ts)): home (hero about per-event permissions with a "seen as …" demo, features, pricing, FAQ), `legal/{imprint,privacy,terms,dpa}` and `bot`; English at the root (`/`, `/bot`), German under `/de` (`/de`, `/de/bot`); every page links its translations (`hreflang`, `x-default` = English) and has a canonical URL, description and Open Graph tags with a per-locale OG image (1200×630, committed PNGs rendered by `scripts/render-assets.mjs`, no product name in them). `robots.txt` and `sitemap.xml` (with alternates) are generated at build time; a prerendered `404.html` (noindex) is served for unknown paths.
+- **Messages**: plain JSON per locale (`src/locales`), looked up by a tiny helper (`src/lib/messages.ts`; no vue-i18n, nothing switches locale at runtime); a missing key fails the prerender.
+- **Editions**: like the app ([editions.md §2](../product/editions.md#2-build-time-edition-separation)): `VITE_EDITION`, `src/editions/<edition>` behind the `@edition` alias, a locale overlay per edition, the edition's favicon, OG images and hue, plan overrides and whether it markets the importer. The leak check runs on the landing build too.
+- **Pricing**: generated from [`@scalenderplus/plans`](../../frontend/packages/plans/plans.json) (plans.md), with the edition's overrides; no number is written in a page.
+- **Design**: Tailwind v4 with the shared `ui` tokens (`tokens.css`), self-hosted Inter, light/dark from the system preference (`public/theme-init.js`). No inline scripts or styles (strict CSP); `scripts/check-dist.mjs` fails the build otherwise and checks every page's SEO tags.
+- **Site settings are build-time** (`src/lib/siteConfig.ts`: `VITE_SITE_URL`, `VITE_APP_URL`, `VITE_BRAND_NAME`, `VITE_BRAND_HUE`, `VITE_SUPPORT_EMAIL`, `VITE_{IMPRINT,PRIVACY,TERMS,DPA}_URL`, `VITE_BOT_USER_AGENT`): the canonical URLs, sitemap and OG tags need absolute URLs in the static HTML, so a white-label deployment builds its own landing image ([coolify.md §13](../deployment/coolify.md#13-landing-page)).
 
 ## 5. Cross-cutting decisions
 
@@ -170,7 +182,7 @@ Daily jobs are registered as `RecurringJob` (type and UTC time); the worker's `R
 | `telegram.send` | enqueued (`IUserNotifier`) | Retries with backoff (8 attempts); chat gone → unlinked; rejected message → dead letter. |
 | `webhook.fan_out` | enqueued in the transaction of a change, if a webhook watches the calendar | Creates the deliveries its owner may see. |
 | `webhook.deliver` | after `webhook.fan_out`; every 15 s for webhooks with waiting messages | One job per webhook. HMAC-signed, retries for 24 h, auto-disable after 50 consecutive failures. |
-| `digest.build` | daily 06:00 per user TZ bucket | |
+| `digest.build` | every 5 min per user whose digest is due (06:00 in their time zone) | Sends through `IUserNotifier` (api.md "Digests"). |
 | `retention.trim` | daily 02:30 UTC | Removes data past its period (`Retention__*`, data-model.md §11). |
 | `tzdb.recompute` | on deploy when tzdb version changes | Recompute UTC instants of future events. |
 | `billing.reconcile` | daily | Compare with Stripe; repair missed webhooks. |

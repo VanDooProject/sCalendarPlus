@@ -128,8 +128,10 @@ public sealed class WebhookTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Empty(await DeliveriesAsync(_mia, id));
     }
 
-    [Fact]
-    public async Task Sends_nothing_for_a_suspended_owner()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Sends_nothing_for_a_suspended_or_deleted_owner(bool suspended)
     {
         await CreateAsync(_mia);
         _endpoint.Fail(500);
@@ -137,8 +139,10 @@ public sealed class WebhookTests(PostgresFixture postgres) : IAsyncLifetime
         await RunJobsAsync();
         Assert.Single(_endpoint.Requests);
 
-        await _host.QueryAsync(db => db.Users.Where(u => u.Id == _miaId)
-            .ExecuteUpdateAsync(u => u.SetProperty(x => x.SuspendedAt, _clock.GetCurrentInstant()), Ct));
+        var now = _clock.GetCurrentInstant();
+        await _host.QueryAsync(db => suspended
+            ? db.Users.Where(u => u.Id == _miaId).ExecuteUpdateAsync(u => u.SetProperty(x => x.SuspendedAt, now), Ct)
+            : db.Users.Where(u => u.Id == _miaId).ExecuteUpdateAsync(u => u.SetProperty(x => x.DeletedAt, now), Ct));
         _endpoint.Fail(null);
         await _olga.CreateEventIdAsync(Body("Match"));
         _clock.Advance(Duration.FromMinutes(2));
@@ -186,9 +190,9 @@ public sealed class WebhookTests(PostgresFixture postgres) : IAsyncLifetime
         var entry = Assert.Single(await DeliveriesAsync(_mia, id))!;
         Assert.Equal(("failed", "http_error", 500), ((string)entry["status"]!, (string)entry["error"]!, (int)entry["responseCode"]!));
 
-        _clock.Advance(Duration.FromDays(30));
+        _clock.Advance(Duration.FromDays(30)); // Mia's session has expired too
         await TickAsync();
-        Assert.Empty(await DeliveriesAsync(_mia, id));
+        Assert.False(await _host.QueryAsync(db => db.WebhookDeliveries.AnyAsync(Ct)));
     }
 
     [Fact]

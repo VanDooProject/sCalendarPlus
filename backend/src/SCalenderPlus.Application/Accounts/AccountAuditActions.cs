@@ -21,6 +21,11 @@ public static class AccountAuditActions
     public const string TwoFactorDisabled = "user.two_factor_disabled";
     public const string RecoveryCodesRegenerated = "user.recovery_codes_regenerated";
     public const string RecoveryCodeRedeemed = "user.recovery_code_redeemed";
+    public const string SessionsRevoked = "user.sessions_revoked";
+    public const string PasskeyAdded = "user.passkey_added";
+    public const string PasskeyRemoved = "user.passkey_removed";
+    public const string ExternalLoginAdded = "user.external_login_added";
+    public const string ExternalLoginRemoved = "user.external_login_removed";
     public const string ProfileUpdated = "user.profile_updated";
     public const string DataExportRequested = "user.data_export_requested";
     public const string DataExportDownloaded = "user.data_export_downloaded";
@@ -32,4 +37,13 @@ public static class AccountAuditActions
     public const string ApiTokenRevoked = "user.api_token_revoked";
     public const string TelegramLinked = "user.telegram_linked";
     public const string TelegramUnlinked = "user.telegram_unlinked";
+
+    /// <summary>Deletion requested (after: <c>requestedAt</c>, <c>purgeAt</c>); the grace period runs.</summary>
+    public const string DeletionRequested = "user.deletion_requested";
+
+    /// <summary>A scheduled deletion was cancelled by the owner.</summary>
+    public const string DeletionCancelled = "user.deletion_cancelled";
+
+    /// <summary>The account was purged after the grace period (system; after: what went with it, no personal data).</summary>
+    public const string Deleted = "user.deleted";
 }

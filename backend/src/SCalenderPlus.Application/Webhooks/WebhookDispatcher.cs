@@ -229,10 +229,10 @@ public sealed class WebhookDispatcher(
         return visible.Count == 0 ? null : WebhookPayload.Calendar(visible[0].Calendar, visible[0].Level);
     }
 
-    /// <summary>Not for suspended owners. After a downgrade the oldest webhooks keep working, up to the plan's number.</summary>
+    /// <summary>Not for owners who are suspended or being deleted. After a downgrade the oldest webhooks keep working, up to the plan's number.</summary>
     private async Task<bool> IsActiveAsync(Webhook webhook, CancellationToken cancellationToken)
     {
-        if (await users.AnySuspendedAsync([webhook.OwnerId], cancellationToken).ConfigureAwait(false))
+        if ((await users.GetAsync([webhook.OwnerId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(webhook.OwnerId) is not { Inactive: false })
         {
             return false;
         }

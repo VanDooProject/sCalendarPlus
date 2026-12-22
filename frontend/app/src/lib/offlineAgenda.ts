@@ -29,6 +29,8 @@ export interface OfflineAgenda {
   version: 1
   savedAt: string
   timeZone: string
+  /** The profile's clock; missing in agendas stored by an older version. */
+  timeFormat?: string
   /** First day and the day after the last one. */
   from: string
   to: string

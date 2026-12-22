@@ -7,6 +7,7 @@ import { UiButton, UiSelect } from '@scalenderplus/ui'
 import type { EventResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
+import { useClock } from '@/composables/timeFormat'
 import { call } from '@/lib/apiError'
 import { errorMessage } from '@/lib/errorMessages'
 import { allDayPresets, describeReminder, maxReminders, timedPresets } from '@/lib/reminders'
@@ -15,6 +16,7 @@ import { allDayPresets, describeReminder, maxReminders, timedPresets } from '@/l
 const props = defineProps<{ event: EventResponse }>()
 
 const { t, locale } = useI18n()
+const clock = useClock()
 const queryClient = useQueryClient()
 
 const key = computed(() => ['event-reminders', props.event.id])
@@ -28,7 +30,8 @@ const reminders = useQuery({
     ).data.minutesBefore,
 })
 const items = computed(() => reminders.data.value ?? [])
-const describe = (minutes: number) => describeReminder(t, locale.value, minutes, props.event.allDay)
+const describe = (minutes: number) =>
+  describeReminder(t, locale.value, minutes, props.event.allDay, clock.value)
 const options = computed(() =>
   (props.event.allDay ? allDayPresets : timedPresets)
     .filter((m) => !items.value.includes(m))

@@ -13,6 +13,16 @@ type DeepPartial<T> = { [K in keyof T]?: T[K] extends string ? string : DeepPart
 /** Messages that replace base locale messages (same keys and placeholders, only the changed ones). */
 export type LocaleOverlay = DeepPartial<typeof en>
 
+export interface SignUpConsent {
+  /**
+   * Identifies the wording and is stored with the account: change it with every change of the text,
+   * together with `SignUp__ConsentVersion` of the api (which rejects any other version).
+   */
+  version: string
+  /** `{app}` stands for the product name. */
+  text: Record<'en' | 'de', { label: string; description: string }>
+}
+
 export interface EditionDefinition {
   id: EditionId
   /** A string unique to this edition that stays in its bundle (the leak check looks for it). */
@@ -28,6 +38,13 @@ export interface EditionDefinition {
     hue: number
   }
   messages: { en: LocaleOverlay; de: LocaleOverlay }
-  /** Switches for edition-only modules (none yet). */
-  features: Readonly<Record<string, boolean>>
+  /** Explicit consent (GDPR Art. 9) asked for at sign-up with its own checkbox; absent: none needed. */
+  signUpConsent?: SignUpConsent
+  /** Switches for features only some editions offer. */
+  features: {
+    /** Button and shortcut that switch to a neutral screen and sign out (composables/quickHide.ts). */
+    quickHide?: boolean
+    /** Card at the top of the settings: sign out other devices, replace feed addresses (AccessCheckCard.vue). */
+    accessCheck?: boolean
+  }
 }

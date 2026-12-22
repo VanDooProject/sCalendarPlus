@@ -4,6 +4,7 @@ using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Permissions;
 
 namespace SCalenderPlus.Application.Accounts;
@@ -302,6 +303,37 @@ internal sealed class RemindersExportSection(IAppDbContext db) : IDataExportSect
         await db.EventReminders.AsNoTracking().Where(r => r.UserId == user.UserId)
             .OrderBy(r => r.EventId).ThenBy(r => r.MinutesBefore).Select(r => new { r.EventId, r.MinutesBefore })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+}
+
+/// <summary><c>emailNotifications</c>: the types of notifications the user does not want by email, and the digest; null = never changed.</summary>
+internal sealed class EmailNotificationsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "emailNotifications";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var row = await db.NotificationPreferences.AsNoTracking().SingleOrDefaultAsync(p => p.UserId == user.UserId, cancellationToken).ConfigureAwait(false);
+        return row is null ? null : new { OffTypes = row.EmailOffTypes, Digest = DigestFrequencies.Format(row.Digest) };
+    }
+}
+
+/// <summary><c>pushNotifications</c>: the types turned off for devices and the browsers that get notifications, by push service; never the address or keys.</summary>
+internal sealed class PushNotificationsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "pushNotifications";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var offTypes = await db.NotificationPreferences.AsNoTracking().Where(p => p.UserId == user.UserId).Select(p => p.PushOffTypes)
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? [];
+        var rows = await db.PushSubscriptions.AsNoTracking().Where(s => s.UserId == user.UserId)
+            .OrderBy(s => s.CreatedAt).ThenBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return new
+        {
+            OffTypes = offTypes,
+            Devices = rows.Select(s => new { Service = new Uri(s.Endpoint).Host, CreatedAt = s.CreatedAt.ToDateTimeOffset() }),
+        };
+    }
 }
 
 /// <summary><c>webhooks</c>: the user's webhooks, never the signing secret; of the address, which can hold one, only the host.</summary>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Temporal } from 'temporal-polyfill'
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query'
@@ -36,6 +36,7 @@ import { useEventFilter } from '@/composables/eventFilter'
 import { useOpenedResult } from '@/composables/eventSearch'
 import { useLinkedEvent } from '@/composables/eventLink'
 import { useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { api } from '@/api'
 import { call, NetworkError } from '@/lib/apiError'
 import { fallbackColor, sharedColor } from '@/lib/calendarColors'
@@ -64,6 +65,7 @@ import {
 } from '@/lib/calendarView'
 
 const { t, locale } = useI18n()
+const clock = useClock()
 const route = useRoute()
 const router = useRouter()
 const { user } = useSession()
@@ -245,6 +247,23 @@ useLinkedEvent((event, edit) => {
   }
 })
 
+/**
+ * `?new=1` (the onboarding checklist's "Add event"): the new event dialog once the calendars are
+ * known; the parameter is removed first so closing the dialog does not reopen it.
+ */
+watch(
+  [() => route.query.new, () => calendars.isSuccess.value],
+  ([value, loaded]) => {
+    if (value !== '1' || !loaded) return
+    const query = { ...route.query }
+    delete query.new
+    void router.replace({ query })
+    // After mounting: the dialog fills its form when `open` changes, not when it mounts open.
+    void nextTick(() => openNew())
+  },
+  { immediate: true },
+)
+
 const moveOpen = ref(false)
 const moveEvent = ref<EventResponse | null>(null)
 function openMove() {
@@ -301,7 +320,17 @@ async function onEventChange(info: EventDropInfo | EventResizeDoneInfo) {
   await queryClient.invalidateQueries({ queryKey: ['events'] })
 }
 
-const timeFormat = { hour: 'numeric', minute: '2-digit' } as const
+/** Without a chosen clock the hours of the time axis keep FullCalendar's short form ("9am"). */
+const timeFormats = computed(() => {
+  const { hourCycle } = clock.value
+  const time = { hour: hourCycle === 'h23' ? '2-digit' : 'numeric', minute: '2-digit' } as const
+  if (!hourCycle) return { eventTimeFormat: time }
+  const axis = hourCycle === 'h12' ? ({ omitZeroMinute: true, meridiem: 'short' } as const) : {}
+  return {
+    eventTimeFormat: { ...time, hourCycle },
+    slotHeaderFormat: { ...time, ...axis, hourCycle },
+  }
+})
 const busyLabel = computed(() => t('calendar.busy'))
 
 const calendarRef = ref<InstanceType<typeof FullCalendar> | null>(null)
@@ -329,7 +358,7 @@ const options = computed<CalendarOptions>(() => ({
   nowIndicator: true,
   dayMaxEvents: true,
   scrollTime: '07:30:00',
-  eventTimeFormat: timeFormat,
+  ...timeFormats.value,
   allDayText: t('calendar.allDay'),
   noEventsContent: t('calendar.emptyRange'),
   datesSet: (info) => {

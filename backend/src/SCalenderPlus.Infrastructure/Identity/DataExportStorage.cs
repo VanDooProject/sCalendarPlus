@@ -30,7 +30,8 @@ internal sealed class AccountExportSection(AppDbContext db) : IDataExportSection
     public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
     {
         var account = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.UserId, cancellationToken).ConfigureAwait(false);
-        var logins = await db.UserLogins.AsNoTracking().Where(l => l.UserId == account.Id).Select(l => l.LoginProvider)
+        var logins = await db.UserLogins.AsNoTracking().Where(l => l.UserId == account.Id)
+            .Select(l => new { Provider = l.LoginProvider, Email = l.ProviderDisplayName })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return new
         {
@@ -41,8 +42,11 @@ internal sealed class AccountExportSection(AppDbContext db) : IDataExportSection
             account.Locale,
             account.TimeZone,
             WeekStart = UserPreferences.FormatWeekStart(account.WeekStart),
+            account.TimeFormat,
             account.TwoFactorEnabled,
             SignInProviders = logins,
+            account.ConsentVersion,
+            ConsentedAt = account.ConsentedAt?.ToDateTimeOffset(),
             CreatedAt = account.CreatedAt.ToDateTimeOffset(),
             UpdatedAt = account.UpdatedAt.ToDateTimeOffset(),
         };
@@ -79,5 +83,31 @@ internal sealed class ActivityExportSection(AppDbContext db) : IDataExportSectio
                 UserAgent = mine ? e.UserAgent : null,
             };
         });
+    }
+}
+
+/// <summary><c>sessions</c>: the browsers the user is signed in with; not their ids, which the cookies carry.</summary>
+internal sealed class SessionsExportSection(UserSessions sessions) : IDataExportSection
+{
+    public string Name => "sessions";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken) =>
+        (await sessions.ListAsync(user.UserId!.Value, cancellationToken).ConfigureAwait(false)).Select(s => new
+        {
+            CreatedAt = s.CreatedAt.ToDateTimeOffset(),
+            LastSeenAt = s.LastSeenAt.ToDateTimeOffset(),
+            s.UserAgent,
+        });
+}
+
+/// <summary><c>passkeys</c>: what the user named them; not the credential ids and public keys.</summary>
+internal sealed class PasskeysExportSection(AppDbContext db) : IDataExportSection
+{
+    public string Name => "passkeys";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.UserPasskeys.AsNoTracking().Where(p => p.UserId == user.UserId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.OrderBy(p => p.Data.CreatedAt).Select(p => new { p.Data.Name, p.Data.CreatedAt, Synced = p.Data.IsBackedUp });
     }
 }
