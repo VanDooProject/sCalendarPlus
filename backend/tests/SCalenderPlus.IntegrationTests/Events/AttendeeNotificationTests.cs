@@ -109,6 +109,20 @@ public sealed class AttendeeNotificationTests(PostgresFixture postgres) : IAsync
     }
 
     [Fact]
+    public async Task Restoring_a_version_is_announced()
+    {
+        var ev = await CreateAsync();
+        await InviteAsync(ev, _vicId);
+        await PatchAsync($"/api/v1/events/{ev}", new { location = "Pitch 3" });
+        await RestoreAsync(ev, 1);
+        Assert.Equal(["Changed: Training", "Changed: Training", "Invitation: Training"], await TitlesAsync(_vic));
+
+        await DeleteAsync($"/api/v1/events/{ev}");
+        await RestoreAsync(ev, 3);
+        Assert.Equal(["Changed: Training", "Cancelled: Training"], (await TitlesAsync(_vic)).Take(2));
+    }
+
+    [Fact]
     public async Task Changes_from_calendar_apps_are_announced()
     {
         var ev = await CreateAsync();
@@ -141,6 +155,12 @@ public sealed class AttendeeNotificationTests(PostgresFixture postgres) : IAsync
     private async Task PatchAsync(string path, object body)
     {
         using var response = await _mia.SendJsonAsync(HttpMethod.Patch, path, body, "*");
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(Ct));
+    }
+
+    private async Task RestoreAsync(Guid eventId, int revision)
+    {
+        using var response = await _mia.SendJsonAsync(HttpMethod.Post, $"/api/v1/events/{eventId}/revisions/{revision}/restore", ifMatch: "*");
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(Ct));
     }
 

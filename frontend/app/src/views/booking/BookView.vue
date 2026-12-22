@@ -1,0 +1,193 @@
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { ArrowLeft, CalendarX, CircleCheck, Clock, Download, MapPin } from '@lucide/vue'
+import type { BookingSlotResponse, CreatedBookingResponse } from '@scalenderplus/api-client'
+import { UiAlert, UiButton, UiSpinner } from '@scalenderplus/ui'
+import { api } from '@/api'
+import AuthHeading from '@/components/AuthHeading.vue'
+import FormAlert from '@/components/FormAlert.vue'
+import AppointmentSummary from '@/components/booking/AppointmentSummary.vue'
+import GuestForm from '@/components/booking/GuestForm.vue'
+import SlotPicker from '@/components/booking/SlotPicker.vue'
+import { bookingKeys } from '@/composables/booking'
+import { ApiError, call } from '@/lib/apiError'
+import { emptyAnswers, type AnswerValues } from '@/lib/bookingAnswers'
+import { appointmentIcs } from '@/lib/bookingSlots'
+import { localizePage } from '@/lib/bookingTexts'
+import { postToHost } from '@/lib/embed'
+import { errorMessage, isApiError } from '@/lib/errorMessages'
+import { browserTimeZone } from '@/lib/timeZones'
+
+/** `/book/{slug}` and, in other websites, `/embed/book/{slug}`: pick a time, fill in the form, done. */
+const { t, locale } = useI18n()
+const route = useRoute()
+const queryClient = useQueryClient()
+const slug = computed(() => String(route.params.slug ?? ''))
+
+const query = useQuery(
+  computed(() => ({
+    queryKey: bookingKeys.publicPage(slug.value),
+    queryFn: async () => {
+      const { data } = await call(
+        api.GET('/api/v1/public/booking-pages/{slug}', { params: { path: { slug: slug.value } } }),
+      )
+      return data
+    },
+    retry: (count: number, error: unknown) => !(error instanceof ApiError) && count < 2,
+    // The form must not change while someone fills it in.
+    staleTime: Infinity,
+  })),
+)
+const page = computed(() => query.data.value && localizePage(query.data.value, locale.value))
+
+const timeZone = ref(browserTimeZone())
+const slot = ref<BookingSlotResponse | null>(null)
+const name = ref('')
+const edited = ref<AnswerValues | null>(null)
+const answers = computed<AnswerValues>({
+  get: () =>
+    edited.value ?? emptyAnswers(page.value?.fields ?? [], page.value?.defaultCountry ?? null),
+  set: (values) => (edited.value = values),
+})
+const taken = ref(false)
+const result = ref<CreatedBookingResponse | null>(null)
+
+const content = ref<HTMLElement>()
+async function focusHeading() {
+  await nextTick()
+  const heading = content.value?.querySelector<HTMLElement>('h1')
+  if (!heading) return
+  heading.tabIndex = -1
+  heading.focus()
+}
+
+function pick(value: BookingSlotResponse) {
+  slot.value = value
+  taken.value = false
+  void focusHeading()
+}
+
+function back() {
+  slot.value = null
+  void focusHeading()
+}
+
+async function onTaken() {
+  taken.value = true
+  back()
+  await queryClient.invalidateQueries({ queryKey: bookingKeys.slots(slug.value) })
+}
+
+function onBooked(created: CreatedBookingResponse) {
+  result.value = created
+  postToHost({ type: 'scal:booked' })
+  void focusHeading()
+}
+
+function download() {
+  if (!result.value) return
+  const { booking, url } = result.value
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(
+    new Blob([appointmentIcs({ ...booking, url })], { type: 'text/calendar' }),
+  )
+  link.download = `${booking.pageSlug}.ics`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+}
+</script>
+
+<template>
+  <div ref="content">
+    <div v-if="query.isPending.value" class="flex flex-col items-center gap-4 py-12">
+      <UiSpinner class="size-8 text-primary" :label="t('common.loading')" />
+      <h1 class="text-lg font-semibold">{{ t('booking.title') }}</h1>
+    </div>
+
+    <div v-else-if="isApiError(query.error.value, 'not_found')" data-testid="booking-not-found">
+      <AuthHeading :title="t('booking.notFoundTitle')" :description="t('booking.notFoundText')">
+        <template #icon><CalendarX aria-hidden="true" /></template>
+      </AuthHeading>
+    </div>
+
+    <div v-else-if="!page" class="flex flex-col gap-5">
+      <AuthHeading :title="t('booking.loadError')" />
+      <FormAlert :message="errorMessage(t, query.error.value)" />
+      <UiButton size="lg" @click="query.refetch()">{{ t('common.retry') }}</UiButton>
+    </div>
+
+    <div v-else-if="result" class="flex flex-col gap-5" data-testid="booking-done">
+      <AuthHeading
+        class="mb-0"
+        :title="t('booking.doneTitle')"
+        :description="result.emailSent ? t('booking.doneEmail') : t('booking.doneKeepLink')"
+      >
+        <template #icon><CircleCheck aria-hidden="true" /></template>
+      </AuthHeading>
+      <AppointmentSummary v-bind="result.booking" :time-zone="timeZone" />
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <!-- A new tab: from an embedded page the appointment opens in the app itself. -->
+        <UiButton as-child>
+          <a :href="result.url" target="_blank" rel="noopener" data-testid="booking-link">
+            {{ t('booking.openAppointment') }}
+          </a>
+        </UiButton>
+        <UiButton variant="secondary" data-testid="booking-ics" @click="download">
+          <Download class="size-4" aria-hidden="true" />{{ t('booking.addToCalendar') }}
+        </UiButton>
+      </div>
+    </div>
+
+    <div v-else class="flex flex-col gap-6" data-testid="booking-page">
+      <header class="flex flex-col gap-3">
+        <h1 class="text-2xl font-semibold tracking-tight break-words focus:outline-none">
+          {{ page.title }}
+        </h1>
+        <ul class="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-on-surface-muted">
+          <li class="flex items-center gap-1.5">
+            <Clock class="size-4" aria-hidden="true" />
+            {{ t('booking.minutes', { count: page.durationMinutes }) }}
+          </li>
+          <li v-if="page.location" class="flex items-center gap-1.5">
+            <MapPin class="size-4 shrink-0" aria-hidden="true" />{{ page.location }}
+          </li>
+        </ul>
+        <p v-if="page.description && !slot" class="text-sm break-words whitespace-pre-line">
+          {{ page.description }}
+        </p>
+      </header>
+
+      <template v-if="!slot">
+        <UiAlert v-if="taken" variant="warning" role="alert" data-testid="booking-taken">
+          {{ t('booking.taken') }}
+        </UiAlert>
+        <SlotPicker v-model:time-zone="timeZone" :page="page" @pick="pick" />
+      </template>
+      <template v-else>
+        <div class="flex flex-col items-start gap-2">
+          <AppointmentSummary
+            class="w-full"
+            :start="slot.start"
+            :end="slot.end"
+            :time-zone="timeZone"
+          />
+          <UiButton variant="ghost" size="sm" data-testid="booking-change-time" @click="back">
+            <ArrowLeft class="size-4" aria-hidden="true" />{{ t('booking.changeTime') }}
+          </UiButton>
+        </div>
+        <GuestForm
+          v-model:name="name"
+          v-model:values="answers"
+          :page="page"
+          :chosen="slot"
+          :time-zone="timeZone"
+          @booked="onBooked"
+          @taken="onTaken"
+        />
+      </template>
+    </div>
+  </div>
+</template>
