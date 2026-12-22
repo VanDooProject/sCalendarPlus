@@ -110,6 +110,31 @@
     "busyCover": "{title} (busy)",
     "filteredBy": "Only events in: {categories}"
   },
+  "accountDeletion": {
+    "title": "Delete account",
+    "description": "Your account is deleted {days} days after you ask for it. Until then you can change your mind.",
+    "effects": {
+      "personal": "Your personal calendars with their events, your feed links and your settings are deleted. Your calendar subscriptions, API tokens and app passwords stop working at once.",
+      "shared": "Group calendars stay with their groups; events you added there stay without your name. Your memberships and the access you were given end.",
+      "grace": "You can sign in and cancel for {days} days; after that the deletion is final."
+    },
+    "blockedIntro": "Before your account can be deleted, hand these over or stop sharing them:",
+    "blockedNow": "Something changed in the meantime: hand over or stop sharing what is listed first.",
+    "blockers": {
+      "group": "You are its only owner | Only owner, 1 other member: make someone else an owner first | Only owner, {n} other members: make someone else an owner first",
+      "calendar": "Your calendar, not shared | Your calendar, shared with 1 person or group: transfer it, stop sharing it or delete it | Your calendar, shared with {n} people or groups: transfer it, stop sharing it or delete it"
+    },
+    "delete": "Delete account",
+    "confirmTitle": "Delete your account?",
+    "confirmText": "Confirm with your password or an authenticator code. Your account is deleted in {days} days; you can cancel until then.",
+    "scheduled": "Your account will be deleted on {date}. Until then you can cancel the deletion here.",
+    "cancel": "Cancel deletion",
+    "scheduledToast": "Your account is scheduled for deletion. We sent you an email.",
+    "scheduledToastNoEmail": "Your account is scheduled for deletion.",
+    "cancelledToast": "Deletion cancelled. Your account stays.",
+    "banner": "Your account will be deleted on {date}.",
+    "bannerAction": "Cancel deletion"
+  },
   "calendarSettings": {
     "title": "{name}: settings",
     "back": "Back to the calendar",
@@ -601,6 +626,16 @@
         "daily": "Every day",
         "weekly": "Every Monday",
         "notInPlan": "Your plan includes the weekly summary only."
+      },
+      "push": {
+        "title": "This device",
+        "description": "Get notifications on this device, even when the app is closed.",
+        "on": "Notifications are on.",
+        "enable": "Turn on",
+        "disable": "Turn off",
+        "blocked": "Notifications are blocked for this site. Allow them in the browser's settings, then reload the page.",
+        "unsupported": "This browser cannot receive notifications. On an iPhone or iPad, add the app to the home screen and open it from there.",
+        "type": "Devices"
       }
     }
   },
@@ -654,7 +689,8 @@
       "doneHint": "You can already sign in. Didn't get an email? Check your spam folder or request a new link after signing in.",
       "toLogin": "Continue to sign in",
       "doneNoEmailTitle": "Account created",
-      "doneNoEmailText": "You can sign in with {email} now. This instance sends no emails, so there is nothing to confirm."
+      "doneNoEmailText": "You can sign in with {email} now. This instance sends no emails, so there is nothing to confirm.",
+      "consentRequired": "Please agree to continue. Without this consent we cannot create an account."
     },
     "forgot": {
       "title": "Reset your password",
@@ -693,6 +729,7 @@
     "external": {
       "continueWith": "Continue with {provider}",
       "pending": "Signing you in…",
+      "consentText": "There is no account for this login yet. To create one, we need your consent.",
       "sentTitle": "Confirm your email address",
       "sentText": "We sent a link to {email}. Open it in this browser within an hour to finish.",
       "failedTitle": "That didn't work",
@@ -720,6 +757,7 @@
     "apiUnavailableTitle": "We can't reach the server",
     "apiUnavailable": "{app} is temporarily unavailable. Please try again in a moment.",
     "code": {
+      "account_deletion_blocked": "Hand over the groups you own alone and stop sharing your calendars first.",
       "bad_request": "The request could not be processed.",
       "billing_owner_must_be_owner": "The billing owner must be an owner of the group.",
       "billing_owner_transfer_required": "Transfer the billing to another owner first.",
@@ -771,7 +809,8 @@
       "ics_too_many_events": "The file has more than 5,000 events. Split it into smaller files.",
       "transfer_would_freeze": "The new owner's plan has no room for this calendar; it would be frozen.",
       "ics_fetch_failed": "The calendar could not be loaded from this address.",
-      "caldav_failed": "The other calendar server could not be used."
+      "caldav_failed": "The other calendar server could not be used.",
+      "consent_required": "Please agree to the consent text. If you already did, reload the page and try again."
     }
   },
   "notFound": {

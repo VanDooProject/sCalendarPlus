@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using SCalenderPlus.Application.Accounts;
 
 namespace SCalenderPlus.Api.Auth;
 
@@ -15,6 +16,10 @@ public class CompleteExternalLoginRequest
 
     /// <summary>For a new account: IANA time zone id (default <c>UTC</c>).</summary>
     public string? TimeZone { get; init; }
+
+    /// <summary>For a new account: version of the consent text the user agreed to; needed when the instance asks for one.</summary>
+    [MaxLength(SignUpOptions.ConsentVersionMaxLength)]
+    public string? ConsentVersion { get; init; }
 }
 
 public sealed class ConfirmExternalLoginRequest : CompleteExternalLoginRequest

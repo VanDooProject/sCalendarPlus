@@ -112,6 +112,7 @@
   },
   "errors": {
     "code": {
+      "account_deletion_blocked": "Übergib zuerst die Konstellationen, die nur dir gehören, und beende das Teilen deiner Kalender.",
       "billing_owner_must_be_owner": "Die Rechnungsverantwortung muss bei einem Konstellationsinhaber liegen.",
       "external_sharing_not_allowed": "Teilen außerhalb der Konstellation ist für diesen Kalender nicht erlaubt.",
       "group_frozen": "Diese Konstellation ist schreibgeschützt, weil das Tariflimit überschritten ist.",
@@ -146,6 +147,15 @@
     "benefit": {
       "owned_groups": "Mehrere Konstellationen? Mit Pro kannst du mehr davon besitzen.",
       "members_per_group": "Deine Konstellation wächst. Pro bietet Platz für viel mehr Mitglieder pro Konstellation."
+    }
+  },
+  "accountDeletion": {
+    "effects": {
+      "shared": "Konstellationskalender bleiben bei ihren Konstellationen; Termine, die du dort eingetragen hast, bleiben ohne deinen Namen. Deine Mitgliedschaften und Freigaben für dich enden."
+    },
+    "blockers": {
+      "group": "Du bist einziger Inhaber dieser Konstellation | Einziger Inhaber, 1 weiteres Mitglied: mache zuerst jemand anderen zum Inhaber | Einziger Inhaber, {n} weitere Mitglieder: mache zuerst jemand anderen zum Inhaber",
+      "calendar": "Dein Kalender, nicht geteilt | Dein Kalender, geteilt mit 1 Person oder Konstellation: übertrage ihn, beende das Teilen oder lösche ihn | Dein Kalender, geteilt mit {n} Personen oder Konstellationen: übertrage ihn, beende das Teilen oder lösche ihn"
     }
   },
   "settings": {

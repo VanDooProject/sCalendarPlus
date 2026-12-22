@@ -74,7 +74,7 @@
           "Auth"
         ],
         "summary": "Create an account",
-        "description": "Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login. With email turned off on the instance no emails are sent and the account needs no confirmation.",
+        "description": "Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed) and, where the instance asks for explicit consent, the current consentVersion (else 422 consent_required): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login. With email turned off on the instance no emails are sent and the account needs no confirmation.",
         "operationId": "Register",
         "requestBody": {
           "content": {
@@ -499,7 +499,7 @@
           "Auth"
         ],
         "summary": "Sign in after coming back from Google or Microsoft",
-        "description": "Needs the cookie set on the way back (valid one hour, otherwise 400 token_invalid). Creates the account on the first login; when the address needs confirming, sends a link instead (confirmationSentTo). With email turned off, an address that has an account is 409 email_disabled: sign in with the password and link the login in the settings.",
+        "description": "Needs the cookie set on the way back (valid one hour, otherwise 400 token_invalid). Creates the account on the first login; when the address needs confirming, sends a link instead (confirmationSentTo). With email turned off, an address that has an account is 409 email_disabled: sign in with the password and link the login in the settings. 422 consent_required when a new account needs consentVersion: ask, then send the request again.",
         "operationId": "CompleteExternalLogin",
         "requestBody": {
           "content": {
@@ -551,7 +551,7 @@
           "Auth"
         ],
         "summary": "Sign in with the link from the confirmation email",
-        "description": "Links the login to the account with that address, or creates one. 400 token_invalid when the link expired or was opened in another browser than the login; 409 conflict when the account already has another login of this provider.",
+        "description": "Links the login to the account with that address, or creates one. 400 token_invalid when the link expired or was opened in another browser than the login; 409 conflict when the account already has another login of this provider; 422 consent_required as for complete.",
         "operationId": "ConfirmExternalLogin",
         "requestBody": {
           "content": {
@@ -790,6 +790,124 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Schedule my account for deletion (14-day grace period; confirm with password or code)",
+        "description": "Body: { password } or { code } (403 reauthentication_failed when wrong; counts towards the lockout); an account with neither needs a login in the last ten minutes (403 recent_login_required). Refused with 409 account_deletion_blocked (+ blockers: [{ type: group|calendar, id, name, reason: sole_owner|shared, count }]) while I am the only owner of a group with other members or own calendars shared with others: hand them over, stop sharing or delete them first. Then: my iCal feeds answer 410 at once, API tokens and app passwords are refused, other sessions end, a confirmation email is sent, and after 14 days the account is purged — groups I am alone in and my personal calendars are deleted, my memberships, grants and event overrides removed (shared calendars survive), the audit trail pseudonymised, and a final email sent. Signing in stays possible until then to cancel. Already scheduled: 200 with the current state.",
+        "operationId": "DeleteMe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReauthenticationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/deletion": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Whether my account is scheduled for deletion, and what blocks deleting it",
+        "operationId": "GetAccountDeletion",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/deletion/cancel": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Cancel the scheduled deletion of my account (idempotent)",
+        "description": "Clears the schedule; the pending purge does nothing, and feeds, API tokens and app passwords work again unchanged. Not scheduled: 200 unchanged.",
+        "operationId": "CancelAccountDeletion",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionResponse"
                 }
               }
             }
@@ -5965,8 +6083,8 @@
         "tags": [
           "Notifications"
         ],
-        "summary": "Change which notification types arrive by email and in Telegram (requires If-Match)",
-        "description": "Only the listed types change. telegram: on, silent (no sound) or off. email: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.",
+        "summary": "Change which notification types arrive by email, in Telegram and in my browsers (requires If-Match)",
+        "description": "Only the listed types change. telegram: on, silent (no sound) or off. email, push: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.",
         "operationId": "UpdateNotificationSettings",
         "parameters": [
           {
@@ -6091,6 +6209,93 @@
         "responses": {
           "202": {
             "description": "Accepted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/push-subscriptions": {
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Send my notifications to this browser (idempotent)",
+        "description": "Takes the members of the browser's PushSubscription, created with push.publicKey of GET /me/notifications. A browser that belonged to another account moves to mine. No VAPID keys on the instance: 409 conflict.",
+        "operationId": "SavePushSubscription",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePushSubscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/push-subscriptions/{id}": {
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Stop sending notifications to a browser",
+        "operationId": "DeletePushSubscription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "default": {
             "description": "Error (RFC 9457 problem details with a stable `code`).",
@@ -7047,6 +7252,82 @@
           }
         }
       },
+      "AccountDeletionBlocker": {
+        "required": [
+          "type",
+          "id",
+          "name",
+          "reason",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AccountDeletionResponse": {
+        "required": [
+          "scheduled",
+          "graceDays",
+          "blockers"
+        ],
+        "type": "object",
+        "properties": {
+          "scheduled": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AccountDeletionSchedule"
+              }
+            ]
+          },
+          "graceDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountDeletionBlocker"
+            }
+          }
+        }
+      },
+      "AccountDeletionSchedule": {
+        "required": [
+          "requestedAt",
+          "purgeAt"
+        ],
+        "type": "object",
+        "properties": {
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "purgeAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "AddPasskeyRequest": {
         "required": [
           "credential",
@@ -7652,6 +7933,13 @@
               "null",
               "string"
             ]
+          },
+          "consentVersion": {
+            "maxLength": 50,
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7692,6 +7980,13 @@
             ]
           },
           "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "consentVersion": {
+            "maxLength": 50,
             "type": [
               "null",
               "string"
@@ -8314,6 +8609,7 @@
       },
       "ErrorCode": {
         "enum": [
+          "account_deletion_blocked",
           "account_suspended",
           "bad_request",
           "billing_owner_must_be_owner",
@@ -8321,6 +8617,7 @@
           "caldav_failed",
           "calendar_frozen",
           "conflict",
+          "consent_required",
           "csrf_header_missing",
           "email_disabled",
           "email_domain_not_allowed",
@@ -10191,7 +10488,8 @@
           "twoFactorEnabled",
           "hasPassword",
           "isAdmin",
-          "createdAt"
+          "createdAt",
+          "deletionScheduledFor"
         ],
         "type": "object",
         "properties": {
@@ -10231,6 +10529,13 @@
           },
           "createdAt": {
             "type": "string",
+            "format": "date-time"
+          },
+          "deletionScheduledFor": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }
@@ -10319,6 +10624,7 @@
       "NotificationSettingsResponse": {
         "required": [
           "telegram",
+          "push",
           "types",
           "digest"
         ],
@@ -10326,6 +10632,9 @@
         "properties": {
           "telegram": {
             "$ref": "#/components/schemas/TelegramStatusResponse"
+          },
+          "push": {
+            "$ref": "#/components/schemas/PushStatusResponse"
           },
           "types": {
             "type": "array",
@@ -10342,7 +10651,8 @@
         "required": [
           "type",
           "telegram",
-          "email"
+          "email",
+          "push"
         ],
         "type": "object",
         "properties": {
@@ -10353,6 +10663,12 @@
             "type": "string"
           },
           "email": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "push": {
             "type": [
               "null",
               "boolean"
@@ -10376,6 +10692,12 @@
             ]
           },
           "email": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "push": {
             "type": [
               "null",
               "boolean"
@@ -10670,6 +10992,32 @@
         },
         "description": "RFC 9457 problem details. Further members depend on the code (e.g. `limit`, `plan` and `trialEndsAt` for `plan_limit_reached`; `required`, `actual`)."
       },
+      "PushStatusResponse": {
+        "required": [
+          "publicKey"
+        ],
+        "type": "object",
+        "properties": {
+          "publicKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PushSubscriptionResponse": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "PutCalendarPrefsRequest": {
         "required": [
           "hidden"
@@ -10773,6 +11121,14 @@
             ]
           },
           "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "consentVersion": {
+            "maxLength": 50,
+            "minLength": 0,
             "type": [
               "null",
               "string"
@@ -10943,6 +11299,26 @@
         "type": "object",
         "properties": {
           "response": {
+            "type": "string"
+          }
+        }
+      },
+      "SavePushSubscriptionRequest": {
+        "required": [
+          "endpoint",
+          "p256dh",
+          "auth"
+        ],
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "p256dh": {
+            "type": "string"
+          },
+          "auth": {
             "type": "string"
           }
         }

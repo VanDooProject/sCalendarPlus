@@ -66,9 +66,10 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `App__LandingUrl` | api | | `https://www.example.com` |
 | `ReverseProxy__KnownNetworks` | api | | comma-separated CIDRs whose `X-Forwarded-For`/`-Proto` are trusted; compose default (`TRUSTED_PROXY_NETWORKS`): `10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7` (web and Traefik on the private Docker networks; the api has no public port). Loopback is always trusted; invalid entries fail startup |
 | `ReverseProxy__KnownProxies` | api | | comma-separated IPs of individual trusted proxies (optional) |
-| – (Data Protection keys) | api, worker | | no setting: the key ring is stored in the `data_protection_keys` table (`PersistKeysToDbContext`, application name `scalenderplus` shared by api and worker) — no volume needed. Keys are stored unencrypted (DB access = key access; the startup log warns once per new key); a key-encryption certificate is a possible later hardening |
+| `DataProtection__Certificate`, `DataProtection__PreviousCertificates` | migrate, api, worker | recommended | Base64 PFX without a password; encrypts the key ring in `data_protection_keys` (compose: `DATA_PROTECTION_CERTIFICATE`, `DATA_PROTECTION_PREVIOUS_CERTIFICATES`), see "Key ring certificate" below. Unset: the keys are stored in clear text and whoever reads the database has them |
 | `Auth__External__Google__ClientId`, `__ClientSecret`, `Auth__External__Microsoft__ClientId`, `__ClientSecret` | api | | unset: no login with Google/Microsoft. One value without the other fails startup. Setup: §14 |
 | `RateLimiting__Auth__PermitLimit`, `RateLimiting__Auth__Window` | api | | `10`, `00:01:00` — per client IP: login, 2FA, email confirmation, password reset |
+| `SignUp__ConsentVersion` | api | poly | empty = no consent asked. Version of the explicit consent text new accounts must agree to: the `version` in `frontend/app/src/editions/poly/consent.ts` of the deployed web image; compose: `SIGNUP_CONSENT_VERSION` |
 | `RateLimiting__SignUp__PermitLimit`, `RateLimiting__SignUp__Window` | api | | `5`, `01:00:00` — per client IP: sign-ups |
 | `RateLimiting__InviteCreate__*`, `RateLimiting__InviteAccept__*` | api | | `50`, `01:00:00` and `10`, `00:01:00` — per signed-in user: invites created, invite acceptances |
 | `RateLimiting__InvitePreview__PermitLimit`, `RateLimiting__InvitePreview__Window` | api | | `30`, `00:01:00` — per client IP: invite previews (invite page before sign-in) |
@@ -89,6 +90,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `Smtp__Host`, `Smtp__From` | worker | ✓ | `smtp.example.com`, `noreply@example.com`. The api only queues emails (`email.send` jobs) and needs no SMTP settings |
 | `Smtp__Port`, `Smtp__Security`, `Smtp__User`, `Smtp__Password`, `Smtp__FromName`, `Smtp__Timeout` | worker | | `587`, `Auto` (implicit TLS on 465, STARTTLS when offered; also `StartTls`, `SslOnConnect`, `None`), auth only when `User` is set, sender name = `Brand__ProductName` when unset, `00:00:30` |
 | `Telegram__BotToken` | api, worker | | token from @BotFather (secret); empty = no Telegram. Independent of email. See [Telegram bot](#telegram-bot) |
+| `WebPush__VapidPublicKey`, `WebPush__VapidPrivateKey` | api, worker | | VAPID key pair (the private one is secret); empty = no web push. See [Web push](#web-push) |
 | `Jobs__Concurrency`, `Jobs__PollInterval`, `Jobs__LeaseDuration`, `Jobs__LeaseRenewalInterval`, `Jobs__BaseRetryDelay`, `Jobs__MaxRetryDelay` | worker | | `4`, `00:00:01`, `00:05:00`, `00:00:30`, `00:00:30`, `01:00:00` (job queue tuning; defaults suit production) |
 | `Retention__AuditUserAgentDays`, `Retention__AuditContentDays`, `Retention__DeletedEventDays`, `Retention__InviteDays`, `Retention__FailedJobDays` | worker | | `90`, `90`, `90`, `30`, `14` — days until the daily cleanup removes the data (data-model.md §11); `0` = keep. Compose: `RETENTION_AUDIT_USER_AGENT_DAYS`, … |
 | `Billing__Provider` | api, worker | | `stripe` (SaaS; until billing lands every account is on plan Free) / `none` (self-host, default: plan `selfhost`) |
@@ -100,7 +102,6 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `Plans__TrialDays` | api, worker | | `90` — reverse trial: Pro limits for this many days from account creation; `0` disables; only with `Billing__Provider=stripe` ([plans.md](../product/plans.md)) |
 | `Brand__ProductName` | api, worker | | `sCalendarPlus` — product name in email subjects/bodies, the email sender name (unless `Smtp__FromName`), the 2FA issuer and other server-rendered text ([editions.md §3.2](../product/editions.md#32-backend)); compose: `BRAND_PRODUCT_NAME` |
 | `Brand__SupportEmail` | api, worker | | support address shown in emails (optional); compose: `BRAND_SUPPORT_EMAIL` |
-| `WebPush__VapidPublicKey`, `__VapidPrivateKey` | api, worker | v1 | |
 | `Database__AutoMigrate` | api | | `false`; `true` only in Development (see §7) |
 | `Otel__Endpoint` | all backend | | OTLP endpoint (optional), e.g. `http://otel-collector:4317`; nothing is exported when unset |
 | `Otel__Protocol` | all backend | | `Grpc` (default) or `HttpProtobuf` |
@@ -112,9 +113,25 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `PUBLIC_*` (e.g. `PUBLIC_ENVIRONMENT`, later `PUBLIC_SENTRY_DSN`) | web | | rendered into `/config.json`; each key must be added to `deploy/caddy/config.json.tmpl` (whitelist). `PUBLIC_ENVIRONMENT` → `environment` (default `production`) |
 | `PUBLIC_BRAND_NAME`, `PUBLIC_BRAND_LOGO_URL`, `PUBLIC_BRAND_HUE`, `PUBLIC_BRAND_SUPPORT_EMAIL`, `PUBLIC_BRAND_IMPRINT_URL`, `PUBLIC_BRAND_PRIVACY_URL`, `PUBLIC_BRAND_TERMS_URL` | web | | runtime white-label branding → `/config.json` `brand.{name, logoUrl, hue, supportEmail, imprintUrl, privacyUrl, termsUrl}`; all optional, unset = edition default (standard name `sCalendarPlus`, hue `268` = OKLCH hue 0–360) ([editions.md §3.1](../product/editions.md#31-web-configjson)) |
 
-Compose-level variables (`deploy/docker-compose.yml`, see `deploy/.env.example`): `APP_URL` (→ `App__PublicBaseUrl`), `DATABASE_URL` (→ `ConnectionStrings__Default`), `POSTGRES_PASSWORD` (bundled database), `IMAGE_TAG` and `IMAGE_PREFIX` (image tags), `WEB_IMAGE` (default `scalenderplus-web`, poly: `scalenderplus-poly-web`) and `EDITION` (build arg of local web builds, default `standard`; set both as a pair, see §3), `BRAND_PRODUCT_NAME`/`BRAND_SUPPORT_EMAIL` (→ `Brand__*`), the `PUBLIC_BRAND_*` variables (→ web), `APP_ENVIRONMENT` (→ `PUBLIC_ENVIRONMENT`), `WEB_PORT` (host port), `TRUSTED_PROXY_NETWORKS` (→ `ReverseProxy__KnownNetworks`), `RATE_LIMIT_AUTH_PER_MINUTE`/`RATE_LIMIT_SIGN_UP_PER_HOUR` (→ `RateLimiting__Auth__PermitLimit`/`RateLimiting__SignUp__PermitLimit`, defaults 10 and 5; raised only by the fullstack e2e job), `EMAIL_ENABLED` (→ `Email__Enabled` and `PUBLIC_EMAIL_ENABLED`; default `false`: no email, accounts need no confirmation, invites are links only), `SMTP_HOST`/`SMTP_PORT`/`SMTP_SECURITY`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM` (→ `Smtp__*`; when `EMAIL_ENABLED=true`; default: the bundled Mailpit of `--profile with-mailpit`, UI on `127.0.0.1:${MAILPIT_PORT:-8025}`). `deploy/coolify/docker-compose.images.yml` uses `IMAGE_TAG` (default `main`) and `IMAGE_PREFIX`; both Coolify files use `deploy/coolify/docker-compose.yml` uses `EDITION` (build arg, default `standard`); both Coolify files use `WEB_IMAGE` (as a pair with `EDITION`, see §15), `BRAND_PRODUCT_NAME`, `BRAND_SUPPORT_EMAIL`, the `PUBLIC_BRAND_*` variables, `DATABASE_URL` and `APP_URL` (required), `APP_ENVIRONMENT` (default `staging`), `EMAIL_ENABLED` (default `false` → `Email__Enabled`/`PUBLIC_EMAIL_ENABLED`), the `SMTP_*` (only with `EMAIL_ENABLED=true`), and `TRUSTED_PROXY_NETWORKS` (optional, same default). All compose files pass `TELEGRAM_BOT_TOKEN` (optional → `Telegram__BotToken` of api and worker). Both files also pass `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET` (→ `Auth__External__*`, optional).
+Compose-level variables (`deploy/docker-compose.yml`, see `deploy/.env.example`): `APP_URL` (→ `App__PublicBaseUrl`), `DATABASE_URL` (→ `ConnectionStrings__Default`), `POSTGRES_PASSWORD` (bundled database), `IMAGE_TAG` and `IMAGE_PREFIX` (image tags), `WEB_IMAGE` (default `scalenderplus-web`, poly: `scalenderplus-poly-web`) and `EDITION` (build arg of local web builds, default `standard`; set both as a pair, see §3), `BRAND_PRODUCT_NAME`/`BRAND_SUPPORT_EMAIL` (→ `Brand__*`), the `PUBLIC_BRAND_*` variables (→ web), `APP_ENVIRONMENT` (→ `PUBLIC_ENVIRONMENT`), `WEB_PORT` (host port), `TRUSTED_PROXY_NETWORKS` (→ `ReverseProxy__KnownNetworks`), `RATE_LIMIT_AUTH_PER_MINUTE`/`RATE_LIMIT_SIGN_UP_PER_HOUR` (→ `RateLimiting__Auth__PermitLimit`/`RateLimiting__SignUp__PermitLimit`, defaults 10 and 5; raised only by the fullstack e2e job), `EMAIL_ENABLED` (→ `Email__Enabled` and `PUBLIC_EMAIL_ENABLED`; default `false`: no email, accounts need no confirmation, invites are links only), `SMTP_HOST`/`SMTP_PORT`/`SMTP_SECURITY`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM` (→ `Smtp__*`; when `EMAIL_ENABLED=true`; default: the bundled Mailpit of `--profile with-mailpit`, UI on `127.0.0.1:${MAILPIT_PORT:-8025}`). `deploy/coolify/docker-compose.images.yml` uses `IMAGE_TAG` (default `main`) and `IMAGE_PREFIX`; both Coolify files use `deploy/coolify/docker-compose.yml` uses `EDITION` (build arg, default `standard`); both Coolify files use `WEB_IMAGE` (as a pair with `EDITION`, see §15), `BRAND_PRODUCT_NAME`, `BRAND_SUPPORT_EMAIL`, the `PUBLIC_BRAND_*` variables, `DATABASE_URL` and `APP_URL` (required), `APP_ENVIRONMENT` (default `staging`), `EMAIL_ENABLED` (default `false` → `Email__Enabled`/`PUBLIC_EMAIL_ENABLED`), the `SMTP_*` (only with `EMAIL_ENABLED=true`), and `TRUSTED_PROXY_NETWORKS` (optional, same default). All compose files pass `TELEGRAM_BOT_TOKEN` (optional → `Telegram__BotToken` of api and worker) and `WEB_PUSH_PUBLIC_KEY`/`WEB_PUSH_PRIVATE_KEY` (optional → `WebPush__*` of api and worker). Both files also pass `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET` (→ `Auth__External__*`, optional).
 
 All backend options are bound to typed options classes with `ValidateDataAnnotations().ValidateOnStart()` — a misconfigured container fails fast and Coolify keeps the old version running.
+
+### Key ring certificate
+
+The key ring (`data_protection_keys`, shared by api and worker) signs login cookies and email links and encrypts the passwords of linked CalDAV accounts. A certificate encrypts it, so that a copy of the database alone doesn't contain usable keys.
+
+```bash
+openssl req -x509 -newkey rsa:3072 -nodes -days 36500 -subj "/CN=scalenderplus-key-ring" -keyout key.pem -out cert.pem
+openssl pkcs12 -export -inkey key.pem -in cert.pem -passout pass: | base64 -w0   # the value of the variable
+rm key.pem cert.pem
+```
+
+- **Turn on:** store a copy of the value outside the server (password manager), set `DATA_PROTECTION_CERTIFICATE` as a secret and deploy. `migrate` encrypts the keys that are already stored; nobody is signed out. Older backups still contain them in clear text.
+- **Change:** move the old value to `DATA_PROTECTION_PREVIOUS_CERTIFICATES` (comma-separated), set the new one and deploy. After that deployment the old one can be removed.
+- **Missing or wrong certificate:** `migrate` fails and the old containers keep running. A restore therefore needs the certificate that was in use when the backup was made.
+- **Rollback:** versions before this setting can't read encrypted keys. They would create new ones and sign everyone out, and linked CalDAV accounts would have to be connected again.
+- **Limit:** the certificate is on the server as well. It protects copies of the database, not a server that has been taken over.
 
 ### Telegram bot
 
@@ -123,6 +140,16 @@ All backend options are bound to typed options classes with `ValidateDataAnnotat
 3. Users link a chat under *Settings → Notifications*.
 
 **Use a separate bot for every instance** (staging, production): a bot has a single webhook, so the instance started last would take it over and linking would stop working on the other one. To change the bot, change the token and redeploy; chats have to be linked again, because a bot can only write to chats that started it.
+
+### Web push
+
+Notifications of browsers and installed apps, also while the app is closed.
+
+1. Create a key pair once per instance: `npx web-push generate-vapid-keys`.
+2. Set `WEB_PUSH_PUBLIC_KEY` and `WEB_PUSH_PRIVATE_KEY` and redeploy. The api and the worker refuse to start when the keys do not match.
+3. Users turn it on per device in Settings → Notifications. It needs HTTPS; on iPhone and iPad the app must be on the home screen.
+
+Keep the pair: with a new one, everyone has to turn notifications on again. The worker sends to the push services of the browser vendors (Google, Mozilla, Apple, Microsoft) and needs outbound HTTPS to them. The content is encrypted for the browser; the vendors see when a device gets a message, not what it says.
 
 ## 5. Volumes
 
@@ -210,6 +237,7 @@ Pipeline with ready-made images: a push to `main` → `ci` green → [`images.ym
     | `APP_ENVIRONMENT` | `staging` (the SPA shows a non-production badge) |
     | `EMAIL_ENABLED` | `false` (default): no mail is sent, no SMTP settings needed, accounts count as verified, invites by link only. `true`: real delivery, then set `SMTP_HOST`, `SMTP_FROM` (required) and `SMTP_PORT` (default `587`), `SMTP_SECURITY` (default `Auto`), `SMTP_USER`, `SMTP_PASSWORD` (secret) as needed. |
     | `TELEGRAM_BOT_TOKEN` | optional (secret): bot token, see [Telegram bot](#telegram-bot) |
+    | `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY` | optional (the private one is secret): VAPID keys, see [Web push](#web-push) |
 
     `API_UPSTREAM` is fixed in both Coolify files and needs no variable; delete it if Coolify still lists it from an earlier deployment. `web` reaches the api as `scal-api` on the stack's private `upstream` network. The bare name `api` is not safe: with *Connect to predefined network* every container also joins the shared `coolify` network, where `api` can resolve to another stack's `api` (e.g. production on the same server). Container names don't work either: Coolify names them `<service>-<resource-uuid>-<timestamp>`. If `web` answers `/api/…` with 502 while `api` is healthy, `web` can't reach that name.
 7. **`migrate` and health status.** `migrate` runs once per deployment (`restart: 'no'`) before `api` and `worker` (`depends_on: service_completed_successfully`); a failed migration fails the deployment and the old containers keep running. The deployment log then only says `service "migrate" didn't complete successfully`; the cause is in the container's own output: `docker logs <migrate container name from the deployment log>` on the server. It is marked `exclude_from_hc: true` (Coolify also ignores `restart: 'no'` services for the resource status), so its `exited (0)` state doesn't turn the resource *degraded*. The other services report through their image healthchecks.
@@ -231,8 +259,9 @@ Each edition ([editions.md](../product/editions.md)) is a separate tenant; nothi
 3. **Application** as in §11 step 5 with the same compose file and `WEB_IMAGE=scalenderplus-poly-web`, so the `web` service runs the poly edition's image. When Coolify builds on the server, also set `EDITION=poly`; `web` refuses to start if the two do not match. With ready-made images: the GHCR package `scalenderplus-poly-web` is private like the others: run `docker login ghcr.io` with a `read:packages` token on the poly server, else its deployment fails to pull `web`. `api` and `worker` use the shared images until edition-specific backend images exist ([editions.md §2.3](../product/editions.md#23-images)).
 4. **Own domain** (`APP_URL`), own SMTP sender (`SMTP_FROM`), own Stripe account and price ids (`Billing__Stripe__*`).
 5. **Branding**: `BRAND_PRODUCT_NAME`, `BRAND_SUPPORT_EMAIL` (→ `Brand__*`) and the `PUBLIC_BRAND_*` variables (§4) with the poly brand; legal URLs point to the poly operator's imprint, privacy policy and terms.
-6. **Plans**: poly Free limits via `Plans__Free__*` ([plans.md §Per-edition defaults](../product/plans.md#per-edition-defaults)); `Plans__TrialDays` as decided.
-7. **Own deploy webhook and API token**; the `deploy-staging` job and its secrets are per deployment (a second GitHub environment, e.g. `staging-poly`, once the pipeline deploys both).
+6. **Consent**: `SIGNUP_CONSENT_VERSION` = the version of the poly web image's consent text (`src/editions/poly/consent.ts`). Without it the api accepts sign-ups without consent; with another version it rejects every sign-up.
+7. **Plans**: poly Free limits via `Plans__Free__*` ([plans.md §Per-edition defaults](../product/plans.md#per-edition-defaults)); `Plans__TrialDays` as decided.
+8. **Own deploy webhook and API token**; the `deploy-staging` job and its secrets are per deployment (a second GitHub environment, e.g. `staging-poly`, once the pipeline deploys both).
 
 ## 13. Landing page
 

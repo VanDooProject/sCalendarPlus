@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Menu, CloudOff } from '@lucide/vue'
 import { UiButton, UiSheet, UiSpinner } from '@scalenderplus/ui'
 import AppSidebar from '@/components/AppSidebar.vue'
 import BrandMark from '@/components/BrandMark.vue'
+import AccountDeletionBanner from '@/components/AccountDeletionBanner.vue'
 import EmailVerificationBanner from '@/components/EmailVerificationBanner.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import EventSearch from '@/components/calendar/EventSearch.vue'
@@ -19,6 +20,7 @@ import TrialNotice from '@/components/TrialNotice.vue'
 import UserMenu from '@/components/UserMenu.vue'
 import { useLoadState } from '@/composables/loadState'
 import { useOfflineAgendaSync } from '@/composables/offlineAgenda'
+import { claimPushSubscription } from '@/composables/push'
 import { useEmailVerified, useSession } from '@/composables/session'
 import { useBrand } from '@/config'
 import { readOfflineAgenda } from '@/lib/offlineAgenda'
@@ -30,6 +32,13 @@ const verified = useEmailVerified()
 const brand = useBrand()
 const drawerOpen = ref(false)
 
+watch(
+  () => user.value?.id,
+  (id) => {
+    if (id) void claimPushSubscription()
+  },
+  { immediate: true },
+)
 useOfflineAgendaSync()
 const offlineAgenda = computed(() => (sessionState.failed.value ? readOfflineAgenda() : null))
 /** An app opened offline goes on by itself once the connection is back. */
@@ -94,6 +103,10 @@ onBeforeUnmount(() => window.removeEventListener('online', onOnline))
       </header>
 
       <EmailVerificationBanner v-if="user && !verified" :email="user.email" />
+      <AccountDeletionBanner
+        v-if="user?.deletionScheduledFor"
+        :purge-at="user.deletionScheduledFor"
+      />
 
       <main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div v-if="sessionState.loading.value" class="flex justify-center py-24">

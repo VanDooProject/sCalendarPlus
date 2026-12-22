@@ -121,7 +121,8 @@ public sealed class ApiTokenService(IAppDbContext db, IUserDirectory users, IAud
     }
 
     /// <summary>
-    /// Resolves a presented token: null when it is unknown or revoked. An expired token throws
+    /// Resolves a presented token: null when it is unknown, revoked or its account is being deleted (cancelling the
+    /// deletion makes it work again). An expired token throws
     /// <c>401 token_expired</c>, one over the plan's limit <c>402 plan_limit_reached</c>,
     /// one of a suspended account <c>403 account_suspended</c>.
     /// </summary>
@@ -135,7 +136,7 @@ public sealed class ApiTokenService(IAppDbContext db, IUserDirectory users, IAud
 
         var hash = Hash(secret);
         var token = await db.ApiTokens.AsNoTracking().SingleOrDefaultAsync(t => t.TokenHash == hash && t.RevokedAt == null, cancellationToken).ConfigureAwait(false);
-        if (token is null)
+        if (token is null || await users.FeedOwnerAsync(token.UserId, cancellationToken).ConfigureAwait(false) is not { Deleted: false })
         {
             return null;
         }

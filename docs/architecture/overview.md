@@ -119,7 +119,7 @@
 | QR codes | **uqr** (encoder only, ~10 kB), rendered as SVG in the page | The 2FA secret never leaves the browser for a QR service. |
 | i18n | **vue-i18n** (en, de) | |
 | Dates | **Temporal polyfill** (`temporal-polyfill`) | Correct time zones in the browser; aligns with NodaTime concepts. |
-| PWA | **vite-plugin-pwa** (Workbox `generateSW`) | Install, offline shell (precached app files only), update prompt; web push later. |
+| PWA | **vite-plugin-pwa** (Workbox `generateSW`) | Install, offline shell (precached app files only), update prompt, web push (`public/push-sw.js`). |
 | Mocks | **MSW** handlers in `packages/api-client` | Shared by dev "mock mode", Vitest and Playwright mocked e2e. |
 | Unit tests | **Vitest** + Vue Test Utils | |
 | Landing | **vite-ssg** + shared `ui` package | Prerendered static HTML for SEO; same stack as app. |

@@ -10,6 +10,7 @@ using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Push;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Application.Users;
@@ -20,6 +21,7 @@ using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.Infrastructure.Net;
 using SCalenderPlus.Infrastructure.Persistence;
+using SCalenderPlus.Infrastructure.Push;
 using SCalenderPlus.Infrastructure.Retention;
 using SCalenderPlus.Infrastructure.Security;
 using SCalenderPlus.Infrastructure.Telegram;
@@ -33,10 +35,11 @@ public static class DependencyInjection
     {
         services.AddSingleton<IClock>(SystemClock.Instance);
         services.AddPersistence(configuration);
-        services.AddPersistentDataProtection();
+        services.AddPersistentDataProtection(configuration);
         services.AddScoped<IJobScheduler, PostgresJobScheduler>();
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddScoped<IAccountStore, AccountStore>();
         services.AddScoped<UserSessions>();
         services.AddScoped<IDataExportSection, AccountExportSection>();
         services.AddScoped<IDataExportSection, ActivityExportSection>();
@@ -96,6 +99,16 @@ public static class DependencyInjection
             // Email:Enabled=false: no SMTP settings needed; jobs queued while email was on are dropped.
             services.AddSingleton<IEmailSender, DiscardingEmailSender>();
         }
+
+        // Endpoints are secret and come from users: no request logs or HTTP activity, public addresses only.
+        services.AddHttpClient<IWebPushClient, WebPushClient>(http => http.Timeout = WebPushClient.Timeout)
+            .ConfigurePrimaryHttpMessageHandler(() =>
+            {
+                var handler = PublicHttpHandler.Create(WebPushClient.Timeout);
+                handler.ActivityHeadersPropagator = null;
+                return handler;
+            })
+            .RemoveAllLoggers();
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<TelegramWebhookRegistration>();

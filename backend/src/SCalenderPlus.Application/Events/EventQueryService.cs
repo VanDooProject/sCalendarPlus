@@ -87,6 +87,15 @@ public sealed partial class EventQueryService(
             .Select(e => e.CalendarId).Distinct()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    /// <summary>The same for the overrides that name <paramref name="userId"/> or one of <paramref name="groupIds"/>.</summary>
+    internal async Task<IReadOnlyList<Guid>> CalendarsWithOverridesForAsync(Guid userId, IReadOnlyCollection<Guid> groupIds, CancellationToken cancellationToken = default) =>
+        await db.Events
+            .Where(e => db.EventOverrides.Any(o => o.EventId == e.Id
+                && ((o.PrincipalType == PrincipalType.User && o.PrincipalId == userId)
+                    || (o.PrincipalType == PrincipalType.Group && groupIds.Contains(o.PrincipalId!.Value)))))
+            .Select(e => e.CalendarId).Distinct()
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     /// <summary>The view of an event the actor just created or changed (resolved anew).</summary>
     public async Task<EventView> ViewAsync(Guid actorId, Event ev, Calendar calendar, CalendarAcl acl, CancellationToken cancellationToken = default)
     {

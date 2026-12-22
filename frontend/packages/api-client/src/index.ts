@@ -107,6 +107,12 @@ export type AccessExplanationResponse = components['schemas']['AccessExplanation
 /** One step of the explainer (`kind` in snake case). */
 export type ExplainStepResponse = components['schemas']['ExplainStepResponse']
 
+/** Deletion state of my account (`GET /me/deletion`): the schedule, the grace period and what blocks it. */
+export type AccountDeletionResponse = components['schemas']['AccountDeletionResponse']
+
+/** A group I own alone (with other members) or a calendar of mine shared with others: blocks deleting the account. */
+export type AccountDeletionBlocker = components['schemas']['AccountDeletionBlocker']
+
 /** Report of `POST /api/v1/calendars/{id}/ics-upload` (preview with `dryRun=true`, or the import). */
 export type IcsUploadResponse = components['schemas']['IcsUploadResponse']
 

@@ -23,6 +23,7 @@ export const mockUser: MeResponse = {
   hasPassword: true,
   isAdmin: false,
   createdAt: '2026-10-01T08:00:00Z',
+  deletionScheduledFor: null,
 }
 
 /**

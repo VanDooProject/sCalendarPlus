@@ -78,6 +78,9 @@ public interface IAppDbContext
     /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
     DbSet<TelegramLink> TelegramLinks { get; }
 
+    /// <summary>Browsers with notifications turned on (<c>push_subscriptions</c>).</summary>
+    DbSet<PushSubscription> PushSubscriptions { get; }
+
     /// <summary>The app's notification list (<c>notifications</c>).</summary>
     DbSet<Notification> Notifications { get; }
 

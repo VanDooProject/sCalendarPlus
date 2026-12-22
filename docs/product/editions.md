@@ -115,11 +115,11 @@ Status: **built** = on the current branch; otherwise the roadmap priority.
 | Edition build + leak check | ✓ | ✓ | built |
 | Cover titles ([privacy-levels.md §5](../architecture/privacy-levels.md#5-cover-titles)) | ✓ | ✓ | built (API + web) |
 | Reverse trial + `GET /me/entitlements` ([plans.md](plans.md)) | ✓ | ✓ | built |
+| Explicit consent at sign-up (§7.1) | – | ✓ | built |
 | Poly wording overlay ("constellation") | – | ✓ | planned (ME) |
 | More generous Free limits (`Plans__Free__*`, §9) | – | ✓ | configuration only |
 | Discretion features (§6) | – | ✓ | later |
-| Privacy level B (content encrypted) | ✓ | ✓ (default) | later |
-| Privacy level A (end-to-end) | ✓ | ✓ | later, maybe |
+| Privacy levels 1 to 3 (end-to-end encryption, opt-in) | ✓ | ✓ | later |
 | Google / Microsoft sync and import ([sync.md](../architecture/sync.md)) | ✓ | ✓ | later |
 | Event directory ([event-directory.md](event-directory.md)) | – | ✓ | later |
 | Adult add-on (§7.2) | – | ✓ | later |
@@ -157,11 +157,11 @@ Calendar entries in the poly edition reveal data about sex life and relationship
 
 | Obligation | Implementation |
 |---|---|
-| Explicit consent (Art. 9(2)(a)) | Separate, unticked consent at sign-up naming the data category; withdrawable (= account deletion). |
+| Explicit consent (Art. 9(2)(a)) | Built: separate, unticked consent at sign-up (also before a Google or Microsoft login creates an account) naming the data category (`src/editions/poly/consent.ts`, draft wording); the api requires its version (`SignUp__ConsentVersion`, else `422 consent_required`) and stores version and time with the account (part of the data export). Withdrawn by deleting the account. Changing the text only asks new accounts; asking existing ones again is not built. |
 | DPIA (Art. 35) | Data protection impact assessment before launch; owner on the customer side (open question). |
 | Minimal sub-processors | Hosting, database backups and SMTP only; no analytics, no error tracking with payloads, no third-party fonts or CDNs. |
 | No LLM processing of private events | The LLM importer only reads public web pages (e.g. for the event directory); users' private events are never sent to an LLM provider. |
-| Data minimisation | Privacy level B as default once built ([privacy-levels.md](../architecture/privacy-levels.md)); discreet notifications (§6.1). |
+| Data minimisation | Privacy levels 1 to 3 as a clearly visible opt-in once built ([privacy-levels.md](../architecture/privacy-levels.md)); not the default, because lost keys mean lost data; discreet notifications (§6.1). |
 
 ### 7.2 Adult add-on
 

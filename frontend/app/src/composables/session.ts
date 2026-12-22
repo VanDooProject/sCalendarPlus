@@ -8,6 +8,7 @@ import {
 } from '@tanstack/vue-query'
 import type { MeResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
+import { dropPushSubscription } from '@/composables/push'
 import { useConfig } from '@/config'
 import { ApiError, call } from '@/lib/apiError'
 import { forgetOfflineAgenda } from '@/lib/offlineAgenda'
@@ -88,6 +89,7 @@ export function useLogout() {
     // Before the request: signing out must not leave events behind when there is no connection.
     onMutate: forgetOfflineAgenda,
     onSuccess: () => {
+      void dropPushSubscription()
       queryClient.clear()
       queryClient.setQueryData(sessionQueryKey, null)
     },

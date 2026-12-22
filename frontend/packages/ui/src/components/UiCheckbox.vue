@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 import { CheckboxIndicator, CheckboxRoot } from 'reka-ui'
 
 const props = defineProps<{
@@ -7,10 +7,18 @@ const props = defineProps<{
   description?: string
   id?: string
   disabled?: boolean
+  /** Error message below; marks the checkbox as invalid. */
+  error?: string
 }>()
 const model = defineModel<boolean>({ default: false })
 const generated = useId()
 const id = props.id ?? `checkbox-${generated}`
+const describedBy = computed(
+  () =>
+    [props.description && `${id}-description`, props.error && `${id}-error`]
+      .filter(Boolean)
+      .join(' ') || undefined,
+)
 </script>
 
 <template>
@@ -19,7 +27,8 @@ const id = props.id ?? `checkbox-${generated}`
       :id="id"
       v-model="model"
       :disabled="disabled"
-      :aria-describedby="description ? `${id}-description` : undefined"
+      :aria-invalid="error ? true : undefined"
+      :aria-describedby="describedBy"
       class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border border-border-strong bg-surface-raised text-on-primary transition-colors hover:border-on-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-55 data-[state=checked]:border-primary data-[state=checked]:bg-primary"
     >
       <CheckboxIndicator>
@@ -38,6 +47,14 @@ const id = props.id ?? `checkbox-${generated}`
       <label :for="id" class="text-sm font-medium text-on-surface select-none">{{ label }}</label>
       <p v-if="description" :id="`${id}-description`" class="text-sm text-on-surface-muted">
         {{ description }}
+      </p>
+      <p
+        v-if="error"
+        :id="`${id}-error`"
+        class="mt-1 text-sm text-danger"
+        data-testid="field-error"
+      >
+        {{ error }}
       </p>
     </div>
   </div>

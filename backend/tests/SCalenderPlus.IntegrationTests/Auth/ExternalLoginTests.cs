@@ -214,6 +214,29 @@ public sealed partial class ExternalLoginTests(PostgresFixture postgres) : IAsyn
     }
 
     [Fact]
+    public async Task A_new_account_needs_the_consent_the_instance_asks_for()
+    {
+        await using var host = await StartAsync(settings => settings["SignUp:ConsentVersion"] = "2026-12");
+        using var browser = host.CreateClient();
+        var email = UniqueGmail();
+        await _google.SignInAsync(browser, GoogleAccount(email, "consent"));
+
+        await FailAsync(browser, Complete, HttpStatusCode.UnprocessableEntity, ErrorCodes.ConsentRequired);
+        await FailAsync(browser, Complete, HttpStatusCode.UnprocessableEntity, ErrorCodes.ConsentRequired, new { consentVersion = "2026-11" });
+        Assert.False(await host.QueryAsync(db => db.Users.AnyAsync(u => u.Email == email, Ct)));
+
+        await SucceedAsync(browser, Complete, new { consentVersion = "2026-12" });
+        var user = await host.FindUserAsync(email);
+        Assert.Equal("2026-12", user.ConsentVersion);
+        Assert.NotNull(user.ConsentedAt);
+
+        // Who has an account is not asked again.
+        using var later = host.CreateClient();
+        await _google.SignInAsync(later, GoogleAccount(email, "consent"));
+        await SucceedAsync(later, Complete);
+    }
+
+    [Fact]
     public async Task Closed_sign_up_creates_no_account_but_existing_ones_sign_in()
     {
         await using var host = await StartAsync(settings => settings["Features:sign_up"] = "false");

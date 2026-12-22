@@ -1,5 +1,6 @@
 import { createOpenApiHttp } from 'openapi-msw'
 import type { paths } from '../schema'
+import { accountHandlers } from './account'
 import { adminHandlers } from './admin'
 import { apiTokenHandlers } from './apiTokens'
 import { attendeeHandlers } from './attendees'
@@ -19,6 +20,13 @@ import { reminderHandlers } from './reminders'
 import { overrideHandlers } from './overrides'
 
 export { mockApiTokens, resetMockApiTokens } from './apiTokens'
+export {
+  mockAccount,
+  mockSharedCalendarBlocker,
+  mockSoleOwnerBlocker,
+  resetMockAccount,
+  type MockAccountState,
+} from './account'
 export {
   mockAbuseReport,
   mockAdmin,
@@ -114,6 +122,7 @@ export const handlers = [
     response(200).json({ status: 'Healthy', checks: { database: 'Healthy' } }),
   ),
   ...authHandlers(http),
+  ...accountHandlers(http),
   ...entitlementHandlers(http),
 
   ...apiTokenHandlers(http),
