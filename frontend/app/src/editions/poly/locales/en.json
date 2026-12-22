@@ -58,6 +58,9 @@
     "tabs": {
       "label": "Constellation sections"
     },
+    "availability": {
+      "groupRow": "Constellation"
+    },
     "members": {
       "hidden": "Only members, admins and owners can see the member list of this constellation.",
       "remove": "Remove from constellation",

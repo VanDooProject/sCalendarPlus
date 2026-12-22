@@ -18,19 +18,19 @@ public sealed class RecurrencePropertyTests
     private static readonly string[] _days = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 
     private static readonly Gen<string> _rule =
-        from freq in Gen.OneOfConst("DAILY", "WEEKLY", "MONTHLY", "YEARLY")
+        from freq in Gen.OneOf("DAILY", "WEEKLY", "MONTHLY", "YEARLY")
         from interval in Gen.Int[1, 4]
-        from byDay in Gen.OneOfConst(_days).Array[0, 3]
+        from byDay in Gen.OneOf(_days).Array[0, 3]
         from ordinal in Gen.Int[-2, 3]
         from byMonthDay in Gen.Int[-3, 31].Where(d => d != 0).Array[0, 2]
         from byMonth in Gen.Int[1, 12].Array[0, 3]
         from setPos in Gen.Int[-2, 2].Where(p => p != 0).Array[0, 1]
-        from wkst in Gen.OneOfConst(_days)
+        from wkst in Gen.OneOf(_days)
         select Compose(freq, interval, byDay, ordinal, byMonthDay, byMonth, setPos, wkst);
 
     private static readonly Gen<Case> _case =
         from rule in _rule
-        from zone in Gen.OneOfConst(_zones)
+        from zone in Gen.OneOf(_zones)
         from allDay in Gen.Bool
         from startDay in Gen.Int[0, 3650]
         from minute in Gen.Int[0, (24 * 4) - 1]

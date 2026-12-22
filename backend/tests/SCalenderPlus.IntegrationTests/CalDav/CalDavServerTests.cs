@@ -307,6 +307,24 @@ public sealed class CalDavServerTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Contains("TRIGGER:-PT15M", (await _miaDav.GetAsync(path)).Text, StringComparison.Ordinal);
         Assert.Equal(before, await _olgaDav.GetAsync($"{_olgaDav.Calendar(_club)}{id}.ics"));
+        Assert.Empty(await RevisionTitlesAsync(id));
+    }
+
+    [Fact]
+    public async Task Changes_from_calendar_apps_add_a_revision()
+    {
+        var id = await _mia.CreateEventIdAsync(EventApi.Timed(_club, "Training"));
+        var path = $"{_miaDav.Calendar(_club)}{id}.ics";
+        var (text, etag) = await _miaDav.GetAsync(path);
+        Assert.Equal(HttpStatusCode.NoContent, await _miaDav.PutAsync(path, text.Replace("SUMMARY:Training", "SUMMARY:Match", StringComparison.Ordinal), ("If-Match", etag)));
+
+        Assert.Equal(["Match", "Training"], await RevisionTitlesAsync(id));
+    }
+
+    private async Task<string[]> RevisionTitlesAsync(Guid id)
+    {
+        using var response = await _mia.GetAsync(new Uri($"/api/v1/events/{id}/revisions", UriKind.Relative), Ct);
+        return [.. (await response.JsonAsync())["items"]!.AsArray().Select(r => (string)r!["title"]!)];
     }
 
     [Fact]

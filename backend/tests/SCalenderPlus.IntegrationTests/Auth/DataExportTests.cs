@@ -318,6 +318,41 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Booking_pages_are_exported_with_their_appointments_but_without_the_guests_links()
+    {
+        var calendar = await _mia.CreateCalendarAsync();
+        var weekly = Enum.GetValues<DayOfWeek>().Select(day => new { day = day.ToString().ToLowerInvariant(), start = "08:00", end = "18:00" });
+        using var created = await _mia.SendJsonAsync(HttpMethod.Post, "/api/v1/booking-pages", new
+        {
+            calendarId = calendar,
+            title = "First call",
+            timeZone = "UTC",
+            durationMinutes = 60,
+            weeklyHours = weekly,
+            fields = new[] { new { key = "topic", type = "text", label = "Topic" } },
+        });
+        var slug = (string)(await created.JsonAsync())["slug"]!;
+        using var guest = _host.CreateClient();
+        var start = $"{SystemClock.Instance.GetCurrentInstant().InUtc().Date.PlusDays(7):uuuu-MM-dd}T10:00:00Z";
+        using var booked = await guest.SendJsonAsync(HttpMethod.Post, $"/api/v1/public/booking-pages/{slug}/bookings", new { start, name = "Gina Guest", answers = new { topic = "Roof" } });
+        Assert.Equal(HttpStatusCode.Created, booked.StatusCode);
+        var token = (string)(await booked.JsonAsync())["token"]!;
+
+        var json = (await ExportAsync(_mia))["data.json"];
+
+        var page = Assert.Single(JsonNode.Parse(json)!["bookingPages"]!.AsArray())!;
+        Assert.Equal("First call", (string?)page["title"]);
+        Assert.Equal(90, (int)page["guestDataDays"]!);
+        var booking = Assert.Single(page["bookings"]!.AsArray())!;
+        Assert.Equal("Gina Guest", (string?)booking["name"]);
+        Assert.Equal("Roof", (string?)Assert.Single(booking["answers"]!.AsArray())!["text"]);
+        Assert.Equal("confirmed", (string?)booking["status"]);
+        Assert.False((bool)booking["customer"]!);
+        Assert.DoesNotContain(token, json, StringComparison.Ordinal);
+        Assert.Empty(JsonNode.Parse((await ExportAsync(_olga))["data.json"])!["bookingPages"]!.AsArray());
+    }
+
+    [Fact]
     public async Task Events_created_in_a_calendar_that_was_lost_appear_without_content()
     {
         var groupId = await _olga.CreateGroupAsync();
