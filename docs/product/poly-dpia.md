@@ -48,7 +48,7 @@ Keep this list as short as it is. Every addition needs a data processing agreeme
 |---|---|---|---|---|
 | Hosting | Runs the application and database | Everything stored (§4) | yes | [provider, EU region, agreement date] |
 | Backup storage | Encrypted database backups at a second provider | Encrypted copies | yes | [provider, EU region, agreement date] |
-| Email delivery (SMTP) | Confirmation, password reset, invitations, account notices, notifications, reminders, digests | Address, display name, constellation name in invitations, titles and times of entries in reminders and digests | only with email on | [provider, EU region, agreement date] |
+| Email delivery (SMTP) | Confirmation, password reset, invitations, account notices, notifications, reminders, digests | Address and text of the email; no names of people, constellations or calendars and no titles with `BRAND_DISCREET_MESSAGES` | only with email on | [provider, EU region, agreement date] |
 | Payment provider | Subscriptions | Email, payment data, plan | only with billing on | [provider; note transfers outside the EU] |
 
 Not sub-processors, but recipients chosen by the user: calendar apps that subscribe to a feed or connect with an app password (Google, Apple, Microsoft and others), servers of calendar accounts connected with two-way sync, and whatever uses an API token. They receive a copy of what the user may see. The privacy policy has to say so.
@@ -76,7 +76,7 @@ Likelihood and severity are proposals for the owner to correct.
 |---|---|---|---|---|---|
 | R1 | An outsider reads the database or a backup and people are outed | low | very high | Separation, encryption at rest, few sub-processors | [medium; lower only for calendars with end-to-end encryption, once built] |
 | R2 | A user shares an entry with the wrong person | medium | high | Per-event permissions, access explanation in the event, cover titles | [ ] |
-| R3 | Someone nearby sees the app, an email or a notification | medium | high | Neutral name and icon configurable per deployment; discreet mode (§7) | [ ] |
+| R3 | Someone nearby sees the app, an email or a notification | medium | high | Emails without names (`BRAND_DISCREET_MESSAGES`), neutral name of the installed app (`PUBLIC_APP_NAME`), quick-hide | [ ] |
 | R4 | A former partner keeps access | medium | high | Removing members, signing out other browsers, replacing feed links, revoking app passwords and API tokens; content already seen or synced cannot be recalled | [ ] |
 | R5 | A calendar app's provider or a connected calendar server receives special-category data | high | medium | User's own choice, explained in the privacy policy; free/busy detail for others | [ ] |
 | R6 | Third parties are named without knowing it | high | medium | Terms ask for restraint [add wording]; contact address for requests by third parties [add] | [ ] |
@@ -93,6 +93,7 @@ If a high risk remains after the owner's review, the authority must be consulted
 - [ ] Privacy policy, imprint and terms of the poly operator published (`PUBLIC_BRAND_*_URL`)
 - [ ] Views of future users or their representatives heard, or the reason for not doing so recorded (Art. 35(9))
 - [ ] Process for access requests that the export does not cover, and for breach notification within 72 hours named: [who, how]
+- [ ] `BRAND_DISCREET_MESSAGES=true` and `PUBLIC_APP_NAME` set
 - [ ] Key ring certificate set (`DATA_PROTECTION_CERTIFICATE`) and a copy kept outside the server
 - [ ] Restore drill done on the poly deployment
 - [ ] Decision recorded: [launch / launch with conditions / consult the authority], [name, date]
@@ -101,7 +102,7 @@ If a high risk remains after the owner's review, the authority must be consulted
 
 | Feature | What changes |
 |---|---|
-| Push notifications in the browser (built, off without a key pair) | Browser vendors' push services become recipients; texts must be discreet |
+| Push notifications in the browser (built, off without a key pair) | Browser vendors' push services become recipients: they see that and when a message arrives, not its content (encrypted for the browser). Lock screens show the text, so `BRAND_DISCREET_MESSAGES=true` |
 | Telegram notifications (built, off without a bot token) | Telegram becomes a recipient outside the EU. Proposal: keep it off in the poly deployment |
 | Sign-in with Google or Microsoft (built, off without client ids) | The provider learns that the person uses this service. Proposal: keep it off |
 | Google and Microsoft sync | Transfers of entries to these providers |

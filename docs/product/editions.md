@@ -65,6 +65,7 @@ Caddy renders `brand: { name, logoUrl, hue, supportEmail, imprintUrl, privacyUrl
 | Variable | `brand.` key | Default |
 |---|---|---|
 | `PUBLIC_BRAND_NAME` | `name` | edition default (standard: "sCalendarPlus"); also the installed app's name (`/manifest.webmanifest`, rendered by Caddy from the build's manifest) |
+| `PUBLIC_APP_NAME` | – (manifest only) | name of the installed app on the home screen; default `PUBLIC_BRAND_NAME` |
 | `PUBLIC_BRAND_LOGO_URL` | `logoUrl` | built-in logo |
 | `PUBLIC_BRAND_HUE` | `hue` | `268` — OKLCH hue (0–360) of the brand palette; the app sets the browser's theme colour (`<meta name="theme-color">`) from it, the manifest keeps the edition's |
 | `PUBLIC_BRAND_SUPPORT_EMAIL` | `supportEmail` | none (support link hidden) |
@@ -78,6 +79,7 @@ Caddy renders `brand: { name, logoUrl, hue, supportEmail, imprintUrl, privacyUrl
 |---|---|---|
 | `Brand__ProductName` | "sCalendarPlus" | Email subjects and bodies, any product name rendered server-side (later: iCal `PRODID`, feed footer) |
 | `Brand__SupportEmail` | none | Support contact in emails |
+| `Brand__DiscreetMessages` | `false` | Emails and notifications without names of events, groups and people (§6.1) |
 
 ### 3.3 Identifiers that stay unbranded
 
@@ -118,7 +120,7 @@ Status: **built** = on the current branch; otherwise the roadmap priority.
 | Explicit consent at sign-up (§7.1) | – | ✓ | built |
 | Poly wording overlay ("constellation") | – | ✓ | planned (ME) |
 | More generous Free limits (`Plans__Free__*`, §9) | – | ✓ | configuration only |
-| Discretion features (§6) | – | ✓ | later |
+| Discretion features (§6.1) | – | ✓ | built |
 | Privacy levels 1 to 3 (end-to-end encryption, opt-in) | ✓ | ✓ | later |
 | Google / Microsoft sync and import ([sync.md](../architecture/sync.md)) | ✓ | ✓ | later |
 | Event directory ([event-directory.md](event-directory.md)) | – | ✓ | later |
@@ -143,11 +145,11 @@ Market analysis of the target group (size, willingness to pay) is the customer's
 
 | Feature | Purpose |
 |---|---|
-| Neutral app name and icon option (PWA manifest) | Home screen does not reveal what the app is for. |
-| Discreet notification and email texts | "You have 1 new update" instead of event titles or names on lock screens and in inboxes. |
-| Quick-hide | One tap/shortcut switches to a neutral screen and locks the session. |
-| Session revoke | List and revoke sessions (shared core feature, M7), prominent in poly settings. |
-| Feed token rotation | Rotate all feed URLs at once (core feature, M4), prominent after a breakup or lost device. |
+| Neutral app name and icon option (PWA manifest) | Home screen does not reveal what the app is for. Built: `PUBLIC_APP_NAME` names the installed app only (e.g. "Calendar"); the edition's icon is a plain calendar glyph. Per deployment, not per user. |
+| Discreet notification and email texts | "You have 1 new update" instead of event titles or names on lock screens and in inboxes. Built for emails, push and Telegram messages, including reminders (only the time), digests and notices about entries: `Brand__DiscreetMessages=true` for the whole deployment, because invited people have no settings yet. The list inside the app keeps the full text. Every channel that sends notifications outside the app has to use `EmailTemplate.OutsideApp`, which says no more than "You have a new notification" unless the notification has a discreet version; other emails check `BrandOptions.DiscreetMessages`. |
+| Quick-hide | Built (`features.quickHide`): a header button or three quick presses of Shift show a clock, forget the loaded data and end the session, in all tabs. A reload keeps the clock; "Continue" leads to the login once the sign-out went through. |
+| Session revoke | Core feature; in poly also in the card "Who can still get in?" at the top of the settings (`features.accessCheck`, `AccessCheckCard.vue`): signs out all other devices, leads to app passwords and API tokens. |
+| Feed token rotation | Core feature; the same card shows how many feed links are active and leads to replacing all their addresses. |
 
 ## 7. Legal and platform obligations (poly)
 

@@ -31,6 +31,8 @@ x-backend-env: &backend-env
   # Product name and support address in emails and other server-rendered text (Brand__*).
   Brand__ProductName: ${BRAND_PRODUCT_NAME:-sCalendarPlus}
   Brand__SupportEmail: ${BRAND_SUPPORT_EMAIL:-}
+  # true: emails and notifications name no event, group or person.
+  Brand__DiscreetMessages: ${BRAND_DISCREET_MESSAGES:-false}
 
 x-hardening: &hardening
   read_only: true
@@ -146,6 +148,8 @@ services:
       PUBLIC_EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
       # White-label branding in /config.json (optional; unset = the edition's defaults).
       PUBLIC_BRAND_NAME: ${PUBLIC_BRAND_NAME:-}
+      # Name of the installed app only (home screen), e.g. a neutral one; unset = the brand's name.
+      PUBLIC_APP_NAME: ${PUBLIC_APP_NAME:-}
       PUBLIC_BRAND_LOGO_URL: ${PUBLIC_BRAND_LOGO_URL:-}
       PUBLIC_BRAND_HUE: ${PUBLIC_BRAND_HUE:-}
       PUBLIC_BRAND_SUPPORT_EMAIL: ${PUBLIC_BRAND_SUPPORT_EMAIL:-}

@@ -40,6 +40,11 @@ export interface EditionDefinition {
   messages: { en: LocaleOverlay; de: LocaleOverlay }
   /** Explicit consent (GDPR Art. 9) asked for at sign-up with its own checkbox; absent: none needed. */
   signUpConsent?: SignUpConsent
-  /** Switches for edition-only modules (none yet). */
-  features: Readonly<Record<string, boolean>>
+  /** Switches for features only some editions offer. */
+  features: {
+    /** Button and shortcut that switch to a neutral screen and sign out (composables/quickHide.ts). */
+    quickHide?: boolean
+    /** Card at the top of the settings: sign out other devices, replace feed addresses (AccessCheckCard.vue). */
+    accessCheck?: boolean
+  }
 }

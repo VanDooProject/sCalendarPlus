@@ -37,7 +37,14 @@ public sealed class ReminderNotice(IOptions<AppOptions> options, IOptions<BrandO
             Brand,
             (german ? "Erinnerung: " : "Reminder: ") + due.Title,
             paragraphs,
-            new EmailAction(german ? "Im Kalender ansehen" : "Open in calendar", DayLink(day)));
+            new EmailAction(german ? "Im Kalender ansehen" : "Open in calendar", DayLink(day)))
+        {
+            Discreet = new EmailTemplate(
+                Brand,
+                german ? "Erinnerung" : "Reminder",
+                [When(due.Times, user)],
+                new EmailAction(german ? "Im Kalender ansehen" : "Open in calendar", DayLink(day))),
+        };
     }
 
     /// <summary>The web app's calendar on <paramref name="day"/>.</summary>

@@ -38,11 +38,12 @@ public sealed class DigestNotice(ReminderNotice notice)
             });
         }
 
-        return new EmailTemplate(
-            notice.Brand,
-            german ? "Neues in deinen Kalendern" : "What changed in your calendars",
-            paragraphs,
-            new EmailAction(german ? "Kalender öffnen" : "Open calendar", notice.DayLink(now.InZone(zone).Date)));
+        var subject = german ? "Neues in deinen Kalendern" : "What changed in your calendars";
+        var action = new EmailAction(german ? "Kalender öffnen" : "Open calendar", notice.DayLink(now.InZone(zone).Date));
+        return new EmailTemplate(notice.Brand, subject, paragraphs, action)
+        {
+            Discreet = new EmailTemplate(notice.Brand, subject, [german ? "Was sich geändert hat, siehst du in der App." : "Open the app to see what changed."], action),
+        };
     }
 
     private static string Heading(EventChangeKind kind, bool german) => (kind, german) switch
