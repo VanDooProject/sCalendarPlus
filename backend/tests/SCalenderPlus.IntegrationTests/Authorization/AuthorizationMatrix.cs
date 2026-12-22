@@ -75,11 +75,17 @@ public static class AuthorizationMatrix
         // design and shows free times only; an appointment needs the token of its link.
         Anonymous("GET", "/api/v1/public/booking-pages/{slug}", "Public booking page.") with { RouteValues = LionsBookingSlug },
         Anonymous("GET", "/api/v1/public/booking-pages/{slug}/slots", "Free times of a public booking page.") with { RouteValues = LionsBookingSlug, Query = _ => "from=2026-11-02&to=2026-11-08" },
+        Anonymous("GET", "/api/v1/public/booking-pages/{slug}/dates", "Dates of a public registration page.") with { RouteValues = s => Route(s, "booking-slug:registration", "slug") },
         Anonymous(
             "POST",
             "/api/v1/public/booking-pages/{slug}/bookings",
             "Guests book without an account.",
             s => JsonContent.Create(new { start = s.Get("booking-slot:lions"), name = "Mia" })) with { RouteValues = LionsBookingSlug },
+        Anonymous(
+            "POST",
+            "/api/v1/public/booking-pages/{slug}/files",
+            "Guests upload files without an account; type, size and number are limited.",
+            _ => new MultipartFormDataContent { { new StringContent("plan"), "field" }, { new ByteArrayContent("%PDF-"u8.ToArray()), "file", "plan.pdf" } }) with { RouteValues = LionsBookingSlug },
         Anonymous("POST", "/api/v1/public/bookings/lookup", "Appointment link; the token is the credential.", s => JsonContent.Create(new { token = s.Get("booking-token:kept") })),
         Anonymous("POST", "/api/v1/public/bookings/cancel", "Appointment link; the token is the credential.", s => JsonContent.Create(new { token = s.Get("booking-token:cancelled-by-guest") })),
 
@@ -1231,6 +1237,17 @@ public static class AuthorizationMatrix
             .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
             .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
             .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/booking-pages/{id}/bookings/{bookingId}/files/{fileId}")
+            .WithRoute(s => new Dictionary<string, string>(LionsBooking(s, "kept"), StringComparer.Ordinal) { ["fileId"] = s.Get("booking-file:kept") })
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
         .. For("POST", "/api/v1/booking-pages/{id}/bookings/{bookingId}/cancel")
             .WithRoute(s => LionsBooking(s, "kept"))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
@@ -1269,6 +1286,97 @@ public static class AuthorizationMatrix
             .Expect(Actors.GroupAdmin, HttpStatusCode.NoContent)
             .WithRoute(s => LionsBooking(s, "deleted-by-owner"))
             .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
+
+        // Registration for events: managers like the rest of the page; numbers for every reader of the event.
+        .. For("GET", "/api/v1/booking-pages/{id}/dates")
+            .WithRoute(s => Route(s, "booking-page:registration"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("PUT", "/api/v1/booking-pages/{id}/events/{eventId}")
+            .WithRoute(s => RegistrationEvent(s, "kept"))
+            .WithBody(_ => JsonContent.Create(new { maxAttendees = 50 }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("DELETE", "/api/v1/booking-pages/{id}/events/{eventId}")
+            .WithRoute(s => RegistrationEvent(s, "kept"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .WithRoute(s => RegistrationEvent(s, "unlinked-by-admin"))
+            .Expect(Actors.GroupAdmin, HttpStatusCode.NoContent)
+            .WithRoute(s => RegistrationEvent(s, "unlinked-by-owner"))
+            .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
+        .. For("POST", "/api/v1/booking-pages/{id}/dates/cancel")
+            .WithRoute(s => Route(s, "booking-page:registration"))
+            .WithBody(s => JsonContent.Create(new { date = s.Get("event:registration-kept") }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .WithBody(s => JsonContent.Create(new { date = s.Get("event:registration-cancelled-by-admin") }))
+            .Expect(Actors.GroupAdmin, HttpStatusCode.NoContent)
+            .WithBody(s => JsonContent.Create(new { date = s.Get("event:registration-cancelled-by-owner") }))
+            .Expect(Actors.GroupOwner, HttpStatusCode.NoContent),
+        .. For("POST", "/api/v1/booking-pages/{id}/bookings/{bookingId}/approve")
+            .WithRoute(s => RegistrationBooking(s, "kept"))
+            .WithBody(_ => JsonContent.Create(new { message = "Hello" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .WithRoute(s => RegistrationBooking(s, "approved-by-admin"))
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .WithRoute(s => RegistrationBooking(s, "approved-by-owner"))
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/booking-pages/{id}/bookings/{bookingId}/decline")
+            .WithRoute(s => RegistrationBooking(s, "kept"))
+            .WithBody(_ => JsonContent.Create(new { message = "Hello" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .WithRoute(s => RegistrationBooking(s, "declined-by-admin"))
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .WithRoute(s => RegistrationBooking(s, "declined-by-owner"))
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/events/{id}/registrations")
+            .WithRoute(s => Route(s, "event:registration-kept"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.OK)
+            .Expect(Actors.GroupMember, HttpStatusCode.OK)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.OK)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
 
         // App passwords for CalDAV: every user manages only their own; others' are 404.
         .. For("GET", "/api/v1/app-passwords")
@@ -1808,6 +1916,12 @@ public static class AuthorizationMatrix
     private static Dictionary<string, string> LionsBooking(MatrixScenario s, string booking) =>
         new(StringComparer.Ordinal) { ["id"] = s.Get("booking-page:lions"), ["bookingId"] = s.Get("booking:" + booking) };
 
+    private static Dictionary<string, string> RegistrationEvent(MatrixScenario s, string name) =>
+        new(StringComparer.Ordinal) { ["id"] = s.Get("booking-page:registration"), ["eventId"] = s.Get("event:registration-" + name) };
+
+    private static Dictionary<string, string> RegistrationBooking(MatrixScenario s, string name) =>
+        new(StringComparer.Ordinal) { ["id"] = s.Get("booking-page:registration"), ["bookingId"] = s.Get("booking:registration-" + name) };
+
     /// <summary>Settings like the seeded page's; <paramref name="calendarId"/> only when creating.</summary>
     private static JsonContent BookingPageBody(string? calendarId) => JsonContent.Create(new
     {
@@ -1816,6 +1930,7 @@ public static class AuthorizationMatrix
         timeZone = "Europe/Berlin",
         durationMinutes = 60,
         weeklyHours = Enum.GetValues<NodaTime.IsoDayOfWeek>().Where(d => d != NodaTime.IsoDayOfWeek.None).Select(d => new { day = d.ToString().ToLowerInvariant(), start = "00:00", end = "24:00" }),
+        fields = new[] { new { key = "plan", type = "file", label = "Plan" } },
     });
 
     private static AnonymousOperation Anonymous(

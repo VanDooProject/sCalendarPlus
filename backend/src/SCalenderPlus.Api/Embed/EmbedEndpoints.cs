@@ -2,11 +2,14 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
+using SCalenderPlus.Api.Bookings;
 using SCalenderPlus.Api.Events;
 using SCalenderPlus.Api.RateLimiting;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Events;
+using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Permissions;
@@ -34,7 +37,7 @@ internal static class EmbedEndpoints
             .WithDescription("Name, color and time zone for the widget. poweredBy: the widget names the product (Free plan of the calendar's owner). Unknown, revoked and expired links, and share links not created with embed: 404.");
         embed.MapGet("/events", EventsAsync).WithName("ListEmbeddedEvents").RequireRateLimiting(RateLimitingSetup.EmbedRead)
             .WithSummary("Events behind a website link in a window (X-Share-Token)")
-            .WithDescription("Occurrences overlapping [from, to) (at most 62 days), ordered by start, as the anonymous principal sees them with the link's level as ceiling: with free_busy, or when an event restricts link holders to it, title is null and no details are sent; hidden events never appear. No creators, permissions or other internals.");
+            .WithDescription("Occurrences overlapping [from, to) (at most 62 days), ordered by start, as the anonymous principal sees them with the link's level as ceiling: with free_busy, or when an event restricts link holders to it, title is null and no details are sent; hidden events never appear. registration: visitors can register for the coming event on a booking page. No creators, permissions or other internals.");
         return v1;
     }
 
@@ -56,6 +59,7 @@ internal static class EmbedEndpoints
         [FromQuery] DateTimeOffset? to,
         [FromQuery] string? timeZone,
         EmbeddedCalendarService embedded,
+        RegistrationService registrations,
         HttpResponse response,
         CancellationToken cancellationToken)
     {
@@ -66,8 +70,9 @@ internal static class EmbedEndpoints
         }
 
         var window = await embedded.WindowAsync(token, query, cancellationToken).ConfigureAwait(false);
+        var open = await registrations.OfWindowAsync(window.Items, cancellationToken).ConfigureAwait(false);
         response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(new EmbeddedEventsResponse([.. window.Items.Select(EmbeddedEventResponse.From)], window.Truncated));
+        return TypedResults.Ok(new EmbeddedEventsResponse([.. window.Items.Select(v => EmbeddedEventResponse.From(v, open))], window.Truncated));
     }
 }
 
@@ -85,6 +90,7 @@ public sealed record EmbeddedEventsResponse(IReadOnlyList<EmbeddedEventResponse>
 /// <param name="Title">Null = busy: only the times are public.</param>
 /// <param name="Status"><c>confirmed</c>, <c>tentative</c> or <c>cancelled</c>; null when busy.</param>
 /// <param name="Color"><c>#rrggbb</c>; null = the calendar's color.</param>
+/// <param name="Registration">Null: visitors cannot register for it (no booking page, over, or too far ahead).</param>
 public sealed record EmbeddedEventResponse(
     string Id,
     string? Title,
@@ -95,13 +101,29 @@ public sealed record EmbeddedEventResponse(
     string? Color,
     EventTimeResponse Start,
     EventTimeResponse End,
-    bool AllDay)
+    bool AllDay,
+    EmbeddedRegistrationResponse? Registration)
 {
-    public static EmbeddedEventResponse From(EventView view)
+    internal static EmbeddedEventResponse From(EventView view, IReadOnlyDictionary<string, (BookingPage Page, RegistrationDate Date)> registrations)
     {
+        ArgumentNullException.ThrowIfNull(registrations);
+
         // Through the app's representation, so the busy projection has one definition.
         var seen = EventResponse.From(view);
+        var id = seen.OccurrenceId ?? seen.Id.ToString();
+        var registration = registrations.TryGetValue(id, out var found) ? EmbeddedRegistrationResponse.From(found.Page, found.Date) : null;
         return new EmbeddedEventResponse(
-            seen.OccurrenceId ?? seen.Id.ToString(), seen.Title, seen.Description, seen.Location, seen.Url, seen.Status, seen.Color, seen.Start, seen.End, seen.AllDay);
+            id, seen.Title, seen.Description, seen.Location, seen.Url, seen.Status, seen.Color, seen.Start, seen.End, seen.AllDay, registration);
     }
+}
+
+/// <summary>Registration for an event of the widget; the event's id is the page's <c>date</c>.</summary>
+/// <param name="Slug">The booking page: <c>/book/{slug}?date={id}</c>, in websites <c>/embed/book/{slug}?date={id}</c>.</param>
+/// <param name="State"><c>open</c>, <c>waitlist</c> (full, but the waiting list is open), <c>full</c> or <c>closed</c>.</param>
+/// <param name="SeatsLeft">Null = unlimited.</param>
+/// <param name="RequiresApproval">The host confirms every registration.</param>
+public sealed record EmbeddedRegistrationResponse(string Slug, string State, int? SeatsLeft, bool RequiresApproval)
+{
+    internal static EmbeddedRegistrationResponse From(BookingPage page, RegistrationDate date) =>
+        new(page.Slug, BookingInput.Snake(date.State), PublicBookingDatesResponse.SeatsLeft(date), page.RequiresApproval);
 }

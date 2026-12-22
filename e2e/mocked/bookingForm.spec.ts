@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { booking } from './fixtures'
 
@@ -28,6 +29,37 @@ test('fields are dragged with the mouse, Escape cancels', async ({ page }) => {
   await page.mouse.up()
   await expect(order(page).nth(0)).toHaveText('Phone *')
   await expect(order(page).nth(2)).toHaveText('Email *')
+})
+
+test('files and patterns are set up and tried in the preview', async ({ page }) => {
+  await page.goto(`/booking/${booking.pageId}/form`)
+  await expect(order(page).first()).toHaveText('Email *')
+  const rows = page.getByTestId('booking-fields').locator('[data-field]')
+  const index = await rows.count()
+  await page.getByTestId('booking-field-add').click()
+  await page.getByTestId('booking-field-add-file').click()
+  await page.getByTestId(`booking-field-${index}-label`).fill('Floor plan')
+  await page.getByTestId('booking-field-add').click()
+  await page.getByTestId('booking-field-add-text').click()
+  const code = `booking-field-${index + 1}`
+  await page.getByTestId(`${code}-label`).fill('Customer number')
+  await page.getByTestId(`${code}-pattern`).fill('[A-Z][0-9]+')
+  await page.getByTestId(`${code}-patternMessage`).fill('It looks like A123.')
+
+  const preview = page.getByTestId('booking-preview')
+  const pdf = { name: 'plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-') }
+  await preview.getByLabel('Floor plan').setInputFiles([pdf, { ...pdf, name: 'plan-2.pdf' }])
+  await expect(preview.getByText('plan-2.pdf')).toBeVisible()
+  await preview.getByRole('button', { name: 'Remove plan.pdf' }).click()
+  await expect(preview.getByText('plan.pdf')).toBeHidden()
+  await preview.getByLabel('Customer number').fill('123')
+  await page.getByTestId('booking-preview-check').click()
+  await expect(preview.getByText('It looks like A123.')).toBeVisible()
+  await preview.getByLabel('Customer number').fill('A1')
+  await expect(preview.getByText('It looks like A123.')).toBeHidden()
+
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations).toEqual([])
 })
 
 test.describe('on a phone', () => {

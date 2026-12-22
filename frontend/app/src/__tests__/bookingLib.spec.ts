@@ -23,7 +23,7 @@ import {
   toRequest,
   validatePage,
 } from '@/lib/bookingPage'
-import { localizePage } from '@/lib/bookingTexts'
+import { emptyTexts, localizePage } from '@/lib/bookingTexts'
 import { addMonths, appointmentIcs, monthRange, monthWeeks, slotsByDate } from '@/lib/bookingSlots'
 
 const field = (type: string, extra: Partial<BookingFieldEntry> = {}): BookingFieldEntry => ({
@@ -89,6 +89,52 @@ describe('answers of a booking form', () => {
         fields,
       ),
     ).toEqual({ 'answers.tel': { key: 'phone' }, 'answers.bill.vatId': { key: 'vatId' } })
+  })
+})
+
+describe('patterns and VAT ids', () => {
+  const code = {
+    ...field('text', { pattern: 'a|[A-Z]{2}\\d', patternMessage: 'Like AB1.' }),
+    key: 'k',
+  }
+  const errorOf = (f: BookingFieldEntry, value: string) =>
+    validateAnswers('Ann', [f], { k: value }, null)['answers.k']
+
+  it('match the whole answer and show the host’s message', () => {
+    expect(errorOf(code, 'AB1')).toBeUndefined()
+    expect(errorOf(code, 'ab')).toEqual({ key: 'pattern', text: 'Like AB1.' })
+    expect(errorOf({ ...code, patternMessage: null }, 'ab')).toEqual({ key: 'pattern' })
+    // One the browser cannot use is left to the api.
+    expect(errorOf({ ...code, pattern: '(?i)a' + '(' }, 'x')).toBeUndefined()
+    expect(apiAnswerErrors({ 'answers.k': ['No.'] }, [code])).toEqual({
+      'answers.k': { key: 'pattern', text: 'Like AB1.' },
+    })
+    const vat = { ...field('vat_id'), key: 'k' }
+    expect(apiAnswerErrors({ 'answers.k': ['No.'] }, [vat])).toEqual({
+      'answers.k': { key: 'vatId' },
+    })
+  })
+
+  it('are checked when the form is saved and dropped with another type', () => {
+    const texts = { ...emptyTexts(), en: 'Code' }
+    const draft = {
+      ...newField('text', texts),
+      pattern: '(',
+      patternMessage: { en: 'Hm', de: 'Tja' },
+    }
+    const form = { fields: [draft], defaultCountry: '', detailsInEvent: false }
+    expect(validateForm(form, 'en')[`fields.${draft.id}.pattern`]).toEqual({ key: 'pattern' })
+    draft.pattern = 'a+'
+    expect(formRequest(form, 'en').fields![0]).toMatchObject({
+      pattern: 'a+',
+      patternMessage: 'Hm',
+      translations: { de: { patternMessage: 'Tja' } },
+    })
+    draft.type = 'email'
+    expect(formRequest(form, 'en').fields![0]).toMatchObject({
+      pattern: null,
+      patternMessage: null,
+    })
   })
 })
 

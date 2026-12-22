@@ -24,7 +24,10 @@ onBeforeUnmount(() => observer?.disconnect())
 <template>
   <div ref="root" data-testid="embed">
     <main id="main" :class="transparent ? '' : 'border border-border bg-surface-raised p-4 sm:p-6'">
-      <RouterView />
+      <!-- The calendar keeps its month and the open event while a visitor registers for one. -->
+      <RouterView v-slot="{ Component }">
+        <KeepAlive include="EmbedCalendarView"><component :is="Component" /></KeepAlive>
+      </RouterView>
     </main>
     <GuestFooter class="py-2" />
   </div>

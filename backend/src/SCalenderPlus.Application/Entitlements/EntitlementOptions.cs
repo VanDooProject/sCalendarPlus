@@ -62,6 +62,18 @@ public sealed class PlanLimitOptions
 
     public int? EmbeddedCalendars { get; set; }
 
+    /// <summary>Fields of a booking form besides the name.</summary>
+    public int? BookingFormFields { get; set; }
+
+    /// <summary>Fields of a booking form that are asked only after certain answers.</summary>
+    public int? BookingFormFlows { get; set; }
+
+    /// <summary>Fields of a booking form that take files.</summary>
+    public int? BookingFormFiles { get; set; }
+
+    /// <summary>Booking pages that store appointments only in a remote calendar.</summary>
+    public int? RemoteBookingPages { get; set; }
+
     /// <summary>Shortest interval at which subscribed calendars sync, in minutes (1 to a week).</summary>
     public int MinIcsSyncMinutes { get; set; } = PlanLimitValues.DefaultMinIcsSyncMinutes;
 
@@ -70,6 +82,10 @@ public sealed class PlanLimitOptions
         IcsSubscriptions = IcsSubscriptions,
         Webhooks = Webhooks,
         EmbeddedCalendars = EmbeddedCalendars,
+        BookingFormFields = BookingFormFields,
+        BookingFormFlows = BookingFormFlows,
+        BookingFormFiles = BookingFormFiles,
+        RemoteBookingPages = RemoteBookingPages,
         MinIcsSyncMinutes = MinIcsSyncMinutes,
         ApiTokens = ApiTokens,
         ReadOnlyApiTokens = ReadOnlyApiTokens,
@@ -136,7 +152,7 @@ public sealed class PlansOptions
     /// <summary>Upper bound of <see cref="TrialDays"/> (ten years): larger values overflow the trial's end and are surely typos.</summary>
     public const int MaxTrialDays = 3650;
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true, Webhooks = 0, EmbeddedCalendars = 1, Import = new() { Sources = 1, LlmRunsPerMonth = 8, EventsPerRun = 25, MinIntervalHours = 168, AutoPublish = false }, HistoryDays = 7, Editors = 15 };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, ApiTokens = 1, ReadOnlyApiTokens = true, Webhooks = 0, EmbeddedCalendars = 1, Import = new() { Sources = 1, LlmRunsPerMonth = 8, EventsPerRun = 25, MinIntervalHours = 168, AutoPublish = false }, HistoryDays = 7, Editors = 15, BookingFormFields = 3, BookingFormFlows = 0, BookingFormFiles = 0, RemoteBookingPages = 0 };
 
     public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60, ApiTokens = 10, Webhooks = 5, Import = new() { Sources = 10, LlmRunsPerMonth = 300, EventsPerRun = 200, MinIntervalHours = 24 }, HistoryDays = 365, Editors = 25 };
 

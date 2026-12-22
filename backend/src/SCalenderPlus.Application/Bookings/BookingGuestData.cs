@@ -24,6 +24,8 @@ public sealed class BookingGuestData(
     BookingPageService pages,
     BookingEvents bookingEvents,
     RemoteBookings remote,
+    BookingFiles files,
+    RegistrationSeats seats,
     EventQueryService events,
     IErasureLog erasures,
     IOptions<BookingPrivacyOptions> options,
@@ -72,6 +74,11 @@ public sealed class BookingGuestData(
             var booking = await FindAsync(pageId, bookingId, ct).ConfigureAwait(false);
             var removed = allOfGuest ? await SameGuestAsync(page.CalendarId, booking, ct).ConfigureAwait(false) : [booking];
             await RemoveAsync(removed, ct).ConfigureAwait(false);
+            if (removed.Any(b => b.Answers.Items.Any(a => a.Files is { Count: > 0 })))
+            {
+                files.CleanUpSoon();
+            }
+
             foreach (var each in removed.Where(b => b is { IsRemote: true, RemoteLinkId: not null, CancelledAt: null }))
             {
                 remote.Delete(each);
@@ -85,6 +92,12 @@ public sealed class BookingGuestData(
             }
 
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            foreach (var freed in removed.Where(b => b is { Registration: true, EventId: not null, CancelledAt: null, Status: BookingStatus.Confirmed }).GroupBy(b => b.PageId))
+            {
+                var of = freed.Key == page.Id ? page : await db.BookingPages.AsNoTracking().SingleAsync(p => p.Id == freed.Key, ct).ConfigureAwait(false);
+                await seats.PromoteAsync(of, freed.Select(b => b.EventId!.Value), ct).ConfigureAwait(false);
+            }
+
             return true;
         }, cancellationToken);
 
@@ -121,6 +134,9 @@ public sealed class BookingGuestData(
                 cancellationToken.ThrowIfCancellationRequested();
             }
         }
+
+        // Last: an unreachable storage must not keep the rest.
+        await files.CleanUpAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<int> RemoveDueAsync(int days, Instant cutoff, CancellationToken cancellationToken)
@@ -142,13 +158,13 @@ public sealed class BookingGuestData(
         foreach (var booking in bookings)
         {
             var ev = booking.EventId is { } id ? byId.GetValueOrDefault(id) : null;
-            if (endedBefore is { } limit && ev is { IsDeleted: false } && ev.EndUtc >= limit)
+            if (endedBefore is { } limit && CurrentTime(booking, ev) is { } time && time.End >= limit)
             {
-                (booking.StartUtc, booking.EndUtc) = (ev.StartUtc, ev.EndUtc);
+                (booking.StartUtc, booking.EndUtc) = time;
                 continue;
             }
 
-            if (ev is not null)
+            if (ev is not null && !booking.Registration)
             {
                 await bookingEvents.RemoveGuestAsync(ev, booking, cancellationToken).ConfigureAwait(false);
             }
@@ -156,6 +172,12 @@ public sealed class BookingGuestData(
             db.Bookings.Remove(booking);
         }
     }
+
+    /// <summary>When the booking's event takes place now; null when it does not (any more).</summary>
+    internal static (Instant Start, Instant End)? CurrentTime(Booking booking, Core.Events.Event? ev) =>
+        booking.Registration
+            ? Registrations.DateOf(booking, ev) is { Cancelled: false } date ? (date.Start, date.End) : null
+            : ev is { IsDeleted: false } ? (ev.StartUtc, ev.EndUtc) : null;
 
     private async Task<Booking> FindAsync(Guid pageId, Guid bookingId, CancellationToken cancellationToken) =>
         await db.Bookings.SingleOrDefaultAsync(b => b.Id == bookingId && b.PageId == pageId, cancellationToken).ConfigureAwait(false) ?? throw BookingErrors.BookingNotFound();

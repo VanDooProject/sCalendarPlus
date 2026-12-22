@@ -20,6 +20,12 @@ public enum BookingFieldType
 
     /// <summary>Required = must be ticked (consent).</summary>
     Checkbox,
+
+    /// <summary>A VAT id with country prefix, without an address (<see cref="BillingAddress"/> has its own).</summary>
+    VatId,
+
+    /// <summary>Uploaded files, answered with the tokens of the uploads (<see cref="BookingFile"/>).</summary>
+    File,
 }
 
 /// <summary>API and storage names of <see cref="BookingFieldType"/>.</summary>
@@ -38,6 +44,8 @@ public static class BookingFieldTypes
         [BookingFieldType.Url] = "url",
         [BookingFieldType.Select] = "select",
         [BookingFieldType.Checkbox] = "checkbox",
+        [BookingFieldType.VatId] = "vat_id",
+        [BookingFieldType.File] = "file",
     };
 
     private static readonly Dictionary<string, BookingFieldType> _types = _names.ToDictionary(n => n.Value, n => n.Key, StringComparer.Ordinal);
@@ -68,7 +76,7 @@ public sealed record BookingCondition(string Field, IReadOnlyList<string> Option
 public sealed record BookingOption(string Key, string Label, IReadOnlyDictionary<string, string>? Translations = null);
 
 /// <summary>Texts of a field in another language; null = as in the page's language.</summary>
-public sealed record BookingFieldTexts(string? Label = null, string? Help = null);
+public sealed record BookingFieldTexts(string? Label = null, string? Help = null, string? PatternMessage = null);
 
 /// <summary>A field of the page's form (the guest's name is always asked and not listed).</summary>
 /// <param name="Key">Stable name of the answer, unique in the form.</param>
@@ -79,7 +87,9 @@ public sealed record BookingFieldTexts(string? Label = null, string? Help = null
 /// <param name="Options">Select: the choices.</param>
 /// <param name="Hidden">Kept with its settings, but not asked.</param>
 /// <param name="ShowIf">Asked only after certain answers to an earlier select; null = always.</param>
-/// <param name="Translations">Label and help by locale; <paramref name="Label"/> and <paramref name="Help"/> are in the page's language.</param>
+/// <param name="Translations">Label, help and pattern message by locale; the field's own ones are in the page's language.</param>
+/// <param name="Pattern">Text: a regular expression the whole answer has to match (<see cref="TryPattern"/>).</param>
+/// <param name="PatternMessage">What guests read when it does not; null = a general sentence.</param>
 public sealed partial record BookingField(
     string Key,
     BookingFieldType Type,
@@ -93,20 +103,45 @@ public sealed partial record BookingField(
     IReadOnlyList<BookingOption>? Options = null,
     bool Hidden = false,
     BookingCondition? ShowIf = null,
-    IReadOnlyDictionary<string, BookingFieldTexts>? Translations = null)
+    IReadOnlyDictionary<string, BookingFieldTexts>? Translations = null,
+    string? Pattern = null,
+    string? PatternMessage = null)
 {
     public const int KeyMaxLength = 40;
     public const int LabelMaxLength = 300;
     public const int HelpMaxLength = 500;
     public const int TextMaxLength = 500;
     public const int TextAreaMaxLength = 5000;
+    public const int PatternMaxLength = 200;
+    public const int PatternMessageMaxLength = 200;
     public const int MaxOptions = 50;
     public const int OptionMaxLength = 200;
 
     /// <summary>The longest answer of text fields whatever <see cref="MaxLength"/> says.</summary>
     public static int LengthLimit(BookingFieldType type) => type == BookingFieldType.TextArea ? TextAreaMaxLength : TextMaxLength;
 
+    /// <summary>
+    /// The expression for whole answers, or null when it is no valid one. Hosts write it and guests feed it, so it
+    /// runs without backtracking: linear time, and no look-around, back references or huge repetitions.
+    /// </summary>
+    public static Regex? TryPattern(string pattern)
+    {
+        const RegexOptions options = RegexOptions.NonBacktracking | RegexOptions.CultureInvariant;
+        try
+        {
+            // On its own first: "a)|(b" is only valid inside the group.
+            _ = new Regex(pattern, options, _patternTimeout);
+            return new Regex($"^(?:{pattern})\\z", options, _patternTimeout);
+        }
+        catch (Exception e) when (e is ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
     public static bool IsValidKey(string? key) => key is { Length: > 0 and <= KeyMaxLength } && KeyPattern().IsMatch(key);
+
+    private static readonly TimeSpan _patternTimeout = TimeSpan.FromMilliseconds(100);
 
     [GeneratedRegex("^[a-z][a-z0-9_]*$", RegexOptions.CultureInvariant)]
     private static partial Regex KeyPattern();
@@ -145,8 +180,11 @@ public sealed record BookingAddress(
 /// <summary>
 /// An answer with the field's type and label at booking time, so later changes of the form don't affect it.
 /// </summary>
-/// <param name="Text">The normalized value: phone in E.164, date ISO, checkbox <c>true</c>/<c>false</c>, addresses as lines.</param>
-public sealed record BookingAnswer(string Key, BookingFieldType Type, string Label, string Text, BookingAddress? Address = null);
+/// <param name="Text">The normalized value: phone in E.164, date ISO, checkbox <c>true</c>/<c>false</c>, addresses as lines, files by name.</param>
+public sealed record BookingAnswer(string Key, BookingFieldType Type, string Label, string Text, BookingAddress? Address = null, IReadOnlyList<BookingAnswerFile>? Files = null);
+
+/// <summary>An uploaded file of an answer; <paramref name="Id"/> is that of its <see cref="BookingFile"/>, which may be deleted already.</summary>
+public sealed record BookingAnswerFile(Guid Id, string Name, int Size);
 
 public sealed record BookingAnswers(IReadOnlyList<BookingAnswer> Items)
 {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { nextTick, provide, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   BookingSlotResponse,
@@ -17,6 +17,7 @@ import {
   type AnswerErrors,
   type AnswerValues,
 } from '@/lib/bookingAnswers'
+import { defaultFileLimits, fileUploads, uploadBookingFile } from '@/lib/bookingFiles'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import AnswerFields from './AnswerFields.vue'
 import PrivacyNotice from './PrivacyNotice.vue'
@@ -24,7 +25,9 @@ import PrivacyNotice from './PrivacyNotice.vue'
 /** The page's form with the guest's name; books the chosen time. */
 const props = defineProps<{
   page: PublicBookingPageResponse
-  chosen: BookingSlotResponse
+  /** A free time, or a date of an event with its key. */
+  chosen: BookingSlotResponse & { key?: string }
+  submitLabel: string
   timeZone: string
 }>()
 const emit = defineEmits<{ booked: [result: CreatedBookingResponse]; taken: [] }>()
@@ -32,6 +35,11 @@ const emit = defineEmits<{ booked: [result: CreatedBookingResponse]; taken: [] }
 const name = defineModel<string>('name', { required: true })
 const values = defineModel<AnswerValues>('values', { required: true })
 const { t, locale } = useI18n()
+
+provide(fileUploads, {
+  limits: () => props.page.files ?? defaultFileLimits,
+  upload: (field, file) => uploadBookingFile(props.page.slug, field, file),
+})
 
 const form = ref<HTMLFormElement>()
 const errors = ref<AnswerErrors>({})
@@ -57,7 +65,7 @@ async function submit() {
       api.POST('/api/v1/public/booking-pages/{slug}/bookings', {
         params: { path: { slug } },
         body: {
-          start: props.chosen.start,
+          ...(props.chosen.key ? { date: props.chosen.key } : { start: props.chosen.start }),
           name: name.value.trim(),
           // The contract types free-form JSON as an empty object.
           answers: answersBody(fields, values.value) as Record<string, never>,
@@ -68,7 +76,9 @@ async function submit() {
     )
     emit('booked', data)
   } catch (error) {
-    if (isApiError(error, 'conflict')) return emit('taken')
+    // A date that is gone (404) is as unavailable as a full one.
+    if (isApiError(error, 'conflict') || (props.chosen.key && isApiError(error, 'not_found')))
+      return emit('taken')
     if (error instanceof ApiError) {
       const answered = apiAnswerErrors(error.fieldErrors, fields)
       if (Object.keys(answered).length > 0) return showErrors(answered)
@@ -103,9 +113,9 @@ async function submit() {
       :default-country="page.defaultCountry"
       testid="booking"
     />
-    <PrivacyNotice :privacy="page.privacy" />
+    <PrivacyNotice :privacy="page.privacy" :file-days="page.files?.days" />
     <UiButton type="submit" size="lg" block :loading="pending" data-testid="booking-submit">
-      {{ t('booking.submit') }}
+      {{ submitLabel }}
     </UiButton>
   </form>
 </template>

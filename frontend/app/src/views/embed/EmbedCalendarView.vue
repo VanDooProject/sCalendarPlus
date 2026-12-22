@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onActivated, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import FullCalendar from '@fullcalendar/vue3'
 import type {
@@ -18,7 +18,15 @@ import deLocale from '@fullcalendar/vue3/locales/de'
 import '@fullcalendar/vue3/skeleton.css'
 import '@fullcalendar/vue3/themes/classic/theme.css'
 import '@/views/calendar/calendar.css'
-import { ArrowLeft, CalendarX, ChevronLeft, ChevronRight, Clock, MapPin } from '@lucide/vue'
+import {
+  ArrowLeft,
+  CalendarX,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  MapPin,
+  UserPlus,
+} from '@lucide/vue'
 import type { EmbeddedEventResponse } from '@scalenderplus/api-client'
 import { UiAlert, UiButton, UiSpinner } from '@scalenderplus/ui'
 import { api } from '@/api'
@@ -29,7 +37,9 @@ import { ApiError, call } from '@/lib/apiError'
 import { firstDayOf, fullCalendarViews, shiftDate, today, visibleRange } from '@/lib/calendarView'
 import { embedOption } from '@/lib/embed'
 import {
+  canRegister,
   parseWidgetView,
+  registrationRoute,
   toWidgetEvent,
   widgetViews,
   type WidgetView,
@@ -45,8 +55,10 @@ import { formatWhen } from '@/lib/eventTimes'
  */
 const { t, locale } = useI18n()
 const brand = useBrand()
+// The route as opened: this view stays alive while the frame shows a booking page.
+const route = { ...useRoute() }
 /** Anything else than a secret would not make it into a header; an empty one answers 404. */
-const token = /^#([\w-]+)$/.exec(useRoute().hash)?.[1] ?? ''
+const token = /^#([\w-]+)$/.exec(route.hash)?.[1] ?? ''
 const header = { 'X-Share-Token': token }
 const retry = (count: number, error: unknown) => !(error instanceof ApiError) && count < 2
 const firstDay = firstDayOf(undefined)
@@ -91,11 +103,39 @@ const gone = computed(() =>
 
 // What replaces the calendar; back returns the focus to where it was.
 const selected = shallowRef<EmbeddedEventResponse | null>(null)
+const registration = computed(() => {
+  const found = selected.value?.registration
+  if (!found) return null
+  const { state, seatsLeft, requiresApproval } = found
+  return {
+    note:
+      state !== 'open'
+        ? t(`booking.event.states.${state}`)
+        : seatsLeft === null
+          ? null
+          : t('booking.event.seatsLeft', { count: seatsLeft }),
+    action: t(
+      `booking.event.${state === 'waitlist' ? 'joinWaitlist' : requiresApproval ? 'request' : 'submit'}`,
+    ),
+  }
+})
 const heading = ref<HTMLElement>()
 const nav = ref<HTMLElement>()
-watch(selected, async (open) => {
+watch(selected, async (open, before) => {
+  if (open?.id === before?.id) return
   await nextTick()
   ;(open ? heading.value : nav.value)?.focus()
+})
+
+// Back from a booking page: the places may have changed.
+let opened = false
+onActivated(async () => {
+  if (!opened) return void (opened = true)
+  await nextTick()
+  ;(selected.value ? heading.value : nav.value)?.focus()
+  const { data } = await events.refetch()
+  const id = selected.value?.id
+  if (id) selected.value = data?.items.find((e) => e.id === id) ?? selected.value
 })
 
 const title = ref('')
@@ -200,6 +240,18 @@ const zoneDiffers = computed(
         <p v-if="selected.description" class="break-words whitespace-pre-line">
           {{ selected.description }}
         </p>
+        <div
+          v-if="registration"
+          class="flex flex-col items-start gap-2"
+          data-testid="widget-registration"
+        >
+          <p v-if="registration.note">{{ registration.note }}</p>
+          <UiButton v-if="canRegister(selected)" as-child>
+            <RouterLink :to="registrationRoute(selected, route)" data-testid="widget-register">
+              {{ registration.action }}
+            </RouterLink>
+          </UiButton>
+        </div>
         <a
           v-if="selected.url"
           :href="selected.url"
@@ -293,6 +345,10 @@ const zoneDiffers = computed(
               >
                 {{ arg.event.title }}
               </span>
+              <template v-if="canRegister(arg.event.extendedProps.source)">
+                <UserPlus class="size-3 shrink-0" aria-hidden="true" />
+                <span class="sr-only">{{ t('widget.registration') }}</span>
+              </template>
             </span>
           </template>
         </FullCalendar>

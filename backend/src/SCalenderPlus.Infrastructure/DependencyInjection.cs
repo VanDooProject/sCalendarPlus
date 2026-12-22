@@ -14,6 +14,7 @@ using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Push;
+using SCalenderPlus.Application.Storage;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Application.Users;
@@ -31,6 +32,7 @@ using SCalenderPlus.Infrastructure.Persistence;
 using SCalenderPlus.Infrastructure.Push;
 using SCalenderPlus.Infrastructure.Retention;
 using SCalenderPlus.Infrastructure.Security;
+using SCalenderPlus.Infrastructure.Storage;
 using SCalenderPlus.Infrastructure.Telegram;
 using SCalenderPlus.Infrastructure.Webhooks;
 using SCalenderPlus.Infrastructure.WebImport;
@@ -65,6 +67,9 @@ public static class DependencyInjection
         services.AddSingleton<ICredentialProtector, CredentialProtector>();
         services.AddSingleton<IWebhookSender, WebhookSender>();
         services.AddSingleton<IWebhookSecretProtector, WebhookSecretProtector>();
+        services.AddOptions<S3Options>().Bind(configuration.GetSection(S3Options.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton<IFileStorage, S3Storage>();
+        services.AddSingleton<IFileCipher, FileCipher>();
         services.AddScoped<IErasureLog, ErasureLog>();
         services.AddSingleton<ErasureReplay>();
         services.TryAddScoped<IActorContext, SystemActorContext>(); // the api registers the HTTP request's actor

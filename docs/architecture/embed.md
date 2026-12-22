@@ -23,6 +23,14 @@ Status: **built** (M7). A read-only calendar inside another website, for visitor
 - Times are in the calendar's time zone; the widget says so when the visitor's differs. Event details replace the calendar, because a dialog could open outside the visible part of a tall frame.
 - "Powered by" appears while the calendar's plan subject is on Free.
 
+### Registration for events
+
+Events linked to an active booking page of kind `event` ([booking.md](booking.md) "Registration for events") are marked in the calendar. Their details show the places left (or the waiting list, or that it is full or closed) and a button to register.
+
+- It opens `/embed/book/{slug}?date={event id}#SECRET` in the same frame; the fragment is only for "Back to the calendar", which returns to the same month and event. The element fires `scal:booked` after a registration, like an embedded booking page.
+- Offered only for coming dates within the page's horizon, and only where the link shows details: a `free_busy` link, or an event restricted to busy for link holders, never reveals that there is a registration.
+- Guests' names are never part of the widget.
+
 ## 3. Api
 
 Anonymous, `X-Share-Token` required ([api.md](api.md) "Embedded calendars"). The link is looked up on every request, so a revoked one stops at once.

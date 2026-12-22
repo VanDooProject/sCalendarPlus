@@ -3,10 +3,12 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
   booking,
   calendars,
+  embedTokens,
   groups,
-  organizations,
   mock,
+  organizations,
   useBookingBrand,
+  workshop,
 } from '../mocked/fixtures'
 
 /**
@@ -342,6 +344,37 @@ test.describe('booking form', () => {
     await expect(page.getByTestId('field-error').first()).toBeVisible()
     await shot(page, 'booking-form')
   })
+})
+
+test('booking dates of a workshop', async ({ page }) => {
+  await prepare(page)
+  await page.goto(`/booking/${workshop.pageId}/dates`)
+  await expect(page.getByTestId('booking-dates')).toBeVisible()
+  await shot(page, 'booking-event-dates')
+  await page.goto(`/booking/${workshop.pageId}/appointments`)
+  await expect(page.getByTestId('booking-list')).toBeVisible()
+  await shot(page, 'booking-event-registrations')
+})
+
+test.describe('booking a workshop on a phone', () => {
+  test.use(mobile)
+  test('booking a workshop on a phone', async ({ page }) => {
+    await prepare(page, { signedOut: true })
+    await page.goto(`/book/${workshop.slug}`)
+    await expect(page.getByTestId('booking-event-dates')).toBeVisible()
+    await shot(page, 'booking-event-page-mobile')
+  })
+})
+
+test('event calendar for websites', async ({ page }) => {
+  await prepare(page, { signedOut: true })
+  await page.goto(`/embed/calendar?view=month#${embedTokens.read}`)
+  const event = page.getByTestId('widget-event').filter({ hasText: 'Pottery workshop' })
+  await expect(event).toBeVisible()
+  await shot(page, 'embed-calendar', page.getByTestId('embed'))
+  await event.click()
+  await expect(page.getByTestId('widget-register')).toBeVisible()
+  await shot(page, 'embed-calendar-event', page.getByTestId('embed'))
 })
 
 test('booking calendar on another server', async ({ page }) => {

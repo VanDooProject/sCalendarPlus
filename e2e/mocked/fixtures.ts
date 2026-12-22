@@ -85,6 +85,14 @@ export const booking = {
   token: 'mock-booking-token',
 } as const
 
+/** The page for registrations of the same mocks: approval, 12 places and a waiting list; `full` is a full date. */
+export const workshop = {
+  pageId: '0192f2c4-0000-7000-8000-000000000802',
+  slug: 'pottery',
+  token: 'mock-registration-3',
+  full: '0192f2c4-0000-7000-8000-000000000912',
+} as const
+
 /**
  * Web page imports of the MSW mocks (frontend/packages/api-client/src/mocks/webImports.ts):
  * "League fixtures" of "FC Lions – Club" with three entries that wait for approval.

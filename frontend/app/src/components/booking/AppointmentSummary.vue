@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CalendarClock, MapPin, User } from '@lucide/vue'
+import { dateRange } from '@/lib/bookingDates'
 
 /** When, where and for whom, in the guest's time zone. On the clock of the language: guests have no account, so nothing asks for one. */
 const props = defineProps<{
@@ -13,17 +14,7 @@ const props = defineProps<{
 }>()
 const { locale } = useI18n()
 
-const when = computed(() =>
-  new Intl.DateTimeFormat(locale.value, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: props.timeZone,
-  }).formatRange(new Date(props.start), new Date(props.end)),
-)
+const when = computed(() => dateRange(props, locale.value, props.timeZone))
 </script>
 
 <template>

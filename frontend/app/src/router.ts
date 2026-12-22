@@ -148,6 +148,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 meta: { title: 'bookingPages.tabs.appointments' },
               },
               {
+                path: 'dates',
+                name: 'booking-dates',
+                component: () => import('./views/booking/BookingDatesView.vue'),
+                meta: { title: 'bookingPages.tabs.dates' },
+              },
+              {
                 path: 'form',
                 name: 'booking-form',
                 component: () => import('./views/booking/BookingFormView.vue'),

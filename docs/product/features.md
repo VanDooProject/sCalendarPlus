@@ -46,7 +46,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ "Shared with me" virtual calendar | MVP | Destination for single-event shares (permissions rule 7). |
 | ★ Personal overlay: hide/show, per-user color, notification defaults | MVP | Users need control over others' calendars without changing them. |
 | Share links (read / free-busy), revocable | MVP | Public fixtures for non-members. |
-| ★ Public embeddable calendar widget | v1 | Clubs put it on their website; strong acquisition loop. Built on a share link. |
+| ★ Public embeddable calendar widget | v1 | Clubs put it on their website; strong acquisition loop. Built on a share link; visitors can register for events in it. |
 | ★ Calendar transfer between user and group | v1 | Organizers leave; calendars must survive (also needed by account deletion). |
 | ★ Archive calendar (read-only, out of default view) | later | Season ends; hiding via personal overlay covers it until then. |
 | ★ Privacy level 1 `details_encrypted` (description, location, URL, categories end-to-end encrypted) | later | Opt-in, free. Titles stay usable in calendar apps. |
@@ -135,6 +135,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Webhooks (event created/updated/deleted, signed HMAC, retries) | v1 (implemented) | Integrators; plan gate. |
 | ★ Audit log (who changed what, permissions changes) | MVP (record) / v1 (UI) | Must record from day one; can't backfill history. Retention is a plan gate. |
 | ★ Slack/Teams/Matrix notifications | later | Via webhooks first. |
+| Registration for events (workshops): maximum, approval, waiting list, series (implemented) | v1 | Requested; see [booking.md §7](../architecture/booking.md#7-registration-for-events). |
 | Booking pages: free times with buffers, custom forms, website embed (implemented) | v1 | Requested; see [booking.md](../architecture/booking.md). Possible Pro add-on, not gated yet. |
 
 ## 9. Billing and plans

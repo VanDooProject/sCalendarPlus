@@ -20,6 +20,7 @@ import HistoryList from '@/components/HistoryList.vue'
 import EventAccessExplain from '@/components/calendar/EventAccessExplain.vue'
 import EventAttendees from '@/components/calendar/EventAttendees.vue'
 import EventPermissions from '@/components/calendar/EventPermissions.vue'
+import EventRegistrations from '@/components/calendar/EventRegistrations.vue'
 import EventReminders from '@/components/calendar/EventReminders.vue'
 import { useClock } from '@/composables/timeFormat'
 import { levelAtLeast } from '@/lib/calendarLevels'
@@ -275,6 +276,7 @@ function onTabKey(event: KeyboardEvent) {
       </dl>
       <EventReminders v-if="event.myLevel !== 'free_busy'" :event="event" />
       <EventAttendees v-if="event.myLevel !== 'free_busy'" :event="event" />
+      <EventRegistrations v-if="event.myLevel !== 'free_busy'" :event="event" />
     </div>
     <template v-if="event && isEditable(event) && tab === 'details'" #footer>
       <UiButton variant="secondary" data-testid="event-details-edit" @click="emit('edit')">

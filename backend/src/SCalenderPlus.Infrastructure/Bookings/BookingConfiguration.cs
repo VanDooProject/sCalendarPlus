@@ -12,16 +12,19 @@ using SCalenderPlus.Core.Events;
 
 namespace SCalenderPlus.Infrastructure.Bookings;
 
-/// <summary><c>booking_pages</c>, <c>booking_page_busy_calendars</c> and <c>bookings</c> (docs/architecture/data-model.md).</summary>
+/// <summary><c>booking_pages</c>, <c>booking_page_busy_calendars</c>, <c>booking_page_events</c>, <c>bookings</c> and <c>booking_files</c> (docs/architecture/data-model.md).</summary>
 internal sealed class BookingConfiguration :
     IEntityTypeConfiguration<BookingPage>,
     IEntityTypeConfiguration<BookingBusyCalendar>,
-    IEntityTypeConfiguration<Booking>
+    IEntityTypeConfiguration<BookingPageEvent>,
+    IEntityTypeConfiguration<Booking>,
+    IEntityTypeConfiguration<BookingFile>
 {
     public void Configure(EntityTypeBuilder<BookingPage> builder)
     {
         builder.ToTable("booking_pages", t => t.HasCheckConstraint("ck_booking_pages_remote", "remote_only OR remote_link_id IS NULL"));
         builder.Property(p => p.Id).ValueGeneratedNever();
+        builder.Property(p => p.Kind).HasConversion<short>();
         builder.Property(p => p.Slug).HasMaxLength(BookingPage.SlugMaxLength);
         builder.Property(p => p.Title).HasMaxLength(BookingPage.TitleMaxLength);
         builder.Property(p => p.Description).HasMaxLength(BookingPage.DescriptionMaxLength);
@@ -54,6 +57,15 @@ internal sealed class BookingConfiguration :
         builder.HasOne<Calendar>().WithMany().HasForeignKey(b => b.CalendarId).OnDelete(DeleteBehavior.Cascade);
     }
 
+    public void Configure(EntityTypeBuilder<BookingPageEvent> builder)
+    {
+        builder.ToTable("booking_page_events");
+        builder.HasKey(e => new { e.PageId, e.EventId });
+        builder.HasIndex(e => e.EventId).IsUnique();
+        builder.HasOne<BookingPage>().WithMany().HasForeignKey(e => e.PageId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Event>().WithMany().HasForeignKey(e => e.EventId).OnDelete(DeleteBehavior.Cascade);
+    }
+
     public void Configure(EntityTypeBuilder<Booking> builder)
     {
         builder.ToTable("bookings", t => t.HasCheckConstraint(
@@ -72,7 +84,10 @@ internal sealed class BookingConfiguration :
         builder.HasIndex(b => b.EndUtc).HasFilter("NOT customer");
         builder.HasIndex(b => new { b.ClientIp, b.CreatedAt }).HasFilter("client_ip IS NOT NULL");
         builder.HasIndex(b => new { b.PageId, b.Id });
-        builder.HasIndex(b => b.EventId).IsUnique();
+        builder.Property(b => b.Status).HasConversion<short>();
+        builder.Property(b => b.HostMessage).HasMaxLength(Booking.HostMessageMaxLength);
+        builder.HasIndex(b => b.EventId).IsUnique().HasFilter("NOT registration");
+        builder.HasIndex(b => new { b.EventId, b.RecurrenceId }).HasFilter("registration");
         builder.Property(b => b.RemoteHref).HasMaxLength(CalDavConnection.UrlMaxLength + 100);
         builder.Ignore(b => b.IsRemote);
         builder.HasIndex(b => new { b.RemoteLinkId, b.StartUtc }).HasFilter("remote_link_id IS NOT NULL");
@@ -81,6 +96,24 @@ internal sealed class BookingConfiguration :
 
         // A moved event can go with its new calendar; the booking then counts as cancelled.
         builder.HasOne<Event>().WithMany().HasForeignKey(b => b.EventId).OnDelete(DeleteBehavior.SetNull);
+    }
+
+    public void Configure(EntityTypeBuilder<BookingFile> builder)
+    {
+        builder.ToTable("booking_files");
+        builder.Property(f => f.Id).ValueGeneratedNever();
+        builder.Property(f => f.FieldKey).HasMaxLength(BookingField.KeyMaxLength);
+        builder.Property(f => f.Name).HasMaxLength(BookingFile.NameMaxLength);
+        builder.Property(f => f.ContentType).HasMaxLength(100);
+        builder.Property(f => f.ProtectedKey).HasMaxLength(1000);
+        builder.Ignore(f => f.StorageKey);
+        builder.HasIndex(f => f.TokenHash).IsUnique();
+        builder.HasIndex(f => f.PageId);
+        builder.HasIndex(f => f.BookingId);
+
+        // Not cascade: the row has to outlive them until the object is deleted too.
+        builder.HasOne<BookingPage>().WithMany().HasForeignKey(f => f.PageId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Booking>().WithMany().HasForeignKey(f => f.BookingId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 

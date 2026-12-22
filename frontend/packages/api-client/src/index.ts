@@ -158,6 +158,9 @@ export type AccountDeletionResponse = components['schemas']['AccountDeletionResp
 /** A group I own alone (with other members) or a calendar of mine shared with others: blocks deleting the account. */
 export type AccountDeletionBlocker = components['schemas']['AccountDeletionBlocker']
 
+/** What fields for files take. */
+export type BookingFileLimitsResponse = components['schemas']['BookingFileLimitsResponse']
+
 /** Report of `POST /api/v1/calendars/{id}/ics-upload` (preview with `dryRun=true`, or the import). */
 export type IcsUploadResponse = components['schemas']['IcsUploadResponse']
 
@@ -169,3 +172,12 @@ export type WebhookResponse = components['schemas']['WebhookResponse']
 
 /** An entry of a webhook's delivery log (`GET /api/v1/webhooks/{id}/deliveries`). */
 export type WebhookDeliveryResponse = components['schemas']['WebhookDeliveryResponse']
+
+/** Events and dates of a page for registrations (`GET /booking-pages/{id}/dates`). */
+export type BookingDatesResponse = components['schemas']['BookingDatesResponse']
+
+/** A date guests can register for, with its numbers. */
+export type BookingDateResponse = components['schemas']['BookingDateResponse']
+
+/** A date as guests see it (anonymous). */
+export type PublicBookingDateResponse = components['schemas']['PublicBookingDateResponse']

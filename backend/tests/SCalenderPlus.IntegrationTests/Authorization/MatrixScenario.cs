@@ -19,6 +19,7 @@ using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Storage;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Webhooks;
 using SCalenderPlus.Application.WebImport;
@@ -96,7 +97,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _api = new HostFactory<ApiProgram>(TestSettings.For(await postgres.CreateMigratedDatabaseAsync(), autoMigrate: true));
+        _api = new HostFactory<ApiProgram>(TestSettings.For(await postgres.CreateMigratedDatabaseAsync(), autoMigrate: true), s => s.AddSingleton<IFileStorage, MemoryStorage>());
         using var _ = _api.CreateClient(); // start the host: migrations run before it serves
         await SeedAsync();
     }
@@ -208,6 +209,9 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedBookingPageAsync("lions-deleted-by-admin", "lions", Actors.GroupAdmin.Name);
         await SeedBookingPageAsync("lions-deleted-by-owner", "lions", Actors.GroupAdmin.Name);
 
+        // Registration for events: one linked event per successful unlink and cancelled date, one waiting guest per decision.
+        await SeedRegistrationPageAsync();
+
         // Feeds (M4): feed links of "user" (one read by the anonymous feed case, one each for revoke and rotate) and
         // share links of "lions" (one read by the anonymous share-link feed case, one per successful revoke).
         foreach (var name in new[] { "user", "user-revoked", "user-rotated" })
@@ -306,7 +310,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
     /// <summary>
     /// A booking page of a seeded calendar, open around the clock, with one appointment per name: resources
     /// <c>booking-page:{calendar}{suffix}</c>, <c>booking-slug:…</c>, <c>booking-slot:…</c> (a time that stays free),
-    /// <c>booking:{name}</c> and <c>booking-token:{name}</c>.
+    /// <c>booking:{name}</c>, <c>booking-token:{name}</c> and <c>booking-file:{name}</c>.
     /// </summary>
     private async Task SeedBookingPageAsync(string name, string calendar, string actor, params string[] bookings)
     {
@@ -319,7 +323,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
                 "Europe/Berlin",
                 DurationMinutes: 60,
                 new BookingHours(Enum.GetValues<IsoDayOfWeek>().Where(d => d != IsoDayOfWeek.None).ToDictionary(d => d, _ => (IReadOnlyList<MinuteRange>)[new MinuteRange(0, 1440)]), []),
-                new BookingForm([])))).Page;
+                new BookingForm([new BookingField("plan", BookingFieldType.File, "Plan")])))).Page;
         Set("booking-page:" + name, page.Id.ToString());
         Set("booking-slug:" + name, page.Slug);
 
@@ -328,12 +332,49 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         var slots = (await service.SlotsAsync(page.Slug, tomorrow, tomorrow)).Slots;
         for (var i = 0; i < bookings.Length; i++)
         {
-            var created = await service.BookAsync(page.Slug, new NewBooking(slots[i].Start, "Guest", new Dictionary<string, JsonElement>()));
+            var upload = await service.UploadAsync(page.Slug, "plan", "plan.pdf", "%PDF-"u8.ToArray());
+            var created = await service.BookAsync(page.Slug, new NewBooking(slots[i].Start, "Guest", new Dictionary<string, JsonElement> { ["plan"] = JsonSerializer.SerializeToElement(new[] { upload.Token }) }));
+            Set("booking-file:" + bookings[i], created.View.Booking.Answers.Items[0].Files![0].Id.ToString());
             Set("booking:" + bookings[i], created.View.Booking.Id.ToString());
             Set("booking-token:" + bookings[i], created.Token);
         }
 
         Set("booking-slot:" + name, slots[^1].Start.ToString());
+    }
+
+    /// <summary>
+    /// A page of "lions" for registrations with approval: resources <c>booking-page:registration</c>,
+    /// <c>booking-slug:registration</c>, <c>event:registration-{name}</c> per linked event and <c>booking:registration-{name}</c>
+    /// per waiting guest (all on the "kept" event).
+    /// </summary>
+    private async Task SeedRegistrationPageAsync()
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var actor = Guid.Parse(Get("user:" + Actors.GroupAdmin.Name));
+        var calendar = Guid.Parse(Get("calendar:lions"));
+        var page = (await scope.ServiceProvider.GetRequiredService<BookingPageService>().CreateAsync(
+            actor,
+            calendar,
+            new BookingPageSettings("Workshops", "Europe/Berlin", 60, new BookingHours(new Dictionary<IsoDayOfWeek, IReadOnlyList<MinuteRange>>(), []), new BookingForm([]), Kind: BookingPageKind.Event, RequiresApproval: true))).Page;
+        Set("booking-page:registration", page.Id.ToString());
+        Set("booking-slug:registration", page.Slug);
+
+        var registrations = scope.ServiceProvider.GetRequiredService<RegistrationService>();
+        var day = LocalDatePattern.Iso.Format(SystemClock.Instance.GetCurrentInstant().InUtc().Date.PlusDays(7));
+        foreach (var name in new[] { "kept", "unlinked-by-admin", "unlinked-by-owner", "cancelled-by-admin", "cancelled-by-owner" })
+        {
+            var created = await scope.ServiceProvider.GetRequiredService<EventService>().CreateAsync(
+                actor,
+                new NewEvent(calendar, new EventTimeInput($"{day}T10:00:00", "Europe/Berlin"), new EventTimeInput($"{day}T12:00:00"), new EventDetails(Title: name)));
+            await registrations.LinkAsync(actor, page.Id, created.View.Event.Id, null);
+            Set("event:registration-" + name, created.View.Event.Id.ToString());
+        }
+
+        foreach (var name in new[] { "kept", "approved-by-admin", "approved-by-owner", "declined-by-admin", "declined-by-owner" })
+        {
+            var created = await registrations.RegisterAsync(page.Slug, Get("event:registration-kept"), new NewBooking(default, name, new Dictionary<string, JsonElement>()));
+            Set("booking:registration-" + name, created.View.Booking.Id.ToString());
+        }
     }
 
     /// <summary>An aggregate feed link of <paramref name="actor"/>: resources <c>feed-token:{name}</c> and <c>feed-secret:{name}</c>.</summary>

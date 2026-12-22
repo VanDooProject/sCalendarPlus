@@ -134,6 +134,12 @@ internal sealed class EntitlementService(
         Throw(entitlements, PlanLimits.CheckAdd(PlanLimit.EmbeddedCalendars, entitlements.Limits.EmbeddedCalendars, embeddedCalendars));
     }
 
+    public async Task EnsureCanSaveBookingPageAsync(PlanSubject subject, BookingPageUsage usage, CancellationToken cancellationToken = default)
+    {
+        var entitlements = await GetAsync(subject, cancellationToken).ConfigureAwait(false);
+        Throw(entitlements, PlanLimits.CheckBookingPage(entitlements.Limits, usage));
+    }
+
     private static void Throw(PlanEntitlements entitlements, PlanLimitExceeded? exceeded)
     {
         if (exceeded is not null)
@@ -237,6 +243,10 @@ public static class EntitlementErrors
         PlanLimit.Webhooks => $"Your plan allows {exceeded.Max} webhooks.",
         PlanLimit.IcsSubscriptions => $"This calendar's plan allows {exceeded.Max} calendar subscriptions.",
         PlanLimit.Editors => $"The plan allows {exceeded.Max} people who can add or edit events. People who only read don't count.",
+        PlanLimit.BookingFormFields => $"This calendar's plan allows {exceeded.Max} fields in a booking form.",
+        PlanLimit.BookingFormFlows => $"This calendar's plan allows {exceeded.Max} booking form fields that depend on an answer.",
+        PlanLimit.BookingFormFiles => $"This calendar's plan allows {exceeded.Max} booking form fields for files.",
+        PlanLimit.RemoteBookingPages => $"This calendar's plan allows {exceeded.Max} booking pages that store appointments only in a remote calendar.",
         _ => $"This calendar's plan allows {exceeded.Max} permission entries per event.",
     };
 }

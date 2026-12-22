@@ -67,6 +67,7 @@ export {
 export {
   mockBooking,
   mockBookingPage,
+  mockWorkshopPage,
   mockBookings,
   mockBookingToken,
   mockRemoteCalendar,

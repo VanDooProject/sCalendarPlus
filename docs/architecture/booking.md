@@ -32,7 +32,8 @@ The name is always asked. A page adds up to 40 fields in any order, each with a 
 
 | Type | Check | Stored as |
 |---|---|---|
-| `text`, `textarea` | minimum/maximum length | text |
+| `text` | minimum/maximum length; regular expression for the whole answer, with the host's own message | text |
+| `textarea` | minimum/maximum length | text |
 | `email` | address with a domain that has a dot | text |
 | `phone` | valid number (libphonenumber); without prefix in the page's default country | E.164 |
 | `address` | street, city, ISO country; postal code by the country's format where it is known | parts and formatted text |
@@ -40,13 +41,19 @@ The name is always asked. A page adds up to 40 fields in any order, each with a 
 | `number` | minimum/maximum | text |
 | `date`, `url` | ISO date, http(s) link | text |
 | `select` | one of the options, answered by its key | label in the page's main language |
+| `vat_id` | VAT id by the country's format | without spaces, uppercase |
 | `checkbox` | "required" means it must be ticked (consent) | `true`/`false` |
+| `file` | PDF, JPEG, PNG or WebP by content, `Booking__Files__MaxMegabytes` (5) each, `Booking__Files__MaxCount` (3) per field | file names; content in the file storage |
 
 **Flows**: a field can depend on a `select` further up (`showIf`: the select's key and one or more of its option keys). It is asked, checked and stored only when that select was asked and answered with one of these options, so flows can be nested. Conditions refer to keys, so renaming or translating an option changes no flow. The api ignores answers to fields of other flows and refuses conditions on anything but a select further up. There are no conditions on other field types and no "and" of several selects except by nesting.
 
 **Hidden fields** stay in the page's settings but are never sent to guests; neither are fields that depend on them.
 
 **Form builder** (`/booking/{id}/form`): fields fold to one line, move by dragging, arrow keys on the handle or the menu, and can be hidden. The preview uses the guest form's own component with the unsaved draft in the language being edited; "Check answers" runs the browser's checks only.
+
+**Patterns** run in the api without backtracking (`BookingField.TryPattern`): linear time, but no look-around and back references. The browser checks them first with its own engine, where `\w` and `\d` are ASCII only.
+
+**Files** need a file storage (`Storage__S3__*`, any S3-compatible service); without one the type is not offered. The browser uploads each file to the api while the form is filled in and gets a token, which the booking sends as the answer. The api encrypts the content (AES-256-GCM, one key per file, itself protected by the data protection keys in the database) before it goes to the storage, so the storage provider cannot read it, and files are lost with the database. Only managers can download files, through the api and always as a download. Files are **not scanned for viruses**; the form builder says so. Code: `BookingFiles`.
 
 Formats are checked, not existence: nothing is looked up at a postal service or in VIES.
 
@@ -64,6 +71,8 @@ An appointment is an ordinary event of the calendar plus a `bookings` row. The e
 |---|---|
 | Name, email, answers, language, time zone | `guestDataDays` after the appointment's end: 1–1095 per page, default `Booking__GuestDataDays` (90) |
 | The same of a current customer | `guestDataDays` after a manager removes the mark |
+| Uploaded files | `Booking__Files__Days` (14) after the appointment's end, or earlier with the guest's data; also for current customers |
+| Uploaded files never booked with | 2 hours |
 | Network address (IPv4, or the /64 network of IPv6) | `Booking__IpDays` after booking (90; `0` = never stored), also for current customers |
 
 - The worker queues `booking.retention` every hour. It deletes the bookings that are due and takes the guest out of their events: the name out of the title, and the whole description if it holds the name or an answer. The event's older versions (`event_revisions`) are deleted, so a restore can't bring the guest back. The event stays. An appointment moved to a later time counts from there.
@@ -99,9 +108,37 @@ With mail on, the confirmation is sent from the request's data, so name and addr
 
 **Disconnected** (the link was removed; the settings ask first and name the number of affected pages): the page stays remote-only and offers nothing until a manager chooses another place, so guests' data never silently ends up here. Guests with an earlier appointment are asked to contact the host. Changing the place affects new appointments only; earlier ones keep blocking their time as booked.
 
+**Files** are not possible on remote-only pages: a page can't have both.
+
 Limits: events other people add to the remote calendar between steps 1 and 3 are not noticed. Two accounts that connect the same remote calendar have separate links, so their pages do not lock each other out during these seconds.
 
-## 7. Embedding
+## 7. Registration for events
+
+A page of the kind `event` has no opening hours. Guests register for events of its calendar whose date is fixed, for example a workshop. The kind is chosen when a page is created and stays. Code: `RegistrationService`, `RegistrationSeats`, `RegistrationDates`.
+
+- **Template**: the page holds title, form, rules and privacy notice for any number of linked events (up to 200). "Duplicate" copies a page with its form for another kind of workshop.
+- **Dates**: a single event is one date, a series one per occurrence within `max_days_ahead`. Only events with times in the page's calendar count, and an event belongs to at most one page. A date is known by its key, `{eventId}` or `{eventId}:{recurrenceId}`; `/book/{slug}?date={key}` opens the page with it.
+- **Places**: `max_attendees` of the page, or the event's own number. Only confirmed guests count. Every registration locks the event, so a date is never overbooked. Lowering the number takes no place away.
+- **Deadline**: `min_notice_minutes` before the start.
+
+| Status | When | Then |
+|---|---|---|
+| `confirmed` | a place is free and the page needs no approval, or a manager approved | counts as a place |
+| `pending` | the page needs approval | a manager approves or declines, with a message |
+| `waitlisted` | the date is full and the page has a waiting list | without approval the first one moves up as soon as a place is free; with approval a manager decides |
+| `declined` | a manager declined | can still be approved |
+
+Without a waiting list a full date answers `409 conflict`, and so does approving beyond the maximum.
+
+**The guest** sees status and message through the link they got when registering, and by mail if the instance sends mail. We store only a hash of the link's token, so later mails can't repeat the link and refer to the first one.
+
+**In the calendar**: registrations belong to the event but are not written into it. Its dialog shows the numbers to everyone who may see the details, and the names to managers, or to all readers with `name_in_event`. Feeds, CalDAV and share links contain neither.
+
+**Changes of the event**: registrations follow it when it moves, when its series changes, and to the new series after "this and following". If an occurrence no longer exists or is deleted, its registrations count as cancelled, without a mail; "Cancel date" on the page deletes it too, but tells the guests. Unlinking an event closes registration and keeps the guests.
+
+**Guests' data** follows §5, counted from the guest's date; the shared event is never changed. Remote-only storage (§6) is not possible.
+
+## 8. Embedding
 
 ```html
 <scal-booking page="first-visit" title="First visit" theme="light" lang="de"></scal-booking>
@@ -131,14 +168,15 @@ Security:
 - The session cookie is `SameSite=Lax`, so a page framed by another site is never signed in, and the SPA doesn't navigate from `/embed/*` to other routes.
 - Messages to the website carry the height or "booked", no personal data.
 - Any website can embed any public page; there is no list of allowed domains.
+- An embedded calendar offers registration for its linked events by itself, without embedding the booking page: [embed.md](embed.md) "Registration for events".
 
-## 8. Abuse
+## 9. Abuse
 
-The public endpoints are rate limited per client IP: reading and cancelling 120/min, booking 20 per 10 minutes (`RateLimiting__BookingRead__*`, `RateLimiting__BookingCreate__*`). One address can also book at most 20 appointments a day (§5). There is no captcha; `max per day` limits the damage of someone filling a calendar.
+The public endpoints are rate limited per client IP: reading and cancelling 120/min, booking 20 and uploading files 30 per 10 minutes (`RateLimiting__BookingRead__*`, `RateLimiting__BookingCreate__*`, `RateLimiting__BookingUpload__*`). A page holds at most `Booking__Files__MaxPendingPerPage` (100) uploaded files that nobody has booked with yet. One address can also book at most 20 appointments a day (§5). There is no captcha; `max per day` limits the damage of someone filling a calendar.
 
-"Report this page" below the page (also embedded) and below the guest's appointment opens the public report form in a new tab, filled in with the page's address. It names no product, so it also stands on pages with a customer's brand. An admin who takes the page down sets `taken_down_at`: the page answers 404 like a switched-off one, but its managers can't undo it with `active`, a new address or any other setting. They see since when in the web app. Existing appointments stay, and guests can still look them up and cancel. What to do with a report: [abuse-takedown.md](../deployment/abuse-takedown.md).
+"Report this page" below the page (also embedded) and below the guest's appointment opens the public report form in a new tab, filled in with the page's address. It names no product, so it also stands on pages with a customer's brand. An admin who takes the page down sets `taken_down_at`: the page answers 404 like a switched-off one and embedded calendars stop offering its registrations, but its managers can't undo it with `active`, a new address or any other setting. They see since when in the web app. Existing appointments stay, and guests can still look them up and cancel. What to do with a report: [abuse-takedown.md](../deployment/abuse-takedown.md).
 
-## 9. Brands
+## 10. Brands
 
 A brand (`brands`, `Application/Branding`) is a customer's name, logo, color, light/dark, transparent background, imprint link and reply address. It belongs to a user (managed by them alone) or an organization (its admins and owners). A page picks one of whoever pays for its calendar (`brandId`). Plans and sizes: [plans.md](../product/plans.md#own-branding).
 
@@ -153,6 +191,10 @@ A brand (`brands`, `Application/Branding`) is a customer's name, logo, color, li
 
 Not included: a domain of the customer's own.
 
-## 10. Not included
+## 11. Plans
 
-Approval by the host before an appointment counts, payments, rescheduling by the guest (cancel and book again), several people per slot, choosing among several hosts, reminders.
+The plan of the calendar's owner allows a number of visible fields besides the name (`booking_form_fields`, Free 3), of fields with `showIf` (`booking_form_flows`, Free 0), of file fields (`booking_form_files`, Free 0) and of remote-only pages (`remote_booking_pages`, Free 0). Saving a page that gains more answers `402 plan_limit_reached`. What a page has already stays after a downgrade. Registration has no limit of its own; its form counts like any other. Rule: `PlanLimits.CheckBookingPage`.
+
+## 12. Not included
+
+Approval of appointments (registrations have it, §7), payments, rescheduling by the guest (cancel and book again), several people per slot or registration, choosing among several hosts, reminders.

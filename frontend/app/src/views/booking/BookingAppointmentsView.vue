@@ -1,30 +1,70 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { useQueryClient } from '@tanstack/vue-query'
 import { CalendarClock, Trash2 } from '@lucide/vue'
 import type { BookingAnswerResponse, BookingResponse } from '@scalenderplus/api-client'
-import { UiAlert, UiButton, UiCheckbox, UiDialog, useToast } from '@scalenderplus/ui'
+import {
+  UiAlert,
+  UiButton,
+  UiCheckbox,
+  UiDialog,
+  UiField,
+  UiNativeSelect,
+  UiTextarea,
+  useToast,
+} from '@scalenderplus/ui'
 import { api } from '@/api'
 import EmptyState from '@/components/EmptyState.vue'
 import FormAlert from '@/components/FormAlert.vue'
-import { bookingKeys, useBookings } from '@/composables/booking'
+import { bookingKeys, useBookingDates, useBookings } from '@/composables/booking'
 import { useCurrentBookingPage } from '@/composables/currentBookingPage'
 import { useSession } from '@/composables/session'
 import { useClock } from '@/composables/timeFormat'
+import { dateRange } from '@/lib/bookingDates'
+import { fileSize } from '@/lib/bookingFiles'
 import { call } from '@/lib/apiError'
 import { countryName } from '@/lib/countries'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { browserTimeZone } from '@/lib/timeZones'
 
-/** Appointments with the guests' answers, newest booking first. */
+/** Appointments or registrations with the guests' answers, newest booking first. */
 const { t, locale } = useI18n()
 const toast = useToast()
 const queryClient = useQueryClient()
 const { user } = useSession()
 const clock = useClock()
 const { page } = useCurrentBookingPage()
-const query = useBookings(computed(() => page.value.id))
+const isEvent = computed(() => page.value.kind === 'event')
+
+/** `?date={key}`: registrations for one date. Kept while another tab is open (this view stays alive). */
+const route = useRoute()
+const router = useRouter()
+const date = ref('')
+watch(
+  () => route.fullPath,
+  () => {
+    if (route.name === 'booking-appointments')
+      date.value = typeof route.query.date === 'string' ? route.query.date : ''
+  },
+  { immediate: true },
+)
+const dates = useBookingDates(
+  computed(() => page.value.id),
+  () => isEvent.value,
+)
+const dateOptions = computed(() => [
+  { value: '', label: t('bookingPages.registrations.allDates') },
+  ...(dates.data.value?.items ?? []).map((d) => ({
+    value: d.key,
+    label: `${dateRange(d, locale.value, timeZone.value, clock.value)} · ${d.title}`,
+  })),
+])
+const query = useBookings(
+  computed(() => page.value.id),
+  () => date.value || undefined,
+)
 const bookings = computed(() => query.data.value?.pages.flatMap((p) => p.items) ?? [])
 
 const timeZone = computed(() => user.value?.timeZone ?? browserTimeZone())
@@ -42,12 +82,18 @@ const day = computed(
 )
 const when = (b: BookingResponse) => range.value.formatRange(new Date(b.start), new Date(b.end))
 const canCancel = (b: BookingResponse) =>
-  b.status === 'confirmed' && new Date(b.start).getTime() > Date.now()
+  ['confirmed', 'pending', 'waitlisted'].includes(b.status) &&
+  new Date(b.start).getTime() > Date.now()
+const canDecide = (b: BookingResponse) =>
+  ['pending', 'waitlisted', 'declined'].includes(b.status) &&
+  new Date(b.start).getTime() > Date.now()
 const title = (b: BookingResponse) => (b.remoteOnly ? t('bookingPages.storage.guest') : b.name)
 const status = (b: BookingResponse) =>
-  b.status === 'confirmed'
-    ? t('bookingPages.appointments.confirmed')
-    : t(`bookingPages.appointments.cancelled.${b.cancelledBy ?? 'event'}`)
+  b.status === 'cancelled'
+    ? t(`bookingPages.appointments.cancelled.${b.cancelledBy ?? 'event'}`)
+    : b.status === 'confirmed'
+      ? t('bookingPages.appointments.confirmed')
+      : t(`bookingPages.registrations.status.${b.status}`)
 
 function shown(answer: BookingAnswerResponse): string {
   if (answer.type === 'checkbox')
@@ -75,6 +121,49 @@ const link = (answer: BookingAnswerResponse) =>
         ? answer.text
         : null
 
+/** Approving or declining a registration, with a message to the guest. */
+const deciding = ref<{ booking: BookingResponse; action: 'approve' | 'decline' } | null>(null)
+const decideOpen = computed({
+  get: () => deciding.value !== null,
+  set: (value) => {
+    if (!value) deciding.value = null
+  },
+})
+const hostMessage = ref('')
+const decidePending = ref(false)
+const decideError = ref<string | null>(null)
+function askDecision(booking: BookingResponse, action: 'approve' | 'decline') {
+  hostMessage.value = ''
+  decideError.value = null
+  deciding.value = { booking, action }
+}
+async function decide() {
+  if (!deciding.value) return
+  const { booking, action } = deciding.value
+  decidePending.value = true
+  decideError.value = null
+  try {
+    const init = {
+      params: { path: { id: page.value.id, bookingId: booking.id } },
+      body: { message: hostMessage.value.trim() || null },
+    }
+    await call(
+      action === 'approve'
+        ? api.POST('/api/v1/booking-pages/{id}/bookings/{bookingId}/approve', init)
+        : api.POST('/api/v1/booking-pages/{id}/bookings/{bookingId}/decline', init),
+    )
+    deciding.value = null
+    toast.success(t(`bookingPages.registrations.${action}Done`))
+  } catch (error) {
+    decideError.value = isApiError(error, 'conflict')
+      ? t('bookingPages.registrations.conflict')
+      : errorMessage(t, error)
+  } finally {
+    decidePending.value = false
+    await refresh()
+  }
+}
+
 const cancelling = ref<BookingResponse | null>(null)
 const open = computed({
   get: () => cancelling.value !== null,
@@ -99,11 +188,10 @@ async function cancel() {
       }),
     )
     cancelling.value = null
-    toast.success(t('bookingPages.appointments.done'))
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: bookingKeys.bookings(page.value.id) }),
-      queryClient.invalidateQueries({ queryKey: ['events'] }),
-    ])
+    toast.success(
+      t(isEvent.value ? 'bookingPages.registrations.cancelled' : 'bookingPages.appointments.done'),
+    )
+    await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['events'] })])
   } catch (error) {
     cancelError.value = isApiError(error, 'conflict')
       ? t(
@@ -118,7 +206,11 @@ async function cancel() {
 }
 
 const refresh = () =>
-  queryClient.invalidateQueries({ queryKey: bookingKeys.bookings(page.value.id) })
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: bookingKeys.bookings(page.value.id) }),
+    queryClient.invalidateQueries({ queryKey: bookingKeys.dates(page.value.id) }),
+    queryClient.invalidateQueries({ queryKey: ['event-registrations'] }),
+  ])
 
 const marking = ref<string | null>(null)
 /** Of all appointments with the same email address, so the whole list is loaded again. */
@@ -180,6 +272,14 @@ async function removeGuest() {
 
 <template>
   <div class="flex flex-col gap-4">
+    <UiField v-if="isEvent" :label="t('bookingPages.registrations.date')">
+      <UiNativeSelect
+        :model-value="date"
+        :options="dateOptions"
+        data-testid="booking-date-filter"
+        @update:model-value="router.replace({ query: $event ? { date: $event } : {} })"
+      />
+    </UiField>
     <div v-if="query.isPending.value" class="flex flex-col gap-3" aria-hidden="true">
       <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-2xl bg-surface-hover" />
     </div>
@@ -195,8 +295,16 @@ async function removeGuest() {
     </div>
     <EmptyState
       v-else-if="bookings.length === 0"
-      :title="t('bookingPages.appointments.emptyTitle')"
-      :description="t('bookingPages.appointments.emptyText')"
+      :title="
+        t(
+          isEvent
+            ? 'bookingPages.registrations.emptyTitle'
+            : 'bookingPages.appointments.emptyTitle',
+        )
+      "
+      :description="
+        t(isEvent ? 'bookingPages.registrations.emptyText' : 'bookingPages.appointments.emptyText')
+      "
     >
       <template #icon><CalendarClock aria-hidden="true" /></template>
     </EmptyState>
@@ -225,23 +333,70 @@ async function removeGuest() {
               }}
             </p>
           </div>
-          <UiButton
-            v-if="canCancel(booking)"
-            variant="secondary"
-            size="sm"
-            :aria-label="`${t('booking.appointment.cancel')}: ${title(booking)}`"
-            data-testid="booking-cancel"
-            @click="ask(booking)"
-          >
-            {{ t('booking.appointment.cancel') }}
-          </UiButton>
+          <div class="flex flex-wrap gap-2">
+            <template v-if="canDecide(booking)">
+              <UiButton
+                size="sm"
+                :aria-label="`${t('bookingPages.registrations.approve')}: ${booking.name}`"
+                data-testid="booking-approve"
+                @click="askDecision(booking, 'approve')"
+              >
+                {{ t('bookingPages.registrations.approve') }}
+              </UiButton>
+              <UiButton
+                v-if="booking.status !== 'declined'"
+                variant="secondary"
+                size="sm"
+                :aria-label="`${t('bookingPages.registrations.decline')}: ${booking.name}`"
+                data-testid="booking-decline"
+                @click="askDecision(booking, 'decline')"
+              >
+                {{ t('bookingPages.registrations.decline') }}
+              </UiButton>
+            </template>
+            <UiButton
+              v-if="canCancel(booking) && !canDecide(booking)"
+              variant="secondary"
+              size="sm"
+              :aria-label="`${t(isEvent ? 'booking.event.appointment.cancel' : 'booking.appointment.cancel')}: ${title(booking)}`"
+              data-testid="booking-cancel"
+              @click="ask(booking)"
+            >
+              {{ t(isEvent ? 'booking.event.appointment.cancel' : 'booking.appointment.cancel') }}
+            </UiButton>
+          </div>
         </div>
+        <p v-if="booking.message" class="text-sm break-words whitespace-pre-line">
+          <span class="text-on-surface-muted">{{ t('bookingPages.registrations.message') }}</span>
+          {{ booking.message }}
+        </p>
         <dl v-if="booking.answers.length" class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           <div v-for="answer in booking.answers" :key="answer.key" class="min-w-0">
             <dt class="text-on-surface-muted">{{ answer.label }}</dt>
             <dd class="break-words whitespace-pre-line">
+              <ul v-if="answer.files" class="flex flex-col gap-1">
+                <li v-for="file in answer.files" :key="file.id">
+                  <a
+                    v-if="file.available"
+                    :href="`/api/v1/booking-pages/${page.id}/bookings/${booking.id}/files/${file.id}`"
+                    :download="file.name"
+                    class="font-medium text-primary underline-offset-2 hover:underline"
+                    data-testid="booking-file"
+                    >{{ file.name }}</a
+                  >
+                  <template v-else>{{ file.name }}</template>
+                  <span class="text-on-surface-muted">
+                    ·
+                    {{
+                      file.available
+                        ? fileSize(file.size, locale)
+                        : t('bookingPages.appointments.fileDeleted')
+                    }}</span
+                  >
+                </li>
+              </ul>
               <a
-                v-if="link(answer)"
+                v-else-if="link(answer)"
                 :href="link(answer)!"
                 rel="noopener noreferrer nofollow"
                 :target="answer.type === 'url' ? '_blank' : undefined"
@@ -302,13 +457,53 @@ async function removeGuest() {
     </UiButton>
 
     <UiDialog
+      v-model:open="decideOpen"
+      :title="
+        deciding
+          ? t(`bookingPages.registrations.${deciding.action}Of`, { name: deciding.booking.name })
+          : ''
+      "
+      :description="t('bookingPages.registrations.decideText')"
+      :close-label="t('common.close')"
+      size="sm"
+      testid="booking-decide-dialog"
+    >
+      <div class="flex flex-col gap-4">
+        <UiField :label="t('bookingPages.dates.message')">
+          <UiTextarea
+            v-model="hostMessage"
+            maxlength="1000"
+            rows="3"
+            data-testid="booking-decide-message"
+          />
+        </UiField>
+        <FormAlert :message="decideError" />
+      </div>
+      <template #footer>
+        <UiButton variant="ghost" @click="decideOpen = false">{{ t('common.close') }}</UiButton>
+        <UiButton
+          :variant="deciding?.action === 'decline' ? 'danger' : 'primary'"
+          :loading="decidePending"
+          data-testid="booking-decide-confirm"
+          @click="decide"
+        >
+          {{ deciding ? t(`bookingPages.registrations.${deciding.action}`) : '' }}
+        </UiButton>
+      </template>
+    </UiDialog>
+
+    <UiDialog
       v-model:open="open"
-      :title="t('booking.appointment.cancelTitle')"
+      :title="
+        t(isEvent ? 'booking.event.appointment.cancelTitle' : 'booking.appointment.cancelTitle')
+      "
       :description="
         t(
-          cancelling?.remoteOnly
-            ? 'bookingPages.storage.cancelText'
-            : 'bookingPages.appointments.cancelText',
+          isEvent
+            ? 'bookingPages.registrations.cancelText'
+            : cancelling?.remoteOnly
+              ? 'bookingPages.storage.cancelText'
+              : 'bookingPages.appointments.cancelText',
         )
       "
       :close-label="t('common.close')"
@@ -318,7 +513,7 @@ async function removeGuest() {
       <FormAlert :message="cancelError" />
       <template #footer>
         <UiButton variant="ghost" @click="open = false">
-          {{ t('booking.appointment.keep') }}
+          {{ t(isEvent ? 'booking.event.appointment.keep' : 'booking.appointment.keep') }}
         </UiButton>
         <UiButton
           variant="danger"
@@ -326,7 +521,7 @@ async function removeGuest() {
           data-testid="booking-cancel-confirm"
           @click="cancel"
         >
-          {{ t('booking.appointment.cancel') }}
+          {{ t(isEvent ? 'booking.event.appointment.cancel' : 'booking.appointment.cancel') }}
         </UiButton>
       </template>
     </UiDialog>

@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { CalendarCheck, CalendarX, Unlink } from '@lucide/vue'
+import { CalendarCheck, CalendarClock, CalendarX, Unlink } from '@lucide/vue'
 import { UiAlert, UiButton, UiDialog, UiSpinner } from '@scalenderplus/ui'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
@@ -38,7 +38,15 @@ applyGuestLook(() =>
       ? undefined
       : null,
 )
-const cancelled = computed(() => appointment.value?.status === 'cancelled')
+const isEvent = computed(() => appointment.value?.kind === 'event')
+const status = computed(() => appointment.value?.status ?? 'confirmed')
+const cancelled = computed(() => status.value === 'cancelled')
+/** Over: cancelled, or declined by the host. */
+const ended = computed(() => cancelled.value || status.value === 'declined')
+const waiting = computed(() => ['pending', 'waitlisted'].includes(status.value))
+/** Texts below `booking.event` replace those of appointments. */
+const text = (key: 'cancel' | 'cancelTitle' | 'cancelText' | 'keep' | 'started' | 'bookAgain') =>
+  t(isEvent.value ? `booking.event.appointment.${key}` : `booking.appointment.${key}`)
 
 const upcoming = computed(
   () => !!appointment.value && new Date(appointment.value.start).getTime() > Date.now(),
@@ -56,7 +64,9 @@ const cancel = useMutation({
 const cancelError = computed(() =>
   cancel.error.value
     ? isApiError(cancel.error.value, 'conflict')
-      ? t(upcoming.value ? 'booking.appointment.disconnected' : 'booking.appointment.started')
+      ? upcoming.value
+        ? t('booking.appointment.disconnected')
+        : text('started')
       : errorMessage(t, cancel.error.value)
     : null,
 )
@@ -88,16 +98,26 @@ const cancelError = computed(() =>
       class="mb-0"
       :title="appointment.title"
       :description="
-        t(cancelled ? 'booking.appointment.cancelled' : 'booking.appointment.confirmed')
+        isEvent
+          ? t(`booking.event.status.${status}`)
+          : t(cancelled ? 'booking.appointment.cancelled' : 'booking.appointment.confirmed')
       "
       role="status"
     >
       <template #icon>
-        <CalendarX v-if="cancelled" aria-hidden="true" />
+        <CalendarX v-if="ended" aria-hidden="true" />
+        <CalendarClock v-else-if="waiting" aria-hidden="true" />
         <CalendarCheck v-else aria-hidden="true" />
       </template>
     </AuthHeading>
     <AppointmentSummary v-bind="appointment" />
+    <UiAlert
+      v-if="appointment.message"
+      :title="t('booking.event.message')"
+      data-testid="appointment-message"
+    >
+      <span class="break-words whitespace-pre-line">{{ appointment.message }}</span>
+    </UiAlert>
     <UiAlert v-if="appointment.mayHaveChanged" variant="warning" data-testid="appointment-stale">
       {{ t('booking.appointment.mayHaveChanged') }}
       <template v-if="upcoming && !appointment.canCancel">
@@ -111,19 +131,19 @@ const cancelError = computed(() =>
         data-testid="appointment-cancel"
         @click="confirming = true"
       >
-        {{ t('booking.appointment.cancel') }}
+        {{ text('cancel') }}
       </UiButton>
-      <UiButton v-if="cancelled" as-child variant="secondary">
+      <UiButton v-if="ended" as-child variant="secondary">
         <RouterLink :to="{ name: 'book', params: { slug: appointment.pageSlug } }">
-          {{ t('booking.appointment.bookAgain') }}
+          {{ text('bookAgain') }}
         </RouterLink>
       </UiButton>
     </div>
 
     <UiDialog
       v-model:open="confirming"
-      :title="t('booking.appointment.cancelTitle')"
-      :description="t('booking.appointment.cancelText')"
+      :title="text('cancelTitle')"
+      :description="text('cancelText')"
       :close-label="t('common.close')"
       size="sm"
       testid="appointment-cancel-dialog"
@@ -131,7 +151,7 @@ const cancelError = computed(() =>
       <FormAlert :message="cancelError" />
       <template #footer>
         <UiButton variant="ghost" @click="confirming = false">
-          {{ t('booking.appointment.keep') }}
+          {{ text('keep') }}
         </UiButton>
         <UiButton
           variant="danger"
@@ -139,7 +159,7 @@ const cancelError = computed(() =>
           data-testid="appointment-cancel-confirm"
           @click="cancel.mutate()"
         >
-          {{ t('booking.appointment.cancel') }}
+          {{ text('cancel') }}
         </UiButton>
       </template>
     </UiDialog>

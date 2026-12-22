@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Entitlements;
@@ -85,6 +86,7 @@ public sealed class EventRevisionService(
             old = old with { Cancelled = old.Cancelled || ev.IsDeleted }; // attendees were told so
             var now = clock.Now();
             var snapshot = EventSnapshot.Parse(row.Snapshot);
+            var first = RegistrationDates.FirstOf(ev);
             snapshot.ApplyTo(ev);
             foreach (var exception in ev.Exceptions.ToList())
             {
@@ -97,6 +99,7 @@ public sealed class EventRevisionService(
             }
 
             ev.RefreshSeriesBounds();
+            await RegistrationDates.FollowAsync(db, ev, first, ct).ConfigureAwait(false);
             if (ev.IsDeleted)
             {
                 await EnsureCanReturnAsync(ev, plan, now, ct).ConfigureAwait(false);

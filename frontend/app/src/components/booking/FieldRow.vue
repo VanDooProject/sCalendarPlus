@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, inject, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   ArrowDown,
@@ -25,6 +25,7 @@ import {
 } from '@scalenderplus/ui'
 import type { Locale } from '@/i18n'
 import {
+  canTakeFiles,
   conditionError,
   conditionSources,
   fieldTypes,
@@ -67,16 +68,19 @@ const id = useId()
 const testid = computed(() => `booking-field-${props.index}`)
 const name = computed(() => props.nameOf(field.value))
 const change = (patch: Partial<FieldDraft>) => (field.value = { ...field.value, ...patch })
-const write = (member: 'label' | 'help', text: string) =>
+const write = (member: 'label' | 'help' | 'patternMessage', text: string) =>
   change({ [member]: { ...field.value[member], [props.active]: text } })
 const error = (member: string) => props.message(`fields.${field.value.id}.${member}`)
 /** Only the main language is required, so its message would confuse at a translation. */
 const labelError = computed(() => (props.active === props.language ? error('label') : null))
-const placeholder = (member: 'label' | 'help') =>
+const placeholder = (member: 'label' | 'help' | 'patternMessage') =>
   props.active === props.language ? '' : mainText(field.value[member], props.language)
 
+const files = inject(canTakeFiles, null)
 const types = computed(() =>
-  fieldTypes.map((value) => ({ value, label: t(`bookingPages.fields.types.${value}`) })),
+  fieldTypes
+    .filter((type) => type !== 'file' || files?.value || field.value.type === 'file')
+    .map((value) => ({ value, label: t(`bookingPages.fields.types.${value}`) })),
 )
 function changeType(type: FieldType) {
   const options =
@@ -124,7 +128,9 @@ const unreachable = computed(() => {
 const wrong = computed(
   () =>
     !!flowError.value ||
-    ['label', 'options', 'showIf', 'minLength', 'maxLength', 'min', 'max'].some((m) => error(m)),
+    ['label', 'options', 'showIf', 'minLength', 'maxLength', 'pattern', 'min', 'max', 'type'].some(
+      (m) => error(m),
+    ),
 )
 const indent = computed(() => Math.min(flowDepth(props.fields, field.value), 3))
 </script>
@@ -262,7 +268,7 @@ const indent = computed(() => Math.min(flowDepth(props.fields, field.value), 3))
             @update:model-value="write('label', $event ?? '')"
           />
         </UiField>
-        <UiField :label="t('bookingPages.fields.type')">
+        <UiField :label="t('bookingPages.fields.type')" :errors="error('type')">
           <UiNativeSelect
             :model-value="field.type"
             :options="types"
@@ -312,6 +318,41 @@ const indent = computed(() => Math.min(flowDepth(props.fields, field.value), 3))
             autocomplete="off"
             :data-testid="`${testid}-${member}`"
             @update:model-value="change({ [member]: $event })"
+          />
+        </UiField>
+      </div>
+      <p v-if="field.type === 'file'" class="text-sm text-on-surface-muted">
+        {{ t(files ? 'bookingPages.fields.fileHint' : 'bookingPages.fields.fileOff') }}
+      </p>
+      <div v-if="field.type === 'text'" class="grid gap-4 sm:grid-cols-2">
+        <UiField
+          :label="t('bookingPages.fields.pattern')"
+          :hint="t('bookingPages.fields.patternHint')"
+          :errors="error('pattern')"
+        >
+          <UiInput
+            :model-value="field.pattern"
+            class="font-mono"
+            maxlength="200"
+            autocomplete="off"
+            spellcheck="false"
+            :data-testid="`${testid}-pattern`"
+            @update:model-value="change({ pattern: $event ?? '' })"
+          />
+        </UiField>
+        <UiField
+          v-if="field.pattern.trim()"
+          :label="t('bookingPages.fields.patternMessage')"
+          :errors="error('patternMessage')"
+        >
+          <UiInput
+            :model-value="field.patternMessage[active]"
+            :placeholder="placeholder('patternMessage') || t('booking.errors.pattern')"
+            :lang="active"
+            maxlength="200"
+            autocomplete="off"
+            :data-testid="`${testid}-patternMessage`"
+            @update:model-value="write('patternMessage', $event ?? '')"
           />
         </UiField>
       </div>

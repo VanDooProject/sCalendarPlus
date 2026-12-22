@@ -25,6 +25,28 @@ public static class BookingErrors
     /// <summary><c>429 rate_limited</c>: <see cref="BookingPrivacyOptions.MaxPerIpPerDay"/>.</summary>
     public static AppException TooManyBookings() => new(ErrorCodes.RateLimited, "Too many appointments were booked from this connection today. Try again tomorrow or contact the host.");
 
+    /// <summary><c>429 rate_limited</c>: <see cref="BookingFileOptions.MaxPendingPerPage"/>.</summary>
+    public static AppException TooManyFiles() => new(ErrorCodes.RateLimited, "Too many files are being uploaded to this page. Try again later.");
+
+    public static AppException FileNotFound() => new(ErrorCodes.NotFound, "File not found.");
+
+    /// <summary><c>503</c>: the file storage gives no answer.</summary>
+    public static AppException FilesUnavailable() => new(ErrorCodes.ServiceUnavailable, "Files cannot be stored or read at the moment. Try again later.");
+
+    /// <summary><c>409 conflict</c>: the last place went, or registration ended meanwhile.</summary>
+    public static AppException DateNotOpen(bool full) =>
+        new(ErrorCodes.Conflict, full ? "This date is fully booked." : "Registration for this date is closed.");
+
+    /// <summary><c>409 conflict</c>: approving would exceed the maximum.</summary>
+    public static AppException DateFull() => new(ErrorCodes.Conflict, "All places of this date are taken. Raise the maximum or cancel another registration first.");
+
+    /// <summary><c>409 conflict</c>: cancelled, declined or decided meanwhile.</summary>
+    public static AppException NotWaiting() => new(ErrorCodes.Conflict, "This registration no longer waits for a decision.");
+
+    public static AppException DateNotFound() => new(ErrorCodes.NotFound, "This date is not on the booking page.");
+
+    public static AppException EventLinkedElsewhere() => new(ErrorCodes.Conflict, "Guests can already register for this event on another booking page.");
+
     public static AppException TooManyPages() =>
         new(ErrorCodes.Conflict, $"A calendar can have at most {Core.Bookings.BookingPage.MaxPagesPerCalendar} booking pages.");
 
@@ -53,6 +75,10 @@ public static class BookingAuditActions
     public const string PageTakenDown = "booking_page.taken_down";
     public const string Booked = "booking.created";
     public const string Cancelled = "booking.cancelled";
+    public const string Approved = "booking.approved";
+    public const string Declined = "booking.declined";
+    public const string EventLinked = "booking_page.event_linked";
+    public const string EventUnlinked = "booking_page.event_unlinked";
     public const string CustomerMarked = "booking.customer_marked";
     public const string CustomerEnded = "booking.customer_ended";
     public const string GuestDataDeleted = "booking.guest_data_deleted";

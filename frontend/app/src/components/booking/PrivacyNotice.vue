@@ -3,7 +3,11 @@ import { useI18n } from 'vue-i18n'
 import type { PublicBookingPageResponse } from '@scalenderplus/api-client'
 
 /** What happens to the guest's data, shown before they send it. */
-defineProps<{ privacy: PublicBookingPageResponse['privacy'] }>()
+defineProps<{
+  privacy: PublicBookingPageResponse['privacy']
+  /** Days after the appointment until files are deleted; absent without fields for files. */
+  fileDays?: number
+}>()
 const { t } = useI18n()
 </script>
 
@@ -39,6 +43,9 @@ const { t } = useI18n()
           count: privacy.guestDataDays,
         })
       }}
+      <template v-if="fileDays">
+        {{ t('booking.privacy.files', { count: Math.min(fileDays, privacy.guestDataDays) }) }}
+      </template>
       <template v-if="privacy.ipDays > 0">
         {{ t('booking.privacy.ip', { count: privacy.ipDays }) }}
       </template>

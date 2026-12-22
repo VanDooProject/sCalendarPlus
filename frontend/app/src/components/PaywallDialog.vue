@@ -92,7 +92,7 @@ const comingSoon = computed(
 
 const usage = computed(() => {
   const p = problem.value
-  if (p?.kind !== 'limit' || p.max === null) return null
+  if (p?.kind !== 'limit' || !p.max) return null // unlimited, or not included at all
   return { label: t(`paywall.label.${limitKey.value}`), used: p.used, max: p.max }
 })
 

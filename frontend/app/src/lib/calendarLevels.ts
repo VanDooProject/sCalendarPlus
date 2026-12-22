@@ -1,3 +1,4 @@
+import type { ApiError } from './apiError'
 import { errorMessage, isApiError } from './errorMessages'
 
 /**
@@ -70,6 +71,20 @@ export function blockedByFrozen(frozen: boolean, from: string | null, to: string
 
 type Translate = (key: string, named?: Record<string, unknown>) => string
 
+const bookingLimits: Record<string, string> = {
+  booking_form_fields: 'bookingPages.limits.fields',
+  booking_form_flows: 'bookingPages.limits.flows',
+  booking_form_files: 'bookingPages.limits.files',
+  remote_booking_pages: 'bookingPages.limits.remote',
+}
+
+/** What the plan lacks for a booking page, or null when another limit was reached. */
+function bookingLimitMessage(t: Translate, error: ApiError): string | null {
+  const { limit } = error.problem as { limit?: { key?: string; max?: number } }
+  const key = bookingLimits[limit?.key ?? '']
+  return key ? t(key, { max: limit?.max ?? 0 }) : null
+}
+
 /**
  * A sentence for an error of a calendar settings action: self lockout, frozen calendar and plan
  * limits are explained in terms of calendars; anything else falls back to the code's message.
@@ -77,7 +92,8 @@ type Translate = (key: string, named?: Record<string, unknown>) => string
 export function calendarErrorMessage(t: Translate, error: unknown): string {
   if (isApiError(error, 'permission_self_lockout')) return t('calendarSettings.errors.selfLockout')
   if (isApiError(error, 'calendar_frozen')) return t('calendarSettings.errors.frozen')
-  if (isApiError(error, 'plan_limit_reached')) return t('calendarSettings.errors.planLimit')
+  if (isApiError(error, 'plan_limit_reached'))
+    return bookingLimitMessage(t, error) ?? t('calendarSettings.errors.planLimit')
   if (isApiError(error, 'precondition_failed')) return t('calendarSettings.errors.changed')
   if (isApiError(error, 'insufficient_permission')) return t('calendarSettings.errors.forbidden')
   if (isApiError(error, 'conflict')) return t('calendarSettings.errors.grantExists')

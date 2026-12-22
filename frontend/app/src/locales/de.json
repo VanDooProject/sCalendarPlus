@@ -1306,8 +1306,12 @@
       "editors": "Limit für Bearbeiter erreicht",
       "ics_subscriptions": "Limit für abonnierte Kalender erreicht",
       "web_imports": "Limit für Webseiten-Importe erreicht",
+      "booking_form_fields": "Limit für Formularfelder erreicht",
+      "booking_form_flows": "Felder nach bestimmten Antworten sind nicht enthalten",
+      "remote_booking_pages": "Rein externe Buchungsseiten sind nicht enthalten",
       "unknown": "Limit des Tarifs erreicht",
-      "feature": "Nicht in diesem Tarif enthalten"
+      "feature": "Nicht in diesem Tarif enthalten",
+      "booking_form_files": "Dateien in Formularen sind nicht enthalten"
     },
     "label": {
       "owned_calendars": "Kalender",
@@ -1318,7 +1322,11 @@
       "editors": "Personen, die Termine eintragen oder bearbeiten können",
       "ics_subscriptions": "Abonnierte Kalender",
       "web_imports": "Webseiten-Importe",
-      "unknown": "Genutzt"
+      "booking_form_fields": "Formularfelder neben dem Namen",
+      "booking_form_flows": "Felder nach bestimmten Antworten",
+      "remote_booking_pages": "Buchungsseiten nur im externen Kalender",
+      "unknown": "Genutzt",
+      "booking_form_files": "Dateifelder"
     },
     "used": "{used} von {max}",
     "max": "Limit: {max}",
@@ -1347,9 +1355,13 @@
       "editors": "Pro bietet Platz für mehr Bearbeiter.",
       "ics_subscriptions": "Mit Pro können deine Kalender viel mehr andere Kalender abonnieren, stündlich aktualisiert.",
       "web_imports": "Mit Pro können deine Kalender mehr Webseiten folgen, und sie werden täglich geprüft.",
+      "booking_form_fields": "Mit Pro ist die Zahl der Formularfelder nicht begrenzt.",
+      "booking_form_flows": "Mit Pro können Antworten zu eigenen Feldern führen.",
+      "remote_booking_pages": "Mit Pro kannst du Termine nur in deinem externen Kalender speichern.",
       "unknown": "Pro hebt dieses Limit an.",
       "feature": "Pro enthält sie.",
-      "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro."
+      "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro.",
+      "booking_form_files": "Mit Pro können Gäste Dateien anhängen."
     },
     "editorsHint": "Wer nur liest, zählt nicht: Lade solche Personen als Betrachter ein oder verringere die Rechte der Mitglieder im Kalender.",
     "ownerOnly": "Dieses Limit kommt aus dem Tarif des Besitzers, daher kann nur der Besitzer upgraden.",
@@ -2577,7 +2589,10 @@
       "vatId": "Das ist keine gültige USt-IdNr.",
       "nameOrCompany": "Gib einen Namen oder eine Firma ein.",
       "consent": "Bitte setze hier ein Häkchen, um fortzufahren.",
-      "invalid": "Bitte prüfe diese Angabe."
+      "invalid": "Bitte prüfe diese Angabe.",
+      "pattern": "Das hat nicht das erwartete Format.",
+      "uploading": "Warte, bis der Upload fertig ist.",
+      "uploadAgain": "Der Upload ist nicht mehr verfügbar. Entferne die Datei und lade sie erneut hoch."
     },
     "appointment": {
       "title": "Dein Termin",
@@ -2606,13 +2621,71 @@
       "ip": "Zum Schutz vor Spam wird deine IP-Adresse {count} Tag gespeichert. | Zum Schutz vor Spam wird deine IP-Adresse {count} Tage gespeichert.",
       "policy": "Datenschutzerklärung",
       "remote": "Dein Name und deine Antworten werden nur im Kalender des Gastgebers auf einem anderen Server gespeichert. Alle, die diesen Kalender lesen können, sehen sie, und der Gastgeber löscht sie dort.",
-      "deletedRemote": "Diese Website speichert nur die Zeit des Termins, bis {count} Tag danach. | Diese Website speichert nur die Zeit des Termins, bis {count} Tage danach."
+      "deletedRemote": "Diese Website speichert nur die Zeit des Termins, bis {count} Tag danach. | Diese Website speichert nur die Zeit des Termins, bis {count} Tage danach.",
+      "files": "Hochgeladene Dateien werden {count} Tag nach dem Termin gelöscht. | Hochgeladene Dateien werden {count} Tage nach dem Termin gelöscht."
     },
     "tooMany": "Von deiner Verbindung wurden heute zu viele Termine gebucht. Bitte versuche es morgen noch einmal oder wende dich an den Gastgeber.",
     "unavailable": "Der Kalender ist gerade nicht erreichbar, daher können keine freien Zeiten angezeigt werden. Bitte versuche es später noch einmal.",
     "notBooked": "Der Kalender ist gerade nicht erreichbar. Es wurde nichts gebucht. Deine Angaben bleiben erhalten, bitte versuche es später noch einmal.",
     "poweredBy": "Bereitgestellt mit {name}",
-    "report": "Seite melden"
+    "report": "Seite melden",
+    "files": {
+      "choose": "Dateien auswählen",
+      "hint": "PDF oder Bild, bis zu {count} Datei mit {size}. | PDF oder Bild, bis zu {count} Dateien mit je {size}.",
+      "uploading": "Wird hochgeladen …",
+      "remove": "{name} entfernen",
+      "tooMany": "Nur {count} Datei ist möglich. | Nur {count} Dateien sind möglich.",
+      "tooLarge": "{name} ist größer als {size}.",
+      "wrongType": "{name} ist keine PDF-, JPEG-, PNG- oder WebP-Datei.",
+      "failed": "{name} konnte nicht hochgeladen werden. Bitte versuche es erneut.",
+      "busy": "Gerade gibt es zu viele Uploads. Bitte versuche es später erneut."
+    },
+    "event": {
+      "pick": "Termin wählen",
+      "none": "Zurzeit gibt es keine Termine zum Anmelden.",
+      "seatsLeft": "Keine Plätze frei | Noch {count} Platz frei | Noch {count} Plätze frei",
+      "states": {
+        "waitlist": "Ausgebucht. Du kannst dich auf die Warteliste setzen.",
+        "full": "Ausgebucht",
+        "closed": "Anmeldung geschlossen"
+      },
+      "submit": "Anmelden",
+      "request": "Platz anfragen",
+      "joinWaitlist": "Auf die Warteliste setzen",
+      "waitlistNote": "Dieser Termin ist ausgebucht. Du meldest dich für die Warteliste an.",
+      "approvalNote": "Der Gastgeber bestätigt jede Anmeldung.",
+      "change": "Anderen Termin wählen",
+      "taken": "Dieser Termin ist nicht mehr verfügbar. Bitte wähle einen anderen; deine Angaben bleiben erhalten.",
+      "unavailable": "Der Termin dieses Links ist ausgebucht, geschlossen oder wird nicht mehr angeboten.",
+      "done": {
+        "confirmed": "Du bist angemeldet",
+        "pending": "Deine Anfrage wurde gesendet",
+        "waitlisted": "Du stehst auf der Warteliste"
+      },
+      "next": {
+        "pending": "Der Gastgeber muss deinen Platz noch bestätigen.",
+        "waitlisted": "Du kannst erst teilnehmen, wenn dein Platz bestätigt ist."
+      },
+      "doneEmail": "Wir haben dir eine E-Mail geschickt. Über den Link darin kannst du den Stand ansehen oder absagen.",
+      "doneKeepLink": "Bitte bewahre den Link zu deiner Anmeldung auf: Nur damit kannst du den Stand ansehen oder absagen.",
+      "open": "Anmeldung ansehen",
+      "message": "Nachricht des Gastgebers",
+      "status": {
+        "confirmed": "Dein Platz ist bestätigt.",
+        "pending": "Der Gastgeber hat noch nicht über deine Anmeldung entschieden.",
+        "waitlisted": "Du stehst auf der Warteliste.",
+        "declined": "Der Gastgeber hat deine Anmeldung abgelehnt.",
+        "cancelled": "Diese Anmeldung ist abgesagt."
+      },
+      "appointment": {
+        "cancel": "Anmeldung absagen",
+        "cancelTitle": "Diese Anmeldung absagen?",
+        "cancelText": "Dein Platz wird für andere frei. Das lässt sich nicht rückgängig machen.",
+        "keep": "Anmeldung behalten",
+        "started": "Die Veranstaltung hat bereits begonnen; die Anmeldung kann nicht mehr abgesagt werden.",
+        "bookAgain": "Alle Termine ansehen"
+      }
+    }
   },
   "websiteCode": {
     "builder": "Deine Website ist erstellt mit",
@@ -2651,7 +2724,7 @@
     }
   },
   "bookingPages": {
-    "intro": "Öffentliche Seiten, auf denen andere Termine in deinen Kalendern buchen.",
+    "intro": "Öffentliche Seiten, auf denen andere Termine in deinen Kalendern buchen oder sich für deine Veranstaltungen anmelden.",
     "new": "Neue Buchungsseite",
     "create": "Buchungsseite erstellen",
     "created": "Buchungsseite erstellt.",
@@ -2672,7 +2745,9 @@
       "appointments": "Termine",
       "form": "Formular",
       "settings": "Einstellungen",
-      "share": "Link und Website"
+      "share": "Link und Website",
+      "dates": "Termine",
+      "registrations": "Anmeldungen"
     },
     "general": {
       "title": "Allgemein",
@@ -2769,7 +2844,9 @@
         "date": "Datum",
         "url": "Webadresse",
         "select": "Auswahl",
-        "checkbox": "Kontrollkästchen"
+        "checkbox": "Kontrollkästchen",
+        "vat_id": "USt-IdNr. (UID)",
+        "file": "Dateien"
       },
       "optionNumber": "Option {number}",
       "addOption": "Option hinzufügen",
@@ -2797,7 +2874,12 @@
       "wrong": "Bitte prüfen",
       "unnamed": "{type} ohne Beschriftung",
       "unfoldAll": "Alle aufklappen",
-      "foldAll": "Alle zuklappen"
+      "foldAll": "Alle zuklappen",
+      "pattern": "Muster (regulärer Ausdruck)",
+      "patternHint": "Die ganze Antwort muss passen, z. B. [A-Z][0-9]+ für A123.",
+      "patternMessage": "Meldung, wenn es nicht passt",
+      "fileHint": "Gäste laden PDF-, JPEG-, PNG- oder WebP-Dateien hoch. Sie werden nicht auf Viren geprüft.",
+      "fileOff": "Diese Seite kann keine Dateien annehmen: Die Instanz hat keinen Dateispeicher, oder Termine werden nur in einem externen Kalender gespeichert. Gäste werden dieses Feld nicht gefragt."
     },
     "errors": {
       "required": "Dieses Feld ist erforderlich.",
@@ -2812,7 +2894,8 @@
       "conditionGone": "Die Auswahl, von der dieses Feld abhing, gibt es nicht mehr. Wähle eine andere oder „Immer“.",
       "conditionOrder": "Dieses Feld muss nach der Auswahl kommen, von der es abhängt.",
       "conditionOptions": "Wähle mindestens eine Antwort.",
-      "url": "Gib eine vollständige Adresse ein, die mit https:// beginnt."
+      "url": "Gib eine vollständige Adresse ein, die mit https:// beginnt.",
+      "pattern": "Verwende einen gültigen regulären Ausdruck ohne Lookaround und Rückverweise."
     },
     "share": {
       "link": "Link",
@@ -2835,7 +2918,8 @@
       "no": "Nein",
       "cancelText": "Das Ereignis wird aus dem Kalender entfernt. Der Gast wird per E-Mail informiert, wenn diese Instanz E-Mails verschickt und eine Adresse angegeben wurde; sonst gib bitte selbst Bescheid.",
       "done": "Termin abgesagt.",
-      "more": "Mehr anzeigen"
+      "more": "Mehr anzeigen",
+      "fileDeleted": "gelöscht"
     },
     "danger": {
       "title": "Buchungsseite löschen",
@@ -2902,7 +2986,121 @@
       "daysHint": "Ab dem Termin gezählt: der Eintrag hier. Das Ereignis mit Name und Antworten bleibt im externen Kalender, bis du es dort löschst. Leer: Standard dieser Instanz.",
       "removedOn": "Dieser Eintrag wird am {date} entfernt. Das Ereignis bleibt im externen Kalender.",
       "deleteTitle": "Daten dieses Termins löschen?",
-      "deleteText": "Das Ereignis mit Name und Antworten wird aus dem externen Kalender gelöscht, ebenso dieser Eintrag. Der Link des Gastes funktioniert dann nicht mehr, und der Gast wird nicht informiert. Ist der Kalender nicht mehr verbunden, lösche das Ereignis dort selbst."
+      "deleteText": "Das Ereignis mit Name und Antworten wird aus dem externen Kalender gelöscht, ebenso dieser Eintrag. Der Link des Gastes funktioniert dann nicht mehr, und der Gast wird nicht informiert. Ist der Kalender nicht mehr verbunden, lösche das Ereignis dort selbst.",
+      "noFiles": "Das Formular hat Felder für Dateien. Sie funktionieren nur mit hier gespeicherten Terminen. Entferne sie zuerst."
+    },
+    "limits": {
+      "fields": "Dieser Tarif erlaubt {max} Felder neben dem Namen. Entferne oder verstecke welche oder erweitere den Tarif des Kalendereigentümers.",
+      "flows": "Dieser Tarif erlaubt {max} Felder, die nur nach bestimmten Antworten erscheinen. Zeige sie immer an oder erweitere den Tarif des Kalendereigentümers.",
+      "remote": "Dieser Tarif erlaubt {max} Buchungsseiten, die Termine nur in einem externen Kalender speichern. Speichere sie hier oder erweitere den Tarif des Kalendereigentümers.",
+      "files": "Dieser Tarif erlaubt {max} Felder für Dateien. Entferne oder verstecke welche oder erweitere den Tarif des Kalendereigentümers."
+    },
+    "duplicate": "Duplizieren",
+    "kinds": {
+      "legend": "Was können Gäste hier tun?",
+      "appointment": "Einen Termin buchen",
+      "appointmentHint": "Sie wählen eine freie Zeit in deinem Kalender.",
+      "event": "Sich für Veranstaltungen anmelden",
+      "eventHint": "Für Workshops und Kurse: Der Termin steht fest, mehrere Gäste nehmen teil."
+    },
+    "registration": {
+      "title": "Anmeldung",
+      "description": "Gilt für alle Termine dieser Seite.",
+      "calendarHint": "Die Veranstaltungen kommen aus diesem Kalender.",
+      "locationHint": "Ein Ort oder ein Videolink. Wird Gästen angezeigt.",
+      "active": "Anmeldung ist möglich",
+      "activeHint": "Ausgeschaltet ist die Seite nicht verfügbar. Bestehende Anmeldungen bleiben.",
+      "maxAttendees": "Maximale Anzahl Gäste",
+      "maxAttendeesHint": "Pro Termin. Leer lassen für keine Begrenzung.",
+      "noticeHours": "Anmeldeschluss (Stunden vorher)",
+      "noticeHoursHint": "Bei 0 ist die Anmeldung bis zum Beginn möglich.",
+      "maxDaysAhead": "Serientermine, Tage im Voraus",
+      "maxDaysAheadHint": "Wie weit im Voraus wiederkehrende Veranstaltungen angeboten werden. Einzelne werden immer angeboten.",
+      "approval": "Ich bestätige jede Anmeldung",
+      "approvalHint": "Gäste sehen die Entscheidung über ihren Link, und per E-Mail, wenn diese Instanz E-Mails verschickt.",
+      "waitlist": "Warteliste für ausgebuchte Termine",
+      "waitlistHint": "Wird ein Platz frei, rückt der nächste Gast automatisch nach.",
+      "waitlistApprovalHint": "Wird ein Platz frei, entscheidest du, wer ihn bekommt.",
+      "names": "Namen der Gäste in der Veranstaltung anzeigen",
+      "namesHint": "Für alle, die den Kalender in dieser App lesen können. Wer ihn verwaltet, sieht sie immer."
+    },
+    "dates": {
+      "add": "Termin hinzufügen",
+      "addText": "Gäste können sich dann für diese Veranstaltung anmelden. Sie sehen den Titel der Seite, nicht den der Veranstaltung.",
+      "event": "Veranstaltung",
+      "newEvent": "Neue Veranstaltung erstellen",
+      "start": "Beginn",
+      "end": "Ende",
+      "repeat": "Wiederholen",
+      "repeats": {
+        "none": "Nicht wiederholen",
+        "weekly": "Jede Woche",
+        "biweekly": "Alle zwei Wochen",
+        "monthly": "Jeden Monat"
+      },
+      "count": "Anzahl der Termine",
+      "countHint": "Leer lassen für kein Ende.",
+      "maxHint": "Leer lassen, um die {count} Plätze der Seite zu verwenden.",
+      "added": "Gäste können sich jetzt für diese Veranstaltung anmelden.",
+      "linkedElsewhere": "Für diese Veranstaltung kann man sich schon auf einer anderen Buchungsseite anmelden.",
+      "emptyTitle": "Noch keine Termine",
+      "emptyText": "Füge eine Veranstaltung aus deinem Kalender hinzu oder erstelle eine. Eine wiederkehrende bietet jeden ihrer Termine an.",
+      "none": "Es gibt keine kommenden Termine.",
+      "states": {
+        "open": "Offen",
+        "waitlist": "Ausgebucht, Warteliste offen",
+        "full": "Ausgebucht",
+        "closed": "Geschlossen",
+        "cancelled": "Abgesagt"
+      },
+      "confirmed": "Keine Anmeldungen | {count} angemeldet | {count} angemeldet",
+      "confirmedOf": "{count} von {max} Plätzen vergeben",
+      "pending": "{count} warten auf Bestätigung",
+      "waitlisted": "{count} auf der Warteliste",
+      "copyLink": "Link kopieren",
+      "cancel": "Termin absagen",
+      "manage": "Anmeldungen verwalten",
+      "truncated": "Es werden nur die ersten 200 Termine angezeigt.",
+      "events": "Veranstaltungen",
+      "eventsText": "Daraus entstehen die Termine. Zeiten änderst du im Kalender; Anmeldungen ziehen mit um.",
+      "unlimited": "Unbegrenzte Plätze",
+      "places": "{count} Platz pro Termin | {count} Plätze pro Termin",
+      "max": "Plätze ändern",
+      "unlink": "Entfernen",
+      "problems": {
+        "other_calendar": "Diese Veranstaltung wurde in einen anderen Kalender verschoben, daher ist keine Anmeldung möglich.",
+        "all_day": "Das ist ein ganztägiges Ereignis. Gib ihm eine Anfangs- und Endzeit, damit man sich anmelden kann."
+      },
+      "message": "Nachricht an die Gäste (optional)",
+      "cancelTitle": "Diesen Termin absagen?",
+      "cancelText": "Er wird aus dem Kalender gelöscht und alle Anmeldungen werden abgesagt. Gäste werden per E-Mail informiert, wenn diese Instanz E-Mails verschickt; sonst sehen sie es nur über ihren Link.",
+      "cancelDone": "Termin abgesagt.",
+      "maxTitle": "Anzahl der Plätze ändern",
+      "maxText": "Niemand verliert seinen Platz, wenn du sie senkst.",
+      "maxDone": "Plätze geändert.",
+      "unlinkTitle": "Diese Veranstaltung von der Seite entfernen?",
+      "unlinkText": "Niemand kann sich mehr dafür anmelden. Die Veranstaltung und bestehende Anmeldungen bleiben.",
+      "unlinkDone": "Veranstaltung von der Seite entfernt."
+    },
+    "registrations": {
+      "date": "Termin",
+      "allDates": "Alle Termine",
+      "emptyTitle": "Noch keine Anmeldungen",
+      "emptyText": "Hier erscheinen angemeldete Gäste mit ihren Antworten.",
+      "status": {
+        "pending": "Wartet auf deine Bestätigung",
+        "waitlisted": "Auf der Warteliste",
+        "declined": "Abgelehnt"
+      },
+      "approve": "Bestätigen",
+      "decline": "Ablehnen",
+      "decideText": "Der Gast sieht die Entscheidung und deine Nachricht über seinen Link, und per E-Mail, wenn diese Instanz E-Mails verschickt und eine Adresse angegeben wurde.",
+      "approveDone": "Anmeldung bestätigt.",
+      "declineDone": "Anmeldung abgelehnt.",
+      "conflict": "Alle Plätze dieses Termins sind vergeben, oder die Anmeldung wurde inzwischen geändert.",
+      "cancelText": "Der Platz wird frei. Der Gast wird per E-Mail informiert, wenn diese Instanz E-Mails verschickt und eine Adresse angegeben wurde; sonst gib bitte selbst Bescheid.",
+      "cancelled": "Anmeldung abgesagt.",
+      "message": "Deine Nachricht:"
     }
   },
   "webhooks": {
@@ -2980,7 +3178,8 @@
     "report": "Kalender melden",
     "cancelled": "Abgesagt",
     "tentative": "Vorläufig",
-    "link": "Mehr Informationen"
+    "link": "Mehr Informationen",
+    "registration": "Anmeldung möglich"
   },
   "branding": {
     "title": "Branding",

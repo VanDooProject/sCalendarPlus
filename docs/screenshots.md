@@ -98,6 +98,22 @@ Managers of the calendar see the appointments with the answers.
 
 A page is shared as a link or embedded with two lines of HTML.
 
+![Dates of a workshop with the number of guests for each](screenshots/booking-event-dates.png)
+
+Guests can also register for events with a fixed date: with a maximum, a waiting list and approval by the host.
+
+![Registrations with one waiting for approval](screenshots/booking-event-registrations.png)
+
+<img src="screenshots/booking-event-page-mobile.png" alt="Dates of a workshop on a phone with the places left" width="390">
+
+![Month of a club calendar on a website, one event marked for registration](screenshots/embed-calendar.png)
+
+A calendar can be embedded in a website too.
+
+![Event with ten places left and a button to request a place](screenshots/embed-calendar-event.png)
+
+Visitors register for its events without leaving the page.
+
 ## Account
 
 ![Sign-in page](screenshots/login.png)

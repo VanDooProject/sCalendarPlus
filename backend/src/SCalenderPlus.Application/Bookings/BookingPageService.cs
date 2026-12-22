@@ -14,6 +14,7 @@ using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
+using SCalenderPlus.Core.Entitlements;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.Core.Time;
 using SCalenderPlus.Core.Users;
@@ -30,6 +31,8 @@ namespace SCalenderPlus.Application.Bookings;
 /// <param name="GuestDataDays">Null: the instance's default.</param>
 /// <param name="RemoteOnly">Store appointments only in the remote calendar <paramref name="RemoteLinkId"/>.</param>
 /// <param name="BrandId">Null: the product's look.</param>
+/// <param name="Kind">Counts on create only.</param>
+/// <param name="RequiresApproval">Event pages, like <paramref name="MaxAttendees"/> and <paramref name="Waitlist"/>.</param>
 public sealed record BookingPageSettings(
     string Title,
     string TimeZone,
@@ -58,9 +61,14 @@ public sealed record BookingPageSettings(
     string? PrivacyUrl = null,
     bool RemoteOnly = false,
     Guid? RemoteLinkId = null,
-    Guid? BrandId = null);
+    Guid? BrandId = null,
+    BookingPageKind Kind = BookingPageKind.Appointment,
+    bool RequiresApproval = false,
+    int? MaxAttendees = null,
+    bool Waitlist = false);
 
-public sealed record BookingPageView(BookingPage Page, IReadOnlyList<Guid> BusyCalendarIds);
+/// <param name="Files">What fields for files take; null when the instance has no file storage.</param>
+public sealed record BookingPageView(BookingPage Page, IReadOnlyList<Guid> BusyCalendarIds, BookingFileOptions? Files);
 
 /// <summary>
 /// Booking pages of a calendar (docs/architecture/booking.md). Like share links they open the calendar to the
@@ -73,8 +81,10 @@ public sealed class BookingPageService(
     AccessFence fence,
     EventQueryService events,
     BookingEvents bookingEvents,
-    IEntitlementService entitlements,
     IOptions<BookingPrivacyOptions> privacy,
+    BookingFiles files,
+    RegistrationSeats seats,
+    IEntitlementService entitlements,
     IAuditLog audit,
     IErasureLog erasures,
     IClock clock)
@@ -107,16 +117,18 @@ public sealed class BookingPageService(
             RequireNotFrozen(calendar);
 
             var now = clock.Now();
-            var page = new BookingPage { Id = Guid.CreateVersion7(), CalendarId = calendarId, CreatedBy = actorId, CreatedAt = now, UpdatedAt = now };
+            var page = new BookingPage { Id = Guid.CreateVersion7(), Kind = settings.Kind, CalendarId = calendarId, CreatedBy = actorId, CreatedAt = now, UpdatedAt = now };
             Apply(page, settings with { Slug = settings.Slug ?? SuggestSlug(settings.Title), GuestDataDays = settings.GuestDataDays ?? privacy.Value.GuestDataDays });
             await ApplyStorageAsync(actorId, page, settings, ct).ConfigureAwait(false);
-            var busy = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], [], ct).ConfigureAwait(false);
+            var busy = await BusyCalendarsAsync(actorId, page, page.Kind == BookingPageKind.Event ? [] : settings.BusyCalendarIds ?? [], [], ct).ConfigureAwait(false);
             await db.LockAsync(calendarId, ct).ConfigureAwait(false);
             if (await db.BookingPages.CountAsync(p => p.CalendarId == calendarId, ct).ConfigureAwait(false) >= BookingPage.MaxPagesPerCalendar)
             {
                 throw BookingErrors.TooManyPages();
             }
 
+            RequireFiles(page, BookingForm.Empty);
+            await RequirePlanAsync(calendar, page, BookingForm.Empty, remoteBefore: false, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
             await ApplyBrandAsync(page, settings.BrandId, calendar, ct).ConfigureAwait(false);
             db.BookingPages.Add(page);
@@ -139,16 +151,25 @@ public sealed class BookingPageService(
             RequireNotFrozen(calendar);
 
             var before = State(page, busy);
+            var (formBefore, remoteBefore) = (page.Form, page.RemoteOnly);
             Apply(page, settings with { Slug = settings.Slug ?? page.Slug, GuestDataDays = settings.GuestDataDays ?? privacy.Value.GuestDataDays });
             await ApplyStorageAsync(actorId, page, settings, ct).ConfigureAwait(false);
+            RequireFiles(page, formBefore);
+            await RequirePlanAsync(calendar, page, formBefore, remoteBefore, ct).ConfigureAwait(false);
             await ApplyBrandAsync(page, settings.BrandId, calendar, ct).ConfigureAwait(false);
-            var updated = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], busy, ct).ConfigureAwait(false);
+            var updated = await BusyCalendarsAsync(actorId, page, page.Kind == BookingPageKind.Event ? [] : settings.BusyCalendarIds ?? [], busy, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
             db.BookingBusyCalendars.RemoveRange(busy.Except(updated));
             db.BookingBusyCalendars.AddRange(updated.Except(busy));
             page.UpdatedAt = clock.Now();
             await RecordAsync(BookingAuditActions.PageUpdated, calendar, page.Id, before, State(page, updated), ct).ConfigureAwait(false);
             await SaveAsync(ct).ConfigureAwait(false);
+            if (page.Kind == BookingPageKind.Event)
+            {
+                // More places, or no approval any more.
+                await seats.PromoteAsync(page, await db.BookingPageEvents.Where(e => e.PageId == page.Id).Select(e => e.EventId).ToListAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+            }
+
             return View(page, updated);
         }, cancellationToken);
     }
@@ -159,10 +180,15 @@ public sealed class BookingPageService(
         {
             var (page, busy, calendar) = await LoadAsync(actorId, pageId, forUpdate: true, ct).ConfigureAwait(false);
             precondition?.Invoke(View(page, busy));
-            var bookings = await db.Bookings.AsNoTracking().Where(b => b.PageId == pageId && b.EventId != null).ToDictionaryAsync(b => b.EventId!.Value, ct).ConfigureAwait(false);
+            var bookings = await db.Bookings.AsNoTracking().Where(b => b.PageId == pageId && b.EventId != null && !b.Registration).ToDictionaryAsync(b => b.EventId!.Value, ct).ConfigureAwait(false);
             foreach (var ev in await events.WithExceptionsForLifecycleAsync(bookings.Keys, ct).ConfigureAwait(false))
             {
                 await bookingEvents.RemoveGuestAsync(ev, bookings[ev.Id], ct).ConfigureAwait(false);
+            }
+
+            if (await db.BookingFiles.AnyAsync(f => f.PageId == pageId, ct).ConfigureAwait(false))
+            {
+                files.CleanUpSoon();
             }
 
             foreach (var bookingId in await db.Bookings.Where(b => b.PageId == pageId).Select(b => b.Id).ToListAsync(ct).ConfigureAwait(false))
@@ -241,7 +267,7 @@ public sealed class BookingPageService(
         return (page, await rows.Where(b => b.PageId == pageId).ToListAsync(cancellationToken).ConfigureAwait(false), calendar);
     }
 
-    private static BookingPageView View(BookingPage page, IEnumerable<BookingBusyCalendar> busy) => new(page, [.. busy.Select(b => b.CalendarId).Order()]);
+    private BookingPageView View(BookingPage page, IEnumerable<BookingBusyCalendar> busy) => new(page, [.. busy.Select(b => b.CalendarId).Order()], files.Enabled ? files.Limits : null);
 
     private static void RequireNotFrozen(Calendar calendar)
     {
@@ -273,6 +299,46 @@ public sealed class BookingPageService(
         }
 
         return [.. kept, .. added.Select(id => new BookingBusyCalendar { PageId = page.Id, CalendarId = id, AddedBy = actorId })];
+    }
+
+    private static bool IsFile(BookingField field) => field.Type == BookingFieldType.File;
+
+    /// <summary>File fields need a storage (existing ones can stay without) and appointments that are stored here.</summary>
+    private void RequireFiles(BookingPage page, BookingForm before)
+    {
+        for (var i = 0; i < page.Form.Fields.Count; i++)
+        {
+            var field = page.Form.Fields[i];
+            if (IsFile(field) && page.RemoteOnly)
+            {
+                throw Validation.Failed($"fields[{i}].type", "Pages that store appointments only in a remote calendar cannot take files.");
+            }
+
+            if (IsFile(field) && !files.Enabled && !before.Fields.Any(f => IsFile(f) && f.Key == field.Key))
+            {
+                throw Validation.Failed($"fields[{i}].type", "This instance has no file storage.");
+            }
+        }
+    }
+
+    /// <summary>The plan of the calendar's owner: complex forms and remote-only pages are paid (docs/product/plans.md).</summary>
+    private async Task RequirePlanAsync(Calendar calendar, BookingPage page, BookingForm formBefore, bool remoteBefore, CancellationToken cancellationToken)
+    {
+        var subject = await CalendarAudit.PlanSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
+        var owner = subject.BillingOwnerId;
+        var others = 0;
+        if (page.RemoteOnly && !remoteBefore)
+        {
+            await db.LockAsync(owner, cancellationToken).ConfigureAwait(false); // serializes the count of the plan subject
+            var billed = db.CalendarsBilledTo(owner);
+            others = await db.BookingPages.CountAsync(p => p.RemoteOnly && p.Id != page.Id && billed.Any(c => c.Id == p.CalendarId), cancellationToken).ConfigureAwait(false);
+        }
+
+        var (before, now) = (formBefore.Visible().Fields, page.Form.Visible().Fields);
+        await entitlements.EnsureCanSaveBookingPageAsync(
+            subject,
+            new BookingPageUsage(before.Count, now.Count, before.Count(f => f.ShowIf is not null), now.Count(f => f.ShowIf is not null), remoteBefore, page.RemoteOnly, others, before.Count(IsFile), now.Count(IsFile)),
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A new choice must be a brand of whoever pays for the calendar; one made before stays, even if the calendar has moved.</summary>
@@ -338,6 +404,10 @@ public sealed class BookingPageService(
         page.RemoteOnly,
         page.RemoteLinkId,
         page.BrandId,
+        Kind = page.Kind.ToString(),
+        page.RequiresApproval,
+        page.MaxAttendees,
+        page.Waitlist,
         Fields = page.Form.Fields.Select(f => $"{f.Key}:{BookingFieldTypes.Format(f.Type)}").ToList(),
         BusyCalendars = busy.Select(b => b.CalendarId).ToList(),
     };
@@ -369,6 +439,19 @@ public sealed class BookingPageService(
 
     private static void Apply(BookingPage page, BookingPageSettings s)
     {
+        if (page.Kind == BookingPageKind.Event)
+        {
+            // The events have the times; what only makes sense for free times gets neutral values.
+            s = s with { DurationMinutes = 60, SlotIntervalMinutes = null, BufferBeforeMinutes = 0, BufferAfterMinutes = 0, MaxPerDay = null, Hours = BookingHours.Empty, BusyCalendarIds = [], DetailsInEvent = false };
+            if (s.RemoteOnly)
+            {
+                throw Validation.Failed("remoteOnly", "Registrations for events are always stored here.");
+            }
+        }
+
+        page.RequiresApproval = page.Kind == BookingPageKind.Event && s.RequiresApproval;
+        page.MaxAttendees = page.Kind == BookingPageKind.Event && s.MaxAttendees is { } attendees ? InRange(attendees, 1, BookingPage.AttendeesLimit, "maxAttendees") : null;
+        page.Waitlist = page.Kind == BookingPageKind.Event && s.Waitlist;
         page.Title = EventService.Optional(s.Title ?? string.Empty, BookingPage.TitleMaxLength, "title") ?? throw Validation.Failed("title", "Give the page a title.");
         page.Description = EventService.Optional(s.Description ?? string.Empty, BookingPage.DescriptionMaxLength, "description");
         page.Location = EventService.Optional(s.Location ?? string.Empty, BookingPage.LocationMaxLength, "location");
@@ -527,7 +610,8 @@ public sealed class BookingPageService(
         {
             Translations = Translated(f.Translations, language, $"{path}.translations", new BookingFieldTexts(), (texts, at) => new BookingFieldTexts(
                 EventService.Optional(texts.Label ?? string.Empty, BookingField.LabelMaxLength, $"{at}.label"),
-                EventService.Optional(texts.Help ?? string.Empty, BookingField.HelpMaxLength, $"{at}.help"))),
+                EventService.Optional(texts.Help ?? string.Empty, BookingField.HelpMaxLength, $"{at}.help"),
+                f.Type == BookingFieldType.Text && f.Pattern is not null ? EventService.Optional(texts.PatternMessage ?? string.Empty, BookingField.PatternMessageMaxLength, $"{at}.patternMessage") : null)),
         };
         switch (f.Type)
         {
@@ -543,7 +627,15 @@ public sealed class BookingPageService(
                     throw Validation.Failed($"{path}.maxLength", $"Use 1 to {limit}, not less than the minimum.");
                 }
 
-                return valid with { MinLength = f.MinLength, MaxLength = f.MaxLength };
+                valid = valid with { MinLength = f.MinLength, MaxLength = f.MaxLength };
+                if (f.Type != BookingFieldType.Text || string.IsNullOrEmpty(f.Pattern))
+                {
+                    return valid;
+                }
+
+                return f.Pattern.Length <= BookingField.PatternMaxLength && !f.Pattern.Any(char.IsControl) && BookingField.TryPattern(f.Pattern) is not null
+                    ? valid with { Pattern = f.Pattern, PatternMessage = EventService.Optional(f.PatternMessage ?? string.Empty, BookingField.PatternMessageMaxLength, $"{path}.patternMessage") }
+                    : throw Validation.Failed($"{path}.pattern", $"Use a regular expression of up to {BookingField.PatternMaxLength} characters without look-around and back references.");
             case BookingFieldType.Number:
                 return f.Max < f.Min
                     ? throw Validation.Failed($"{path}.max", "The maximum must not be less than the minimum.")

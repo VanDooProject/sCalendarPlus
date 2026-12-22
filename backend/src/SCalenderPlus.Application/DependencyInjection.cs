@@ -88,6 +88,11 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<BookingFileOptions>()
+            .Bind(configuration.GetSection(BookingFileOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddSingleton<AccountEmails>();
         services.AddScoped<AccountDeletionService>();
         services.AddScoped<AccountPurgeService>();
@@ -182,9 +187,12 @@ public static class DependencyInjection
         services.AddScoped<PageBranding>();
         services.AddScoped<BookingPageService>();
         services.AddScoped<BookingService>();
+        services.AddScoped<RegistrationService>();
+        services.AddScoped<RegistrationSeats>();
         services.AddScoped<RemoteBookings>();
         services.AddScoped<BookingEvents>();
         services.AddScoped<BookingGuestData>();
+        services.AddScoped<BookingFiles>();
         services.AddSingleton<BookingEmails>();
         services.AddOptions<FeedOptions>()
             .Bind(configuration.GetSection(FeedOptions.SectionName))

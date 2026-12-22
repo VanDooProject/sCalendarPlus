@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
 import {
   mockBooking,
   mockBookingPage,
@@ -191,6 +192,47 @@ describe('flows and languages of the guest form', () => {
     await submit('booking-form')
     const answers = mockBookings.bookings.at(-1)!.booking.answers
     expect(answers.map((a) => a.text)).toEqual(expect.arrayContaining(['Sponsoring', 'Acme']))
+  })
+
+  it('uploads files while the form is filled in, and the host downloads them', async () => {
+    const plan = { key: 'plan', type: 'file', label: 'Plan', required: true, hidden: false }
+    mockBookings.pages[0]!.page = { ...mockBookingPage, fields: [plan] }
+    await mountApp('/book/first-call')
+    await pickFirstTime()
+    await type('booking-name', 'Gina Guest')
+    expect(text('booking-privacy')).toContain('Uploaded files are deleted 14 days after')
+    await submit('booking-form')
+    expect(text('booking-form')).toContain('This field is required.')
+
+    const pickFiles = async (...files: File[]) => {
+      const input = byTestId('booking-plan') as HTMLInputElement
+      Object.defineProperty(input, 'files', { value: files, configurable: true })
+      Object.defineProperty(input, 'value', { value: '', writable: true, configurable: true })
+      input.dispatchEvent(new Event('change'))
+      await until(() => !input.disabled)
+    }
+    const pdf = (name: string, size = 10) =>
+      new File([new Uint8Array(size)], name, { type: 'application/pdf' })
+    await pickFiles(pdf('a.pdf'), new File(['x'], 'b.exe'), pdf('big.pdf', 5 * 1024 * 1024 + 1))
+    // The test environment loses the names of uploaded files.
+    expect(byTestId('booking-plan-files').children).toHaveLength(1)
+    expect(text('booking-form')).toContain('b.exe is not a PDF, JPEG, PNG or WebP file.')
+    expect(text('booking-form')).toContain('big.pdf is larger than 5 MB.')
+    await pickFiles(pdf('c.pdf'))
+    await click('booking-plan-remove-0')
+    await submit('booking-form')
+    const { booking } = mockBookings.bookings.at(-1)!
+    expect(mockBookings.uploads).toHaveLength(2)
+    expect(booking.answers[0]!.files!.map((f) => f.id)).toEqual([mockBookings.uploads[1]!.token])
+
+    resetMockAuth({ signedIn: true })
+    booking.answers[0]!.files!.push({ id: 'old', name: 'old.pdf', size: 1, available: false })
+    await mountApp(`${pagePath}/appointments`)
+    await until(() => queryTestId('booking-file') !== null)
+    expect(byTestId('booking-file').getAttribute('href')).toBe(
+      `/api/v1${pagePath.replace('booking', 'booking-pages')}/bookings/${booking.id}/files/${booking.answers[0]!.files![0]!.id}`,
+    )
+    expect(text('booking-list')).toContain('old.pdf · deleted')
   })
 
   it('speaks the language of the guest', async () => {
@@ -414,6 +456,7 @@ describe('managing booking pages', () => {
   })
 
   it('deletes a page after asking', async () => {
+    mockBookings.pages.length = 1
     const { router } = await mountApp(`${pagePath}/settings`)
     await click('booking-page-delete')
     await click('booking-page-delete-confirm')
@@ -454,6 +497,31 @@ describe('appointments only in a remote calendar', () => {
     })
   })
 
+  it('offers an upgrade when the plan has no remote-only pages', async () => {
+    mockBookings.remoteCalendars = [mockRemoteCalendar]
+    server.use(
+      http.put('*/api/v1/booking-pages/:id', () =>
+        HttpResponse.json(
+          {
+            status: 402,
+            code: 'plan_limit_reached',
+            limit: { key: 'remote_booking_pages', max: 0, used: 0 },
+            plan: 'free',
+            trialEndsAt: null,
+          },
+          { status: 402, headers: { 'content-type': 'application/problem+json' } },
+        ),
+      ),
+    )
+    await mountApp(`${pagePath}/settings`)
+    await until(() => queryTestId('booking-page-storage') !== null)
+    await select('booking-page-storage', mockRemoteCalendar.id)
+    await submit('booking-page-form')
+    await until(() => queryTestId('paywall-dialog') !== null)
+    expect(text('paywall-dialog')).toContain("Remote-only booking pages aren't included")
+    expect(text('booking-page-form')).toContain('Store them here')
+  })
+
   it('stays remote-only when other settings of a disconnected page are saved', async () => {
     remotePage(null)
     await mountApp(`${pagePath}/settings`)
@@ -478,7 +546,7 @@ describe('appointments only in a remote calendar', () => {
     await submit('booking-form')
     expect(text('booking-form')).toContain('Nothing was booked')
     expect((byTestId('booking-name') as HTMLInputElement).value).toBe('Gina Guest')
-    expect(mockBookings.bookings).toHaveLength(1)
+    expect(mockBookings.bookings.filter((b) => b.pageId === mockBookingPage.id)).toHaveLength(1)
     resetDom()
 
     await mountApp('/book/first-call')
@@ -569,6 +637,6 @@ describe('data of guests', () => {
     byTestId('booking-delete-all').querySelector<HTMLElement>('[role="checkbox"]')!.click()
     await click('booking-delete-confirm')
     await until(() => document.body.textContent!.includes('No appointments yet'))
-    expect(mockBookings.bookings).toHaveLength(0)
+    expect(mockBookings.bookings.filter((b) => b.pageId === mockBookingPage.id)).toHaveLength(0)
   })
 })

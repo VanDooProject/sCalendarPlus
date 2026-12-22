@@ -53,6 +53,7 @@ export function localizePage(
       ...f,
       label: f.translations?.[locale]?.label ?? f.label,
       help: f.translations?.[locale]?.help ?? f.help,
+      patternMessage: f.translations?.[locale]?.patternMessage ?? f.patternMessage,
       options: f.options?.map((o) => ({ ...o, label: o.translations?.[locale] ?? o.label })),
     })),
   }

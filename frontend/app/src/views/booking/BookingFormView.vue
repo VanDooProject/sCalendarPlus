@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Eye, Pencil } from '@lucide/vue'
 import { UiButton, UiCheckbox, UiField, UiNativeSelect } from '@scalenderplus/ui'
@@ -11,6 +11,7 @@ import LanguageSwitch from '@/components/booking/LanguageSwitch.vue'
 import { useCurrentBookingPage, useSavePage } from '@/composables/currentBookingPage'
 import { useDraftForm } from '@/composables/draftForm'
 import {
+  canTakeFiles,
   formFromResponse,
   formRequest,
   formTexts,
@@ -55,6 +56,11 @@ watch(language, (to, from) => {
   active.value = to
   if (dirty.value) draft.value = moveForm(draft.value, from, to)
 })
+
+provide(
+  canTakeFiles,
+  computed(() => !!page.value.files && !page.value.remoteOnly),
+)
 
 const texts = computed(() => formTexts(draft.value))
 const countries = computed(() => countryOptions(locale.value))
@@ -134,7 +140,7 @@ const pane = ref<'edit' | 'preview'>('edit')
               {{ t('bookingPages.storage.answers') }}
             </p>
             <UiCheckbox
-              v-else
+              v-else-if="page.kind !== 'event'"
               v-model="draft.detailsInEvent"
               :label="t('bookingPages.fields.inEvent')"
               :description="t('bookingPages.fields.inEventHint')"
@@ -165,7 +171,7 @@ const pane = ref<'edit' | 'preview'>('edit')
         class="min-w-0 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto"
         :class="{ 'hidden xl:block': pane !== 'preview' }"
       >
-        <FormPreview :form="draft" :locale="active" :language="language" />
+        <FormPreview :files="page.files" :form="draft" :locale="active" :language="language" />
       </SettingsCard>
     </div>
   </div>
