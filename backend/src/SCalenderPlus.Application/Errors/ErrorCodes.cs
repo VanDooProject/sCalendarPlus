@@ -46,6 +46,12 @@ public static class ErrorCodes
     /// <summary>A sensitive account change (disable 2FA, new recovery codes) needs the current password or an authenticator code, and the one given is wrong.</summary>
     public const string ReauthenticationFailed = "reauthentication_failed";
 
+    /// <summary>
+    /// The change needs a confirmation, and the account has neither a password nor two-factor authentication to give
+    /// one: sign in again, then repeat it within ten minutes.
+    /// </summary>
+    public const string RecentLoginRequired = "recent_login_required";
+
     /// <summary>An email invite is used by an account whose verified email is a different address.</summary>
     public const string InviteEmailMismatch = "invite_email_mismatch";
 
@@ -61,6 +67,9 @@ public static class ErrorCodes
 
     /// <summary>The request needs outgoing email (email invite, password reset), and this instance runs with <c>Email:Enabled=false</c>.</summary>
     public const string EmailDisabled = "email_disabled";
+
+    /// <summary>The passkey or Google/Microsoft login is the account's only way to sign in and cannot be removed.</summary>
+    public const string LastSignInMethod = "last_sign_in_method";
     public const string PermissionSelfLockout = "permission_self_lockout";
     public const string CalendarFrozen = "calendar_frozen";
     public const string OverrideInvalidInTarget = "override_invalid_in_target";
@@ -133,6 +142,15 @@ public static class ErrorCodes
     /// <summary>Sign-up with an email domain that is blocked (disposable-email providers, operator blocklist); carries <c>errors.email</c>.</summary>
     public const string EmailDomainNotAllowed = "email_domain_not_allowed";
     public const string ConsentRequired = "consent_required";
+
+    /// <summary>Google or Microsoft shared no usable email address, which an account needs.</summary>
+    public const string ExternalEmailMissing = "external_email_missing";
+
+    /// <summary>An admin suspended the account; only told to who knows the password.</summary>
+    public const string AccountSuspended = "account_suspended";
+
+    /// <summary>An admin or the deployment switched the feature off (<c>feature_flags</c>).</summary>
+    public const string FeatureDisabled = "feature_disabled";
 
     // 429
     public const string RateLimited = "rate_limited";

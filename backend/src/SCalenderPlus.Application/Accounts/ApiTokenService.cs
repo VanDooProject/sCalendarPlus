@@ -123,7 +123,8 @@ public sealed class ApiTokenService(IAppDbContext db, IUserDirectory users, IAud
     /// <summary>
     /// Resolves a presented token: null when it is unknown, revoked or its account is being deleted (cancelling the
     /// deletion makes it work again). An expired token throws
-    /// <c>401 token_expired</c>, one over the plan's limit <c>402 plan_limit_reached</c>.
+    /// <c>401 token_expired</c>, one over the plan's limit <c>402 plan_limit_reached</c>,
+    /// one of a suspended account <c>403 account_suspended</c>.
     /// </summary>
     public async Task<ApiTokenIdentity?> AuthenticateAsync(string secret, CancellationToken cancellationToken = default)
     {
@@ -144,6 +145,11 @@ public sealed class ApiTokenService(IAppDbContext db, IUserDirectory users, IAud
         if (token.ExpiresAt is { } expiry && expiry <= now)
         {
             throw new AppException(ErrorCodes.TokenExpired, "This API token has expired. Create a new one.");
+        }
+
+        if (await users.AnySuspendedAsync([token.UserId], cancellationToken).ConfigureAwait(false))
+        {
+            throw new AppException(ErrorCodes.AccountSuspended, "This account is suspended. Contact support.");
         }
 
         var plan = await entitlements.GetAsync(token.UserId, cancellationToken).ConfigureAwait(false);

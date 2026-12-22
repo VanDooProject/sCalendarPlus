@@ -22,6 +22,9 @@ public sealed class AccountEmails(IOptions<AppOptions> options, IOptions<BrandOp
     /// <summary>Web app route of the new-password form: <c>?userId=…&amp;token=…</c> → <c>POST /api/v1/auth/reset-password</c>.</summary>
     public const string ResetPasswordPath = "/reset-password";
 
+    /// <summary>Web app route that finishes a Google/Microsoft login: <c>?token=…</c> → <c>POST /api/v1/auth/external/confirm</c>.</summary>
+    public const string ExternalLoginPath = "/login/external";
+
     public const string LoginPath = "/login";
 
     /// <summary>Web app route with the account's danger zone (security settings): cancel a scheduled deletion there.</summary>
@@ -77,6 +80,24 @@ public sealed class AccountEmails(IOptions<AppOptions> options, IOptions<BrandOp
                 "You already have an account",
                 [$"Hi {displayName},", $"someone tried to create a new {Brand.ProductName} account with this email address. You already have one, so just sign in.", "Forgot your password? Use the link to choose a new one. If this wasn't you, ignore this email."],
                 new EmailAction("Reset password", url));
+        return template.Render(to, displayName);
+    }
+
+    /// <summary>Proves that whoever signed in at <paramref name="provider"/> reads this mailbox; the same whether or not it has an account.</summary>
+    public EmailMessage ExternalLoginConfirmation(string to, string displayName, string locale, string provider, string token)
+    {
+        var url = new Uri(new Uri(BaseUrl, ExternalLoginPath.TrimStart('/')), "?token=" + Uri.EscapeDataString(token));
+        var template = IsGerman(locale)
+            ? new EmailTemplate(
+                Brand,
+                $"Bestätige deine Anmeldung mit {provider}",
+                [$"Hallo {displayName},", $"jemand (hoffentlich du) meldet sich bei {Brand.ProductName} mit einem {provider}-Konto an, das diese E-Mail-Adresse angibt. Bestätige, dass sie dir gehört. Öffne den Link im selben Browser, in dem du begonnen hast; er ist eine Stunde gültig.", "Wenn du das nicht warst, ignoriere diese E-Mail."],
+                new EmailAction("Anmeldung bestätigen", url))
+            : new EmailTemplate(
+                Brand,
+                $"Confirm your {provider} login",
+                [$"Hi {displayName},", $"someone (hopefully you) is signing in to {Brand.ProductName} with a {provider} account that states this email address. Confirm that it is yours. Open the link in the same browser you started in; it is valid for one hour.", "If this wasn't you, ignore this email."],
+                new EmailAction("Confirm login", url));
         return template.Render(to, displayName);
     }
 

@@ -3,9 +3,12 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Events;
@@ -13,6 +16,7 @@ using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Subscriptions;
+using SCalenderPlus.Core.Administration;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Feeds;
@@ -91,9 +95,22 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedUserAsync(Actors.OtherUser.Name, emailConfirmed: true);
         await SeedUserAsync(Actors.FreshSession.Name, emailConfirmed: true, signIn: false);
         await SeedUserAsync(Actors.Leaver.Name, emailConfirmed: true);
+        await SeedSessionAsync(Actors.FreshSession.Name);
+        await SeedPasskeyAsync(Actors.FreshSession.Name);
+        await SeedExternalLoginAsync(Actors.FreshSession.Name);
         await SeedUserAsync(Actors.TwoFactorUser.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
         await SeedUserAsync(Actors.TwoFactorPending.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled, signIn: false);
 
+        // Admin console: the role is set on the server only, never through the api.
+        await SeedUserAsync(Actors.InstanceAdmin.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
+        await SeedUserAsync(Actors.InstanceAdminWithoutTwoFactor.Name, emailConfirmed: true);
+        await SeedUserAsync("suspendable", emailConfirmed: true, signIn: false);
+        await using (var scope = Api.Services.CreateAsyncScope())
+        {
+            var admins = new[] { Actors.InstanceAdmin, Actors.InstanceAdminWithoutTwoFactor }.Select(a => Guid.Parse(Get("user:" + a.Name))).ToList();
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users
+                .Where(u => admins.Contains(u.Id)).ExecuteUpdateAsync(set => set.SetProperty(u => u.IsAdmin, true));
+        }
         await SeedApiTokenAsync("user", Actors.User.Name);
 
         // Groups (#34–#36).
@@ -172,6 +189,16 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         foreach (var name in new[] { "lions", "lions-revoked-by-admin", "lions-revoked-by-owner" })
         {
             await SeedShareLinkAsync(name, "lions");
+        }
+
+        // An abuse report about a link of its own.
+        await SeedShareLinkAsync("reported", "lions");
+        await using (var scope = Api.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AbuseReportService>()
+                .CreateAsync($"https://localhost/ical/v1/s/{Get("share-secret:reported")}.ics", AbuseReason.Spam, null, null);
+            var report = await scope.ServiceProvider.GetRequiredService<IAppDbContext>().AbuseReports.SingleAsync();
+            Set("abuse-report", report.Id.ToString());
         }
 
         foreach (var name in new[] { "lions", "lions-removed-by-admin", "lions-removed-by-owner" })
@@ -342,6 +369,35 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
 
         await db.SaveChangesAsync();
         Set("group:" + name, group.Id.ToString());
+    }
+
+    /// <summary>Another browser of the actor, without a client; resource <c>session:{actor}</c>.</summary>
+    private async Task SeedSessionAsync(string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var id = await scope.ServiceProvider.GetRequiredService<UserSessions>().StartAsync(Guid.Parse(Get("user:" + actor)), userAgent: null);
+        Set("session:" + actor, id.ToString());
+    }
+
+    /// <summary>A passkey of the actor (no usable key pair); resource <c>passkey:{actor}</c>.</summary>
+    private async Task SeedPasskeyAsync(string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var credentialId = Guid.NewGuid().ToByteArray();
+        var passkey = new UserPasskeyInfo(credentialId, [1], DateTimeOffset.UtcNow, 0, null, true, false, false, [1], [1]) { Name = actor };
+        var added = await users.AddOrUpdatePasskeyAsync((await users.FindByIdAsync(Get("user:" + actor)))!, passkey);
+        Assert.True(added.Succeeded);
+        Set("passkey:" + actor, WebEncoders.Base64UrlEncode(credentialId));
+    }
+
+    /// <summary>A Google login linked to the actor.</summary>
+    private async Task SeedExternalLoginAsync(string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var login = new UserLoginInfo("google", Guid.NewGuid().ToString("N"), "actor@gmail.com");
+        Assert.True((await users.AddLoginAsync((await users.FindByIdAsync(Get("user:" + actor)))!, login)).Succeeded);
     }
 
     private enum TwoFactorSeed
