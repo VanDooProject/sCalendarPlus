@@ -212,7 +212,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [api, worker, web]
+        image: [api, worker, web, backup]
     env:
       IMAGE: ghcr.io/vandooproject/scalenderplus-${{ matrix.image }}:ci
       TRIVY_VERSION: v0.75.0
@@ -343,15 +343,25 @@ jobs:
       - name: Install Playwright Chromium
         uses: ./.github/actions/playwright-browsers
       - run: pnpm -C e2e test:fullstack
-      # The runbook's restore drill (docs/deployment/runbook.md) with a dump like Coolify's, then a restore into the
-      # running stack; the smoke test must pass on the restored database.
+      # An encrypted backup into an S3 server (rclone's, from the same image), then the runbook's restore drill
+      # (docs/deployment/runbook.md) with the downloaded file and a restore into the running stack; the smoke test
+      # must pass on the restored database.
       - name: Backup, restore drill and restore
         run: |
           db="$(docker compose ps --quiet postgres)"
-          docker exec "$db" pg_dump --format=custom --username scal scal > backup.dmp
-          deploy/backup/drill.sh backup.dmp
+          image=ghcr.io/vandooproject/scalenderplus-backup:ci
+          docker run --rm "$image" keygen > key.txt
+          BACKUP_AGE_RECIPIENTS="$(sed -n 's/^# public key: //p' key.txt)"
+          export BACKUP_AGE_RECIPIENTS BACKUP_KEY_FILE=key.txt BACKUP_IMAGE="$image"
+          export BACKUP_S3_ENDPOINT=http://s3:9000 BACKUP_S3_BUCKET=backups BACKUP_S3_ACCESS_KEY=ci BACKUP_S3_SECRET_KEY=ci
+          docker run --detach --rm --name s3 --network scalenderplus_default --entrypoint sh "$image" \
+            -c 'mkdir -p /tmp/s3/backups && exec rclone serve s3 --addr :9000 /tmp/s3'
+          docker compose --profile with-backup up --detach --no-build --no-deps --wait --wait-timeout 120 backup
+          docker compose exec -T backup backup list
+          docker compose exec -T backup backup fetch > backup.dmp.age
+          deploy/backup/drill.sh backup.dmp.age
           docker compose stop api worker
-          deploy/backup/restore.sh backup.dmp "$db" --yes
+          deploy/backup/restore.sh backup.dmp.age "$db" --yes
           docker compose up --detach --no-build --wait --wait-timeout 180
           pnpm -C e2e exec playwright test --project=fullstack smoke
       - name: Compose logs

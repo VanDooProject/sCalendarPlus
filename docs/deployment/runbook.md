@@ -14,49 +14,53 @@ export DB=<database-uuid>      # Coolify → database → the host in "Postgres 
 | Is it up? | `https://<app>/health/ready` (database reachable, schema current), Actions → `uptime` |
 | Logs | Coolify → resource → *Logs* (`api`, `worker`, `web`, `migrate`), JSON lines; errors carry the `traceId` that the user sees in an error response |
 | Deployed version | Coolify → resource → *Environment Variables* → `IMAGE_TAG` |
-| Backups on the server | `/data/coolify/backups/databases/<team>/<database>/pg-dump-scal-<unix time>-<id>.dmp` |
-| Backups off-site | the S3 bucket, same path without the leading `/` |
+| Backups | the S3 bucket: `scalenderplus/{recent,weekly,monthly}/<UTC time>.dmp.age`, encrypted |
+| `$BACKUP` | the backup container: `backup-<resource uuid>` |
+| Private backup key | password manager, not on the server |
 | Database shell | `docker exec -it $DB psql -U scal scal` |
 
 ## 2. Incidents
 
 | Symptom | Check | Do |
 |---|---|---|
-| `/health/ready` is 503, `/health/live` is 200 | `docker exec $DB pg_isready`; disk space (`df -h`); logs of `api` | Start the database. If the disk is full: delete old local backups and images (`docker image prune`), then start it. |
+| `/health/ready` is 503, `/health/live` is 200 | `docker exec $DB pg_isready`; disk space (`df -h`); logs of `api` | Start the database. If the disk is full: delete old images (`docker image prune`), then start it. |
 | 502 or a timeout from the proxy | Are `web` and `api` healthy in Coolify? | *Restart* the resource. If it broke with a deployment: roll back. |
 | A deployment failed in `migrate` | Log of `migrate` | The previous containers keep running. Fix forward with a new release; never edit the migration history by hand. |
 | Errors since a release | Logs by `traceId` | Roll back: set `IMAGE_TAG` to the previous version → *Redeploy*. Migrations are expand/contract, so the previous version works with the new schema. |
 | Emails or other background work is late | Log of `worker`; `SELECT type, count(*) AS queued, count(dead_at) AS given_up, min(run_at) FROM jobs GROUP BY 1;` | *Restart* `worker`. Interrupted jobs run again when their lease (5 min) ends; `last_error` tells why jobs were given up. |
-| Data was lost or damaged | When did it start? | §3. First press *Backup now*, so today's state is kept too. |
+| Data was lost or damaged | When did it start? | §3. First run `docker exec $BACKUP backup now`, so today's state is kept too. |
 
 ## 3. Restore
 
 Everything written after the backup is lost: at most 6 hours with the schedule of [coolify.md §12](coolify.md#12-production-on-coolify). `deploy/backup/restore.sh` restores next to the live database, checks the result, and then swaps the two by renaming. The replaced database stays until you drop it.
 
-1. Get the dump. The newest one on the server:
+1. Get the backup (`backup list` shows all; `backup fetch <path>` takes a given one instead of the newest):
 
     ```sh
-    ls -lt /data/coolify/backups/databases/*/*/pg-dump-scal-*.dmp | head
+    docker exec "$BACKUP" backup fetch > backup.dmp.age
     ```
 
-    From the bucket, if the server is gone (use a read-only key; `aws s3 ls --recursive` with the same options lists the files):
+    If the server is gone, on any machine with the bucket's settings in a file `backup.env` (`BACKUP_S3_…` as in coolify.md §12):
 
     ```sh
-    docker run --rm -v "$PWD:/w" -w /w -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY amazon/aws-cli \
-      --endpoint-url https://<s3-endpoint> s3 cp "s3://<bucket>/<path>.dmp" backup.dmp
+    docker run --rm --env-file backup.env ghcr.io/vandooproject/scalenderplus-backup:latest fetch > backup.dmp.age
     ```
 
 2. If the server is new: create the database and the application as in [coolify.md §12](coolify.md#12-production-on-coolify), but don't deploy the application yet.
 3. Coolify → application → *Stop*, so nothing writes any more.
-4. Restore. The script shows the last migration, row counts and the newest audit entry of the backup, then asks for the database name:
+4. Restore. The script shows the last migration, row counts and the newest audit entry of the backup, then asks for the database name. The private key is needed only for this step, so delete the file from the server afterwards:
 
     ```sh
-    deploy/backup/restore.sh backup.dmp "$DB"
+    export BACKUP_KEY_FILE=scalenderplus-backup.key
+    deploy/backup/restore.sh backup.dmp.age "$DB"
     ```
 
 5. Coolify → application → *Deploy*. `migrate` brings an older backup up to the current schema.
 6. Check `https://<app>/health/ready`, sign in, open a calendar.
-7. Queued emails come back with the backup, so some may be sent a second time. Accounts deleted after the backup come back too: delete them again (deletions are in the replaced database: `SELECT at, resource_id FROM audit_events WHERE resource_type = 'user' AND action LIKE '%delete%' ORDER BY at DESC;`, after `ALTER DATABASE … WITH ALLOW_CONNECTIONS true`).
+7. Queued emails come back with the backup, so some may be sent a second time.
+   Data that was deleted for good after the backup is deleted again: the script copies the list of deletions from the replaced database, and `migrate` works it off. Two exceptions:
+   - The live database is lost and you restore an older backup than the newest: pass the newest one too, `ERASURES_FROM=newest.dmp.age deploy/backup/restore.sh …`. Deletions after the newest backup are not known to anyone; repeat them when people ask again.
+   - The script says that the backup is older than the table `erasures`: after the deploy, run the command it printed, then `docker exec <api container> dotnet SCalenderPlus.Api.dll reapply-erasures`.
 8. When everything works, drop the replaced database with the command that the script printed.
 
 To undo the swap: stop the application, then in `docker exec -it $DB psql -U scal template1`:
@@ -74,10 +78,10 @@ Before the public beta, then every three months, and after changing the PostgreS
 1. Throwaway restore: restores a dump into a temporary PostgreSQL, migrates it with the production release and starts the api on it. No environment is touched and the containers have no way out to the internet.
 
     ```sh
-    IMAGE_TAG=<version in production> deploy/backup/drill.sh backup.dmp
+    IMAGE_TAG=<version in production> BACKUP_KEY_FILE=scalenderplus-backup.key deploy/backup/drill.sh backup.dmp.age
     ```
 
-    It must end with `RESTORE DRILL PASSED`. Use a dump **downloaded from the bucket** (§3 step 1): that also proves the off-site copy and its credentials.
+    It must end with `RESTORE DRILL PASSED`. Use a backup **from the bucket** (§3 step 1) and the private key from your password manager: that also proves the off-site copy, its credentials and the key.
 2. Restore into staging: §3 with staging's database, then from any machine:
 
     ```sh
@@ -92,7 +96,7 @@ Before the public beta, then every three months, and after changing the PostgreS
 |---|---|---|---|
 | – | – | – | no drill on production data yet |
 
-CI runs both scripts on every change of the images (`e2e (fullstack)` in `ci.yml`), so they work with the current schema. That doesn't replace the drill: only the drill tests your bucket, credentials and data size.
+CI runs both scripts on every change of the images (`e2e (fullstack)` in `ci.yml`), so they work with the current schema. That doesn't replace the drill: only the drill tests your bucket, credentials, key and data size.
 
 ## 5. Secrets
 
@@ -100,8 +104,9 @@ CI runs both scripts on every change of the images (`e2e (fullstack)` in `ci.yml
 |---|---|
 | Database password | `docker exec -it $DB psql -U scal scal -c '\password scal'`; then change it in Coolify on the database and in `DATABASE_URL` of the application → *Redeploy*. Requests fail between the two steps. |
 | SMTP password | Create the new one at the provider, set `SMTP_PASSWORD`, *Redeploy*, delete the old one. |
-| S3 key of the backups | Coolify → *S3 Storages*: new key, *Validate connection*, *Backup now*; then delete the old key. |
+| S3 key of the backups | Create a new key at the provider, set `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET_KEY`, *Redeploy*, `docker exec $BACKUP backup now`, delete the old key. |
+| Backup key pair | `backup keygen`, replace `BACKUP_AGE_RECIPIENTS`, *Redeploy*. Existing backups still need the old private key: keep it until they have expired. |
 | `PRODUCTION_COOLIFY_TOKEN` | Coolify → *Keys & Tokens*: new token, replace the GitHub secret, delete the old token. |
 | Cookie and link signing keys (`data_protection_keys`) | They rotate every 90 days by themselves. If they leaked (also with a stolen backup, which contains them): stop the application, `DELETE FROM data_protection_keys;`, *Deploy*. Everyone is signed out, and confirmation and reset links that were already sent stop working. |
 
-A leaked backup is a personal data breach: it holds every calendar, email address, password hash and the signing keys. Rotate the signing keys, and assess the duty to notify the authority within 72 hours (GDPR Art. 33).
+A leaked backup that someone can decrypt (or a leaked plain dump) is a personal data breach: it holds every calendar, email address, password hash and the signing keys. Rotate the signing keys, and assess the duty to notify the authority within 72 hours (GDPR Art. 33).

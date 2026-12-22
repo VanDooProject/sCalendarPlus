@@ -3,14 +3,15 @@
 # throwaway PostgreSQL, migrates it with the given release and starts the api on it. Everything is removed at the end.
 # The containers have no port on the host and no way out to the internet, so nothing is mailed or called.
 #
-#   IMAGE_TAG=1.2.3 deploy/backup/drill.sh <dump-file>
+#   IMAGE_TAG=1.2.3 [BACKUP_KEY_FILE=key.txt] deploy/backup/drill.sh <dump-file>
 #
 #   IMAGE_TAG       release to test with (default: latest)
 #   IMAGE_PREFIX    default ghcr.io/vandooproject
 #   POSTGRES_IMAGE  default postgres:17-alpine
+#   BACKUP_KEY_FILE private key for an encrypted backup (.age)
 set -euo pipefail
 
-[ $# -eq 1 ] || { sed -n '6,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[ $# -eq 1 ] || { sed -n '6,11p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd)"
 api_image="${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-api:${IMAGE_TAG:-latest}"
 name="scal-drill-$$"

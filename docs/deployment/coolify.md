@@ -6,12 +6,13 @@ Target: a self-managed [Coolify](https://coolify.io) v4 instance (Docker + Traef
 
 | Coolify resource | Image | Domain | Notes |
 |---|---|---|---|
-| **PostgreSQL 17** | Coolify-managed database (`postgres:17-alpine`) | internal only | Coolify scheduled backups to S3. |
+| **PostgreSQL 17** | Coolify-managed database (`postgres:17-alpine`) | internal only | Backed up by `backup` (§8). |
 | **sCalenderPlus stack** (Docker Compose resource) | [`deploy/coolify/docker-compose.yml`](../../deploy/coolify/docker-compose.yml) | | Services below; published images only (§11). |
 | └ `migrate` | `scalenderplus-api` with `migrate` command | – | One-shot, must succeed before api/worker start. |
 | └ `api` | `scalenderplus-api` | internal (proxied by `web`) | Port 8080. |
 | └ `worker` | `scalenderplus-worker` | – | No public port; health on 8081 internal. |
 | └ `web` | `scalenderplus-web` (Caddy + SPA) | `app.example.com` | Port 8080 (non-root). Proxies `/api`, `/ical`, `/dav`, `/.well-known`, `/health`, `/openapi` to `api:8080`. |
+| └ `backup` | `scalenderplus-backup` (pg_dump, age, rclone) | internal only | Encrypted backups to S3 (§8); idle without `BACKUP_S3_BUCKET`. |
 | **Landing** (separate resource) | `scalenderplus-landing` (Caddy, static) | `www.example.com`, apex redirect | Deployed independently (marketing changes don't redeploy the app). |
 
 Environments: **staging** (deployed by GitHub Actions after every green push to `main`, image tag `main-<sha>`, see §11) and **production** (deployed by GitHub Actions on every release `vX.Y.Z`, see §12), each a separate Coolify environment with its own database.
@@ -43,7 +44,7 @@ Chiseled images have no shell/curl, so container health checks for api/worker us
 | `web` | web image | `depends_on: api: service_healthy`; healthcheck `wget http://127.0.0.1:8080/healthz`; published on `127.0.0.1:${WEB_PORT:-8080}` only (Traefik reaches the container port directly). |
 | `postgres` | `postgres:17-alpine`, volume `postgres-data` | Only with `--profile with-db` (self-hosting, local, CI). Coolify uses a Coolify-managed database instead. |
 
-Images are `${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-{api,worker,web}:${IMAGE_TAG:-local}`. The services also have `build:` sections: `up` pulls the tag and builds from the checkout only when it cannot be pulled (e.g. the default `local`). All app containers run `read_only` with a `tmpfs` `/tmp`, `cap_drop: [ALL]` and `no-new-privileges`. Environment shared by `migrate`, `api` and `worker`: `ConnectionStrings__Default` from `DATABASE_URL` (default: the bundled `postgres`), `App__PublicBaseUrl` from `APP_URL`, JSON console logs; `api` sets `Database__AutoMigrate=false`.
+Images are `${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-{api,worker,web,backup}:${IMAGE_TAG:-local}`. The services also have `build:` sections: `up` pulls the tag and builds from the checkout only when it cannot be pulled (e.g. the default `local`). All app containers run `read_only` with a `tmpfs` `/tmp`, `cap_drop: [ALL]` and `no-new-privileges`. Environment shared by `migrate`, `api` and `worker`: `ConnectionStrings__Default` from `DATABASE_URL` (default: the bundled `postgres`), `App__PublicBaseUrl` from `APP_URL`, JSON console logs; `api` sets `Database__AutoMigrate=false`.
 
 ```sh
 # Self-hosting / local / CI: bundled PostgreSQL
@@ -124,10 +125,14 @@ Health responses contain no secrets: only the overall status and each check's na
 
 ## 8. Backups and restore
 
-- Coolify scheduled Postgres backups (`pg_dump --format=custom`), uploaded to S3-compatible storage at a **different provider/region** (e.g. Hetzner Object Storage / Backblaze B2 EU), encrypted at rest. Coolify's retention is a number of days per schedule, not "daily/weekly/monthly", so production has three schedules (§12 step 3): every 6 h kept 7 days, weekly kept 28 days, monthly kept 180 days.
+- The service `backup` dumps the database every 6 hours, **encrypts the dump with [age](https://github.com/FiloSottile/age) before upload** and stores it in S3-compatible storage at a different provider or region. The server only has the public key: neither the server nor the bucket's provider can read a backup. Without a key it refuses to upload.
+- Why not Coolify's scheduled backups: they upload plain dumps ([docs](https://coolify.io/docs/databases/backups)), and not every provider encrypts by default ([Hetzner doesn't](https://docs.hetzner.com/storage/object-storage/faq/general/)).
+- Kept: every backup 7 days, one per week 28 days, one per month `BACKUP_KEEP_DAYS` (default **180**). Old ones are only deleted after a successful backup.
+- The container turns unhealthy when the last good backup is more than two intervals old, and Coolify shows the resource as degraded.
+- **Losing the private key means losing all backups.** Keep it in two places that are not the server. `BACKUP_AGE_RECIPIENTS` takes several public keys, separated by spaces; each private key alone can restore.
 - Additionally WAL archiving / PITR (e.g. via `pgBackRest` sidecar) once paying customers exist (target RPO 15 min, RTO 2 h).
 - Restore and drill: [runbook.md §3–4](runbook.md#3-restore) with [`deploy/backup/restore.sh`](../../deploy/backup/restore.sh) (restore next to the live database, check, swap) and [`deploy/backup/drill.sh`](../../deploy/backup/drill.sh) (throwaway restore + migrate + api start). **Drill before the public beta**, then quarterly. CI runs both scripts against the compose stack.
-- GDPR: deleted accounts disappear from backups by rotation (≤ 6 months); documented in privacy policy.
+- GDPR: data deleted for good stays in the backups until they expire, at most `BACKUP_KEEP_DAYS` plus the time the bucket keeps old versions (§12 step 2). The privacy policy must state that period. A restore carries the list of final deletions (table `erasures`) over, so that the deleted data is removed again; `RETENTION_ERASURE_DAYS` (default 210) must stay longer than the oldest backup.
 
 ## 9. Operations
 
@@ -143,12 +148,12 @@ Health responses contain no secrets: only the overall status and each check's na
 
 ## 11. Staging on Coolify (step by step)
 
-Written against Coolify **v4.3.23** (single server with Traefik v3.6 and Docker Compose v5; resources from GitHub through a Coolify GitHub App). Pipeline: a push to `main` → `ci` green → [`images.yml`](../../.github/workflows/images.yml) publishes `ghcr.io/vandooproject/scalenderplus-{api,worker,web}:main-<sha>` and `:main` (multi-arch) → job `deploy-staging` runs [`.github/scripts/coolify-deploy.sh`](../../.github/scripts/coolify-deploy.sh): pin `IMAGE_TAG=main-<sha>` on the Coolify resource (API, needs a token with `write`), trigger the deploy webhook (`POST /api/v1/deploy?uuid=…`), follow the Coolify deployment until `finished` (needs `read`), then poll `https://<STAGING_URL>/health/ready` until it returns 200. Missing secrets/variables skip the corresponding part with a notice instead of failing.
+Written against Coolify **v4.3.23** (single server with Traefik v3.6 and Docker Compose v5; resources from GitHub through a Coolify GitHub App). Pipeline: a push to `main` → `ci` green → [`images.yml`](../../.github/workflows/images.yml) publishes `ghcr.io/vandooproject/scalenderplus-{api,worker,web,backup}:main-<sha>` and `:main` (multi-arch) → job `deploy-staging` runs [`.github/scripts/coolify-deploy.sh`](../../.github/scripts/coolify-deploy.sh): pin `IMAGE_TAG=main-<sha>` on the Coolify resource (API, needs a token with `write`), trigger the deploy webhook (`POST /api/v1/deploy?uuid=…`), follow the Coolify deployment until `finished` (needs `read`), then poll `https://<STAGING_URL>/health/ready` until it returns 200. Missing secrets/variables skip the corresponding part with a notice instead of failing.
 
-1. **Images reachable.** After the first `images.yml` run, make the GHCR packages `scalenderplus-api`, `scalenderplus-worker` and `scalenderplus-web` public (GitHub → Packages → package settings → *Change visibility*). Private alternative: on the Coolify server run `docker login ghcr.io` with a token that has `read:packages`.
+1. **Images reachable.** After the first `images.yml` run, make the GHCR packages `scalenderplus-api`, `scalenderplus-worker`, `scalenderplus-web` and `scalenderplus-backup` public (GitHub → Packages → package settings → *Change visibility*). Private alternative: on the Coolify server run `docker login ghcr.io` with a token that has `read:packages`.
 2. **Project and environment.** Coolify → *Projects* → *+ Add* `scalenderplus`; it gets the environment `production`; add an environment `staging` (production: §12).
 3. **Database.** In `staging`: *+ New* → *Databases* → **PostgreSQL** (image `postgres:17-alpine`, same major as CI and the bundled database). Set user `scal`, database `scal` and a generated password; leave *Make it publicly available* off; *Start*. The *Postgres URL (internal)* has the form `postgres://scal:<password>@<database-uuid>:5432/scal`. Npgsql does not accept URLs, so translate it into a connection string for step 6: `Host=<database-uuid>;Port=5432;Database=scal;Username=scal;Password=<password>;Maximum Pool Size=50`.
-4. **Backups.** Coolify → *S3 Storages* → add an S3-compatible bucket at a different provider/region (see §8), *Validate connection*. Database → *Backups* → *+ Add* scheduled backup: frequency `0 */6 * * *` for production (staging: daily, e.g. `0 3 * * *`), enable *Save to S3*, set retention (production: §8; staging: 7 days). Run *Backup now* once and test a restore (§8 restore drill).
+4. **Backups.** Coolify → *S3 Storages* → add an S3-compatible bucket at a different provider/region (see §8), *Validate connection*. Database → *Backups* → *+ Add* scheduled backup: frequency daily, e.g. `0 3 * * *`, enable *Save to S3*, set retention to 7 days. This is only for staging, which must not hold real data: these backups are not encrypted (§8). Production: §12 step 3.
 5. **Application.** In `staging`: *+ New* → *Private Repository (with GitHub App)* (the existing Coolify GitHub App with access to `VanDooProject/sCalenderPlus`; *Public Repository* also works for the public repo) → repository `VanDooProject/sCalenderPlus`, branch `main`, **Build Pack: Docker Compose**, *Base Directory* `/`, *Docker Compose Location* `/deploy/coolify/docker-compose.yml` → *Continue*. Coolify reads the compose file from git but only pulls images (there are no `build:` sections). Then in the resource:
     - *Configuration → Advanced*: turn **Auto Deploy off** (GitHub Actions triggers the deployment once the images exist; a Coolify deploy on push would run before they are published) and turn **Connect To Predefined Network on** (the stack must reach the Coolify-managed database on the `coolify` network).
     - *Domains for web*: `https://staging.example.com:8080` (the `:8080` is the container port Traefik routes to, not a public port). Leave the other services without a domain. Point the DNS record (or Cloudflare tunnel route) for the host at the server; Traefik obtains the Let's Encrypt certificate.
@@ -178,16 +183,14 @@ Rollback: set `IMAGE_TAG` to an earlier `main-<sha>` in Coolify and *Redeploy* (
 Same as staging (§11) with these differences. Pipeline: merging the release PR → `release-please.yml` publishes the images `X.Y.Z` → job `deploy-production` pins `IMAGE_TAG=X.Y.Z` on the production resource, deploys it and waits for `https://<PRODUCTION_URL>/health/ready`. Without the secrets of step 5 the job skips the deployment with a notice.
 
 1. **Database.** Environment `production` → PostgreSQL as in §11 step 3, with its own password. Never share a database with staging.
-2. **Bucket.** At another provider or region than the server: private, encrypted at rest, versioning or object lock on (so that a stolen key cannot erase the backups). Give Coolify a key for this bucket only.
-3. **Backups.** Database → *Backups* → three schedules, each with *Save to S3*:
+2. **Bucket.** At another provider or region than the server, private, with an access key for this bucket only. Turn on versioning, so that a stolen key cannot erase the backups, with a lifecycle rule that removes old versions after 14 days. Otherwise expired backups stay forever.
+3. **Backups.** Create the key pair on your own computer, not on the server:
 
-    | Frequency | Keep in S3 | Keep on the server |
-    |---|---|---|
-    | `0 */6 * * *` | 7 days | 2 days |
-    | `30 1 * * 0` | 28 days | 1 backup |
-    | `30 2 1 * *` | 180 days | 1 backup |
+    ```sh
+    docker run --rm ghcr.io/vandooproject/scalenderplus-backup:latest keygen > scalenderplus-backup.key
+    ```
 
-    Turn on Coolify's notifications for failed backups (*Notifications*), press *Backup now*, and run the [restore drill](runbook.md#4-restore-drill) with the file from the bucket.
+    Store the file in your password manager and in a second place. Then set on the application (step 4): `BACKUP_AGE_RECIPIENTS` (the `age1…` value from the file), `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION` (if the provider needs it), `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`. The first backup starts with the deployment. Afterwards run the [restore drill](runbook.md#4-restore-drill) with the file from the bucket. Leave Coolify's own scheduled backups off, or at least without *Save to S3*.
 4. **Application.** §11 steps 5–8 with the production domain and `IMAGE_TAG` = the released version (never `main`), `APP_ENVIRONMENT=production`, `EMAIL_ENABLED=true` and the `SMTP_*` settings. Without email nobody can reset a password.
 5. **GitHub.** Environment `production` (*Settings → Environments*; add yourself as required reviewer to approve each deployment): secrets `PRODUCTION_COOLIFY_WEBHOOK_URL` (deploy webhook of the production resource) and `PRODUCTION_COOLIFY_TOKEN` (permissions as in §11 step 9). Their names differ from staging's on purpose, so a release can never deploy to the staging resource by falling back to a repository secret.
 6. **Monitoring.** Repository *variable* `PRODUCTION_URL` (host name; on the repository, not only on the environment, because `uptime.yml` reads it too). GitHub starts scheduled runs late at times and disables them after 60 days without activity, so also point an external monitor at `https://<app>/health/ready` (1–5 min interval, alert after 2 failures).

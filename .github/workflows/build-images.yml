@@ -1,4 +1,4 @@
-# Reusable workflow: build and push the multi-arch (linux/amd64 + linux/arm64) images api, worker and web
+# Reusable workflow: build and push the multi-arch (linux/amd64 + linux/arm64) images api, worker, web and backup
 # to GHCR. Called by release-please.yml (release tags X.Y.Z, X.Y, latest) and images.yml (main, main-<sha>).
 # See docs/development/workflow.md §4 and docs/deployment/coolify.md §2.
 name: build-images
@@ -45,6 +45,8 @@ jobs:
             description: sCalenderPlus background worker (jobs, emails, imports)
           - image: web
             description: sCalenderPlus web app (Caddy serving the SPA and proxying the api)
+          - image: backup
+            description: sCalenderPlus encrypted database backups to S3
     steps:
       - uses: actions/checkout@v7
         with:

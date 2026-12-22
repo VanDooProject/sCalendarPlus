@@ -20,6 +20,9 @@
 #                    invites by link only) | true (real delivery via SMTP_*)
 #   SMTP_HOST, SMTP_FROM, SMTP_PORT (587), SMTP_SECURITY (Auto), SMTP_USER, SMTP_PASSWORD
 #                    only with EMAIL_ENABLED=true (SMTP_HOST and SMTP_FROM then required by the worker)
+#   BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY, BACKUP_S3_SECRET_KEY, BACKUP_AGE_RECIPIENTS
+#                    encrypted backups (production): bucket and public age key(s), separated by spaces
+#   BACKUP_S3_REGION, BACKUP_S3_PREFIX (scalenderplus), BACKUP_INTERVAL_HOURS (6), BACKUP_KEEP_DAYS (180)
 #   API_UPSTREAM     optional, default api-${COOLIFY_RESOURCE_UUID}:8080 – the api container name, unique
 #                    on the shared `coolify` network (the bare service name `api` may resolve to another
 #                    stack's api there). Coolify sets COOLIFY_RESOURCE_UUID itself.
@@ -122,3 +125,26 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+
+  # Encrypted off-site backups (docs/deployment/coolify.md §8); idle until BACKUP_S3_BUCKET is set.
+  backup:
+    image: ${IMAGE_PREFIX:-ghcr.io/vandooproject}/scalenderplus-backup:${IMAGE_TAG:-main}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?}
+      BACKUP_AGE_RECIPIENTS: ${BACKUP_AGE_RECIPIENTS:-}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-scalenderplus}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-6}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-180}
+    init: true
+    volumes:
+      - backup-work:/backup # the encrypted dump during an upload, and when the last one succeeded
+    restart: unless-stopped
+    <<: *hardening
+
+volumes:
+  backup-work:
