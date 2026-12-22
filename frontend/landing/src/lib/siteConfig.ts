@@ -95,7 +95,7 @@ export function resolveSiteConfig(
   if (supportEmail !== null && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(supportEmail)) {
     throw new Error(`VITE_SUPPORT_EMAIL must be an email address, got "${supportEmail}"`)
   }
-  const botUserAgent = value(env.VITE_BOT_USER_AGENT) ?? `sCalenderPlusBot/1.0 (+${siteUrl}/bot)`
+  const botUserAgent = value(env.VITE_BOT_USER_AGENT) ?? `sCalendarPlusBot/1.0 (+${siteUrl}/bot)`
   if (!/^[A-Za-z][\w.-]*\/\S+/.test(botUserAgent)) {
     throw new Error(`VITE_BOT_USER_AGENT must start with "<Name>/<version>", got "${botUserAgent}"`)
   }
@@ -114,5 +114,5 @@ export function resolveSiteConfig(
   }
 }
 
-/** The robots.txt token of the bot: its user agent's product name (`sCalenderPlusBot`). */
+/** The robots.txt token of the bot: its user agent's product name (`sCalendarPlusBot`). */
 export const botToken = (userAgent: string) => userAgent.split('/')[0]!

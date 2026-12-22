@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { botToken, resolveSiteConfig } from '@/lib/siteConfig'
 
-const edition = { id: 'standard', brand: { name: 'sCalenderPlus', hue: 268 } }
+const edition = { id: 'standard', brand: { name: 'sCalendarPlus', hue: 268 } }
 
 describe('resolveSiteConfig', () => {
   it('uses the edition defaults and placeholder origins without settings', () => {
@@ -9,14 +9,14 @@ describe('resolveSiteConfig', () => {
       edition: 'standard',
       siteUrl: 'https://www.example.com',
       appUrl: 'https://app.example.com',
-      brandName: 'sCalenderPlus',
+      brandName: 'sCalendarPlus',
       brandHue: 268,
       supportEmail: null,
       imprintUrl: null,
       privacyUrl: null,
       termsUrl: null,
       dpaUrl: null,
-      botUserAgent: 'sCalenderPlusBot/1.0 (+https://www.example.com/bot)',
+      botUserAgent: 'sCalendarPlusBot/1.0 (+https://www.example.com/bot)',
     })
   })
 
@@ -43,7 +43,7 @@ describe('resolveSiteConfig', () => {
       imprintUrl: 'https://club.example/imprint',
       privacyUrl: null,
       dpaUrl: 'https://club.example/dpa.pdf',
-      botUserAgent: 'sCalenderPlusBot/1.0 (+https://www.club.example/bot)',
+      botUserAgent: 'sCalendarPlusBot/1.0 (+https://www.club.example/bot)',
     })
   })
 
@@ -62,6 +62,6 @@ describe('resolveSiteConfig', () => {
   })
 
   it('names the bot by its user agent product token', () => {
-    expect(botToken('sCalenderPlusBot/1.0 (+https://www.example.com/bot)')).toBe('sCalenderPlusBot')
+    expect(botToken('sCalendarPlusBot/1.0 (+https://www.example.com/bot)')).toBe('sCalendarPlusBot')
   })
 })

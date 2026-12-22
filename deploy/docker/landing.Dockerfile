@@ -1,4 +1,4 @@
-# sCalenderPlus landing image: Caddy serving the prerendered marketing site (frontend/landing, vite-ssg).
+# sCalendarPlus landing image: Caddy serving the prerendered marketing site (frontend/landing, vite-ssg).
 # Build context: repository root. EDITION selects the build-time edition (frontend/landing/src/editions):
 #   docker build -f deploy/docker/landing.Dockerfile -t scalenderplus-landing .
 #   docker build -f deploy/docker/landing.Dockerfile --build-arg EDITION=poly -t scalenderplus-poly-landing .
@@ -70,8 +70,8 @@ ARG VERSION=0.0.0-dev
 ARG REVISION=unknown
 ARG EDITION
 LABEL org.opencontainers.image.title="${SCAL_LANDING_IMAGE}" \
-      org.opencontainers.image.description="sCalenderPlus landing page (Caddy serving the prerendered marketing site)" \
-      org.opencontainers.image.source="https://github.com/VanDooProject/sCalenderPlus" \
+      org.opencontainers.image.description="sCalendarPlus landing page (Caddy serving the prerendered marketing site)" \
+      org.opencontainers.image.source="https://github.com/VanDooProject/sCalendarPlus" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}" \
       org.vandooproject.scalenderplus.edition="${EDITION}"

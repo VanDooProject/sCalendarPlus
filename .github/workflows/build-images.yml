@@ -43,24 +43,24 @@ jobs:
       matrix:
         include:
           - image: api
-            description: sCalenderPlus REST API, iCal feeds and the one-shot migrate command
+            description: sCalendarPlus REST API, iCal feeds and the one-shot migrate command
           - image: worker
-            description: sCalenderPlus background worker (jobs, emails, imports)
+            description: sCalendarPlus background worker (jobs, emails, imports)
           - image: web
-            description: sCalenderPlus web app (Caddy serving the SPA and proxying the api)
+            description: sCalendarPlus web app (Caddy serving the SPA and proxying the api)
           - image: poly-web
             dockerfile: web
             edition: poly
-            description: sCalenderPlus web app, poly edition (Caddy serving the SPA and proxying the api)
+            description: sCalendarPlus web app, poly edition (Caddy serving the SPA and proxying the api)
           - image: landing
-            description: sCalenderPlus landing page (Caddy serving the prerendered marketing site)
+            description: sCalendarPlus landing page (Caddy serving the prerendered marketing site)
             site-url: ${{ vars.LANDING_SITE_URL }}
             app-url: ${{ vars.LANDING_APP_URL }}
             support-email: ${{ vars.LANDING_SUPPORT_EMAIL }}
           - image: poly-landing
             dockerfile: landing
             edition: poly
-            description: sCalenderPlus landing page, poly edition (Caddy serving the prerendered marketing site)
+            description: sCalendarPlus landing page, poly edition (Caddy serving the prerendered marketing site)
             site-url: ${{ vars.POLY_LANDING_SITE_URL }}
             app-url: ${{ vars.POLY_LANDING_APP_URL }}
             support-email: ${{ vars.POLY_LANDING_SUPPORT_EMAIL }}

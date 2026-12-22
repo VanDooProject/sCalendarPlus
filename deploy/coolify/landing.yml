@@ -1,5 +1,5 @@
 # Coolify resource for the landing page (docs/deployment/coolify.md §13): a separate Docker Compose
-# resource next to the sCalenderPlus stack, so marketing changes never redeploy the app. Published images
+# resource next to the sCalendarPlus stack, so marketing changes never redeploy the app. Published images
 # only; the site settings (URLs, contact) are baked in at build time (build-images.yml, repository
 # variables LANDING_* / POLY_LANDING_*). Domain: `https://www.example.com:8080` on the `landing` service.
 services:

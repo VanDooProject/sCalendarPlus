@@ -112,7 +112,7 @@ describe('bot page', () => {
     const page = await render('/bot')
     expect(page.get('[data-testid="bot-user-agent"]').text()).toBe(site.botUserAgent)
     expect(page.get('[data-testid="bot-robots"]').text()).toBe(
-      'User-agent: sCalenderPlusBot\nDisallow: /',
+      'User-agent: sCalendarPlusBot\nDisallow: /',
     )
     expect(page.text()).toContain('one request every 10 seconds per domain')
     expect(page.text()).toContain('robots.txt')

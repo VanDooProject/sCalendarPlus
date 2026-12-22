@@ -9,12 +9,12 @@ const pages = [
   ['/legal/privacy', 'Privacy policy'],
   ['/legal/imprint', 'Imprint'],
   ['/legal/dpa', 'Data processing agreement'],
-  ['/bot', 'sCalenderPlusBot'],
+  ['/bot', 'sCalendarPlusBot'],
   ['/de/legal/terms', 'Nutzungsbedingungen'],
   ['/de/legal/privacy', 'Datenschutzerklärung'],
   ['/de/legal/imprint', 'Impressum'],
   ['/de/legal/dpa', 'Auftragsverarbeitungsvertrag'],
-  ['/de/bot', 'sCalenderPlusBot'],
+  ['/de/bot', 'sCalendarPlusBot'],
 ] as const
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -43,7 +43,7 @@ test('pages are prerendered with SEO tags and hydrate without errors', async ({ 
   expect(html).toMatch(/<link rel="alternate" hreflang="en" href="[^"]+\/bot">/)
   expect(html).toMatch(/<link rel="alternate" hreflang="x-default" href="[^"]+\/bot">/)
   expect(html).toMatch(/<meta property="og:image" content="[^"]+\/og\/de\.png">/)
-  await expect(page.getByTestId('bot-robots')).toHaveText('User-agent: sCalenderPlusBot\nDisallow: /')
+  await expect(page.getByTestId('bot-robots')).toHaveText('User-agent: sCalendarPlusBot\nDisallow: /')
   await page.waitForLoadState('networkidle')
   expect(errors).toEqual([])
 })
