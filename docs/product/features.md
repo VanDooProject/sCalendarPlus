@@ -120,6 +120,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 |---|---|---|
 | ★ In-app notifications (invited, event changed in calendars I follow, import review pending) | v1 | Shared calendars need change awareness. |
 | ★ Email digests (daily/weekly changes) | v1 | Club members don't open the app daily. |
+| ★ Telegram notifications (private chat or group, per type on/silent/off) | v1 | Reaches people who don't read email; works on instances without email. |
 | ★ Webhooks (event created/updated/deleted, signed HMAC, retries) | v1 | Integrators; plan gate. |
 | ★ Audit log (who changed what, permissions changes) | MVP (record) / v1 (UI) | Must record from day one; can't backfill history. Retention is a plan gate. |
 | ★ Slack/Teams/Matrix notifications | later | Via webhooks first. |
