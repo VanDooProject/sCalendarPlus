@@ -39,6 +39,7 @@ public sealed class AccountPurgeService(
     GroupService groups,
     CalendarService calendars,
     AccessFence fence,
+    EventQueryService events,
     EventShareRevocation shares,
     AclVersions aclVersions,
     IAuditLog audit,
@@ -105,20 +106,17 @@ public sealed class AccountPurgeService(
                 || groupIds.Contains(c.OwnerGroupId!.Value)
                 || db.CalendarGrants.Any(g => g.CalendarId == c.Id
                     && ((g.PrincipalType == PrincipalType.User && g.PrincipalId == userId)
-                        || (g.PrincipalType == PrincipalType.Group && groupIds.Contains(g.PrincipalId))))
-                || db.Events.Any(e => e.CalendarId == c.Id
-                    && db.EventOverrides.Any(o => o.EventId == e.Id
-                        && ((o.PrincipalType == PrincipalType.User && o.PrincipalId == userId)
-                            || (o.PrincipalType == PrincipalType.Group && groupIds.Contains(o.PrincipalId!.Value))))))
+                        || (g.PrincipalType == PrincipalType.Group && groupIds.Contains(g.PrincipalId)))))
             .Select(c => c.Id)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var shared = await events.CalendarsWithOverridesForAsync(userId, groupIds, cancellationToken).ConfigureAwait(false);
 
         // Where the account is the only owner, another member becomes owner.
         var successors = await db.GroupMembers.AsNoTracking()
             .Where(m => groupIds.Contains(m.GroupId) && !db.GroupMembers.Any(o => o.GroupId == m.GroupId && o.UserId != userId && o.Role == GroupRole.Owner))
             .Select(m => m.UserId)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return ([.. calendarIds], [.. groupIds], [userId, .. successors]);
+        return ([.. calendarIds, .. shared], [.. groupIds], [userId, .. successors]);
     }
 
     private async Task LeaveGroupsAsync(Guid userId, PurgeSummary summary, CancellationToken cancellationToken)
