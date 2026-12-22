@@ -77,8 +77,9 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `RateLimiting__FeedPerClient__PermitLimit`, `RateLimiting__FeedPerClient__Window` | api | | `600`, `01:00:00` — per client IP over all iCal feed requests (unknown tokens too) |
 | `Feeds__CacheSizeMegabytes`, `Feeds__CacheDuration`, `Feeds__MaxEvents`, `Feeds__MaxTokensPerUser`, `Feeds__MaxShareLinksPerCalendar` | api | | `64`, `00:10:00`, `5000`, `50`, `20` — in-process cache of rendered feeds (per replica), VEVENT cap per feed, active feed links per user and share links per calendar ([ical-caldav.md §1](../architecture/ical-caldav.md#1-ical-subscription-feeds-mvp)) |
 | `RateLimiting__ExternalFetch__PermitLimit`, `RateLimiting__ExternalFetch__Window` | api | | `30`, `01:00:00` — per signed-in user: requests that load external calendars |
-| `Outbound__AllowPrivateNetworks` | api, worker | | `false` — `true` lets calendar subscriptions reach your own network and any port. Only when you trust every user with that |
+| `Outbound__AllowPrivateNetworks` | api, worker | | `false` — `true` lets calendar subscriptions and connected CalDAV accounts reach your own network and any port. Only when you trust every user with that |
 | `Subscriptions__TickInterval` | worker | | `00:01:00` — how often due calendar subscriptions are looked up |
+| `CalDavClient__Interval`, `CalDavClient__TickInterval` | worker | | `00:10:00`, `00:00:20` — how often connected CalDAV calendars are checked for remote changes, and how often the worker looks for due ones and for local changes to send |
 | `RateLimiting__TokenPlans__Free`, `__Pro`, `__Team`, `__SelfHost` | api | | `60`, `600`, `1200`, `1200` requests/min per API token |
 | `SignUp__BlockDisposableEmailDomains`, `SignUp__BlockedEmailDomains` | api | | `true` (bundled list of disposable-email providers), extra comma-separated domains (subdomains included) |
 | `Smtp__Host`, `Smtp__From` | worker | ✓ | `smtp.example.com`, `noreply@example.com`. The api only queues emails (`email.send` jobs) and needs no SMTP settings |

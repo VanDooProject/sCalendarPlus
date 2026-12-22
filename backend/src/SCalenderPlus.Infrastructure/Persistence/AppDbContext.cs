@@ -64,6 +64,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<EventAlarms> EventAlarms => Set<EventAlarms>();
 
+    public DbSet<CalDavConnection> CalDavConnections => Set<CalDavConnection>();
+
+    public DbSet<CalDavLink> CalDavLinks => Set<CalDavLink>();
+
+    public DbSet<CalDavLinkedEvent> CalDavLinkedEvents => Set<CalDavLinkedEvent>();
+
+    public void StopTracking() => ChangeTracker.Clear();
+
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(operation);

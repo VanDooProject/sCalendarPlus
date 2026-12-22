@@ -691,6 +691,69 @@ public static class AuthorizationMatrix
             .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
             .Expect(Actors.User, HttpStatusCode.NoContent),
 
+        // Accounts on external CalDAV servers: every user manages only their own; others' are 404. The addresses are
+        // blocked ones (422 caldav_failed), so no case leaves the machine.
+        .. For("GET", "/api/v1/caldav-connections")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/caldav-connections")
+            .WithBody(_ => JsonContent.Create(new { serverUrl = "https://127.0.0.1/", username = "u", password = "p" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.User, HttpStatusCode.UnprocessableEntity, "caldav_failed"),
+        .. For("PATCH", "/api/v1/caldav-connections/{id}")
+            .WithRoute(s => Route(s, "caldav-connection:user"))
+            .WithBody(_ => JsonContent.Create(new { name = "Mine" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.User, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/caldav-connections/{id}/calendars")
+            .WithRoute(s => Route(s, "caldav-connection:user"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.User, HttpStatusCode.UnprocessableEntity, "caldav_failed"),
+        .. For("POST", "/api/v1/caldav-connections/{id}/links")
+            .WithRoute(s => Route(s, "caldav-connection:user"))
+            .WithBody(_ => JsonContent.Create(new { url = "https://127.0.0.1/x/", mode = "live_only" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.User, HttpStatusCode.UnprocessableEntity, "caldav_failed"),
+        .. For("DELETE", "/api/v1/caldav-connections/{id}")
+            .WithRoute(s => Route(s, "caldav-connection:user-deleted"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.User, HttpStatusCode.NoContent),
+        .. For("PATCH", "/api/v1/caldav-links/{id}")
+            .WithRoute(s => Route(s, "caldav-link:user"))
+            .WithBody(_ => JsonContent.Create(new { sendRestricted = true }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.User, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/caldav-links/{id}/sync")
+            .WithRoute(s => Route(s, "caldav-link:user"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.User, HttpStatusCode.Conflict, "conflict"),
+        .. For("DELETE", "/api/v1/caldav-links/{id}")
+            .WithRoute(s => Route(s, "caldav-link:user-link-deleted"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.User, HttpStatusCode.NoContent),
+
         // Feed links (M4): every user manages only their own; others' are 404.
         .. For("GET", "/api/v1/feed-tokens")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { edition } from '@edition'
 import { mockAppPassword, mockAppPasswords, mockUser } from '@scalenderplus/api-client/mocks'
 import { byTestId, click, mountApp, queryTestId, resetDom, submit, type, until } from './app'
 import { useMockApi } from './msw'
@@ -9,6 +10,17 @@ afterEach(resetDom)
 const value = (testid: string) => (byTestId(testid) as HTMLInputElement).value
 
 describe('app passwords', () => {
+  it.each(['/settings/feeds', '/help/calendar-apps'])(
+    'names the app on %s',
+    async (path) => {
+      await mountApp(path)
+      await until(() => document.body.textContent.includes('CalDAV'))
+      expect(document.body.textContent).toContain(edition.brand.name)
+      expect(document.body.textContent).not.toContain('app.name')
+    },
+    15_000,
+  )
+
   it('creates one and shows what the calendar app asks for, once', async () => {
     await mountApp('/settings/feeds')
     await until(() => queryTestId('app-passwords-list') !== null)
