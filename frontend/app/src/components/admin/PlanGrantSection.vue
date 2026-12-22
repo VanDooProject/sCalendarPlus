@@ -7,17 +7,31 @@ import { useAdminActions, usePlanGrants, type PlanGrantSubject } from '@/composa
 import { useForm } from '@/composables/form'
 import { errorMessage } from '@/lib/errorMessages'
 
-/** Gives a user Pro or an organization Team without a subscription, such as for a customer who pays by invoice. */
-const props = defineProps<{ subject: PlanGrantSubject }>()
+/**
+ * Gives a user Pro or an organization Team without a subscription, such as for a customer who pays by invoice; with
+ * `branding` the add-on for own branding, also in a custom size for resellers.
+ */
+const props = defineProps<{ subject: PlanGrantSubject; branding?: boolean }>()
 
 const { t, locale } = useI18n()
 const toast = useToast()
 const grants = usePlanGrants(() => props.subject)
 const { grantPlan, revokePlanGrant } = useAdminActions()
+const id = (name: string) => `${props.branding ? 'branding' : 'plan'}-grant${name}`
 const plan = computed(() =>
-  t(props.subject.type === 'user' ? 'paywall.planNames.pro' : 'paywall.planNames.team'),
+  props.branding
+    ? t('branding.addOn.title')
+    : t(props.subject.type === 'user' ? 'paywall.planNames.pro' : 'paywall.planNames.team'),
 )
-const active = computed(() => grants.data.value?.items.find((g) => g.active))
+const title = computed(() =>
+  t(props.branding ? 'admin.planGrants.brandingTitle' : 'admin.planGrants.title'),
+)
+const active = computed(() =>
+  grants.data.value?.items.find((g) => g.active && (g.addOn === 'branding') === !!props.branding),
+)
+const subscribed = computed(() =>
+  props.branding ? grants.data.value?.brandingSubscribed : grants.data.value?.subscribed,
+)
 
 const day = (value: string) =>
   new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(new Date(value))
@@ -29,14 +43,17 @@ function inputDay(value: Date) {
 
 const editing = ref(false)
 const formRef = ref<HTMLFormElement>()
-const form = useForm({ endsAt: '', note: '' }, { formRef })
+const form = useForm({ endsAt: '', note: '', maxBrands: '', maxPagesPerBrand: '' }, { formRef })
 function edit() {
   const current = active.value
   form.values.endsAt = current?.endsAt ? inputDay(new Date(current.endsAt)) : ''
   form.values.note = current?.note ?? ''
+  form.values.maxBrands = String(current?.maxBrands ?? '')
+  form.values.maxPagesPerBrand = String(current?.maxPagesPerBrand ?? '')
   editing.value = true
 }
 
+const amount = (value: string | number) => (value === '' ? null : Number(value))
 async function submit() {
   // The last day counts in full.
   const done = await form.submit((v) =>
@@ -44,6 +61,9 @@ async function submit() {
       props.subject,
       v.endsAt ? new Date(`${v.endsAt}T23:59:59`).toISOString() : null,
       v.note.trim(),
+      props.branding
+        ? { maxBrands: amount(v.maxBrands), maxPagesPerBrand: amount(v.maxPagesPerBrand) }
+        : null,
     ),
   )
   if (!done) return
@@ -53,11 +73,11 @@ async function submit() {
 
 const revoking = ref(false)
 const revokeError = ref<string | null>(null)
-async function revoke(id: string) {
+async function revoke(grantId: string) {
   revoking.value = true
   revokeError.value = null
   try {
-    await revokePlanGrant(id)
+    await revokePlanGrant(grantId)
     toast.success(t('admin.planGrants.revoked', { plan: plan.value }))
   } catch (error) {
     revokeError.value = errorMessage(t, error)
@@ -77,15 +97,15 @@ async function revoke(id: string) {
   <section
     v-else-if="grants.data.value.enabled"
     class="flex flex-col gap-3 border-t border-border pt-5 text-sm"
-    :aria-label="t('admin.planGrants.title')"
-    data-testid="plan-grants"
+    :aria-label="title"
+    :data-testid="id('s')"
   >
-    <h3 class="font-medium">{{ t('admin.planGrants.title') }}</h3>
-    <p v-if="grants.data.value.subscribed" class="text-on-surface-muted">
-      {{ t('admin.planGrants.subscribed') }}
+    <h3 class="font-medium">{{ title }}</h3>
+    <p v-if="subscribed" class="text-on-surface-muted">
+      {{ t(`admin.planGrants.${branding ? 'brandingSubscribed' : 'subscribed'}`) }}
     </p>
     <template v-else>
-      <div v-if="active" data-testid="plan-grant-active">
+      <div v-if="active" :data-testid="id('-active')">
         <p>
           {{
             active.endsAt
@@ -93,10 +113,18 @@ async function revoke(id: string) {
               : t('admin.planGrants.openEnded', { plan })
           }}
         </p>
+        <p v-if="active.maxBrands || active.maxPagesPerBrand">
+          {{
+            t('admin.planGrants.size', {
+              brands: active.maxBrands ?? t('admin.planGrants.asPlan'),
+              pages: active.maxPagesPerBrand ?? t('admin.planGrants.asPlan'),
+            })
+          }}
+        </p>
         <p v-if="active.note" class="break-words text-on-surface-muted">{{ active.note }}</p>
       </div>
       <p v-else-if="!editing" class="text-on-surface-muted">
-        {{ t('admin.planGrants.none', { plan }) }}
+        {{ t(`admin.planGrants.${branding ? 'brandingNone' : 'none'}`, { plan }) }}
       </p>
       <FormAlert :message="revokeError" />
       <form
@@ -104,10 +132,27 @@ async function revoke(id: string) {
         ref="formRef"
         class="flex flex-col gap-4"
         novalidate
-        data-testid="plan-grant-form"
+        :data-testid="id('-form')"
         @submit.prevent="submit"
       >
         <FormAlert :message="form.formError.value" />
+        <div v-if="branding" class="grid gap-4 sm:grid-cols-2">
+          <UiField
+            v-for="(max, field) in { maxBrands: 200, maxPagesPerBrand: 1000 }"
+            :key="field"
+            :label="t(`admin.planGrants.${field}`)"
+            :hint="t('admin.planGrants.sizeHint')"
+            :errors="form.errors(field)"
+          >
+            <UiInput
+              v-model="form.values[field]"
+              type="number"
+              min="1"
+              :max="max"
+              :data-testid="id(`-${field}`)"
+            />
+          </UiField>
+        </div>
         <UiField
           :label="t('admin.planGrants.endsAt')"
           :hint="t('admin.planGrants.endsAtHint')"
@@ -117,7 +162,7 @@ async function revoke(id: string) {
             v-model="form.values.endsAt"
             type="date"
             :min="inputDay(new Date())"
-            data-testid="plan-grant-ends-at"
+            :data-testid="id('-ends-at')"
           />
         </UiField>
         <UiField
@@ -129,7 +174,7 @@ async function revoke(id: string) {
             v-model="form.values.note"
             maxlength="500"
             autocomplete="off"
-            data-testid="plan-grant-note"
+            :data-testid="id('-note')"
           />
         </UiField>
         <div class="flex gap-2">
@@ -137,7 +182,7 @@ async function revoke(id: string) {
             type="submit"
             size="sm"
             :loading="form.pending.value"
-            data-testid="plan-grant-submit"
+            :data-testid="id('-submit')"
           >
             {{ t('admin.planGrants.save') }}
           </UiButton>
@@ -147,7 +192,7 @@ async function revoke(id: string) {
         </div>
       </form>
       <div v-else class="flex gap-2">
-        <UiButton variant="secondary" size="sm" data-testid="plan-grant-edit" @click="edit">
+        <UiButton variant="secondary" size="sm" :data-testid="id('-edit')" @click="edit">
           {{ active ? t('admin.planGrants.change') : t('admin.planGrants.give', { plan }) }}
         </UiButton>
         <UiButton
@@ -155,7 +200,7 @@ async function revoke(id: string) {
           variant="ghost"
           size="sm"
           :loading="revoking"
-          data-testid="plan-grant-revoke"
+          :data-testid="id('-revoke')"
           @click="revoke(active.id)"
         >
           {{ t('admin.planGrants.revoke') }}

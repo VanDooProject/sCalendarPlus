@@ -81,6 +81,8 @@ Caddy renders `brand: { name, logoUrl, hue, supportEmail, imprintUrl, privacyUrl
 | `Brand__SupportEmail` | none | Support contact in emails |
 | `Brand__DiscreetMessages` | `false` | Emails and notifications without names of events, groups and people (§6.1) |
 
+The brand of one customer on their booking pages is something else: data in the app, sold as an add-on ([plans.md](plans.md#own-branding)). It replaces the deployment's brand on those pages.
+
 ### 3.3 Identifiers that stay unbranded
 
 Branding covers what people read. Technical identifiers that clients, other calendars or operators store and compare stay the same in every edition and deployment, deliberately:

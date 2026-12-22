@@ -60,6 +60,8 @@ export interface PageDraft {
   nameInEvent: boolean
   controller: string
   privacyUrl: string
+  /** Empty: the product's look. */
+  brandId: string
   weekly: Record<Weekday, TimeRange[]>
   dates: DateHours[]
 }
@@ -90,6 +92,7 @@ export function newPage(calendarId: string, timeZone: string, language: Locale):
     nameInEvent: false,
     controller: '',
     privacyUrl: '',
+    brandId: '',
     weekly: {
       monday: office(),
       tuesday: office(),
@@ -136,6 +139,7 @@ export function fromResponse(page: BookingPageResponse): PageDraft {
     nameInEvent: page.nameInEvent,
     controller: page.controller ?? '',
     privacyUrl: page.privacyUrl ?? '',
+    brandId: page.brandId ?? '',
     weekly: Object.fromEntries(
       weekdays.map((day) => [
         day,
@@ -181,6 +185,7 @@ export function toRequest(draft: PageDraft, form: FormPart): SaveBookingPageRequ
     privacyUrl: draft.privacyUrl.trim() || null,
     remoteOnly: draft.storage !== storedHere,
     remoteCalendarId: [storedHere, disconnected].includes(draft.storage) ? null : draft.storage,
+    brandId: draft.brandId || null,
     weeklyHours: weekdays.flatMap((day) => draft.weekly[day].map((range) => ({ day, ...range }))),
     dateHours: draft.dates.map((d) => ({ date: d.date, ranges: d.ranges })),
     ...form,

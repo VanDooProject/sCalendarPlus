@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, SearchX, Trash2 } from '@lucide/vue'
 import { UiButton, UiField, UiInput, UiSpinner, useToast } from '@scalenderplus/ui'
 import { api } from '@/api'
+import BrandingAddOnCard from '@/components/BrandingAddOnCard.vue'
 import CheckoutReturned from '@/components/CheckoutReturned.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -13,9 +14,11 @@ import FormAlert from '@/components/FormAlert.vue'
 import PlanCard from '@/components/PlanCard.vue'
 import PlanUsage from '@/components/PlanUsage.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
+import BrandsCard from '@/components/branding/BrandsCard.vue'
 import OrganizationGroups from '@/components/organizations/OrganizationGroups.vue'
 import OrganizationMembers from '@/components/organizations/OrganizationMembers.vue'
 import OrganizationRoleBadge from '@/components/organizations/OrganizationRoleBadge.vue'
+import { brandKeys } from '@/composables/brands'
 import { useCheckoutReturn } from '@/composables/checkoutReturn'
 import { useForm, useValidators } from '@/composables/form'
 import {
@@ -76,12 +79,16 @@ const checkout = useOrganizationCheckout(id)
 const portal = useOrganizationPortal(id)
 const planError = computed(() => usage.error.value ?? billingQuery.error.value)
 
-const returned = useCheckoutReturn({
-  paid: async () => {
+const { returned, bought } = useCheckoutReturn({
+  paid: async (what) => {
     await billingQuery.refetch()
-    return active.value !== null
+    return what === 'branding' ? billing.value?.branding.active === true : active.value !== null
   },
-  onPaid: () => refreshOrganizations(queryClient),
+  onPaid: () =>
+    Promise.all([
+      refreshOrganizations(queryClient),
+      queryClient.invalidateQueries({ queryKey: brandKeys.all }),
+    ]),
   page: () => ({ name: 'organization', params: { organizationId: id.value } }),
 })
 
@@ -194,7 +201,10 @@ async function remove() {
         </p>
       </header>
 
-      <CheckoutReturned :returned="returned" :plan="t('paywall.planNames.team')" />
+      <CheckoutReturned
+        :returned="returned"
+        :plan="t(bought === 'branding' ? 'branding.addOn.title' : 'paywall.planNames.team')"
+      />
 
       <template v-if="manager">
         <SettingsCard
@@ -244,6 +254,12 @@ async function remove() {
               </p>
             </template>
           </PlanCard>
+          <BrandingAddOnCard
+            v-if="billing"
+            :add-on="billing.branding"
+            :organization-id="organization.id"
+            :verified="verified"
+          />
           <SettingsCard
             :title="t('settings.billing.usageTitle')"
             :description="t('organizations.plan.usageDescription')"
@@ -255,6 +271,7 @@ async function remove() {
           </SettingsCard>
         </template>
         <OrganizationGroups :organization="organization" />
+        <BrandsCard :organization-id="organization.id" />
       </template>
 
       <OrganizationMembers :organization="organization" />

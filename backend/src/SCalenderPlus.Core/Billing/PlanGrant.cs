@@ -4,7 +4,7 @@ using SCalenderPlus.Core.Entitlements;
 namespace SCalenderPlus.Core.Billing;
 
 /// <summary>
-/// A paid plan given by an instance admin without a subscription (<c>plan_grants</c>), such as one paid by invoice.
+/// A paid plan or add-on given by an instance admin without a subscription (<c>plan_grants</c>), such as one paid by invoice.
 /// Never changed after it was given, except for its end: a new grant replaces the one before.
 /// </summary>
 public sealed class PlanGrant
@@ -17,7 +17,17 @@ public sealed class PlanGrant
 
     public Guid SubjectId { get; set; }
 
+    /// <summary>The plan it gives; <see cref="Entitlements.Plan.Free"/> for an add-on, which gives none.</summary>
     public Plan Plan { get; set; }
+
+    /// <summary>Set when it gives an add-on instead of a plan.</summary>
+    public AddOn? AddOn { get; set; }
+
+    /// <summary>A custom size of <see cref="Billing.AddOn.Branding"/> (resellers); null: what the plan's size includes.</summary>
+    public int? MaxBrands { get; set; }
+
+    /// <inheritdoc cref="MaxBrands"/>
+    public int? MaxPagesPerBrand { get; set; }
 
     /// <summary>When it ends by itself; null: until revoked.</summary>
     public Instant? EndsAt { get; set; }

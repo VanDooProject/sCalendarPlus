@@ -90,6 +90,7 @@ const facts = computed(() => {
         </div>
       </dl>
       <PlanGrantSection :subject="{ type: 'user', id: user.id }" />
+      <PlanGrantSection :subject="{ type: 'user', id: user.id }" branding />
       <form
         id="admin-user-form"
         ref="formRef"

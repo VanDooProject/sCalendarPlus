@@ -2,13 +2,20 @@
  * Embeds sCalenderPlus booking pages and calendars in any website (docs/architecture/booking.md, embed.md):
  *
  *   <scal-booking page="my-page" theme="light" lang="de"></scal-booking>
- *   <div data-scal-calendar="secret of a share link" data-view="agenda"></div>
+ *   <scal-calendar calendar="secret of a share link" view="agenda"></scal-calendar>
  *   <script async src="https://calendar.example.com/embed.js"></script>
  *
- * `embed.js?page=my-page` also defines the element <scal-booking-my-page>, for website builders that
- * only ask for a script address and a tag name (Wix). It takes `theme`, `lang` and `title` from the
- * script's address too. <div data-scal-booking="my-page"> works as well, but only when it is on the
- * page before the script; <scal-booking> starts whenever it is added.
+ * The elements start whenever they are added to a page. <div data-scal-booking="my-page"> and
+ * <div data-scal-calendar="secret"> work as well, but only on the page before the script.
+ *
+ * For website builders that only ask for a script address and a tag name (Wix), the address can name
+ * what to show, and then defines a tag of its own for it:
+ *
+ *   embed.js?page=my-page       <scal-booking-my-page>
+ *   embed.js#calendar=SECRET    <scal-calendar-…> with the first 8 characters of the secret, in lower
+ *                               case. In the fragment, because browsers never send that to a server.
+ *
+ * The other options (`theme`, `lang`, `title`, `view`) can be added in the same place.
  *
  * Each element gets an iframe that follows the height of its content. After a booking the element
  * fires `scal:booked` (bubbles, no personal data), e.g. for a thank-you page.
@@ -22,7 +29,9 @@
   function ownAddress() {
     var script = document.currentScript
     if (script && script.src) return new URL(script.src)
-    var match = /https?:\/\/[^\s/()@]+\/embed\.js(\?[^\s:()]*)?/.exec(new Error().stack || '')
+    var match = /https?:\/\/[^\s/()@]+\/embed\.js(\?[^\s:()#]*)?(#[^\s:()]*)?/.exec(
+      new Error().stack || '',
+    )
     return match && new URL(match[0])
   }
 
@@ -36,14 +45,27 @@
   }
 
   function bookingAddress(page, option) {
-    return addressOf('/embed/book/' + encodeURIComponent(page), ['theme', 'lang'], option)
+    return addressOf('/embed/book/' + encodeURIComponent(page), booking.options, option)
   }
 
   function calendarAddress(secret, option) {
-    var url = addressOf('/embed/calendar', ['theme', 'lang', 'view'], option)
+    var url = addressOf('/embed/calendar', calendar.options, option)
     // In the fragment: browsers never send it, so the secret stays out of server logs.
     url.hash = secret
     return url
+  }
+
+  var booking = {
+    attribute: 'page',
+    options: ['theme', 'lang'],
+    address: bookingAddress,
+    title: 'Booking',
+  }
+  var calendar = {
+    attribute: 'calendar',
+    options: ['theme', 'lang', 'view'],
+    address: calendarAddress,
+    title: 'Calendar',
   }
 
   /** Puts the iframe into `parent`; events fire on `element`. */
@@ -82,23 +104,20 @@
     function option(name) {
       return element.getAttribute('data-' + name)
     }
-    var calendar = option('scal-calendar')
-    if (calendar) {
-      addFrame(element, element, calendarAddress(calendar, option), option('title') || 'Calendar')
-    } else {
-      var url = bookingAddress(option('scal-booking'), option)
-      addFrame(element, element, url, option('title') || 'Booking')
-    }
+    var secret = option('scal-calendar')
+    var kind = secret ? calendar : booking
+    var url = kind.address(secret || option('scal-booking'), option)
+    addFrame(element, element, url, option('title') || kind.title)
   }
 
   /** `defaults` (URLSearchParams) apply where the element has no attribute of that name. */
-  function define(tag, defaults) {
+  function define(tag, kind, defaults) {
     if (customElements.get(tag)) return
     customElements.define(
       tag,
       class extends HTMLElement {
         static get observedAttributes() {
-          return ['page', 'theme', 'lang', 'title']
+          return [kind.attribute, 'title'].concat(kind.options)
         }
 
         constructor() {
@@ -130,10 +149,10 @@
 
         update() {
           var option = (name) => this.getAttribute(name) || defaults.get(name)
-          var page = option('page')
-          if (!page) return this.clear()
-          var url = bookingAddress(page, option)
-          var title = option('title') || 'Booking'
+          var target = option(kind.attribute)
+          if (!target) return this.clear()
+          var url = kind.address(target, option)
+          var title = option('title') || kind.title
           if (this.current && this.current.frame.src === url.href) {
             this.current.frame.title = title
             return
@@ -145,12 +164,18 @@
     )
   }
 
-  define('scal-booking', new URLSearchParams())
-  // One tag per page: a tag can be defined only once per document, so with a shared one the second
-  // booking page of a website would show the first.
+  define('scal-booking', booking, new URLSearchParams())
+  define('scal-calendar', calendar, new URLSearchParams())
+  // One tag per page or calendar: a tag can be defined only once per document, so with a shared one
+  // the second booking page of a website would show the first.
   var page = address.searchParams.get('page')
   if (page && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(page)) {
-    define('scal-booking-' + page, address.searchParams)
+    define('scal-booking-' + page, booking, address.searchParams)
+  }
+  var fragment = new URLSearchParams(address.hash.slice(1))
+  var secret = fragment.get('calendar')
+  if (secret && /^[\w-]+$/.test(secret)) {
+    define('scal-calendar-' + secret.slice(0, 8).toLowerCase(), calendar, fragment)
   }
 
   function start() {

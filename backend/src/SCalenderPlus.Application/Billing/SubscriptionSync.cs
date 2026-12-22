@@ -12,9 +12,12 @@ namespace SCalenderPlus.Application.Billing;
 
 internal static class SubscriptionQueries
 {
-    /// <summary>The subject's subscriptions that grant their plan now (<see cref="Subscription.Grants"/>).</summary>
-    public static IQueryable<Subscription> EntitledOf(this IQueryable<Subscription> subscriptions, Guid subjectId) =>
-        subscriptions.Where(s => s.SubjectId == subjectId
+    /// <summary>
+    /// The subject's subscriptions that grant their plan now (<see cref="Subscription.Grants"/>), or with
+    /// <paramref name="addOn"/> those that grant this add-on.
+    /// </summary>
+    public static IQueryable<Subscription> EntitledOf(this IQueryable<Subscription> subscriptions, Guid subjectId, AddOn? addOn = null) =>
+        subscriptions.Where(s => s.SubjectId == subjectId && s.AddOn == addOn
             && (s.Status == SubscriptionStatus.Trialing || s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.PastDue));
 }
 
@@ -98,7 +101,8 @@ public sealed partial class SubscriptionSync(IAppDbContext db, IBillingProvider 
         foreach (var remote in current)
         {
             var local = mirrored.SingleOrDefault(s => s.ProviderSubscriptionId == remote.Id);
-            if ((remote.Plan ?? local?.Plan) is not { } plan)
+            var addOn = remote.Plan is null ? remote.AddOn ?? local?.AddOn : null;
+            if ((addOn is null ? remote.Plan ?? local?.Plan : Plan.Free) is not { } plan)
             {
                 LogUnknownPrice(logger, remote.Id);
                 continue;
@@ -115,11 +119,11 @@ public sealed partial class SubscriptionSync(IAppDbContext db, IBillingProvider 
                     Status = SubscriptionStatus.Incomplete,
                 };
                 db.Subscriptions.Add(local);
-                Apply(local, remote, plan, before: null, now);
+                Apply(local, remote, plan, addOn, before: null, now);
             }
             else
             {
-                Apply(local, remote, plan, State(local), now);
+                Apply(local, remote, plan, addOn, State(local), now);
             }
         }
 
@@ -138,12 +142,38 @@ public sealed partial class SubscriptionSync(IAppDbContext db, IBillingProvider 
     /// After the commit, because it locks rows before the subject. A repeated event does it again, in case it failed
     /// the first time.
     /// </summary>
-    private Task EnforcePlanAsync(BillingCustomer customer, CancellationToken cancellationToken) =>
-        enforcement.EnforceAsync(customer.SubjectId, cancellationToken);
+    private async Task EnforcePlanAsync(BillingCustomer customer, CancellationToken cancellationToken)
+    {
+        await enforcement.EnforceAsync(customer.SubjectId, cancellationToken).ConfigureAwait(false);
+        await EndUnusableAddOnsAsync(customer.SubjectId, cancellationToken).ConfigureAwait(false);
+    }
 
-    private void Apply(Subscription local, ProviderSubscription remote, Plan plan, SubscriptionState? before, Instant now)
+    /// <summary>
+    /// Add-ons work only on top of a paid plan: once that is gone, they do not renew, so nobody goes on paying for
+    /// something they cannot use. The daily reconciliation covers a plan given by an admin that ends by itself.
+    /// </summary>
+    private async Task EndUnusableAddOnsAsync(Guid subjectId, CancellationToken cancellationToken)
+    {
+        var renewing = await db.Subscriptions.AsNoTracking()
+            .Where(s => s.SubjectId == subjectId && s.AddOn != null && s.CancelAt == null
+                && (s.Status == SubscriptionStatus.Trialing || s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.PastDue))
+            .Select(s => s.ProviderSubscriptionId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (renewing.Count == 0 || await db.HasPaidPlanAsync(subjectId, clock.GetCurrentInstant(), cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        foreach (var id in renewing)
+        {
+            await provider.CancelAtPeriodEndAsync(id, cancellationToken).ConfigureAwait(false);
+            LogAddOnEnds(logger, id);
+        }
+    }
+
+    private void Apply(Subscription local, ProviderSubscription remote, Plan plan, AddOn? addOn, SubscriptionState? before, Instant now)
     {
         local.Plan = plan;
+        local.AddOn = addOn;
         local.Interval = remote.Interval;
         local.Seats = remote.Seats;
         local.StartedAt = remote.StartedAt;
@@ -183,12 +213,15 @@ public sealed partial class SubscriptionSync(IAppDbContext db, IBillingProvider 
         db.BillingCustomers.AsNoTracking().SingleOrDefaultAsync(c => c.ProviderCustomerId == providerCustomerId, cancellationToken);
 
     private static SubscriptionState State(Subscription s) =>
-        new(EntitlementErrors.PlanName(s.Plan), s.Interval.ToString(), s.Seats, s.Status.ToString(), s.CurrentPeriodEnd?.ToDateTimeOffset(), s.CancelAt?.ToDateTimeOffset());
+        new(EntitlementErrors.PlanName(s.Plan), s.Interval.ToString(), s.Seats, s.Status.ToString(), s.CurrentPeriodEnd?.ToDateTimeOffset(), s.CancelAt?.ToDateTimeOffset(), s.AddOn?.ToString().ToLowerInvariant());
 
-    private sealed record SubscriptionState(string Plan, string Interval, int Seats, string Status, DateTimeOffset? CurrentPeriodEnd, DateTimeOffset? CancelAt);
+    private sealed record SubscriptionState(string Plan, string Interval, int Seats, string Status, DateTimeOffset? CurrentPeriodEnd, DateTimeOffset? CancelAt, string? AddOn);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Billing event {EventId} ({EventType}) is about no known customer; ignored")]
     private static partial void LogIgnored(ILogger logger, string eventId, string eventType);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The paid plan ended, so add-on subscription {SubscriptionId} ends with its period")]
+    private static partial void LogAddOnEnds(ILogger logger, string subscriptionId);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Subscription {SubscriptionId} has a price that is not in Billing:Stripe:Prices; it grants no plan")]
     private static partial void LogUnknownPrice(ILogger logger, string subscriptionId);

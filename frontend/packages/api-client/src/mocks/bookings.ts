@@ -2,6 +2,7 @@ import type { createOpenApiHttp } from 'openapi-msw'
 import type { components, paths } from '../schema'
 import type { ErrorCode } from '../index'
 import { mockProblem } from './auth'
+import { publicLook } from './brands'
 import { mockCalendar, mockCalendars } from './calendars'
 
 type Page = components['schemas']['BookingPageResponse']
@@ -128,6 +129,7 @@ export const mockBookingPage: Page = {
   remoteCalendarId: null,
   files: mockFileLimits,
   defaultCountry: 'AT',
+  brandId: null,
   busyCalendarIds: [],
   weeklyHours: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'].map((day) => ({
     day,
@@ -278,6 +280,7 @@ const guestView = (page: Page, booking: Booking): Guest => ({
     booking.status === 'confirmed' &&
     booking.remoteOnly &&
     (mockBookings.remoteDown || !page.remoteCalendarId),
+  ...publicLook(page.brandId),
 })
 
 function fromSettings(s: Settings): Omit<Page, 'id' | 'calendarId' | 'createdAt' | 'updatedAt'> {
@@ -310,6 +313,7 @@ function fromSettings(s: Settings): Omit<Page, 'id' | 'calendarId' | 'createdAt'
     remoteOnly: s.remoteOnly ?? false,
     remoteCalendarId: s.remoteCalendarId ?? null,
     defaultCountry: s.defaultCountry ?? null,
+    brandId: s.brandId ?? null,
     busyCalendarIds: s.busyCalendarIds ?? [],
     weeklyHours: s.weeklyHours ?? [],
     dateHours: s.dateHours ?? [],
@@ -487,6 +491,7 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
         firstDate: isoDate(today),
         lastDate: isoDate(today + page.maxDaysAhead * day),
         defaultCountry: page.defaultCountry,
+        ...publicLook(page.brandId),
         privacy: {
           controller: page.controller,
           policyUrl: page.privacyUrl,

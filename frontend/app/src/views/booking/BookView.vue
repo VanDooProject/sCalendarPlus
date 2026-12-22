@@ -13,6 +13,7 @@ import AppointmentSummary from '@/components/booking/AppointmentSummary.vue'
 import GuestForm from '@/components/booking/GuestForm.vue'
 import SlotPicker from '@/components/booking/SlotPicker.vue'
 import { bookingKeys } from '@/composables/booking'
+import { applyGuestLook } from '@/composables/guestLook'
 import { ApiError, call } from '@/lib/apiError'
 import { emptyAnswers, type AnswerValues } from '@/lib/bookingAnswers'
 import { appointmentIcs } from '@/lib/bookingSlots'
@@ -42,6 +43,8 @@ const query = useQuery(
   })),
 )
 const page = computed(() => query.data.value && localizePage(query.data.value, locale.value))
+
+applyGuestLook(() => query.data.value ?? (query.isPending.value ? undefined : null))
 
 const timeZone = ref(browserTimeZone())
 const slot = ref<BookingSlotResponse | null>(null)

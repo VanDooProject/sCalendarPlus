@@ -7,6 +7,7 @@ using SCalenderPlus.Api.Auth;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Api.RateLimiting;
 using SCalenderPlus.Application.Bookings;
+using SCalenderPlus.Application.Branding;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Email;
 
@@ -165,8 +166,11 @@ internal static class BookingEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<Ok<PublicBookingPageResponse>> PublicPageAsync(string slug, BookingService bookings, BookingFiles files, IOptions<BookingPrivacyOptions> privacy, IClock clock, CancellationToken cancellationToken) =>
-        TypedResults.Ok(PublicBookingPageResponse.From(await bookings.PublicPageAsync(slug, cancellationToken).ConfigureAwait(false), files, privacy.Value.IpDays, clock.GetCurrentInstant()));
+    private static async Task<Ok<PublicBookingPageResponse>> PublicPageAsync(string slug, BookingService bookings, BookingFiles files, PageBranding branding, IOptions<BookingPrivacyOptions> privacy, IClock clock, CancellationToken cancellationToken)
+    {
+        var page = await bookings.PublicPageAsync(slug, cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(PublicBookingPageResponse.From(page, files, await branding.OfAsync(page, cancellationToken).ConfigureAwait(false), privacy.Value.IpDays, clock.GetCurrentInstant()));
+    }
 
     private static async Task<Ok<BookingSlotsResponse>> SlotsAsync(string slug, [FromQuery] string? from, [FromQuery] string? to, BookingService bookings, CancellationToken cancellationToken)
     {
@@ -174,7 +178,7 @@ internal static class BookingEndpoints
         return TypedResults.Ok(new BookingSlotsResponse(page.TimeZone, [.. slots.Select(s => new BookingSlotResponse(s.Start.ToDateTimeOffset(), s.End.ToDateTimeOffset()))]));
     }
 
-    private static async Task<Created<CreatedBookingResponse>> BookAsync(string slug, CreateBookingRequest request, HttpContext http, BookingService bookings, IOptions<EmailOptions> email, IClock clock, CancellationToken cancellationToken)
+    private static async Task<Created<CreatedBookingResponse>> BookAsync(string slug, CreateBookingRequest request, HttpContext http, BookingService bookings, PageBranding branding, IOptions<EmailOptions> email, IClock clock, CancellationToken cancellationToken)
     {
         var created = await bookings.BookAsync(
             slug,
@@ -182,7 +186,7 @@ internal static class BookingEndpoints
             cancellationToken).ConfigureAwait(false);
         return TypedResults.Created(
             (string?)null,
-            new CreatedBookingResponse(GuestBookingResponse.From(created.View, clock.GetCurrentInstant()), created.Token, created.Link.AbsoluteUri, email.Value.Enabled && created.View.Booking.Email is not null));
+            new CreatedBookingResponse(await GuestAsync(created.View, branding, clock, cancellationToken).ConfigureAwait(false), created.Token, created.Link.AbsoluteUri, email.Value.Enabled && created.View.Booking.Email is not null));
     }
 
     private static async Task<Ok<UploadedBookingFileResponse>> UploadAsync(string slug, [FromForm] string field, IFormFile file, BookingService bookings, CancellationToken cancellationToken)
@@ -203,9 +207,12 @@ internal static class BookingEndpoints
         return TypedResults.File(file.Content, file.ContentType, file.Name);
     }
 
-    private static async Task<Ok<GuestBookingResponse>> LookupAsync(BookingTokenRequest request, BookingService bookings, IClock clock, CancellationToken cancellationToken) =>
-        TypedResults.Ok(GuestBookingResponse.From(await bookings.LookupAsync(request.Token, cancellationToken).ConfigureAwait(false), clock.GetCurrentInstant()));
+    private static async Task<Ok<GuestBookingResponse>> LookupAsync(BookingTokenRequest request, BookingService bookings, PageBranding branding, IClock clock, CancellationToken cancellationToken) =>
+        TypedResults.Ok(await GuestAsync(await bookings.LookupAsync(request.Token, cancellationToken).ConfigureAwait(false), branding, clock, cancellationToken).ConfigureAwait(false));
 
-    private static async Task<Ok<GuestBookingResponse>> CancelByGuestAsync(BookingTokenRequest request, BookingService bookings, IClock clock, CancellationToken cancellationToken) =>
-        TypedResults.Ok(GuestBookingResponse.From(await bookings.CancelByGuestAsync(request.Token, cancellationToken).ConfigureAwait(false), clock.GetCurrentInstant()));
+    private static async Task<Ok<GuestBookingResponse>> CancelByGuestAsync(BookingTokenRequest request, BookingService bookings, PageBranding branding, IClock clock, CancellationToken cancellationToken) =>
+        TypedResults.Ok(await GuestAsync(await bookings.CancelByGuestAsync(request.Token, cancellationToken).ConfigureAwait(false), branding, clock, cancellationToken).ConfigureAwait(false));
+
+    private static async Task<GuestBookingResponse> GuestAsync(BookingView view, PageBranding branding, IClock clock, CancellationToken cancellationToken) =>
+        GuestBookingResponse.From(view, await branding.OfAsync(view.Page, cancellationToken).ConfigureAwait(false), clock.GetCurrentInstant());
 }

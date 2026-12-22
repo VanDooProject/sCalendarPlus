@@ -41,6 +41,7 @@ describe('embed.js', () => {
     runScript('?page=first-visit&lang=de')
     runScript('?page=second-visit')
     runScript('?page=second-visit')
+    runScript('#calendar=Ab-cD_12345&view=agenda')
   })
 
   it('starts when the element is added later and follows its attributes', () => {
@@ -71,6 +72,18 @@ describe('embed.js', () => {
       `${origin}/embed/book/first-visit?lang=de`,
     )
     expect(frameOf(add('scal-booking-second-visit'))!.src).toBe(`${origin}/embed/book/second-visit`)
+  })
+
+  it('shows calendars, with the secret only in fragments', () => {
+    const element = add('scal-calendar', { calendar: 'secret', view: 'month', lang: 'de' })
+    expect(frameOf(element)!.src).toBe(`${origin}/embed/calendar?lang=de&view=month#secret`)
+    expect(frameOf(element)!.title).toBe('Calendar')
+    element.setAttribute('view', 'agenda')
+    expect(frameOf(element)!.src).toBe(`${origin}/embed/calendar?lang=de&view=agenda#secret`)
+
+    expect(frameOf(add('scal-calendar-ab-cd_12'))!.src).toBe(
+      `${origin}/embed/calendar?view=agenda#Ab-cD_12345`,
+    )
   })
 
   it('ignores a page name that is none', () => {

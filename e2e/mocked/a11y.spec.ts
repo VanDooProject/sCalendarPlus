@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { expectAccessible } from '../support/a11y'
-import { booking, calendars, embedTokens, groups, mock, organizations, startSignedOut } from './fixtures'
+import { booking, calendars, embedTokens, groups, mock, organizations, startSignedOut, useBookingBrand } from './fixtures'
 
 const signedOutPages = [
   ['login', '/login', 'Sign in'],
@@ -40,6 +40,7 @@ const signedInPages = [
   ['profile', '/settings/profile', 'Settings'],
   ['security', '/settings/security', 'Settings'],
   ['billing', '/settings/billing', 'Settings'],
+  ['branding', '/settings/branding', 'Settings'],
   ['calendar feeds', '/settings/feeds', 'Settings'],
   ['notifications', '/settings/notifications', 'Settings'],
   ['webhooks', '/settings/webhooks', 'Settings'],
@@ -102,6 +103,21 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Book appointment' }).click()
       await expect(page.getByTestId('field-error').first()).toBeVisible()
       await expectAccessible(page, 'booking form with errors')
+    })
+
+    test('branded booking pages and the brand dialog have no serious a11y violations', async ({
+      page,
+    }) => {
+      await useBookingBrand(page)
+      for (const path of ['/book/', '/embed/book/']) {
+        await page.goto(path + booking.slug)
+        await expect(page.getByTestId('guest-imprint')).toBeVisible()
+        await expectAccessible(page, `branded ${path}`)
+      }
+      await page.goto('/settings/branding')
+      await page.getByTestId('brand-list').getByRole('button', { name: 'Edit' }).click()
+      await expect(page.getByTestId('brand-name')).toHaveValue('Studio Mia')
+      await expectAccessible(page, 'brand dialog')
     })
 
     test('the open form builder has no serious a11y violations', async ({ page }) => {

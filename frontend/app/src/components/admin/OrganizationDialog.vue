@@ -58,6 +58,7 @@ const facts = computed(() => {
         </div>
       </dl>
       <PlanGrantSection :subject="{ type: 'organization', id: organization.id }" />
+      <PlanGrantSection :subject="{ type: 'organization', id: organization.id }" branding />
     </div>
     <template #footer>
       <UiButton variant="ghost" @click="open = false">{{ t('common.close') }}</UiButton>

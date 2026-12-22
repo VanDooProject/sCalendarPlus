@@ -4,6 +4,7 @@ using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Digests;
 using SCalenderPlus.Application.Email;
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Reminders;
@@ -97,6 +98,7 @@ public sealed class DiscreetMessagesTests
             accounts.ExternalLoginConfirmation(to, Person, locale, "Google", "tok"),
             accounts.DeletionScheduled(to, Person, locale, "Europe/Berlin", _at),
             accounts.AccountDeleted(to, Person, locale),
+            new TrialEmails(app, brand).TrialEnding(new TrialReminderRecipient(Guid.Empty, to, Person, locale, "Europe/Berlin"), _at),
             groups.Invitation(to, locale, Inviter, Group, GroupRole.Member, "tok", _at),
         ];
     }

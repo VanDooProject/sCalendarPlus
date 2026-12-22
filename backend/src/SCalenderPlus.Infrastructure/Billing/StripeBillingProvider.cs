@@ -32,6 +32,8 @@ internal sealed partial class StripeBillingProvider(
     public bool Sells(Plan plan) =>
         IsConfigured && Settings.Prices.For(plan, BillingInterval.Month) is not null && Settings.Prices.For(plan, BillingInterval.Year) is not null;
 
+    public bool Sells(AddOn addOn, Plan plan) => IsConfigured && Settings.Prices.For(addOn, plan) is not null;
+
     public Task<string> CreateCustomerAsync(NewBillingCustomer customer, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(customer);
@@ -56,8 +58,8 @@ internal sealed partial class StripeBillingProvider(
     public Task<Uri> CreateCheckoutAsync(CheckoutRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var price = Settings.Prices.For(request.Plan, request.Interval)
-            ?? throw new AppException(ErrorCodes.ServiceUnavailable, "This plan is not for sale yet.");
+        var price = (request.AddOn is { } addOn ? Settings.Prices.For(addOn, request.Plan) : Settings.Prices.For(request.Plan, request.Interval))
+            ?? throw new AppException(ErrorCodes.ServiceUnavailable, "This is not for sale yet.");
         return CallAsync(async client =>
         {
             var session = await new SessionService(client).CreateAsync(
@@ -105,6 +107,10 @@ internal sealed partial class StripeBillingProvider(
                 },
                 cancellationToken: cancellationToken).ConfigureAwait(false);
         });
+
+    public Task CancelAtPeriodEndAsync(string subscriptionId, CancellationToken cancellationToken = default) =>
+        CallAsync(client => new SubscriptionService(client).UpdateAsync(
+            subscriptionId, new SubscriptionUpdateOptions { CancelAtPeriodEnd = true }, cancellationToken: cancellationToken));
 
     public Task<IReadOnlyList<ProviderSubscription>> GetSubscriptionsAsync(string customerId, CancellationToken cancellationToken = default) =>
         CallAsync<IReadOnlyList<ProviderSubscription>>(async client =>
@@ -168,7 +174,8 @@ internal sealed partial class StripeBillingProvider(
             ToInstant(subscription.StartDate),
             periodEnd,
             subscription.CancelAt is { } cancelAt ? ToInstant(cancelAt) : subscription.CancelAtPeriodEnd ? periodEnd : null,
-            subscription.EndedAt is { } endedAt ? ToInstant(endedAt) : null);
+            subscription.EndedAt is { } endedAt ? ToInstant(endedAt) : null,
+            Settings.Prices.AddOnOf(item.Price.Id));
     }
 
     /// <summary>An unknown (future) status grants nothing.</summary>

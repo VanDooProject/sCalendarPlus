@@ -10,6 +10,13 @@ public enum BillingSubjectType
     Organization,
 }
 
+/// <summary>Sold on top of a paid plan, each as a subscription of its own.</summary>
+public enum AddOn
+{
+    /// <summary>Own name, logo and color on booking pages (docs/product/plans.md "Own branding").</summary>
+    Branding,
+}
+
 public enum BillingInterval
 {
     Month,
@@ -77,7 +84,11 @@ public sealed class Subscription
 
     public required string ProviderSubscriptionId { get; set; }
 
+    /// <summary>The plan it grants; <see cref="Entitlements.Plan.Free"/> for an add-on, which grants none.</summary>
     public Plan Plan { get; set; }
+
+    /// <summary>Set when it pays for an add-on instead of a plan.</summary>
+    public AddOn? AddOn { get; set; }
 
     public BillingInterval Interval { get; set; }
 
@@ -99,7 +110,7 @@ public sealed class Subscription
 
     public Instant UpdatedAt { get; set; }
 
-    /// <summary>Whether it grants its plan now.</summary>
+    /// <summary>Whether it grants its plan or add-on now.</summary>
     public bool IsEntitled => Grants(Status);
 
     /// <summary>Whether <paramref name="status"/> grants the plan: paid, or a renewal is being retried.</summary>

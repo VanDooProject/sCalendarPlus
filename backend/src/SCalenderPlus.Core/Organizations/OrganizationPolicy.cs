@@ -57,6 +57,9 @@ public enum OrganizationAction
     /// <summary>Add and remove members (<see cref="OrganizationPolicy.CanSetRole"/> limits which).</summary>
     ManageMembers,
 
+    /// <summary>Create, change and delete the brands of its booking pages.</summary>
+    ManageBrands,
+
     Rename,
 
     Delete,
@@ -71,7 +74,7 @@ public static class OrganizationPolicy
     public static OrganizationRole RequiredRole(OrganizationAction action) => action switch
     {
         OrganizationAction.View => OrganizationRole.Member,
-        OrganizationAction.ViewUsage or OrganizationAction.ManageGroups or OrganizationAction.ManageMembers => OrganizationRole.Admin,
+        OrganizationAction.ViewUsage or OrganizationAction.ManageGroups or OrganizationAction.ManageMembers or OrganizationAction.ManageBrands => OrganizationRole.Admin,
         OrganizationAction.Rename or OrganizationAction.Delete or OrganizationAction.ManageBilling => OrganizationRole.Owner,
         _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Unknown organization action."),
     };

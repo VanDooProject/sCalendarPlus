@@ -1292,7 +1292,9 @@
   "trial": {
     "daysLeft": "Pro-Testphase: noch {n} Tag | Pro-Testphase: noch {n} Tage",
     "until": "Dein Konto hat bis {date} die Limits des Pro-Plans, danach die des Free-Plans.",
-    "dismiss": "Hinweis zur Testphase ausblenden"
+    "dismiss": "Hinweis zur Testphase ausblenden",
+    "ending": "Deine Pro-Testphase endet am {date}. Danach gelten die Limits des Free-Tarifs. Es wird nichts gelöscht, aber was über den Limits liegt, wird schreibgeschützt.",
+    "endingDismiss": "Diesen Hinweis ausblenden"
   },
   "paywall": {
     "title": {
@@ -1306,10 +1308,10 @@
       "web_imports": "Limit für Webseiten-Importe erreicht",
       "booking_form_fields": "Limit für Formularfelder erreicht",
       "booking_form_flows": "Felder nach bestimmten Antworten sind nicht enthalten",
-      "booking_form_files": "Dateien in Formularen sind nicht enthalten",
       "remote_booking_pages": "Rein externe Buchungsseiten sind nicht enthalten",
       "unknown": "Limit des Tarifs erreicht",
-      "feature": "Nicht in diesem Tarif enthalten"
+      "feature": "Nicht in diesem Tarif enthalten",
+      "booking_form_files": "Dateien in Formularen sind nicht enthalten"
     },
     "label": {
       "owned_calendars": "Kalender",
@@ -1322,9 +1324,9 @@
       "web_imports": "Webseiten-Importe",
       "booking_form_fields": "Formularfelder neben dem Namen",
       "booking_form_flows": "Felder nach bestimmten Antworten",
-      "booking_form_files": "Dateifelder",
       "remote_booking_pages": "Buchungsseiten nur im externen Kalender",
-      "unknown": "Genutzt"
+      "unknown": "Genutzt",
+      "booking_form_files": "Dateifelder"
     },
     "used": "{used} von {max}",
     "max": "Limit: {max}",
@@ -1355,11 +1357,11 @@
       "web_imports": "Mit Pro können deine Kalender mehr Webseiten folgen, und sie werden täglich geprüft.",
       "booking_form_fields": "Mit Pro ist die Zahl der Formularfelder nicht begrenzt.",
       "booking_form_flows": "Mit Pro können Antworten zu eigenen Feldern führen.",
-      "booking_form_files": "Mit Pro können Gäste Dateien anhängen.",
       "remote_booking_pages": "Mit Pro kannst du Termine nur in deinem externen Kalender speichern.",
       "unknown": "Pro hebt dieses Limit an.",
       "feature": "Pro enthält sie.",
-      "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro."
+      "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro.",
+      "booking_form_files": "Mit Pro können Gäste Dateien anhängen."
     },
     "editorsHint": "Wer nur liest, zählt nicht: Lade solche Personen als Betrachter ein oder verringere die Rechte der Mitglieder im Kalender.",
     "ownerOnly": "Dieses Limit kommt aus dem Tarif des Besitzers, daher kann nur der Besitzer upgraden.",
@@ -1870,10 +1872,6 @@
     "embed": {
       "title": "Code für deine Website",
       "once": "Kopiere den Code jetzt: Er wird nur dieses eine Mal angezeigt.",
-      "code": "Code",
-      "codeHint": "Füge ihn dort ein, wo der Kalender erscheinen soll. Die Höhe passt sich von selbst an.",
-      "iframe": "Ohne Skript",
-      "iframeHint": "Für Website-Baukästen, die keine Skripte erlauben. Die Höhe ist fest.",
       "preview": "Vorschau"
     }
   },
@@ -2004,7 +2002,15 @@
       "note": "Notiz",
       "noteHint": "Zum Beispiel die Rechnungsnummer. Nur Admins sehen sie.",
       "given": "{plan} ist vergeben.",
-      "revoked": "{plan} ist zurückgenommen."
+      "revoked": "{plan} ist zurückgenommen.",
+      "brandingTitle": "Manuell vergebenes Branding",
+      "brandingSubscribed": "Zahlt für eigenes Branding mit einem Abo. Es kann erst vergeben werden, wenn es beendet ist.",
+      "brandingNone": "Für Kunden, die außerhalb der App zahlen, und für Wiederverkäufer mit mehr Marken. Es wirkt, solange sie einen bezahlten oder vergebenen Tarif haben.",
+      "maxBrands": "Marken",
+      "maxPagesPerBrand": "Buchungsseiten pro Marke",
+      "sizeHint": "Leer: wie im Tarif.",
+      "size": "Marken: {brands}. Buchungsseiten pro Marke: {pages}.",
+      "asPlan": "wie im Tarif"
     },
     "reports": {
       "title": "Meldungen",
@@ -2610,6 +2616,7 @@
     "tooMany": "Von deiner Verbindung wurden heute zu viele Termine gebucht. Bitte versuche es morgen noch einmal oder wende dich an den Gastgeber.",
     "unavailable": "Der Kalender ist gerade nicht erreichbar, daher können keine freien Zeiten angezeigt werden. Bitte versuche es später noch einmal.",
     "notBooked": "Der Kalender ist gerade nicht erreichbar. Es wurde nichts gebucht. Deine Angaben bleiben erhalten, bitte versuche es später noch einmal.",
+    "poweredBy": "Bereitgestellt mit {name}",
     "files": {
       "choose": "Dateien auswählen",
       "hint": "PDF oder Bild, bis zu {count} Datei mit {size}. | PDF oder Bild, bis zu {count} Dateien mit je {size}.",
@@ -2620,6 +2627,42 @@
       "wrongType": "{name} ist keine PDF-, JPEG-, PNG- oder WebP-Datei.",
       "failed": "{name} konnte nicht hochgeladen werden. Bitte versuche es erneut.",
       "busy": "Gerade gibt es zu viele Uploads. Bitte versuche es später erneut."
+    }
+  },
+  "websiteCode": {
+    "builder": "Deine Website ist erstellt mit",
+    "builders": {
+      "squarespace": "Squarespace",
+      "wix": "Wix",
+      "other": "Etwas anderem"
+    },
+    "script": "Code",
+    "serverUrl": "Server-URL",
+    "tagName": "Tag-Name",
+    "link": "Link",
+    "iframe": "Code mit fester Höhe",
+    "iframeHint": "Für Websites, die keine Skripte erlauben. Längere Inhalte scrollen im Rahmen. In Wix fügst du ihn über „Embed Code“ als HTML ein.",
+    "help": "Hilfe von {builder}",
+    "squarespace": {
+      "plan": "Squarespace erlaubt das in den Tarifen Core, Plus und Advanced. Füge in anderen Tarifen stattdessen einen Button hinzu, der den Link öffnet.",
+      "steps": {
+        "1": "Bearbeite die Seite und füge einen Block vom Typ „Code“ hinzu.",
+        "2": "Ersetze den Inhalt des Blocks durch den Code unten. Lass „Display Source“ (Quelltext anzeigen) ausgeschaltet.",
+        "3": "Speichere. Erscheint nichts, während du angemeldet bist, wähle die Vorschau im abgesicherten Modus („Preview in Safe Mode“). Besucher sehen es in jedem Fall."
+      }
+    },
+    "wix": {
+      "plan": "Wix zeigt das nur auf Websites mit Premiumpaket, eigener Domain und ohne Wix-Werbung. Nimm für andere Websites den Code mit fester Höhe unten.",
+      "steps": {
+        "1": "Wähle im Editor „Add Elements“ (Elemente hinzufügen), dann „Embed Code“ (in Wix Studio „Embed & Social“), dann „Custom Element“.",
+        "2": "Klicke auf „Choose Source“ (Quelle), dann „Server URL“, und trage die beiden Werte unten ein.",
+        "3": "Zieh das Element so breit, wie du es haben willst, und veröffentliche. Prüfe die Höhe auf der veröffentlichten Website, der Editor kann sie anders anzeigen."
+      }
+    },
+    "other": {
+      "steps": {
+        "1": "Füge den Code dort ein, wo er auf deiner Seite erscheinen soll. Die Höhe passt sich dem Inhalt an."
+      }
     }
   },
   "bookingPages": {
@@ -2658,6 +2701,14 @@
       "locationHint": "Ein Ort, eine Telefonnummer oder ein Videolink. Wird in das Ereignis übernommen.",
       "active": "Termine können gebucht werden",
       "activeHint": "Ausgeschaltet ist die Seite nicht verfügbar. Bestehende Termine bleiben."
+    },
+    "look": {
+      "title": "Aussehen",
+      "description": "Mit wessen Namen, Logo und Farbe Gäste diese Seite sehen.",
+      "brand": "Marke",
+      "none": "Standard",
+      "allUsed": "Alle deine Marken werden schon auf so vielen Buchungsseiten verwendet, wie das eigene Branding enthält.",
+      "otherOwner": "Marke eines anderen Eigentümers"
     },
     "availability": {
       "title": "Verfügbarkeit",
@@ -2789,40 +2840,7 @@
       "linkHint": "Zum Teilen in E-Mails, Nachrichten oder auf deiner Website.",
       "inactive": "Diese Seite ist ausgeschaltet: Der Link und die eingebettete Seite zeigen, dass sie nicht verfügbar ist.",
       "website": "Auf deiner Website",
-      "websiteHint": "Die Buchungsseite erscheint in deiner Seite, und Gäste buchen, ohne sie zu verlassen.",
-      "builder": "Deine Website ist erstellt mit",
-      "builders": {
-        "squarespace": "Squarespace",
-        "wix": "Wix",
-        "other": "Etwas anderem"
-      },
-      "script": "Code",
-      "serverUrl": "Server-URL",
-      "tagName": "Tag-Name",
-      "iframe": "Code mit fester Höhe",
-      "help": "Hilfe von {builder}",
-      "squarespace": {
-        "plan": "Squarespace erlaubt das in den Tarifen Core, Plus und Advanced. Füge in anderen Tarifen einen Button hinzu, der den Link oben öffnet.",
-        "steps": {
-          "1": "Bearbeite die Seite und füge einen Block vom Typ „Code“ hinzu.",
-          "2": "Ersetze den Inhalt des Blocks durch den Code unten. Lass „Display Source“ (Quelltext anzeigen) ausgeschaltet.",
-          "3": "Speichere. Fehlt die Buchungsseite, während du angemeldet bist, wähle die Vorschau im abgesicherten Modus („Preview in Safe Mode“). Besucher sehen sie in jedem Fall."
-        }
-      },
-      "wix": {
-        "plan": "Wix zeigt das nur auf Websites mit Premiumpaket, eigener Domain und ohne Wix-Werbung. Nimm für andere Websites den Code mit fester Höhe unten.",
-        "steps": {
-          "1": "Wähle im Editor „Add Elements“ (Elemente hinzufügen), dann „Embed Code“ (in Wix Studio „Embed & Social“), dann „Custom Element“.",
-          "2": "Klicke auf „Choose Source“ (Quelle), dann „Server URL“, und trage die beiden Werte unten ein.",
-          "3": "Zieh das Element so breit, wie das Formular sein soll, und veröffentliche. Prüfe die Höhe auf der veröffentlichten Website, der Editor kann sie anders anzeigen."
-        }
-      },
-      "other": {
-        "steps": {
-          "1": "Füge den Code dort ein, wo die Buchungsseite erscheinen soll. Die Höhe passt sich dem Inhalt an."
-        }
-      },
-      "iframeHint": "Für Websites, die keine Skripte erlauben. Lange Formulare scrollen im Rahmen. In Wix fügst du ihn über „Embed Code“ als HTML ein."
+      "websiteHint": "Die Buchungsseite erscheint in deiner Seite, und Gäste buchen, ohne sie zu verlassen."
     },
     "appointments": {
       "emptyTitle": "Noch keine Termine",
@@ -2992,5 +3010,66 @@
     "cancelled": "Abgesagt",
     "tentative": "Vorläufig",
     "link": "Mehr Informationen"
+  },
+  "branding": {
+    "title": "Branding",
+    "description": "Dein eigener Name, dein Logo und deine Farbe auf Buchungsseiten und in den E-Mails an Gäste.",
+    "manage": "Marken verwalten",
+    "new": "Neue Marke",
+    "edit": "Marke bearbeiten",
+    "editOne": "{name} bearbeiten",
+    "delete": "Marke löschen",
+    "deleteOne": "{name} löschen",
+    "deleteTitle": "{name} löschen?",
+    "deleteText": "Buchungsseiten mit dieser Marke bleiben online und bekommen das Standardaussehen.",
+    "deleted": "Marke gelöscht.",
+    "saved": "Marke gespeichert.",
+    "emptyTitle": "Noch keine Marken",
+    "emptyText": "Lege eine an und wähle sie dann in den Einstellungen einer Buchungsseite aus.",
+    "inactive": "Gäste sehen deine Marke noch nicht: Dafür brauchst du die Zusatzoption „Eigenes Branding“.",
+    "limitReached": "Du hast so viele Marken, wie dein Umfang des eigenen Brandings enthält.",
+    "pages": "Keine Buchungsseiten | {count} Buchungsseite | {count} Buchungsseiten",
+    "pagesOf": "{count} von {max} Buchungsseiten",
+    "form": {
+      "description": "Gilt für alle Buchungsseiten mit dieser Marke.",
+      "name": "Name",
+      "nameHint": "Gäste sehen ihn auf der Seite und als Absender der E-Mails.",
+      "logo": "Logo",
+      "logoPick": "Bild auswählen",
+      "logoChange": "Bild ändern",
+      "logoRemove": "Entfernen",
+      "logoHint": "PNG oder WebP, bis 256 KB und 2000 Pixel.",
+      "logoError": "Verwende ein PNG- oder WebP-Bild mit höchstens 256 KB.",
+      "color": "Farbe",
+      "colorHint": "Die Seiten verwenden ihren Farbton in gut lesbaren Abstufungen. Leer: die Standardfarbe.",
+      "colorPick": "Farbe auswählen",
+      "colorError": "Verwende eine Farbe wie #1a73e8.",
+      "theme": "Hell oder dunkel",
+      "themes": {
+        "system": "Wie am Gerät des Gastes eingestellt",
+        "light": "Immer hell",
+        "dark": "Immer dunkel"
+      },
+      "transparent": "Transparenter Hintergrund beim Einbetten",
+      "transparentHint": "Die Seite zeigt den Hintergrund deiner Website. Für eine dunkle Website wähle oben „Immer dunkel“, sonst ist die eingebettete Seite hell.",
+      "imprint": "Impressum",
+      "imprintHint": "Link unter der Seite. Optional.",
+      "replyTo": "Antwortadresse",
+      "replyToHint": "Antworten auf die E-Mails gehen hierhin, und sie steht in den E-Mails. Versendet werden sie weiterhin von unserer Adresse.",
+      "preview": "Vorschau"
+    },
+    "addOn": {
+      "title": "Eigenes Branding",
+      "description": "Buchungsseiten, eingebettete Formulare und E-Mails an Gäste mit deinem Namen, Logo und deiner Farbe statt unseren.",
+      "price": "{price} pro Monat",
+      "size": "Enthält {brands} Marke mit bis zu {pages} Buchungsseiten. | Enthält {brands} Marken mit je bis zu {pages} Buchungsseiten.",
+      "needsPlan": "Erhältlich zusätzlich zu einem bezahlten {plan}-Tarif.",
+      "reseller": "Du brauchst mehr Marken oder Buchungsseiten, zum Beispiel als Agentur? Schreib uns für ein individuelles Angebot.",
+      "active": "Aktiv.",
+      "renewsOn": "Aktiv, verlängert sich am {date}.",
+      "endsOn": "Gekündigt. Endet am {date}, danach sehen Gäste das Standardaussehen. Deine Marken bleiben gespeichert.",
+      "granted": "Aktiv ohne Abo.",
+      "grantedUntil": "Aktiv ohne Abo bis {date}."
+    }
   }
 }
