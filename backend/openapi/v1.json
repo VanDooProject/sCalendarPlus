@@ -3181,50 +3181,6 @@
         }
       }
     },
-    "/api/v1/embed/calendar/report": {
-      "post": {
-        "tags": [
-          "Embed"
-        ],
-        "summary": "Report an embedded calendar to the operator (X-Share-Token)",
-        "description": "reason: spam, phishing, illegal or other. The calendar's managers are not told. 5 per hour per client IP.",
-        "operationId": "ReportEmbeddedCalendar",
-        "parameters": [
-          {
-            "name": "X-Share-Token",
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReportCalendarRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "default": {
-            "description": "Error (RFC 9457 problem details with a stable `code`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/feed-tokens": {
       "get": {
         "tags": [
@@ -6102,33 +6058,6 @@
             "items": {
               "$ref": "#/components/schemas/OverrideRequest"
             }
-          }
-        }
-      },
-      "ReportCalendarRequest": {
-        "required": [
-          "reason"
-        ],
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string"
-          },
-          "message": {
-            "maxLength": 2000,
-            "minLength": 0,
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "contactEmail": {
-            "maxLength": 254,
-            "minLength": 0,
-            "type": [
-              "null",
-              "string"
-            ]
           }
         }
       },

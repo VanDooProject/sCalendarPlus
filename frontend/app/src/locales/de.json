@@ -1076,23 +1076,6 @@
     "poweredBy": "Erstellt mit {name}",
     "cancelled": "Abgesagt",
     "tentative": "Vorläufig",
-    "link": "Mehr Informationen",
-    "report": {
-      "action": "Melden",
-      "title": "Diesen Kalender melden",
-      "text": "Deine Meldung geht an den Betreiber von {name}, nicht an die Person, der der Kalender gehört.",
-      "reason": "Grund",
-      "reasons": {
-        "spam": "Werbung oder Spam",
-        "phishing": "Betrug oder Phishing",
-        "illegal": "Illegale Inhalte",
-        "other": "Etwas anderes"
-      },
-      "message": "Was ist das Problem?",
-      "email": "Deine E-Mail-Adresse",
-      "emailHint": "Optional, nur für Rückfragen zu deiner Meldung.",
-      "submit": "Meldung senden",
-      "done": "Danke. Wir sehen uns das an."
-    }
+    "link": "Mehr Informationen"
   }
 }

@@ -7,7 +7,7 @@ using SCalenderPlus.Infrastructure.Identity;
 namespace SCalenderPlus.Infrastructure.Calendars;
 
 /// <summary><c>share_links</c> (data-model.md §3) and <c>feed_tokens</c> (§5): secrets are stored as SHA-256 hashes only.</summary>
-internal sealed class FeedConfiguration : IEntityTypeConfiguration<ShareLink>, IEntityTypeConfiguration<FeedToken>, IEntityTypeConfiguration<AbuseReport>
+internal sealed class FeedConfiguration : IEntityTypeConfiguration<ShareLink>, IEntityTypeConfiguration<FeedToken>
 {
     public void Configure(EntityTypeBuilder<ShareLink> builder)
     {
@@ -20,17 +20,6 @@ internal sealed class FeedConfiguration : IEntityTypeConfiguration<ShareLink>, I
 
         // Links go with their (hard-deleted) calendar.
         builder.HasOne<Calendar>().WithMany().HasForeignKey(l => l.CalendarId).OnDelete(DeleteBehavior.Cascade);
-    }
-
-    /// <summary><c>abuse_reports</c>: no foreign keys, so a report outlives the calendar it is about.</summary>
-    public void Configure(EntityTypeBuilder<AbuseReport> builder)
-    {
-        builder.ToTable("abuse_reports", t => t.HasCheckConstraint("ck_abuse_reports_reason", "reason BETWEEN 0 AND 3"));
-        builder.Property(r => r.Id).ValueGeneratedNever();
-        builder.Property(r => r.Reason).HasConversion<short>();
-        builder.Property(r => r.Message).HasMaxLength(AbuseReport.MessageMaxLength);
-        builder.Property(r => r.ContactEmail).HasMaxLength(AbuseReport.ContactEmailMaxLength);
-        builder.HasIndex(r => r.ShareLinkId);
     }
 
     public void Configure(EntityTypeBuilder<FeedToken> builder)

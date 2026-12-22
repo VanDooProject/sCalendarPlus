@@ -73,8 +73,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `RateLimiting__InvitePreview__PermitLimit`, `RateLimiting__InvitePreview__Window` | api | | `30`, `00:01:00` — per client IP: invite previews (invite page before sign-in) |
 | `RateLimiting__Session__PermitLimit`, `RateLimiting__Session__Window` | api | | `600`, `00:01:00` — per signed-in user (web app sessions; abuse limit only) |
 | `RateLimiting__Feed__TokenLimit`, `__TokensPerPeriod`, `__ReplenishmentPeriod` | api | | `10`, `1`, `00:01:00` — per iCal feed token (token bucket: 60/h, bursts of 10) |
-| `RateLimiting__EmbedRead__*`, `RateLimiting__AbuseReport__*` | api | | `120`, `00:01:00` and `5`, `01:00:00` — per client IP: reading embedded calendars, reporting one |
-| `Abuse__NotifyEmail` | api | | empty — address that gets an email for every abuse report (needs `Email__Enabled`); reports are always stored |
+| `RateLimiting__EmbedRead__PermitLimit`, `RateLimiting__EmbedRead__Window` | api | | `120`, `00:01:00` — per client IP: reading embedded calendars |
 | `RateLimiting__FeedPerClient__PermitLimit`, `RateLimiting__FeedPerClient__Window` | api | | `600`, `01:00:00` — per client IP over all iCal feed requests (unknown tokens too) |
 | `Feeds__CacheSizeMegabytes`, `Feeds__CacheDuration`, `Feeds__MaxEvents`, `Feeds__MaxTokensPerUser`, `Feeds__MaxShareLinksPerCalendar` | api | | `64`, `00:10:00`, `5000`, `50`, `20` — in-process cache of rendered feeds (per replica), VEVENT cap per feed, active feed links per user and share links per calendar ([ical-caldav.md §1](../architecture/ical-caldav.md#1-ical-subscription-feeds-mvp)) |
 | `RateLimiting__TokenPlans__Free`, `__Pro`, `__Team` | api | | `60`, `600`, `1200` requests/min per API token (v1, API tokens) |
@@ -141,27 +140,6 @@ Health responses contain no secrets: only the overall status and each check's na
 - Scaling: increase api replicas in compose (`deploy.replicas`) — stateless; worker replicas safe via `SKIP LOCKED`; scheduled cron jobs use per-job `dedupe_key` to avoid double enqueue.
 - Rollback: redeploy previous image tag in Coolify (safe due to expand/contract migrations). Note: Coolify compose deploys recreate containers, so expect a few seconds of downtime per deploy unless blue/green is configured; expand/contract still matters for rollback.
 - Secrets rotation: Stripe/LLM/SMTP keys via Coolify UI + redeploy; feed tokens and API tokens by users.
-
-### Abuse reports
-
-Visitors report embedded calendars ([embed.md](../architecture/embed.md)). Until the admin console exists (M8), handle them with SQL:
-
-```sql
--- Open reports, newest first
-SELECT r.id, r.created_at, r.reason, r.message, r.contact_email, r.share_link_id, c.name
-FROM abuse_reports r LEFT JOIN calendars c ON c.id = r.calendar_id
-WHERE r.resolved_at IS NULL ORDER BY r.created_at DESC;
-
--- Take the calendar off the web: revokes all its share links (widgets and anonymous feeds stop at once)
-UPDATE share_links SET revoked_at = now()
-WHERE calendar_id = '<calendar id>' AND revoked_at IS NULL;
-UPDATE calendars SET acl_version = acl_version + 1 WHERE id = '<calendar id>';
-
--- Done: close the report and drop the reporter's address
-UPDATE abuse_reports SET resolved_at = now(), contact_email = NULL WHERE id = '<report id>';
-```
-
-The manager can create new links, so a repeated case needs a decision about the account.
 
 ## 10. Self-hosting outside Coolify
 

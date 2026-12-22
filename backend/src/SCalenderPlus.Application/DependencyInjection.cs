@@ -60,10 +60,6 @@ public static class DependencyInjection
         services.AddScoped<CalendarGroupLifecycle>();
         services.AddScoped<ShareLinkService>();
         services.AddScoped<EmbeddedCalendarService>();
-        services.AddOptions<AbuseOptions>()
-            .Bind(configuration.GetSection(AbuseOptions.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
 
         services.TryAddScoped<IEventOverrideSource, EventOverrideSource>();
         services.AddScoped<EventQueryService>();

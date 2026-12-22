@@ -14,7 +14,7 @@ using SCalenderPlus.Infrastructure.Persistence;
 namespace SCalenderPlus.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261222092118_AddEmbeddedCalendars")]
+    [Migration("20261222095956_AddEmbeddedCalendars")]
     partial class AddEmbeddedCalendars
     {
         /// <inheritdoc />
@@ -130,54 +130,6 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasName("pk_user_tokens");
 
                     b.ToTable("user_tokens", (string)null);
-                });
-
-            modelBuilder.Entity("SCalenderPlus.Core.Calendars.AbuseReport", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("CalendarId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("calendar_id");
-
-                    b.Property<string>("ContactEmail")
-                        .HasMaxLength(254)
-                        .HasColumnType("character varying(254)")
-                        .HasColumnName("contact_email");
-
-                    b.Property<Instant>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Message")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("message");
-
-                    b.Property<short>("Reason")
-                        .HasColumnType("smallint")
-                        .HasColumnName("reason");
-
-                    b.Property<Instant?>("ResolvedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("resolved_at");
-
-                    b.Property<Guid>("ShareLinkId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("share_link_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_abuse_reports");
-
-                    b.HasIndex("ShareLinkId")
-                        .HasDatabaseName("ix_abuse_reports_share_link_id");
-
-                    b.ToTable("abuse_reports", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_abuse_reports_reason", "reason BETWEEN 0 AND 3");
-                        });
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Calendars.Calendar", b =>

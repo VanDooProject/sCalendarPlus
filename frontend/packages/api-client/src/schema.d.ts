@@ -891,26 +891,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/v1/embed/calendar/report': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Report an embedded calendar to the operator (X-Share-Token)
-     * @description reason: spam, phishing, illegal or other. The calendar's managers are not told. 5 per hour per client IP.
-     */
-    post: operations['ReportEmbeddedCalendar']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   '/api/v1/feed-tokens': {
     parameters: {
       query?: never
@@ -1654,11 +1634,6 @@ export interface components {
     }
     ReplaceOverridesRequest: {
       overrides: null | components['schemas']['OverrideRequest'][]
-    }
-    ReportCalendarRequest: {
-      reason: string
-      message?: null | string
-      contactEmail?: null | string
     }
     ResetPasswordRequest: {
       /** Format: uuid */
@@ -3831,39 +3806,6 @@ export interface operations {
         content: {
           'application/json': components['schemas']['EmbeddedEventsResponse']
         }
-      }
-      /** @description Error (RFC 9457 problem details with a stable `code`). */
-      default: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails']
-        }
-      }
-    }
-  }
-  ReportEmbeddedCalendar: {
-    parameters: {
-      query?: never
-      header?: {
-        'X-Share-Token'?: string
-      }
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ReportCalendarRequest']
-      }
-    }
-    responses: {
-      /** @description No Content */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {

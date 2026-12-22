@@ -132,31 +132,6 @@ public sealed class EmbeddedCalendarTests(PostgresFixture postgres) : IAsyncLife
         await CreateLinkAsync(second, "read");
     }
 
-    [Fact]
-    public async Task Visitors_report_a_widget_to_the_operator()
-    {
-        var operatorEmail = ApiTestHost.UniqueEmail("operator");
-        await StartAsync(s => s["Abuse:NotifyEmail"] = operatorEmail);
-        var club = await _olga.CreateCalendarAsync("Club");
-        var token = await CreateLinkAsync(club, "read");
-
-        using (var invalid = await SendAsync(HttpMethod.Post, "/api/v1/embed/calendar/report", token, new { reason = "boring" }))
-        {
-            await ProblemResponse.AssertProblemAsync(invalid, HttpStatusCode.BadRequest, "validation_failed");
-        }
-
-        using (var response = await SendAsync(HttpMethod.Post, "/api/v1/embed/calendar/report", token, new { reason = "phishing", message = " Fake bank ", contactEmail = "eve@example.test" }))
-        {
-            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        }
-
-        var report = await _host.QueryAsync(db => db.AbuseReports.AsNoTracking().SingleAsync(Ct));
-        Assert.Equal((club, AbuseReason.Phishing, "Fake bank", "eve@example.test"), (report.CalendarId, report.Reason, report.Message, report.ContactEmail));
-        var mail = Assert.Single(await _host.EmailsToAsync(operatorEmail));
-        Assert.Contains(report.ShareLinkId.ToString(), mail.TextBody, StringComparison.Ordinal);
-        Assert.DoesNotContain(token, mail.TextBody, StringComparison.Ordinal);
-    }
-
     private async Task StartAsync(Action<Dictionary<string, string?>>? configure = null)
     {
         _host = await ApiTestHost.StartAsync(postgres, configure);

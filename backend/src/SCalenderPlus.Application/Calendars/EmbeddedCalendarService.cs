@@ -1,8 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Common;
-using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Events;
@@ -29,8 +27,6 @@ public sealed class EmbeddedCalendarService(
     CalendarAccessLoader calendars,
     EventQueryService events,
     IEntitlementService entitlements,
-    IEmailOutbox emails,
-    IOptions<AbuseOptions> abuse,
     IClock clock)
 {
     public async Task<EmbeddedCalendar> GetAsync(string? token, CancellationToken cancellationToken = default)
@@ -52,37 +48,6 @@ public sealed class EmbeddedCalendarService(
         }
 
         return await events.ShareLinkWindowAsync(link.Level, calendar, acl, query, cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>Stores a visitor's report and emails the operator (<see cref="AbuseOptions.NotifyEmail"/>).</summary>
-    public async Task ReportAsync(string? token, AbuseReason reason, string? message, string? contactEmail, CancellationToken cancellationToken = default)
-    {
-        var (link, calendar, _) = await OpenAsync(token, cancellationToken).ConfigureAwait(false);
-        var report = new AbuseReport
-        {
-            Id = Guid.CreateVersion7(),
-            ShareLinkId = link.Id,
-            CalendarId = calendar.Id,
-            Reason = reason,
-            Message = string.IsNullOrWhiteSpace(message) ? null : message.Trim(),
-            ContactEmail = string.IsNullOrWhiteSpace(contactEmail) ? null : contactEmail.Trim(),
-            CreatedAt = clock.Now(),
-        };
-        db.AbuseReports.Add(report);
-        if (!string.IsNullOrWhiteSpace(abuse.Value.NotifyEmail))
-        {
-            emails.Queue(new EmailTemplate(
-                $"Abuse report: {reason}",
-                [
-                    $"A visitor reported an embedded calendar ({reason}).",
-                    $"Report {report.Id}, share link {link.Id}, calendar {calendar.Id} (\"{calendar.Name}\").",
-                    $"Message: {report.Message ?? "-"}",
-                    $"Contact: {report.ContactEmail ?? "-"}",
-                    "How to take the calendar off the web: docs/deployment/coolify.md, \"Abuse reports\".",
-                ]).Render(abuse.Value.NotifyEmail));
-        }
-
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<(ShareLink Link, Calendar Calendar, CalendarAcl Acl)> OpenAsync(string? token, CancellationToken cancellationToken)

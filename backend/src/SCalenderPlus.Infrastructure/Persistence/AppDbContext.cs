@@ -43,7 +43,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
 
-    public DbSet<AbuseReport> AbuseReports => Set<AbuseReport>();
 
     public DbSet<FeedToken> FeedTokens => Set<FeedToken>();
 

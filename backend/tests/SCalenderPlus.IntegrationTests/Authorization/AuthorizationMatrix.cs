@@ -71,7 +71,6 @@ public static class AuthorizationMatrix
             "Events of the widget; the share link's level is the ceiling for every event.",
             headers: WebsiteLink,
             query: "from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z"),
-        Anonymous("POST", "/api/v1/embed/calendar/report", "Visitors report a widget to the operator.", _ => JsonContent.Create(new { reason = "spam" }), headers: WebsiteLink),
     ];
 
     public static IReadOnlyList<MatrixCase> Cases { get; } =

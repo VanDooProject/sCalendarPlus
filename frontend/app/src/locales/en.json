@@ -1076,23 +1076,6 @@
     "poweredBy": "Powered by {name}",
     "cancelled": "Cancelled",
     "tentative": "Tentative",
-    "link": "More information",
-    "report": {
-      "action": "Report",
-      "title": "Report this calendar",
-      "text": "Your report goes to the operator of {name}, not to the owner of the calendar.",
-      "reason": "Reason",
-      "reasons": {
-        "spam": "Advertising or spam",
-        "phishing": "Fraud or phishing",
-        "illegal": "Illegal content",
-        "other": "Something else"
-      },
-      "message": "What is wrong?",
-      "email": "Your email address",
-      "emailHint": "Optional, only for questions about your report.",
-      "submit": "Send report",
-      "done": "Thank you. We will look at it."
-    }
+    "link": "More information"
   }
 }

@@ -19,7 +19,7 @@ Status: **built** (M7). A read-only calendar inside another website, for visitor
 - Without a script: the iframe itself, with a fixed height.
 - **The secret never is in a request URL**: it is the page's fragment, which browsers do not send, and the page passes it to the api in the header `X-Share-Token`. Access logs, traces and `Referer` stay clean without redaction.
 - `web.Caddyfile`: only `/embed/*` may be framed (`frame-ancestors *`), everything else keeps `'none'`. The session cookie is `SameSite=Lax`, so a page framed by another site is never signed in, and the router never leaves `/embed/*`.
-- Times are in the calendar's time zone; the widget says so when the visitor's differs. Event details and the report form replace the calendar, because a dialog could open outside the visible part of a tall frame.
+- Times are in the calendar's time zone; the widget says so when the visitor's differs. Event details replace the calendar, because a dialog could open outside the visible part of a tall frame.
 - "Powered by" appears while the calendar's plan subject is on Free.
 
 ## 3. Api
@@ -28,4 +28,4 @@ Anonymous, `X-Share-Token` required ([api.md](api.md) "Embedded calendars"). The
 
 ## 4. Abuse reports
 
-Every widget has a "Report" button. Reports go to the table `abuse_reports` and, with `Abuse__NotifyEmail`, by email to the operator; the calendar's managers are not told. Handling: [coolify.md](../deployment/coolify.md) "Abuse reports".
+Not linked yet: the widget gets a link to the public report page together with the admin console (M8), where reports are resolved.

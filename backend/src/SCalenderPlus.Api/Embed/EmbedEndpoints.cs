@@ -35,9 +35,6 @@ internal static class EmbedEndpoints
         embed.MapGet("/events", EventsAsync).WithName("ListEmbeddedEvents").RequireRateLimiting(RateLimitingSetup.EmbedRead)
             .WithSummary("Events behind a website link in a window (X-Share-Token)")
             .WithDescription("Occurrences overlapping [from, to) (at most 62 days), ordered by start, as the anonymous principal sees them with the link's level as ceiling: with free_busy, or when an event restricts link holders to it, title is null and no details are sent; hidden events never appear. No creators, permissions or other internals.");
-        embed.MapPost("/report", ReportAsync).WithName("ReportEmbeddedCalendar").RequireRateLimiting(RateLimitingSetup.AbuseReport)
-            .WithSummary("Report an embedded calendar to the operator (X-Share-Token)")
-            .WithDescription("reason: spam, phishing, illegal or other. The calendar's managers are not told. 5 per hour per client IP.");
         return v1;
     }
 
@@ -71,24 +68,6 @@ internal static class EmbedEndpoints
         var window = await embedded.WindowAsync(token, query, cancellationToken).ConfigureAwait(false);
         response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(new EmbeddedEventsResponse([.. window.Items.Select(EmbeddedEventResponse.From)], window.Truncated));
-    }
-
-    private static async Task<NoContent> ReportAsync(
-        [FromHeader(Name = TokenHeader)] string? token,
-        ReportCalendarRequest request,
-        EmbeddedCalendarService embedded,
-        CancellationToken cancellationToken)
-    {
-        var reason = request.Reason switch
-        {
-            "spam" => AbuseReason.Spam,
-            "phishing" => AbuseReason.Phishing,
-            "illegal" => AbuseReason.Illegal,
-            "other" => AbuseReason.Other,
-            _ => throw Validation.Failed("reason", "Use spam, phishing, illegal or other."),
-        };
-        await embedded.ReportAsync(token, reason, request.Message, request.ContactEmail, cancellationToken).ConfigureAwait(false);
-        return TypedResults.NoContent();
     }
 }
 
@@ -125,19 +104,4 @@ public sealed record EmbeddedEventResponse(
         return new EmbeddedEventResponse(
             seen.OccurrenceId ?? seen.Id.ToString(), seen.Title, seen.Description, seen.Location, seen.Url, seen.Status, seen.Color, seen.Start, seen.End, seen.AllDay);
     }
-}
-
-public sealed class ReportCalendarRequest
-{
-    /// <summary><c>spam</c>, <c>phishing</c>, <c>illegal</c> or <c>other</c>.</summary>
-    [Required]
-    public string Reason { get; init; } = string.Empty;
-
-    [StringLength(AbuseReport.MessageMaxLength)]
-    public string? Message { get; init; }
-
-    /// <summary>Where the operator may ask back (optional).</summary>
-    [EmailAddress]
-    [StringLength(AbuseReport.ContactEmailMaxLength)]
-    public string? ContactEmail { get; init; }
 }

@@ -5,19 +5,11 @@ import { mockCalendar } from './calendars'
 import { mockFeeds } from './feeds'
 
 type EmbeddedEvent = components['schemas']['EmbeddedEventResponse']
-type Report = components['schemas']['ReportCalendarRequest']
 
 /** Website links of {@link mockCalendar} that always work: with details (Free plan) and busy times only. */
 export const mockEmbedTokens = {
   read: 'mockEmbedRead'.padEnd(43, 'x'),
   busy: 'mockEmbedBusy'.padEnd(43, 'x'),
-}
-
-/** Abuse reports sent (reset per test with {@link resetMockEmbed}). */
-export const mockReports: Report[] = []
-
-export function resetMockEmbed(): void {
-  mockReports.length = 0
 }
 
 function levelOf(token: string | null): string | null {
@@ -101,14 +93,6 @@ export function embedHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
         items: eventsIn(query.get('from') ?? '', level === 'free_busy'),
         truncated: false,
       })
-    }),
-
-    http.post('/api/v1/embed/calendar/report', async ({ request, response }) => {
-      if (!levelOf(request.headers.get('X-Share-Token'))) {
-        return response('default').json(notFound('/api/v1/embed/calendar/report'), { status: 404 })
-      }
-      mockReports.push(await request.json())
-      return response(204).empty()
     }),
   ]
 }

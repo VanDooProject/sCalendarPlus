@@ -18,13 +18,12 @@ import deLocale from '@fullcalendar/vue3/locales/de'
 import '@fullcalendar/vue3/skeleton.css'
 import '@fullcalendar/vue3/themes/classic/theme.css'
 import '@/views/calendar/calendar.css'
-import { ArrowLeft, CalendarX, ChevronLeft, ChevronRight, Clock, Flag, MapPin } from '@lucide/vue'
+import { ArrowLeft, CalendarX, ChevronLeft, ChevronRight, Clock, MapPin } from '@lucide/vue'
 import type { EmbeddedEventResponse } from '@scalenderplus/api-client'
 import { UiAlert, UiButton, UiSpinner } from '@scalenderplus/ui'
 import { api } from '@/api'
 import AuthHeading from '@/components/AuthHeading.vue'
 import FormAlert from '@/components/FormAlert.vue'
-import WidgetReport from '@/components/feeds/WidgetReport.vue'
 import { ApiError, call } from '@/lib/apiError'
 import { firstDayOf, fullCalendarViews, shiftDate, today, visibleRange } from '@/lib/calendarView'
 import { embedOption } from '@/lib/embed'
@@ -39,7 +38,7 @@ import { formatWhen } from '@/lib/eventTimes'
 
 /**
  * A calendar inside another website (docs/architecture/embed.md): read-only, for visitors without
- * an account, through a share link whose secret is the URL fragment. Details and the report form
+ * an account, through a share link whose secret is the URL fragment. Event details
  * replace the calendar instead of opening a dialog, which could land outside the visible part of a
  * tall frame. Times are those of the calendar's zone, not the visitor's: that is where it happens.
  */
@@ -88,18 +87,12 @@ const gone = computed(() =>
 
 // What replaces the calendar; back returns the focus to where it was.
 const selected = shallowRef<EmbeddedEventResponse | null>(null)
-const reporting = ref(false)
-const panel = computed(() => selected.value !== null || reporting.value)
 const heading = ref<HTMLElement>()
 const nav = ref<HTMLElement>()
-watch(panel, async (open) => {
+watch(selected, async (open) => {
   await nextTick()
   ;(open ? heading.value : nav.value)?.focus()
 })
-function close() {
-  selected.value = null
-  reporting.value = false
-}
 
 const title = ref('')
 const calendarRef = ref<InstanceType<typeof FullCalendar> | null>(null)
@@ -171,21 +164,20 @@ const zoneDiffers = computed(
   />
   <FormAlert v-else-if="calendar.isError.value" :message="errorMessage(t, calendar.error.value)" />
   <div v-else class="flex flex-col gap-4" data-testid="widget">
-    <template v-if="panel">
+    <template v-if="selected">
       <UiButton
         variant="ghost"
         size="sm"
         class="self-start"
         data-testid="widget-back"
-        @click="close"
+        @click="selected = null"
       >
         <ArrowLeft class="size-4" aria-hidden="true" />{{ t('widget.back') }}
       </UiButton>
       <h1 ref="heading" tabindex="-1" class="text-xl font-semibold break-words outline-none">
-        {{ selected ? selected.title : t('widget.report.title') }}
+        {{ selected.title }}
       </h1>
-      <WidgetReport v-if="reporting" :token="token" />
-      <div v-else-if="selected" class="flex flex-col gap-3 text-sm" data-testid="widget-details">
+      <div class="flex flex-col gap-3 text-sm" data-testid="widget-details">
         <p
           v-if="selected.status === 'cancelled' || selected.status === 'tentative'"
           class="font-medium"
@@ -315,15 +307,6 @@ const zoneDiffers = computed(
       >
         {{ t('widget.poweredBy', { name: t('app.name') }) }}
       </a>
-      <button
-        v-if="!reporting"
-        type="button"
-        class="ml-auto inline-flex items-center gap-1 rounded underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus"
-        data-testid="widget-report"
-        @click="((selected = null), (reporting = true))"
-      >
-        <Flag class="size-3" aria-hidden="true" />{{ t('widget.report.action') }}
-      </button>
     </footer>
   </div>
 </template>

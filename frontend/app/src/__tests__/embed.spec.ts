@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { http, mockCalendar, mockEmbedTokens, mockReports } from '@scalenderplus/api-client/mocks'
+import { http, mockCalendar, mockEmbedTokens } from '@scalenderplus/api-client/mocks'
 import { http as rawHttp, HttpResponse } from 'msw'
 import { formatWhen } from '@/lib/eventTimes'
 import { parseWidgetView, toWidgetEvent } from '@/lib/embeddedCalendar'
@@ -84,15 +84,6 @@ describe('embedded calendar', () => {
     )
     await click('widget-next')
     await until(() => page().includes('This calendar is not available'))
-  })
-
-  it('sends a report to the operator', async () => {
-    await widget(mockEmbedTokens.read)
-    await click('widget-report')
-    await type('widget-report-message', 'Fake shop')
-    await submit('widget-report-form')
-    await until(() => queryTestId('widget-report-done') !== null)
-    expect(mockReports).toEqual([{ reason: 'spam', message: 'Fake shop' }])
   })
 })
 
