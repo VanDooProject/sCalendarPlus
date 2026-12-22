@@ -37,8 +37,11 @@ export interface AnswerError {
     | 'vatId'
     | 'nameOrCompany'
     | 'consent'
+    | 'pattern'
     | 'invalid'
   params?: Record<string, string | number>
+  /** The host's own message, shown instead. */
+  text?: string
 }
 
 /** By path as in the api's problem: `name`, `answers.{key}`, `answers.{key}.{part}`. */
@@ -94,6 +97,21 @@ export function askedFields(
 export const addressTouched = (a: AddressValue) =>
   Object.entries(a).some(([key, value]) => key !== 'country' && value.trim() !== '')
 
+/** A host's expression for whole answers; null when the browser cannot use it. */
+export function toPattern(pattern: string): RegExp | null {
+  try {
+    void new RegExp(pattern, 'u')
+    return new RegExp(`^(?:${pattern})$`, 'u')
+  } catch {
+    return null
+  }
+}
+
+const patternError = (field: BookingFieldEntry): AnswerError => ({
+  key: 'pattern',
+  ...(field.patternMessage ? { text: field.patternMessage } : {}),
+})
+
 function textError(
   field: BookingFieldEntry,
   value: string,
@@ -122,7 +140,10 @@ function textError(
         return { key: 'minLength', params: { min: field.minLength } }
       if (field.maxLength != null && value.length > field.maxLength)
         return { key: 'maxLength', params: { max: field.maxLength } }
-      return null
+      // One the browser does not understand is left to the api.
+      return field.pattern && toPattern(field.pattern)?.test(value) === false
+        ? patternError(field)
+        : null
     default:
       return null
   }
@@ -209,6 +230,9 @@ export function apiAnswerErrors(
     else if (['email', 'phone', 'url', 'date', 'number'].includes(field.type))
       result[path] = { key: field.type as 'email' }
     else if (field.type === 'checkbox') result[path] = { key: 'consent' }
+    else if (field.type === 'vat_id') result[path] = { key: 'vatId' }
+    // Lengths were checked before sending.
+    else if (field.type === 'text' && field.pattern) result[path] = patternError(field)
     else result[path] = { key: 'invalid' }
   }
   return result

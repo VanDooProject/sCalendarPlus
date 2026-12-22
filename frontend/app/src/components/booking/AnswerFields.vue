@@ -29,7 +29,7 @@ const asked = computed(() => askedFields(props.fields, values.value))
 
 const message = (path: string) => {
   const error = errors.value[path]
-  return error ? t(`booking.errors.${error.key}`, error.params ?? {}) : null
+  return error ? (error.text ?? t(`booking.errors.${error.key}`, error.params ?? {})) : null
 }
 const messages = (path: string) => {
   const text = message(path)
@@ -63,12 +63,17 @@ const inputs: Record<string, Record<string, string>> = {
   url: { type: 'url', autocomplete: 'url', placeholder: 'https://' },
   date: { type: 'date' },
   number: { inputmode: 'decimal' },
+  vat_id: { maxlength: '30', autocapitalize: 'characters' },
 }
 const attributes = (field: BookingFieldEntry) =>
   inputs[field.type] ?? { maxlength: String(field.maxLength ?? 500) }
 const hint = (field: BookingFieldEntry) =>
   field.help ??
-  (field.type === 'phone' && !props.defaultCountry ? t('booking.phoneHint') : undefined)
+  (field.type === 'phone' && !props.defaultCountry
+    ? t('booking.phoneHint')
+    : field.type === 'vat_id'
+      ? t('booking.address.vatIdHint')
+      : undefined)
 
 /** Billing addresses offer to copy the first other address that is filled in. */
 const copySource = computed(() =>

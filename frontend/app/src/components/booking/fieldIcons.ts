@@ -1,5 +1,6 @@
 import {
   AlignLeft,
+  BadgePercent,
   Calendar,
   Hash,
   Link,
@@ -25,4 +26,5 @@ export const fieldIcons: Record<FieldType, typeof Type> = {
   url: Link,
   select: ListChecks,
   checkbox: SquareCheck,
+  vat_id: BadgePercent,
 }

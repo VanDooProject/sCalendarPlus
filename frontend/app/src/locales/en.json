@@ -832,7 +832,8 @@
       "vatId": "This is not a valid VAT ID.",
       "nameOrCompany": "Enter a name or a company.",
       "consent": "Please tick this box to continue.",
-      "invalid": "Please check this entry."
+      "invalid": "Please check this entry.",
+      "pattern": "This does not have the expected format."
     },
     "appointment": {
       "title": "Your appointment",
@@ -976,7 +977,8 @@
         "date": "Date",
         "url": "Web address",
         "select": "Choice",
-        "checkbox": "Checkbox"
+        "checkbox": "Checkbox",
+        "vat_id": "VAT ID"
       },
       "optionNumber": "Option {number}",
       "addOption": "Add option",
@@ -1004,7 +1006,10 @@
       "wrong": "Needs attention",
       "unnamed": "{type} without label",
       "unfoldAll": "Expand all",
-      "foldAll": "Collapse all"
+      "foldAll": "Collapse all",
+      "pattern": "Pattern (regular expression)",
+      "patternHint": "The whole answer must match, e.g. [A-Z][0-9]+ for A123.",
+      "patternMessage": "Message if it doesn't match"
     },
     "errors": {
       "required": "This field is required.",
@@ -1019,7 +1024,8 @@
       "conditionGone": "The choice this depended on no longer exists. Pick another one or “Always”.",
       "conditionOrder": "This field must come after the choice it depends on.",
       "conditionOptions": "Pick at least one answer.",
-      "url": "Enter a full address starting with https://."
+      "url": "Enter a full address starting with https://.",
+      "pattern": "Use a valid regular expression without look-around and back references."
     },
     "share": {
       "link": "Link",

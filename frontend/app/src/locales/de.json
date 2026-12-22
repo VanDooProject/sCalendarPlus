@@ -832,7 +832,8 @@
       "vatId": "Das ist keine gültige USt-IdNr.",
       "nameOrCompany": "Gib einen Namen oder eine Firma ein.",
       "consent": "Bitte setze hier ein Häkchen, um fortzufahren.",
-      "invalid": "Bitte prüfe diese Angabe."
+      "invalid": "Bitte prüfe diese Angabe.",
+      "pattern": "Das hat nicht das erwartete Format."
     },
     "appointment": {
       "title": "Dein Termin",
@@ -976,7 +977,8 @@
         "date": "Datum",
         "url": "Webadresse",
         "select": "Auswahl",
-        "checkbox": "Kontrollkästchen"
+        "checkbox": "Kontrollkästchen",
+        "vat_id": "USt-IdNr. (UID)"
       },
       "optionNumber": "Option {number}",
       "addOption": "Option hinzufügen",
@@ -1004,7 +1006,10 @@
       "wrong": "Bitte prüfen",
       "unnamed": "{type} ohne Beschriftung",
       "unfoldAll": "Alle aufklappen",
-      "foldAll": "Alle zuklappen"
+      "foldAll": "Alle zuklappen",
+      "pattern": "Muster (regulärer Ausdruck)",
+      "patternHint": "Die ganze Antwort muss passen, z. B. [A-Z][0-9]+ für A123.",
+      "patternMessage": "Meldung, wenn es nicht passt"
     },
     "errors": {
       "required": "Dieses Feld ist erforderlich.",
@@ -1019,7 +1024,8 @@
       "conditionGone": "Die Auswahl, von der dieses Feld abhing, gibt es nicht mehr. Wähle eine andere oder „Immer“.",
       "conditionOrder": "Dieses Feld muss nach der Auswahl kommen, von der es abhängt.",
       "conditionOptions": "Wähle mindestens eine Antwort.",
-      "url": "Gib eine vollständige Adresse ein, die mit https:// beginnt."
+      "url": "Gib eine vollständige Adresse ein, die mit https:// beginnt.",
+      "pattern": "Verwende einen gültigen regulären Ausdruck ohne Lookaround und Rückverweise."
     },
     "share": {
       "link": "Link",

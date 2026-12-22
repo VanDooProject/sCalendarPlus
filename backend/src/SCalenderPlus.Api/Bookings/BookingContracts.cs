@@ -33,14 +33,14 @@ public sealed record BookingConditionEntry(string Field, IReadOnlyList<string> O
 public sealed record BookingOptionEntry(string Key, string Label, IReadOnlyDictionary<string, string>? Translations = null);
 
 /// <summary>Texts of a field in another language; left out = as in the page's language.</summary>
-public sealed record BookingFieldTextsEntry(string? Label = null, string? Help = null);
+public sealed record BookingFieldTextsEntry(string? Label = null, string? Help = null, string? PatternMessage = null);
 
 /// <summary>Texts of a page in another language; left out = as in the page's language.</summary>
 public sealed record BookingPageTextsEntry(string? Title = null, string? Description = null, string? Location = null);
 
 /// <summary>A form field. The guest's name is always asked and not part of the fields.</summary>
 /// <param name="Key">Unique name of the answer: lowercase letters, digits, underscores.</param>
-/// <param name="Type"><c>text</c>, <c>textarea</c>, <c>email</c>, <c>phone</c>, <c>address</c>, <c>billing_address</c>, <c>number</c>, <c>date</c>, <c>url</c>, <c>select</c> or <c>checkbox</c>.</param>
+/// <param name="Type"><c>text</c>, <c>textarea</c>, <c>email</c>, <c>phone</c>, <c>address</c>, <c>billing_address</c>, <c>number</c>, <c>date</c>, <c>url</c>, <c>select</c>, <c>checkbox</c> or <c>vat_id</c>.</param>
 /// <param name="Required">Must be answered (checkbox: must be ticked).</param>
 /// <param name="MinLength">text, textarea.</param>
 /// <param name="MaxLength">text (≤ 500), textarea (≤ 5000).</param>
@@ -49,7 +49,9 @@ public sealed record BookingPageTextsEntry(string? Title = null, string? Descrip
 /// <param name="Options">select: the choices.</param>
 /// <param name="Hidden">Kept, but not asked; guests don't get hidden fields.</param>
 /// <param name="ShowIf">Ask the field only after certain answers to an earlier select; default always.</param>
-/// <param name="Translations">Label and help by language (<c>en</c>, <c>de</c>).</param>
+/// <param name="Translations">Label, help and pattern message by language (<c>en</c>, <c>de</c>).</param>
+/// <param name="Pattern">text: regular expression the whole answer has to match (≤ 200), without look-around and back references.</param>
+/// <param name="PatternMessage">text: what guests read when the answer does not match.</param>
 public sealed record BookingFieldEntry(
     string Key,
     string Type,
@@ -63,7 +65,9 @@ public sealed record BookingFieldEntry(
     IReadOnlyList<BookingOptionEntry>? Options = null,
     bool Hidden = false,
     BookingConditionEntry? ShowIf = null,
-    IReadOnlyDictionary<string, BookingFieldTextsEntry>? Translations = null)
+    IReadOnlyDictionary<string, BookingFieldTextsEntry>? Translations = null,
+    string? Pattern = null,
+    string? PatternMessage = null)
 {
     public static BookingFieldEntry From(BookingField f)
     {
@@ -72,7 +76,9 @@ public sealed record BookingFieldEntry(
             f.Options is null ? null : [.. f.Options.Select(o => new BookingOptionEntry(o.Key, o.Label, o.Translations))],
             f.Hidden,
             f.ShowIf is { } c ? new BookingConditionEntry(c.Field, c.Options) : null,
-            f.Translations?.ToDictionary(t => t.Key, t => new BookingFieldTextsEntry(t.Value.Label, t.Value.Help)));
+            f.Translations?.ToDictionary(t => t.Key, t => new BookingFieldTextsEntry(t.Value.Label, t.Value.Help, t.Value.PatternMessage)),
+            f.Pattern,
+            f.PatternMessage);
     }
 }
 
@@ -520,7 +526,9 @@ internal static class BookingInput
                 f.Options is null ? null : [.. f.Options.Select(o => new BookingOption(o?.Key ?? string.Empty, o?.Label ?? string.Empty, o?.Translations))],
                 f.Hidden,
                 f.ShowIf is { } c ? new BookingCondition(c.Field, c.Options) : null,
-                f.Translations?.ToDictionary(t => t.Key, t => new BookingFieldTexts(t.Value?.Label, t.Value?.Help)))
+                f.Translations?.ToDictionary(t => t.Key, t => new BookingFieldTexts(t.Value?.Label, t.Value?.Help, t.Value?.PatternMessage)),
+                f.Pattern,
+                f.PatternMessage)
             : throw Validation.Failed($"fields[{i}].type", $"Use one of: {string.Join(", ", BookingFieldTypes.Names)}."))]);
 
     private static readonly Dictionary<string, IsoDayOfWeek> _days =

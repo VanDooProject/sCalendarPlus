@@ -32,7 +32,8 @@ The name is always asked. A page adds up to 40 fields in any order, each with a 
 
 | Type | Check | Stored as |
 |---|---|---|
-| `text`, `textarea` | minimum/maximum length | text |
+| `text` | minimum/maximum length; regular expression for the whole answer, with the host's own message | text |
+| `textarea` | minimum/maximum length | text |
 | `email` | address with a domain that has a dot | text |
 | `phone` | valid number (libphonenumber); without prefix in the page's default country | E.164 |
 | `address` | street, city, ISO country; postal code by the country's format where it is known | parts and formatted text |
@@ -40,6 +41,7 @@ The name is always asked. A page adds up to 40 fields in any order, each with a 
 | `number` | minimum/maximum | text |
 | `date`, `url` | ISO date, http(s) link | text |
 | `select` | one of the options, answered by its key | label in the page's main language |
+| `vat_id` | VAT id by the country's format | without spaces, uppercase |
 | `checkbox` | "required" means it must be ticked (consent) | `true`/`false` |
 
 **Flows**: a field can depend on a `select` further up (`showIf`: the select's key and one or more of its option keys). It is asked, checked and stored only when that select was asked and answered with one of these options, so flows can be nested. Conditions refer to keys, so renaming or translating an option changes no flow. The api ignores answers to fields of other flows and refuses conditions on anything but a select further up. There are no conditions on other field types and no "and" of several selects except by nesting.
@@ -47,6 +49,8 @@ The name is always asked. A page adds up to 40 fields in any order, each with a 
 **Hidden fields** stay in the page's settings but are never sent to guests; neither are fields that depend on them.
 
 **Form builder** (`/booking/{id}/form`): fields fold to one line, move by dragging, arrow keys on the handle or the menu, and can be hidden. The preview uses the guest form's own component with the unsaved draft in the language being edited; "Check answers" runs the browser's checks only.
+
+**Patterns** run in the api without backtracking (`BookingField.TryPattern`): linear time, but no look-around and back references. The browser checks them first with its own engine, where `\w` and `\d` are ASCII only.
 
 Formats are checked, not existence: nothing is looked up at a postal service or in VIES.
 

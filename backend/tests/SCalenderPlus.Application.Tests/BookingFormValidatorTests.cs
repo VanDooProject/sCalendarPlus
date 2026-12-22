@@ -102,6 +102,32 @@ public sealed class BookingFormValidatorTests
     }
 
     [Fact]
+    public void Patterns_match_the_whole_answer_and_give_the_hosts_message()
+    {
+        var field = new BookingField("c", BookingFieldType.Text, "Customer number", Pattern: "[A-Z]{2}\\d{4}|none", PatternMessage: "Like AB1234.");
+        Assert.Equal("AB1234", Text(field, "AB1234"));
+        Assert.Equal("none", Text(field, "none"));
+        Assert.Null(Text(field, "xAB1234"));
+        Assert.Null(Text(field, "nonesense"));
+        Assert.Equal("Like AB1234.", Validate(new BookingForm([field]), new { c = "1" }).Errors["answers.c"]);
+    }
+
+    [Theory]
+    [InlineData("(")]
+    [InlineData("a)|(b")]
+    [InlineData("(?=a)b")]
+    [InlineData("(a)\\1")]
+    [InlineData("((a{1000}){1000}){1000}")]
+    public void Broken_or_costly_patterns_are_refused(string pattern) => Assert.Null(BookingField.TryPattern(pattern));
+
+    [Fact]
+    public void Vat_ids_are_normalized()
+    {
+        Check(BookingFieldType.VatId, "atu 1234 5678", "ATU12345678");
+        Check(BookingFieldType.VatId, "12345678", null);
+    }
+
+    [Fact]
     public void Select_takes_only_its_options()
     {
         var field = new BookingField("s", BookingFieldType.Select, "Kind", Options: Options("Online", "On site"));

@@ -5438,6 +5438,18 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/BookingFieldTextsEntry"
             }
+          },
+          "pattern": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "patternMessage": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5451,6 +5463,12 @@
             ]
           },
           "help": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "patternMessage": {
             "type": [
               "null",
               "string"

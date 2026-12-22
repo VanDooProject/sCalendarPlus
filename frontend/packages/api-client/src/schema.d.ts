@@ -1566,10 +1566,13 @@ export interface components {
       translations?: null | {
         [key: string]: components['schemas']['BookingFieldTextsEntry']
       }
+      pattern?: null | string
+      patternMessage?: null | string
     }
     BookingFieldTextsEntry: {
       label?: null | string
       help?: null | string
+      patternMessage?: null | string
     }
     BookingListResponse: {
       items: components['schemas']['BookingResponse'][]

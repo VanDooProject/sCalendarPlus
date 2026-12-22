@@ -16,6 +16,7 @@ namespace SCalenderPlus.Application.Bookings;
 public static class BookingFormValidator
 {
     private const string RequiredMessage = "This field is required.";
+    private const string VatIdMessage = "Use a VAT id with country prefix, like ATU12345678.";
     private const int AddressPartMaxLength = 200;
 
     public static (BookingAnswers Answers, IReadOnlyDictionary<string, string> Errors) Validate(
@@ -142,6 +143,7 @@ public static class BookingFormValidator
                 return text.Length > max ? (null, $"At most {max} characters.")
                     : text.Length < field.MinLength ? (null, $"At least {field.MinLength} characters.")
                     : field.Type == BookingFieldType.Text && text.Any(char.IsControl) ? (null, "Use a single line of text.")
+                    : field.Pattern is not null && BookingField.TryPattern(field.Pattern)?.IsMatch(text) != true ? (null, field.PatternMessage ?? "This does not have the expected format.")
                     : (text, null);
             case BookingFieldType.Email:
                 return IsEmail(text) ? (text, null) : (null, "Use an email address like name@example.com.");
@@ -160,6 +162,8 @@ public static class BookingFormValidator
                     : (number.ToString(CultureInfo.InvariantCulture), null);
             case BookingFieldType.Date:
                 return LocalDatePattern.Iso.Parse(text) is { Success: true, Value: var date } ? (LocalDatePattern.Iso.Format(date), null) : (null, "Use a date like 2026-11-02.");
+            case BookingFieldType.VatId:
+                return PostalFormats.NormalizeVatId(text) is { } vatId ? (vatId, null) : (null, VatIdMessage);
             case BookingFieldType.Url:
                 return text.Length <= 2000 && Uri.TryCreate(text, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
                     ? (text, null)
@@ -238,7 +242,7 @@ public static class BookingFormValidator
             vatId = PostalFormats.NormalizeVatId(vatId);
             if (vatId is null)
             {
-                errors[$"{path}.vatId"] = "Use a VAT id with country prefix, like ATU12345678.";
+                errors[$"{path}.vatId"] = VatIdMessage;
             }
         }
 

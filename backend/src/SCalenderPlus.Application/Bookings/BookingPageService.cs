@@ -498,7 +498,8 @@ public sealed class BookingPageService(
         {
             Translations = Translated(f.Translations, language, $"{path}.translations", new BookingFieldTexts(), (texts, at) => new BookingFieldTexts(
                 EventService.Optional(texts.Label ?? string.Empty, BookingField.LabelMaxLength, $"{at}.label"),
-                EventService.Optional(texts.Help ?? string.Empty, BookingField.HelpMaxLength, $"{at}.help"))),
+                EventService.Optional(texts.Help ?? string.Empty, BookingField.HelpMaxLength, $"{at}.help"),
+                f.Type == BookingFieldType.Text && f.Pattern is not null ? EventService.Optional(texts.PatternMessage ?? string.Empty, BookingField.PatternMessageMaxLength, $"{at}.patternMessage") : null)),
         };
         switch (f.Type)
         {
@@ -514,7 +515,15 @@ public sealed class BookingPageService(
                     throw Validation.Failed($"{path}.maxLength", $"Use 1 to {limit}, not less than the minimum.");
                 }
 
-                return valid with { MinLength = f.MinLength, MaxLength = f.MaxLength };
+                valid = valid with { MinLength = f.MinLength, MaxLength = f.MaxLength };
+                if (f.Type != BookingFieldType.Text || string.IsNullOrEmpty(f.Pattern))
+                {
+                    return valid;
+                }
+
+                return f.Pattern.Length <= BookingField.PatternMaxLength && !f.Pattern.Any(char.IsControl) && BookingField.TryPattern(f.Pattern) is not null
+                    ? valid with { Pattern = f.Pattern, PatternMessage = EventService.Optional(f.PatternMessage ?? string.Empty, BookingField.PatternMessageMaxLength, $"{path}.patternMessage") }
+                    : throw Validation.Failed($"{path}.pattern", $"Use a regular expression of up to {BookingField.PatternMaxLength} characters without look-around and back references.");
             case BookingFieldType.Number:
                 return f.Max < f.Min
                     ? throw Validation.Failed($"{path}.max", "The maximum must not be less than the minimum.")
