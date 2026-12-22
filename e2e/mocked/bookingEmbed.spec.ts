@@ -90,7 +90,7 @@ for (const type of ['text/javascript', 'module']) {
 
 /** The mocks only know fixed secrets, so these use one instead of the code of a new link. */
 for (const type of ['text/javascript', 'module']) {
-  test(`Wix: a calendar and the details of an event (${type})`, async ({ page, baseURL }) => {
+  test(`Wix: a calendar with registration for an event (${type})`, async ({ page, baseURL }) => {
     const requests: string[] = []
     page.on('request', (request) => requests.push(request.url()))
     html = '<div id="container" style="display:flex"></div>'
@@ -104,6 +104,16 @@ for (const type of ['text/javascript', 'module']) {
     await frame.getByTestId('widget-event').filter({ hasText: 'Training' }).first().click()
     await expect(frame.getByRole('heading', { name: 'Training' })).toBeVisible()
     await expectFittingHeight(page, tag)
+    // Registration for an event opens in the same frame and leads back to it.
+    await frame.getByTestId('widget-back').click()
+    await frame.getByTestId('widget-next').click()
+    await frame.getByTestId('widget-event').filter({ hasText: 'Pottery workshop' }).click()
+    await frame.getByTestId('widget-register').click()
+    await expect(frame.getByTestId('booking-form')).toBeVisible()
+    await expectFittingHeight(page, tag)
+    await frame.getByTestId('booking-to-calendar').click()
+    await expect(frame.getByRole('heading', { name: 'Pottery workshop' })).toBeVisible()
+
     // Playwright reports addresses with their fragment, which is all a server never sees.
     expect(requests.map((r) => r.split('#')[0]).join()).not.toContain(embedTokens.read)
   })
