@@ -36,7 +36,7 @@ internal sealed partial class ApiTestHost : IAsyncDisposable
         Action<Dictionary<string, string?>>? configure = null,
         Action<IServiceCollection>? services = null)
     {
-        var settings = TestSettings.For(await postgres.CreateDatabaseAsync(), autoMigrate: true);
+        var settings = TestSettings.For(await postgres.CreateMigratedDatabaseAsync(), autoMigrate: true);
         configure?.Invoke(settings);
         var host = new ApiTestHost(new HostFactory<ApiProgram>(settings, services));
         _ = host.Api.Services; // start: migrations run before the host serves
