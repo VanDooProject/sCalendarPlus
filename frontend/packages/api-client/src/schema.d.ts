@@ -49,7 +49,7 @@ export interface paths {
     put?: never
     /**
      * Create an account
-     * @description Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login. With email turned off on the instance no emails are sent and the account needs no confirmation.
+     * @description Always answers 202 for a well-formed request with an allowed email domain (disposable-email providers: 422 email_domain_not_allowed) and, where the instance asks for explicit consent, the current consentVersion (else 422 consent_required): a new account gets a confirmation email, an already registered address gets a hint email instead (no user enumeration). Sign in afterwards with POST /auth/login. With email turned off on the instance no emails are sent and the account needs no confirmation.
      */
     post: operations['Register']
     delete?: never
@@ -254,7 +254,7 @@ export interface paths {
     put?: never
     /**
      * Sign in after coming back from Google or Microsoft
-     * @description Needs the cookie set on the way back (valid one hour, otherwise 400 token_invalid). Creates the account on the first login; when the address needs confirming, sends a link instead (confirmationSentTo). With email turned off, an address that has an account is 409 email_disabled: sign in with the password and link the login in the settings.
+     * @description Needs the cookie set on the way back (valid one hour, otherwise 400 token_invalid). Creates the account on the first login; when the address needs confirming, sends a link instead (confirmationSentTo). With email turned off, an address that has an account is 409 email_disabled: sign in with the password and link the login in the settings. 422 consent_required when a new account needs consentVersion: ask, then send the request again.
      */
     post: operations['CompleteExternalLogin']
     delete?: never
@@ -274,7 +274,7 @@ export interface paths {
     put?: never
     /**
      * Sign in with the link from the confirmation email
-     * @description Links the login to the account with that address, or creates one. 400 token_invalid when the link expired or was opened in another browser than the login; 409 conflict when the account already has another login of this provider.
+     * @description Links the login to the account with that address, or creates one. 400 token_invalid when the link expired or was opened in another browser than the login; 409 conflict when the account already has another login of this provider; 422 consent_required as for complete.
      */
     post: operations['ConfirmExternalLogin']
     delete?: never
@@ -2358,6 +2358,7 @@ export interface components {
       rememberMe?: boolean
       locale?: null | string
       timeZone?: null | string
+      consentVersion?: null | string
     }
     ConfirmEmailRequest: {
       /** Format: uuid */
@@ -2369,6 +2370,7 @@ export interface components {
       rememberMe?: boolean
       locale?: null | string
       timeZone?: null | string
+      consentVersion?: null | string
     }
     CreateAbuseReportRequest: {
       url: string
@@ -2505,6 +2507,7 @@ export interface components {
       | 'caldav_failed'
       | 'calendar_frozen'
       | 'conflict'
+      | 'consent_required'
       | 'csrf_header_missing'
       | 'email_disabled'
       | 'email_domain_not_allowed'
@@ -3137,6 +3140,7 @@ export interface components {
       displayName: string
       locale?: null | string
       timeZone?: null | string
+      consentVersion?: null | string
     }
     RemoteCalendarListResponse: {
       items: components['schemas']['RemoteCalendarResponse'][]

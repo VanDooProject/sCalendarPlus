@@ -49,7 +49,7 @@ All errors are `application/problem+json`:
 | 402 | `plan_limit_reached` (+ `limit`, `plan`, `trialEndsAt`), `feature_not_in_plan` (+ `feature`) |
 | 412 / 428 | `precondition_failed`, `precondition_required` |
 | 413 / 415 | `payload_too_large`, `unsupported_media_type` |
-| 422 | `recurrence_invalid` (malformed RRULE/RDATE/EXDATE, UNTIL before the start), `recurrence_not_supported` (valid RFC 5545 outside the supported subset, naming the part), `time_zone_invalid`, `email_domain_not_allowed`, `external_email_missing`, `override_invalid` (+ `violations`) (all + `errors` with the field, like `validation_failed`), `ics_invalid`, `ics_too_many_events` (+ `limit`), `ics_too_complex` (ICS upload) |
+| 422 | `recurrence_invalid` (malformed RRULE/RDATE/EXDATE, UNTIL before the start), `recurrence_not_supported` (valid RFC 5545 outside the supported subset, naming the part), `time_zone_invalid`, `email_domain_not_allowed`, `consent_required` (sign-up without the instance's current consent text), `external_email_missing`, `override_invalid` (+ `violations`) (all + `errors` with the field, like `validation_failed`), `ics_invalid`, `ics_too_many_events` (+ `limit`), `ics_too_complex` (ICS upload) |
 | 429 | `rate_limited` |
 | 500 / 503 | `internal_error` (no details; correlate via `traceId`), `service_unavailable` |
 
@@ -136,6 +136,7 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
   - An account whose address had never been confirmed loses its password, passkeys, logins, sessions, API tokens and app passwords in that step: someone else may have registered it.
   - While sign-up is switched off (`feature_flags`), no account is created: `403 feature_disabled`. Existing accounts still sign in; a suspended one is `403 account_suspended`.
   - Without email on the instance: `409 email_disabled` when the address has an account (link it in the settings instead).
+- **Consent**: where the instance asks for explicit consent (`SignUp__ConsentVersion`), creating an account without the current `consentVersion` is `422 consent_required` on `complete` and `confirm`; the web app then shows the consent text and sends the request again (the login stays valid for its hour). Existing accounts are not asked.
 - **Management** (`/me/external-logins`): `GET` → `{ items: [{ provider, email }] }`; `POST { password | code }` links the login just made through `GET /auth/external/{provider}?link=true`; `DELETE /{provider}` → `204`, ends the other sessions. One login per provider and account (`409 conflict`). The last way into an account cannot be removed (`409 last_sign_in_method`; passkeys too). `MeResponse.hasPassword` tells the web app whether to ask for a password; "forgot password" sets a first one.
 - Audit: `user.external_login_added`, `user.external_login_removed`; logins with `after.method = google | microsoft`.
 

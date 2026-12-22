@@ -62,6 +62,7 @@ public static class ProblemCatalogue
         [ErrorCodes.IcsFetchFailed] = new(StatusCodes.Status422UnprocessableEntity, "Calendar could not be loaded"),
         [ErrorCodes.CalDavFailed] = new(StatusCodes.Status422UnprocessableEntity, "Calendar server could not be used"),
         [ErrorCodes.EmailDomainNotAllowed] = new(StatusCodes.Status422UnprocessableEntity, "Email domain not allowed"),
+        [ErrorCodes.ConsentRequired] = new(StatusCodes.Status422UnprocessableEntity, "Consent required"),
         [ErrorCodes.ExternalEmailMissing] = new(StatusCodes.Status422UnprocessableEntity, "No email address shared"),
         [ErrorCodes.RateLimited] = new(StatusCodes.Status429TooManyRequests, "Too many requests"),
         [ErrorCodes.InternalError] = new(StatusCodes.Status500InternalServerError, "Internal server error"),

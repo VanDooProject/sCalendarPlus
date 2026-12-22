@@ -5,7 +5,9 @@ import {
   mockCredentials,
   mockUser,
   resetMockAuth,
+  mockProblem,
 } from '@scalenderplus/api-client/mocks'
+import { edition } from '@edition'
 import { sessionQueryKey, type Session } from '@/composables/session'
 import {
   byTestId,
@@ -166,6 +168,84 @@ describe('register', () => {
     expect(mockAuth.signedIn).toBe(false)
     expect(byTestId('register-to-login').getAttribute('href')).toBe('/login?next=/invite?token=abc')
     expect(router.currentRoute.value.name).toBe('register')
+  })
+
+  it("sends no consent without the edition's consent text", async () => {
+    await mountApp('/register')
+    expect(queryTestId('register-consent')).toBeNull()
+  })
+
+  describe('with an edition that needs explicit consent', () => {
+    beforeEach(() => {
+      const text = { label: 'I consent, {app}.', description: 'Why {app} asks.' }
+      edition.signUpConsent = { version: 'v7', text: { en: text, de: text } }
+    })
+    afterEach(() => {
+      delete edition.signUpConsent
+    })
+
+    it('needs the unticked checkbox and sends the version of the text', async () => {
+      const bodies: { consentVersion?: string | null }[] = []
+      server.use(
+        http.post('/api/v1/auth/register', async ({ request, response }) => {
+          bodies.push(await request.json())
+          return response(202).empty()
+        }),
+      )
+      await mountApp('/register')
+      const checkbox = byTestId('register-consent').querySelector<HTMLElement>('[role=checkbox]')!
+      expect(byTestId('register-consent').textContent).toContain('I consent, sCalendarPlus.')
+      expect(checkbox.getAttribute('aria-checked')).toBe('false')
+
+      await type('register-name', 'Mia')
+      await type('register-email', 'new@example.test')
+      await type('register-password', 'a long passphrase')
+      await type('register-confirm', 'a long passphrase')
+      await submit('register-form')
+      expect(bodies).toEqual([])
+      expect(checkbox.getAttribute('aria-invalid')).toBe('true')
+      expect(byTestId('register-consent').textContent).toContain('Please agree to continue.')
+
+      checkbox.click()
+      await settle()
+      await submit('register-form')
+      expect(byTestId('register-done')).toBeTruthy()
+      expect(bodies.map((b) => b.consentVersion)).toEqual(['v7'])
+    })
+
+    it('asks before a Google or Microsoft login creates an account', async () => {
+      resetMockAuth({ signedIn: false, externalLogin: 'known' })
+      const versions: (string | null | undefined)[] = []
+      server.use(
+        http.post('/api/v1/auth/external/complete', async ({ request, response }) => {
+          const { consentVersion } = await request.json()
+          versions.push(consentVersion)
+          if (consentVersion !== 'v7') {
+            return response('default').json(
+              mockProblem('consent_required', 422, '/api/v1/auth/external/complete'),
+              { status: 422 },
+            )
+          }
+          mockAuth.signedIn = true
+          return response(200).json({
+            twoFactorRequired: false,
+            confirmationSentTo: null,
+            user: mockAuth.user,
+          })
+        }),
+      )
+      const { router } = await mountApp('/login/external?next=/groups')
+      await until(() => queryTestId('external-consent-form') !== null)
+      await submit('external-consent-form')
+      expect(versions).toEqual([undefined])
+      expect(byTestId('external-consent').textContent).toContain('Please agree to continue.')
+
+      byTestId('external-consent').querySelector<HTMLElement>('[role=checkbox]')!.click()
+      await settle()
+      await submit('external-consent-form')
+      await until(() => router.currentRoute.value.path === '/groups')
+      expect(versions).toEqual([undefined, 'v7'])
+    })
   })
 
   it('checks the password length on the client', async () => {

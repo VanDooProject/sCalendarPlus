@@ -689,7 +689,8 @@
       "doneHint": "Du kannst dich schon jetzt anmelden. Keine E-Mail bekommen? Sieh im Spam-Ordner nach oder fordere nach der Anmeldung einen neuen Link an.",
       "toLogin": "Weiter zur Anmeldung",
       "doneNoEmailTitle": "Konto erstellt",
-      "doneNoEmailText": "Du kannst dich jetzt mit {email} anmelden. Diese Instanz verschickt keine E-Mails, es gibt also nichts zu bestätigen."
+      "doneNoEmailText": "Du kannst dich jetzt mit {email} anmelden. Diese Instanz verschickt keine E-Mails, es gibt also nichts zu bestätigen.",
+      "consentRequired": "Bitte stimme zu, um fortzufahren. Ohne diese Einwilligung können wir kein Konto anlegen."
     },
     "forgot": {
       "title": "Passwort zurücksetzen",
@@ -728,6 +729,7 @@
     "external": {
       "continueWith": "Weiter mit {provider}",
       "pending": "Du wirst angemeldet …",
+      "consentText": "Zu dieser Anmeldung gibt es noch kein Konto. Um eines anzulegen, brauchen wir deine Einwilligung.",
       "sentTitle": "Bestätige deine E-Mail-Adresse",
       "sentText": "Wir haben einen Link an {email} geschickt. Öffne ihn innerhalb einer Stunde in diesem Browser.",
       "failedTitle": "Das hat nicht geklappt",
@@ -806,7 +808,8 @@
       "ics_too_many_events": "Die Datei enthält mehr als 5.000 Termine. Teile sie in kleinere Dateien auf.",
       "transfer_would_freeze": "Im Tarif des neuen Eigentümers ist kein Platz für diesen Kalender; er würde eingefroren.",
       "ics_fetch_failed": "Der Kalender konnte von dieser Adresse nicht geladen werden.",
-      "caldav_failed": "Der andere Kalenderserver konnte nicht verwendet werden."
+      "caldav_failed": "Der andere Kalenderserver konnte nicht verwendet werden.",
+      "consent_required": "Bitte stimme dem Einwilligungstext zu. Falls du das schon getan hast, lade die Seite neu und versuche es noch einmal."
     }
   },
   "notFound": {

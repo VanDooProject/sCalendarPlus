@@ -141,6 +141,7 @@ public static class ErrorCodes
 
     /// <summary>Sign-up with an email domain that is blocked (disposable-email providers, operator blocklist); carries <c>errors.email</c>.</summary>
     public const string EmailDomainNotAllowed = "email_domain_not_allowed";
+    public const string ConsentRequired = "consent_required";
 
     /// <summary>Google or Microsoft shared no usable email address, which an account needs.</summary>
     public const string ExternalEmailMissing = "external_email_missing";

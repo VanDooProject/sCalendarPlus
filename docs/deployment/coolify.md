@@ -69,6 +69,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `DataProtection__Certificate`, `DataProtection__PreviousCertificates` | migrate, api, worker | recommended | Base64 PFX without a password; encrypts the key ring in `data_protection_keys` (compose: `DATA_PROTECTION_CERTIFICATE`, `DATA_PROTECTION_PREVIOUS_CERTIFICATES`), see "Key ring certificate" below. Unset: the keys are stored in clear text and whoever reads the database has them |
 | `Auth__External__Google__ClientId`, `__ClientSecret`, `Auth__External__Microsoft__ClientId`, `__ClientSecret` | api | | unset: no login with Google/Microsoft. One value without the other fails startup. Setup: §14 |
 | `RateLimiting__Auth__PermitLimit`, `RateLimiting__Auth__Window` | api | | `10`, `00:01:00` — per client IP: login, 2FA, email confirmation, password reset |
+| `SignUp__ConsentVersion` | api | poly | empty = no consent asked. Version of the explicit consent text new accounts must agree to: the `version` in `frontend/app/src/editions/poly/consent.ts` of the deployed web image; compose: `SIGNUP_CONSENT_VERSION` |
 | `RateLimiting__SignUp__PermitLimit`, `RateLimiting__SignUp__Window` | api | | `5`, `01:00:00` — per client IP: sign-ups |
 | `RateLimiting__InviteCreate__*`, `RateLimiting__InviteAccept__*` | api | | `50`, `01:00:00` and `10`, `00:01:00` — per signed-in user: invites created, invite acceptances |
 | `RateLimiting__InvitePreview__PermitLimit`, `RateLimiting__InvitePreview__Window` | api | | `30`, `00:01:00` — per client IP: invite previews (invite page before sign-in) |
@@ -258,8 +259,9 @@ Each edition ([editions.md](../product/editions.md)) is a separate tenant; nothi
 3. **Application** as in §11 step 5 with the same compose file and `WEB_IMAGE=scalenderplus-poly-web`, so the `web` service runs the poly edition's image. When Coolify builds on the server, also set `EDITION=poly`; `web` refuses to start if the two do not match. With ready-made images: the GHCR package `scalenderplus-poly-web` is private like the others: run `docker login ghcr.io` with a `read:packages` token on the poly server, else its deployment fails to pull `web`. `api` and `worker` use the shared images until edition-specific backend images exist ([editions.md §2.3](../product/editions.md#23-images)).
 4. **Own domain** (`APP_URL`), own SMTP sender (`SMTP_FROM`), own Stripe account and price ids (`Billing__Stripe__*`).
 5. **Branding**: `BRAND_PRODUCT_NAME`, `BRAND_SUPPORT_EMAIL` (→ `Brand__*`) and the `PUBLIC_BRAND_*` variables (§4) with the poly brand; legal URLs point to the poly operator's imprint, privacy policy and terms.
-6. **Plans**: poly Free limits via `Plans__Free__*` ([plans.md §Per-edition defaults](../product/plans.md#per-edition-defaults)); `Plans__TrialDays` as decided.
-7. **Own deploy webhook and API token**; the `deploy-staging` job and its secrets are per deployment (a second GitHub environment, e.g. `staging-poly`, once the pipeline deploys both).
+6. **Consent**: `SIGNUP_CONSENT_VERSION` = the version of the poly web image's consent text (`src/editions/poly/consent.ts`). Without it the api accepts sign-ups without consent; with another version it rejects every sign-up.
+7. **Plans**: poly Free limits via `Plans__Free__*` ([plans.md §Per-edition defaults](../product/plans.md#per-edition-defaults)); `Plans__TrialDays` as decided.
+8. **Own deploy webhook and API token**; the `deploy-staging` job and its secrets are per deployment (a second GitHub environment, e.g. `staging-poly`, once the pipeline deploys both).
 
 ## 13. Landing page
 

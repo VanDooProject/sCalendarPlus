@@ -45,6 +45,8 @@ internal sealed class AccountExportSection(AppDbContext db) : IDataExportSection
             account.TimeFormat,
             account.TwoFactorEnabled,
             SignInProviders = logins,
+            account.ConsentVersion,
+            ConsentedAt = account.ConsentedAt?.ToDateTimeOffset(),
             CreatedAt = account.CreatedAt.ToDateTimeOffset(),
             UpdatedAt = account.UpdatedAt.ToDateTimeOffset(),
         };

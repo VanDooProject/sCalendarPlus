@@ -19,6 +19,7 @@ const errorCodeSet = {
   csrf_header_missing: true,
   email_disabled: true,
   email_domain_not_allowed: true,
+  consent_required: true,
   email_not_verified: true,
   external_email_missing: true,
   external_sharing_not_allowed: true,
