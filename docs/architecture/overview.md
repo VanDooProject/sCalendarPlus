@@ -150,6 +150,8 @@
 
 Queue mechanics (`Application/Jobs`, `Infrastructure/Jobs`, data-model.md §8): use cases stage jobs with `IJobScheduler.Enqueue` in the same unit of work as their data (`IAppDbContext.SaveChangesAsync` commits both — transactional outbox); `EnqueueUniqueAsync` deduplicates by key for schedules. The worker runs `Jobs__Concurrency` slots that claim one due job each (`FOR UPDATE SKIP LOCKED` + lease), run its `IJobHandler` in a fresh DI scope while renewing the lease, then delete it, retry it with exponential backoff, or dead-letter it (`PermanentJobFailureException` or attempts exhausted). Delivery is at-least-once (a crashed worker's job runs again when its lease expires), so handlers must be idempotent. Handlers are registered only in the worker (`AddJobHandlers`, next to `AddJobProcessing` with the senders they need); the api only enqueues — its Development start validates the whole container (`ValidateOnBuild`), so a handler registered there without its sender fails the start (regression test `DevelopmentStartupTests`). Each claim attempt and lease renewal beats the `job-loop` readiness heartbeat; an idle worker polls every `Jobs__PollInterval`.
 
+Daily jobs are registered as `RecurringJob` (type and UTC time); the worker's `RecurringJobService` keeps the next run of each queued, deduplicated by key, so several workers enqueue it once.
+
 | Job | Trigger | Notes |
 |---|---|---|
 | `import.run` | cron per import source | See llm-import.md. |
@@ -158,6 +160,6 @@ Queue mechanics (`Application/Jobs`, `Infrastructure/Jobs`, data-model.md §8): 
 | `email.send` | enqueued (`IEmailOutbox`) | Retries with backoff (8 attempts); invalid/rejected recipient → dead letter. |
 | `webhook.deliver` | enqueued on change | HMAC-signed, exponential backoff up to 24 h, auto-disable after 50 consecutive failures. |
 | `digest.build` | daily 06:00 per user TZ bucket | |
-| `retention.trim` | daily | Audit/history per plan retention; expired tokens/invites. |
+| `retention.trim` | daily 02:30 UTC | Removes data past its period (`Retention__*`, data-model.md §11). |
 | `tzdb.recompute` | on deploy when tzdb version changes | Recompute UTC instants of future events. |
 | `billing.reconcile` | daily | Compare with Stripe; repair missed webhooks. |

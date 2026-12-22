@@ -14,12 +14,21 @@
 #   also proxies `//ical/…` and `/%69cal/…`.
 # - Email links carry tokens in the query string (docs/architecture/api.md §3–4: `/verify-email`,
 #   `/reset-password`, `/invite`): the value of every parameter whose name contains `token`.
+# Client addresses are removed: they are not stored for user actions (docs/architecture/data-model.md §11).
 # Used by the access log and by the default logger, which receives the error logs (e.g. a 502 from
 # reverse_proxy) with the full request. Caddy already omits Cookie/Authorization header values.
 (redacted_json) {
 	format filter {
 		wrap json
 		fields {
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers>X-Forwarded-For delete
+			request>headers>X-Real-Ip delete
+			request>headers>Forwarded delete
+			request>headers>Cf-Connecting-Ip delete
+			request>headers>True-Client-Ip delete
 			request>uri multi_regexp {
 				regexp "(?i)/(?:i|%69)(?:c|%63)(?:a|%61)(?:l|%6c)(?:/|%2f).*" "/ical/[REDACTED]"
 				regexp "(?i)((?:[?&]|%3f|%26)[^=&#]*token[^=&#]*=)[^&#]*" "${1}[REDACTED]"

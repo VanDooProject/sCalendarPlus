@@ -78,6 +78,7 @@ public static class DependencyInjection
     /// </summary>
     public static IServiceCollection AddJobHandlers(this IServiceCollection services)
     {
+        services.AddScoped<RecurringJobScheduler>();
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
 
         return services;
