@@ -68,6 +68,33 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         await Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({name}, 0))", cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task LockRowsAsync(LockedTable table, IReadOnlyCollection<Guid> ids, bool exclusive, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        if (Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("Row locks are transaction-scoped: call LockRowsAsync inside InTransactionAsync.");
+        }
+
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        var idList = ids.Distinct().ToArray();
+        FormattableString sql = (table, exclusive) switch
+        {
+            (LockedTable.Calendars, false) => $"SELECT 1 FROM calendars WHERE id = ANY({idList}) ORDER BY id FOR SHARE",
+            (LockedTable.Calendars, true) => $"SELECT 1 FROM calendars WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
+            (LockedTable.Groups, false) => $"SELECT 1 FROM groups WHERE id = ANY({idList}) ORDER BY id FOR SHARE",
+            (LockedTable.Groups, true) => $"SELECT 1 FROM groups WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
+            (LockedTable.Users, false) => $"SELECT 1 FROM users WHERE id = ANY({idList}) ORDER BY id FOR SHARE",
+            (LockedTable.Users, true) => $"SELECT 1 FROM users WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
+            _ => throw new ArgumentOutOfRangeException(nameof(table), table, "Unknown table."),
+        };
+        await Database.ExecuteSqlAsync(sql, cancellationToken).ConfigureAwait(false);
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
