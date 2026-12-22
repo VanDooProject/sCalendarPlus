@@ -119,8 +119,7 @@ Status: **built** = on the current branch; otherwise the roadmap priority.
 | Poly wording overlay ("constellation") | – | ✓ | planned (ME) |
 | More generous Free limits (`Plans__Free__*`, §9) | – | ✓ | configuration only |
 | Discretion features (§6) | – | ✓ | later |
-| Privacy level B (content encrypted) | ✓ | ✓ (default) | later |
-| Privacy level A (end-to-end) | ✓ | ✓ | later, maybe |
+| Privacy levels 1 to 3 (end-to-end encryption, opt-in) | ✓ | ✓ | later |
 | Google / Microsoft sync and import ([sync.md](../architecture/sync.md)) | ✓ | ✓ | later |
 | Event directory ([event-directory.md](event-directory.md)) | – | ✓ | later |
 | Adult add-on (§7.2) | – | ✓ | later |
@@ -162,7 +161,7 @@ Calendar entries in the poly edition reveal data about sex life and relationship
 | DPIA (Art. 35) | Draft: [poly-dpia.md](poly-dpia.md); to be completed and signed before launch by the owner on the customer side (open question). |
 | Minimal sub-processors | List: [poly-dpia.md §3](poly-dpia.md#3-sub-processors). Hosting, database backups and SMTP only; no analytics, no error tracking with payloads, no third-party fonts or CDNs. |
 | No LLM processing of private events | The LLM importer only reads public web pages (e.g. for the event directory); users' private events are never sent to an LLM provider. |
-| Data minimisation | Privacy level B as default once built ([privacy-levels.md](../architecture/privacy-levels.md)); discreet notifications (§6.1). |
+| Data minimisation | Privacy levels 1 to 3 as a clearly visible opt-in once built ([privacy-levels.md](../architecture/privacy-levels.md)); not the default, because lost keys mean lost data; discreet notifications (§6.1). |
 
 ### 7.2 Adult add-on
 
