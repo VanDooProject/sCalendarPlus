@@ -25,4 +25,6 @@ public static class AccountAuditActions
     public const string PasskeyAdded = "user.passkey_added";
     public const string PasskeyRemoved = "user.passkey_removed";
     public const string ProfileUpdated = "user.profile_updated";
+    public const string TelegramLinked = "user.telegram_linked";
+    public const string TelegramUnlinked = "user.telegram_unlinked";
 }

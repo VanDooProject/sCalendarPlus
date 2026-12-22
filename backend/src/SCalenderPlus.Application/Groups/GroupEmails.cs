@@ -49,6 +49,21 @@ public sealed class GroupEmails(IOptions<AppOptions> options)
         return template.Render(to);
     }
 
+    /// <summary>The same invitation for the invited account's Telegram chat; the link only works for the invited address.</summary>
+    public EmailTemplate InvitationNotice(string locale, string inviterName, string groupName, GroupRole role, string token)
+    {
+        var german = string.Equals(locale, "de", StringComparison.Ordinal);
+        return german
+            ? new EmailTemplate(
+                $"Einladung in die Gruppe „{groupName}“",
+                [$"{inviterName} lädt dich als {RoleName(role, german)} ein."],
+                new EmailAction("Einladung annehmen", InviteLink(token)))
+            : new EmailTemplate(
+                $"Invitation to the group “{groupName}”",
+                [$"{inviterName} invites you to join as {RoleName(role, german)}."],
+                new EmailAction("Accept invitation", InviteLink(token)));
+    }
+
     private static string RoleName(GroupRole role, bool german) => (role, german) switch
     {
         (GroupRole.Owner, true) => "Eigentümer:in",

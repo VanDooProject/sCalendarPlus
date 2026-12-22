@@ -62,6 +62,9 @@ export type SessionResponse = components['schemas']['SessionResponse']
 /** A passkey of the user (`GET /api/v1/me/passkeys`). */
 export type PasskeyResponse = components['schemas']['PasskeyResponse']
 
+/** Notification settings and the linked Telegram chat (`GET /api/v1/me/notifications`, with `ETag`). */
+export type NotificationSettingsResponse = components['schemas']['NotificationSettingsResponse']
+
 /** A calendar visible to the signed-in user (`GET /api/v1/calendars`). */
 export type CalendarResponse = components['schemas']['CalendarResponse']
 

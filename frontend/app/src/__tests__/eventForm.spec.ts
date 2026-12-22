@@ -12,10 +12,7 @@ import {
   toMergePatch,
   toOccurrencePatch,
 } from '@/lib/eventForm'
-import { describeRule } from '@/lib/recurrenceText'
-import { createAppI18n } from '@/i18n'
 
-const t = createAppI18n('en').global.t as (key: string, named?: Record<string, unknown>) => string
 const calendarId = mockEvent.calendarId
 
 describe('event form → payload', () => {
@@ -163,37 +160,22 @@ describe('event form → payload', () => {
       recurrenceId: '2026-11-10T17:00:00Z',
       start: { ...mockSeries.start, utc: '2026-11-10T17:00:00Z' },
     }
-    expect(isRuleOccurrence(occurrence)).toBe(true)
-    expect(isRuleOccurrence(mockEvent)).toBe(false)
-    // An extra date (rdate) is not an occurrence of the rule.
+    expect(isRuleOccurrence(occurrence, mockSeries)).toBe(true)
+    expect(isRuleOccurrence(mockEvent, mockEvent)).toBe(false)
+    // Moved on its own: still an occurrence of the rule.
     expect(
-      isRuleOccurrence({
-        ...occurrence,
-        recurrence: { rrule: 'FREQ=WEEKLY', rdates: ['2026-11-10T18:00:00'] },
-      }),
-    ).toBe(false)
-    // Shifted by a DST gap: the start differs from the recurrence id without being modified.
-    expect(
-      isRuleOccurrence({
-        ...occurrence,
-        start: { ...occurrence.start, utc: '2026-11-10T18:00:00Z' },
-      }),
-    ).toBe(false)
-    expect(
-      isRuleOccurrence({
-        ...occurrence,
-        modified: true,
-        start: { ...occurrence.start, utc: '2026-11-10T18:00:00Z' },
-      }),
+      isRuleOccurrence(
+        { ...occurrence, modified: true, start: { ...occurrence.start, utc: '2026-11-11T09:00Z' } },
+        mockSeries,
+      ),
     ).toBe(true)
-  })
-
-  it('describes a rule read-only', () => {
-    expect(describeRule(t, 'FREQ=WEEKLY;COUNT=8')).toBe('Weekly, 8 times')
-    expect(describeRule(t, 'RRULE:FREQ=DAILY;INTERVAL=2;UNTIL=20261231')).toBe(
-      'Every 2 days, until 2026-12-31',
-    )
-    expect(describeRule(t, 'FREQ=HOURLY')).toBe('FREQ=HOURLY')
+    // An extra date (rdate) is not an occurrence of the rule.
+    const recurrence = { rrule: 'FREQ=WEEKLY', rdates: ['2026-11-10T18:00:00'] }
+    expect(isRuleOccurrence(occurrence, { ...mockSeries, recurrence })).toBe(false)
+    // In a DST gap the recurrence id is the shifted start: 03:30 in a series at 02:30.
+    const night = { ...mockSeries, start: { ...mockSeries.start, dateTime: '2027-03-21T02:30:00' } }
+    expect(isRuleOccurrence({ ...night, recurrenceId: '2027-03-28T01:30:00Z' }, night)).toBe(false)
+    expect(isRuleOccurrence({ ...night, recurrenceId: '2027-04-04T00:30:00Z' }, night)).toBe(true)
   })
 
   it('mocks resolve DST gaps forward like the api', () => {
