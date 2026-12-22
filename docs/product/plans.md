@@ -55,7 +55,7 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | SSO (OIDC/SAML, later) | ✗ | ✗ | ✓ | |
 | Support | community | email, 2 business days | email, 1 business day | |
 
-All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)); usage counts follow in M5. A DB table `plan_limits` may replace the configuration with billing.
+All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)); usage counts follow in M5. A DB table `plan_limits` may replace the configuration with billing.
 
 ## Per-edition defaults
 
@@ -97,7 +97,7 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 | Custom feed labels / CalDAV write | Revert to default labels / read-only. |
 | Audit/history | Retention job trims to new retention after 30-day grace. |
 | Payment failed | Stripe dunning (3 retries over 14 days) → then downgrade as above. |
-| Ownership transfer to a lower-plan subject | Same rules, applied immediately; UI warns before the transfer. |
+| Ownership transfer to a lower-plan subject | Same rules, applied immediately; UI warns before the transfer. For a calendar the transferred one is frozen, not the newest. |
 | Reverse trial ended | A downgrade from Pro limits to Free: same rules, applied at `trialEndsAt` without a job (entitlements are computed from `created_at`). *Planned:* reminder email and in-app banner 7 days before. |
 
 **Shared-quota note:** on a Free group calendar every contributor's overrides count against the billing owner's 10. A single member can exhaust it; the usage meter shows usage per creator and managers can remove overrides. Accepted for MVP; revisit with beta data.

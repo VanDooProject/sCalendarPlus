@@ -28,6 +28,10 @@
     },
     "errors": {
       "grantExists": "This person or constellation already has access. Change their level in the list instead."
+    },
+    "transfer": {
+      "description": "Give the calendar to a constellation you manage, or take it over from its constellation. Events and sharing stay.",
+      "noTargets": "You can transfer calendars to constellations where you are an admin or owner."
     }
   },
   "groups": {
@@ -151,7 +155,7 @@
     },
     "blockers": {
       "group": "You are its only owner | Only owner, 1 other member: make someone else an owner first | Only owner, {n} other members: make someone else an owner first",
-      "calendar": "Your calendar, not shared | Your calendar, shared with 1 person or constellation: stop sharing it or delete it | Your calendar, shared with {n} people or constellations: stop sharing it or delete it"
+      "calendar": "Your calendar, not shared | Your calendar, shared with 1 person or constellation: transfer it, stop sharing it or delete it | Your calendar, shared with {n} people or constellations: transfer it, stop sharing it or delete it"
     }
   },
   "settings": {
@@ -163,5 +167,8 @@
         "openGroup": "Use a shared chat instead (all its members see your notifications)"
       }
     }
+  },
+  "attendees": {
+    "personPlaceholder": "Choose someone from your constellations"
   }
 }

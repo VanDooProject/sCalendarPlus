@@ -183,6 +183,11 @@ public static class EventAuditActions
 
     /// <summary>The account an entry named was deleted (after the grace period).</summary>
     public const string OverridesRemovedWithUser = "event.overrides.removed_with_user";
+    /// <summary>Users were invited (after: <c>{ userIds }</c>).</summary>
+    public const string AttendeesInvited = "event.attendees.invited";
+
+    /// <summary>An invitation was withdrawn, or the attendee removed themselves (before: <c>{ userIds }</c>).</summary>
+    public const string AttendeeRemoved = "event.attendees.removed";
 
     /// <summary>One occurrence of a series was changed ("this occurrence"; before/after: the exception).</summary>
     public const string OccurrenceUpdated = "event.occurrence.updated";

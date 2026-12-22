@@ -92,7 +92,7 @@ public sealed class AccountEmails(IOptions<AppOptions> options, IOptions<BrandOp
                 "Dein Konto wird gelöscht",
                 [
                     Brand.Greeting(displayName, german: true),
-                    $"du hast die Löschung deines {Brand.ProductName}-Kontos beantragt. Am {_germanDate.Format(date)} löschen wir es endgültig mit deinen persönlichen Kalendern und Einstellungen.",
+                    $"du hast die Löschung deines {Brand.ProductName}-Kontos beantragt. Am {_germanDate.Format(date)} löschen wir es endgültig mit deinen persönlichen Kalendern, Feed-Links und Einstellungen. Deine Kalender-Abos liefern ab sofort keine Termine mehr.",
                     "Bis dahin kannst du die Löschung jederzeit abbrechen: melde dich an und wähle in den Kontoeinstellungen „Löschung abbrechen“.",
                     "Wenn du das nicht warst, melde dich an, brich die Löschung ab und ändere dein Passwort.",
                 ],
@@ -102,7 +102,7 @@ public sealed class AccountEmails(IOptions<AppOptions> options, IOptions<BrandOp
                 "Your account will be deleted",
                 [
                     Brand.Greeting(displayName, german: false),
-                    $"you asked us to delete your {Brand.ProductName} account. On {_englishDate.Format(date)} we delete it for good, with your personal calendars and settings.",
+                    $"you asked us to delete your {Brand.ProductName} account. On {_englishDate.Format(date)} we delete it for good, with your personal calendars, feed links and settings. Your calendar subscriptions stop delivering events now.",
                     "Until then you can cancel at any time: sign in and choose \"Cancel deletion\" in your account settings.",
                     "If this wasn't you, sign in, cancel the deletion and change your password.",
                 ],
