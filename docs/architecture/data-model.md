@@ -145,9 +145,9 @@ Unique `(calendar_id, principal_type, principal_id, min_role)` `NULLS NOT DISTIN
 | has_overrides | bool | fast path for permission engine |
 | sequence | int | iCal SEQUENCE, incremented on significant change |
 | category_ids | uuid[] | v1 |
-| import_source_id | uuid null | added with imports (v1) |
-| import_key | bytea null | dedupe key (see llm-import); added with imports |
-| locally_modified_at | timestamptz null | user edited an imported event → import won't overwrite those fields; added with imports |
+| ics_subscription_id | uuid null | FK `ics_subscriptions` (set null): the subscription that imported the event |
+| missed_syncs | int | syncs in a row in which an imported event was missing |
+| locally_modified_at | timestamptz null | an imported event was edited, moved or deleted here: syncs leave it alone |
 | search | tsvector | generated from title/description/location, `simple` config + unaccent; added with search (v1) |
 | deleted_at | timestamptz null | soft delete (needed for sync & restore); purged after 90 days |
 | created_at, updated_at, xmin | | `xmin` = concurrency token |
@@ -155,7 +155,7 @@ Unique `(calendar_id, principal_type, principal_id, min_role)` `NULLS NOT DISTIN
 Indexes:
 
 - GiST `(calendar_id, occurs_range) WHERE deleted_at IS NULL` (`ix_events_calendar_id_occurs_range`, extension btree_gist) → window queries per calendar (one lateral index scan per visible calendar, `EventQueryService.WindowSql`).
-- Unique `(calendar_id, uid) WHERE deleted_at IS NULL` (a deleted event's UID may be reused, e.g. by CalDAV); unique partial `(import_source_id, import_key) WHERE import_key IS NOT NULL` (with imports).
+- Unique `(calendar_id, uid) WHERE deleted_at IS NULL` (a deleted event's UID may be reused, e.g. by CalDAV); unique `(ics_subscription_id, uid) WHERE ics_subscription_id IS NOT NULL` (deleted events included, so they are not imported again).
 - CHECK `ck_events_times`: all-day rows have dates (end > start) and no wall clock/zone, timed rows the reverse.
 - GIN `(search)`.
 
@@ -233,6 +233,7 @@ Tokens are 32 random bytes (base64url) and stored only as SHA-256 hashes; lookup
 
 ## 6. Import (see llm-import.md)
 
+- `ics_subscriptions` (implemented, ical-caldav.md §2): `id, calendar_id (cascade), created_by, name, url, interval_minutes, enabled, next_run_at, last_run_at, last_success_at, last_error, consecutive_failures, http_etag, http_last_modified, content_hash, has_missing_events, created_at, updated_at, xmin`. Index `next_run_at WHERE enabled`.
 - `import_sources`: `id, calendar_id, created_by, kind (html_llm|ics|jsonld_auto), url, schedule_cron, time_zone, hints text, mode (review|auto), auto_threshold, enabled, last_content_hash, http_etag, http_last_modified, next_run_at, consecutive_failures, tos_attested_at`.
 - `import_runs`: `id, source_id, started_at, finished_at, status, path (ics|jsonld|llm|skipped_unchanged), tokens_in, tokens_out, cost_micros, stats jsonb, error`.
 - `import_candidates`: `id, run_id, source_id, import_key, payload jsonb, confidence, match_event_id null, action (create|update|cancel|duplicate?), review_state (pending|accepted|rejected|auto), reviewed_by, reviewed_at`.

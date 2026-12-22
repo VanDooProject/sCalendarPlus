@@ -17,6 +17,7 @@ x-backend-env: &backend-env
   App__PublicBaseUrl: ${APP_URL:-http://localhost:8080}
   # Mail is off unless EMAIL_ENABLED=true (then the worker requires working SMTP_* or Mailpit).
   Email__Enabled: ${EMAIL_ENABLED:-false}
+  Outbound__AllowPrivateNetworks: ${ALLOW_PRIVATE_NETWORKS:-false}
   Logging__Console__FormatterName: json
 
 x-hardening: &hardening

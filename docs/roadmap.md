@@ -106,7 +106,7 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 - [ ] **feat(import): validation, dedupe and update detection** — Import keys, pg_trgm fuzzy duplicates, local-edits-win, removal after 2 misses. *AC:* re-running same page creates 0 new events; moved event updates.
 - [ ] **feat(import): review queue API and UI** — Pending candidates, diff view, bulk accept/reject, edit-then-accept. *AC:* fullstack e2e with fake LLM: dry run → review → events appear.
 - [ ] **feat(import): auto-publish with confidence threshold and anomaly guard** — Pro/Team only. *AC:* anomaly (3× count) forces review.
-- [ ] **feat(import): ICS subscription import** — Scheduled `ics.sync` reusing upload parser and dedupe. *AC:* changed upstream event updates, removed one is cancelled after 2 misses.
+- [x] **feat(import): ICS subscription import** — Scheduled `ics.sync` reusing upload parser and dedupe. *AC:* changed upstream event updates, removed one is cancelled after 2 misses.
 - [ ] **ci: import evaluation workflow** — Manual/weekly real-provider run reporting precision/recall. *AC:* report artifact uploaded.
 
 ## M7 — Landing page and launch readiness

@@ -608,7 +608,7 @@
       "ics_invalid": "Die Datei ist keine gültige Kalenderdatei (.ics).",
       "ics_too_complex": "Die Datei ist zu aufwendig zu verarbeiten. Teile sie in kleinere Dateien auf (zum Beispiel nach Jahren).",
       "ics_too_many_events": "Die Datei enthält mehr als 5.000 Termine. Teile sie in kleinere Dateien auf.",
-      "ics_fetch_failed": "Die Kalenderadresse konnte nicht geladen werden."
+      "ics_fetch_failed": "Der Kalender konnte von dieser Adresse nicht geladen werden."
     }
   },
   "notFound": {
@@ -1390,6 +1390,88 @@
       "title": "{name} widerrufen?",
       "text": "Die App kann nicht mehr synchronisieren. Bereits geladene Termine bleiben auf dem Gerät.",
       "done": "{name} widerrufen."
+    }
+  },
+  "icsSubscriptions": {
+    "title": "Abonnierte Kalender",
+    "description": "Zeige hier die Termine eines anderen Kalenders an, zum Beispiel einen Spielplan oder deinen Arbeitskalender. Füge die Adresse ein, dann bleiben die Termine von selbst aktuell.",
+    "verifyFirst": "Bestätige deine E-Mail-Adresse, um Kalender zu abonnieren.",
+    "frozenHint": "Solange der Kalender eingefroren ist, pausieren Abonnements.",
+    "empty": "Dieser Kalender hat keinen anderen Kalender abonniert.",
+    "events": "Keine Termine | 1 Termin | {n} Termine",
+    "status": {
+      "waiting": "Erste Aktualisierung läuft",
+      "paused": "Pausiert",
+      "updated": "Aktualisiert: {when}",
+      "failed": "Letzte Aktualisierung fehlgeschlagen: {reason}"
+    },
+    "interval": {
+      "label": "Aktualisierung",
+      "minutes": "Jede Minute | Alle {n} Minuten",
+      "hours": "Jede Stunde | Alle {n} Stunden",
+      "days": "Jeden Tag | Alle {n} Tage"
+    },
+    "actions": {
+      "add": "Kalender abonnieren",
+      "sync": "Jetzt aktualisieren",
+      "syncFor": "{name} jetzt aktualisieren",
+      "edit": "Bearbeiten",
+      "editFor": "{name} bearbeiten",
+      "pause": "Pausieren",
+      "pauseFor": "{name} pausieren",
+      "resume": "Fortsetzen",
+      "resumeFor": "{name} fortsetzen",
+      "remove": "Entfernen",
+      "removeFor": "{name} entfernen"
+    },
+    "add": {
+      "title": "Kalender abonnieren",
+      "description": "Füge die Adresse des Kalenders ein (iCal-Link, endet mit .ics oder beginnt mit webcal://).",
+      "url": "Adresse des Kalenders",
+      "urlHint": "Behandle private Adressen wie ein Passwort. Hier wird danach nur der Servername angezeigt.",
+      "name": "Name",
+      "nameHint": "Optional. Nur in dieser Liste sichtbar.",
+      "check": "Adresse prüfen",
+      "submit": "Abonnieren",
+      "found": "Der Kalender kann geladen werden:",
+      "private": "1 Termin ist dort als privat markiert. Alle, die diesen Kalender sehen, sehen ihn. | {n} Termine sind dort als privat markiert. Alle, die diesen Kalender sehen, sehen sie.",
+      "done": "Abonniert. Die Termine erscheinen gleich."
+    },
+    "edit": {
+      "title": "{name} bearbeiten",
+      "done": "Gespeichert."
+    },
+    "editing": "Wenn du einen abonnierten Termin hier änderst oder löschst, lassen spätere Aktualisierungen ihn unverändert.",
+    "syncStarted": "{name} wird aktualisiert.",
+    "remove": {
+      "title": "{name} entfernen?",
+      "text": "Der Kalender aktualisiert diese Termine dann nicht mehr.",
+      "keep": "Termine behalten",
+      "keepHint": "Sonst werden sie gelöscht, außer hier geänderten Terminen.",
+      "done": "{name} wurde entfernt."
+    },
+    "errors": {
+      "limit": "Der Tarif erlaubt keine weiteren abonnierten Kalender. Entferne einen oder erweitere den Tarif der Person, der der Kalender gehört.",
+      "exists": "Dieser Kalender hat diese Adresse schon abonniert.",
+      "address": "Gib die https://- oder webcal://-Adresse eines Kalenders außerhalb dieser App ein, ohne Benutzername und Passwort.",
+      "notIcs": "Unter dieser Adresse gibt es keinen Kalender. Suche nach einem iCal- oder .ics-Link.",
+      "fetch": "Der Kalender konnte nicht geladen werden: {reason}"
+    },
+    "reasons": {
+      "unreachable": "Der Server ist nicht erreichbar.",
+      "timeout": "Der Server hat zu lange nicht geantwortet.",
+      "blocked_address": "Dieser Server ist nicht öffentlich im Internet.",
+      "redirect": "Die Adresse leitet an eine nicht nutzbare Stelle weiter.",
+      "access_denied": "Der Server verweigert den Zugriff. Der Kalender muss eventuell öffentlich oder per geheimem Link freigegeben werden.",
+      "not_found": "Unter dieser Adresse gibt es nichts mehr.",
+      "http_error": "Der Server hat einen Fehler gemeldet.",
+      "too_large": "Der Kalender ist größer als 5 MB.",
+      "not_ics": "Unter dieser Adresse gibt es keinen Kalender.",
+      "too_many_events": "Der Kalender hat mehr als 5.000 Termine.",
+      "too_complex": "Der Kalender ist zu aufwendig zu verarbeiten.",
+      "calendar_frozen": "Dieser Kalender ist eingefroren.",
+      "creator_lost_access": "Wer ihn hinzugefügt hat, kann diesen Kalender nicht mehr verwalten. Setze ihn fort, um ihn zu übernehmen.",
+      "unknown": "Unbekannter Grund."
     }
   }
 }

@@ -282,6 +282,20 @@ One-time import of an `.ics` file into a calendar ([ical-caldav.md §2](ical-cal
 - Dedupe by UID: an event whose UID a live event of the calendar has is a duplicate — re-uploading a file creates nothing; existing events are not updated. The uploader is the creator of every event; no overrides are set; no plan limit applies.
 - Effects (commit): events and exceptions inserted in one transaction under the calendar's advisory lock, one `calendar_changes` upsert per event, one audit record `calendar.ics_imported` (resource `calendar`, after: the counts).
 
+### ICS subscriptions
+
+A calendar subscribes to an external `.ics` URL ([ical-caldav.md §2](ical-caldav.md#2-ics-import), `Application/Subscriptions`). Everything needs level `manage` (below: `403`, none: `404`); all writes except `DELETE` need a verified email.
+
+- `GET /calendars/{id}/ics-subscriptions` → `{ items, minIntervalMinutes }`. An item has `name`, `host` (never the URL), `intervalMinutes`, `enabled`, `lastRunAt`, `lastSuccessAt`, `lastError`, `nextRunAt` and `eventCount`.
+- `POST /calendars/{id}/ics-subscriptions/preview { url }` → the report of an upload's dry run; stores nothing. `422 ics_fetch_failed` carries `reason`: `unreachable`, `timeout`, `blocked_address`, `redirect`, `access_denied`, `not_found`, `http_error`, `too_large`.
+- `POST /calendars/{id}/ics-subscriptions { url, name?, intervalMinutes? }` → `201`; the first sync is queued at once. `url` is http(s) or webcal, without credentials (`400`). `402 plan_limit_reached` (`ics_subscriptions`), `409 calendar_frozen`, `409 conflict` for a URL the calendar already has.
+- `PATCH /ics-subscriptions/{id} { name?, intervalMinutes?, enabled? }` (no `If-Match`: single settings, last write wins). Resuming syncs at once.
+- `POST /ics-subscriptions/{id}/sync` → `202`; `lastRunAt` changes when it is done. Paused: `409 conflict`.
+- `DELETE /ics-subscriptions/{id}?keepEvents=` → `204`.
+- `lastError` is a fetch `reason` or `not_ics`, `too_many_events`, `too_complex`, `calendar_frozen`, `creator_lost_access`.
+- Preview, create and sync now share a limit of 30 requests per hour and user (`RateLimiting__ExternalFetch__*`).
+- Audit on the calendar: `calendar.ics_subscription.created|updated|deleted` (with the host only).
+
 ### Feeds (implemented, M4)
 
 Personal iCal feed links (`Application/Feeds/FeedTokenService`) and the feeds (`FeedService`), specified in [ical-caldav.md §1](ical-caldav.md#1-ical-subscription-feeds-mvp). Every signed-in user manages only their own links (others' and revoked ones are `404`); no verified email needed (a feed shows only what the user sees anyway).

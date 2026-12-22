@@ -9,6 +9,7 @@ import {
   resetMockFeeds,
   resetMockGroups,
   resetMockImports,
+  resetMockSubscriptions,
 } from '@scalenderplus/api-client/mocks'
 
 /**
@@ -27,6 +28,7 @@ export function useMockApi() {
     resetMockFeeds()
     resetMockAppPasswords()
     resetMockImports()
+    resetMockSubscriptions()
   })
   afterAll(() => server.close())
   return server
