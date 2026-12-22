@@ -28,10 +28,12 @@ const problems = []
 const attr = (html, pattern) => pattern.exec(html)?.[1] ?? null
 
 function checkInline(file, html) {
-  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-    const [, attrs, body] = match
-    if (!/\ssrc=/.test(attrs) || body.trim() !== '') {
-      problems.push(`${file}: inline script (blocked by the CSP): ${match[0].slice(0, 80)}`)
+  // Every script loads a file and is empty: anything between the tags would be inline code.
+  for (const block of html.split(/<script\b/i).slice(1)) {
+    const end = block.indexOf('>')
+    const attrs = block.slice(0, end)
+    if (!/\ssrc=/.test(attrs) || !block.slice(end + 1).startsWith('</script>')) {
+      problems.push(`${file}: inline script (blocked by the CSP): <script${block.slice(0, 73)}`)
     }
   }
   if (/<style\b/i.test(html)) problems.push(`${file}: <style> element (blocked by the CSP)`)
