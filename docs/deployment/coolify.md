@@ -73,6 +73,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `RateLimiting__InvitePreview__PermitLimit`, `RateLimiting__InvitePreview__Window` | api | | `30`, `00:01:00` — per client IP: invite previews (invite page before sign-in) |
 | `RateLimiting__AbuseReport__PermitLimit`, `RateLimiting__AbuseReport__Window` | api | | `10`, `01:00:00` — per client IP: reports about share links |
 | `Features__sign_up`, `Features__share_links`, `Features__ics_import` | api | | unset: admins switch these features in the console; `true` or `false` fixes them |
+| `Abuse__NotifyEmail` (compose: `ABUSE_NOTIFY_EMAIL`) | api | | unset — gets an email when a share link is reported, one per link until its reports are resolved (needs email on the instance) |
 | `RateLimiting__Session__PermitLimit`, `RateLimiting__Session__Window` | api | | `600`, `00:01:00` — per signed-in user (web app sessions; abuse limit only) |
 | `RateLimiting__Feed__TokenLimit`, `__TokensPerPeriod`, `__ReplenishmentPeriod` | api | | `10`, `1`, `00:01:00` — per iCal feed token (token bucket: 60/h, bursts of 10) |
 | `RateLimiting__FeedPerClient__PermitLimit`, `RateLimiting__FeedPerClient__Window` | api | | `600`, `01:00:00` — per client IP over all iCal feed requests (unknown tokens too) |

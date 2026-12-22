@@ -108,9 +108,13 @@ it('switches features, but not those the deployment sets', async () => {
 
 it('takes reports without an account', async () => {
   resetMockAuth({ signedIn: false })
-  await mountApp('/report-abuse')
+  await mountApp(
+    '/report-abuse#url=https%3A%2F%2Fapp.example.test%2Fembed%2Fcalendar%3Flang%3Dde%23other',
+  )
   await until(() => queryTestId('abuse-form') !== null)
-  await type('abuse-url', 'https://app.example.test/ical/v1/s/other.ics')
+  expect((byTestId('abuse-url') as HTMLInputElement).value).toBe(
+    'https://app.example.test/embed/calendar?lang=de#other',
+  )
   await submit('abuse-form')
   expect(text('form-error')).toBe('There is no active shared calendar with this address.')
 

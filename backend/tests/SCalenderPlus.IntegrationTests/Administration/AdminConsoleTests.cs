@@ -39,6 +39,7 @@ public sealed class AdminConsoleTests(PostgresFixture postgres) : IAsyncLifetime
         _host = await ApiTestHost.StartAsync(postgres, settings =>
         {
             settings["Features:ics_import"] = "false";
+            settings["Abuse:NotifyEmail"] = "abuse@example.test";
             settings["RateLimiting:AbuseReport:PermitLimit"] = "100";
         });
         (_adaId, _ada) = await AdminAsync();
@@ -154,11 +155,18 @@ public sealed class AdminConsoleTests(PostgresFixture postgres) : IAsyncLifetime
     {
         await ReportAsync((string)_link["url"]!, "phishing", "Links to a fake bank", "rita@example.test");
         await ReportAsync((string)_link["webcalUrl"]!, "spam");
+        await ReportAsync($"https://app.example.test/embed/calendar?lang=de&view=agenda#{_link["token"]}", "spam");
         var other = await CreateLinkAsync();
         await ReportAsync((string)other["url"]!, "other");
 
         var open = (await GetAsync("/abuse-reports"))["items"]!.AsArray();
-        Assert.Equal(3, open.Count);
+        Assert.Equal(4, open.Count);
+
+        // One email per reported link, without anything from the report.
+        var emails = await _host.EmailsToAsync("abuse@example.test");
+        Assert.Equal(2, emails.Count);
+        Assert.All(emails, e => Assert.Contains("/admin/reports", e.TextBody, StringComparison.Ordinal));
+        Assert.DoesNotContain(emails, e => e.TextBody.Contains("rita", StringComparison.Ordinal) || e.TextBody.Contains("Club", StringComparison.Ordinal));
         Assert.Equal(("phishing", "Links to a fake bank", "rita@example.test"), ((string)open[0]!["reason"]!, (string)open[0]!["details"]!, (string)open[0]!["reporterEmail"]!));
         Assert.Equal(("Club", true, _samId), ((string)open[0]!["calendarName"]!, (bool)open[0]!["linkActive"]!, (Guid)open[0]!["creator"]!["id"]!));
         Assert.DoesNotContain((string)_link["token"]!, open.ToJsonString(), StringComparison.Ordinal);
@@ -175,7 +183,7 @@ public sealed class AdminConsoleTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, await FeedStatusAsync(FeedApi.PathOf(other)));
         Assert.Single((await GetAsync("/abuse-reports"))["items"]!.AsArray());
         var closed = await _host.QueryAsync(db => db.AbuseReports.AsNoTracking().Where(r => r.ResolvedAt != null).ToListAsync(Ct));
-        Assert.Equal(2, closed.Count);
+        Assert.Equal(3, closed.Count);
         Assert.All(closed, r => Assert.True(r is { Details: null, ReporterEmail: null } && r.ResolvedBy == _adaId));
         Assert.Contains(await _host.AuditEventsAsync("calendar", _club), a => a.Action == "calendar.share_link.taken_down");
 

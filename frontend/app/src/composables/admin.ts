@@ -1,6 +1,6 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { components } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import { ApiError, call } from '@/lib/apiError'
@@ -56,6 +56,8 @@ export function useAdminUsers(
         )
       ).data,
     initialPageParam: firstPage,
+    // Keep the list in place while typing.
+    placeholderData: keepPreviousData,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     retry,
   })

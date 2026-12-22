@@ -26,6 +26,11 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<AbuseOptions>()
+            .Bind(configuration.GetSection(AbuseOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddOptions<SignUpOptions>()
             .Bind(configuration.GetSection(SignUpOptions.SectionName))
             .ValidateOnStart();

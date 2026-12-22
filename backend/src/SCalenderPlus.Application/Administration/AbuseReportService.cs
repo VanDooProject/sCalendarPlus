@@ -1,9 +1,12 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Configuration;
+using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
@@ -27,12 +30,17 @@ public sealed partial class AbuseReportService(
     IUserDirectory users,
     AclVersions versions,
     IAuditLog audit,
+    IEmailOutbox outbox,
+    IOptions<AbuseOptions> options,
+    IOptions<AppOptions> app,
     IClock clock)
 {
     /// <summary>More open reports about one link add nothing; further ones are accepted and dropped.</summary>
     public const int MaxOpenPerLink = 20;
 
-    /// <param name="url">The feed address of the link (<c>https</c> or <c>webcal</c>).</param>
+    private const string ReportsPath = "/admin/reports";
+
+    /// <param name="url">The feed address of the link (<c>https</c> or <c>webcal</c>), or of the page that embeds it (<c>/embed/calendar#{secret}</c>).</param>
     /// <exception cref="AppException"><c>not_found</c>: no active link has this address.</exception>
     public async Task CreateAsync(string url, AbuseReason reason, string? details, string? email, CancellationToken cancellationToken = default)
     {
@@ -48,9 +56,16 @@ public sealed partial class AbuseReportService(
         await db.InTransactionAsync(async ct =>
         {
             await db.LockAsync(link.Id, ct).ConfigureAwait(false);
-            if (await db.AbuseReports.CountAsync(r => r.ShareLinkId == link.Id && r.ResolvedAt == null, ct).ConfigureAwait(false) >= MaxOpenPerLink)
+            var open = await db.AbuseReports.CountAsync(r => r.ShareLinkId == link.Id && r.ResolvedAt == null, ct).ConfigureAwait(false);
+            if (open >= MaxOpenPerLink)
             {
                 return 0;
+            }
+
+            // One email per link until its reports are resolved: a flood of reports must not flood the mailbox.
+            if (open == 0 && options.Value.NotifyEmail?.Trim() is { Length: > 0 } recipient)
+            {
+                outbox.Queue(Notification(recipient));
             }
 
             db.AbuseReports.Add(new AbuseReport
@@ -158,8 +173,15 @@ public sealed partial class AbuseReportService(
         })];
     }
 
+    /// <summary>Says only that there is something to look at: reports hold personal data, mailboxes keep it forever.</summary>
+    private EmailMessage Notification(string recipient) =>
+        new EmailTemplate(
+            "A shared calendar was reported",
+            ["Somebody reported a publicly shared calendar. Open the admin console to see the report."],
+            new EmailAction("Open reports", new Uri(app.Value.PublicBaseUrl.TrimEnd('/') + ReportsPath))).Render(recipient);
+
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    [GeneratedRegex(@"^\s*(?:https?|webcals?)://[^/\s]+/ical/v1/s/(?<token>[^/\s?#]+)\.ics\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    [GeneratedRegex(@"^\s*(?:https?|webcals?)://[^/\s]+/(?:ical/v1/s/(?<token>[^/\s?#]+)\.ics|embed/calendar/?(?:\?[^\s#]*)?#(?<token>[^/\s?#&]+))\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
     private static partial Regex LinkPattern();
 }

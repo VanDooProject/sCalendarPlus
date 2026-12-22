@@ -1,6 +1,6 @@
 # Abuse Takedown
 
-What to do when somebody reports a publicly shared calendar. Reports come in through `/report-abuse` and appear in the admin console under Reports. Nobody is notified about new reports: look there regularly.
+What to do when somebody reports a publicly shared calendar. Reports come in through `/report-abuse` and appear in the admin console under Reports. Set `ABUSE_NOTIFY_EMAIL` to get an email when a link is reported (one per link until its reports are resolved). Without it, or with email switched off on the instance, look there regularly.
 
 ## 1. Make somebody an admin
 

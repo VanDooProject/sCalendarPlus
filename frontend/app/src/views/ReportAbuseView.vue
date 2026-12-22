@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { ShieldCheck } from '@lucide/vue'
 import { UiButton, UiField, UiInput, UiSelect } from '@scalenderplus/ui'
 import { api } from '@/api'
@@ -14,6 +15,7 @@ import { errorMessage, isApiError } from '@/lib/errorMessages'
 /** `/report-abuse`: anybody who got a share link can report it, without an account. */
 const { t } = useI18n()
 const rules = useValidators()
+const route = useRoute()
 const formRef = ref<HTMLFormElement>()
 const sent = ref(false)
 const reasons = computed(() =>
@@ -21,7 +23,14 @@ const reasons = computed(() =>
 )
 
 const form = useForm(
-  { url: '', reason: 'spam' as AbuseReason, details: '', email: '' },
+  {
+    // Pages that show a shared calendar link here with its address. It holds the link's secret, so
+    // it comes in the fragment, which never reaches a server log.
+    url: route.hash.startsWith('#url=') ? route.hash.slice(5) : '',
+    reason: 'spam' as AbuseReason,
+    details: '',
+    email: '',
+  },
   {
     formRef,
     validate: (v) => ({
