@@ -79,6 +79,24 @@ public sealed class WebPushTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Discreet_messages_leave_the_app_without_the_text()
+    {
+        await using var host = await ApiTestHost.StartAsync(postgres, Configure);
+        var (mia, client) = await PersonAsync(host, "mia");
+        await SubscribeAsync(client, "https://push.example.test/a");
+
+        await NotifyAsync(host, NotificationType.EventReminder, new BrandOptions { DiscreetMessages = true }, mia);
+
+        var queued = Assert.Single(await QueuedAsync(host));
+        Assert.Equal("You have a new notification", (string?)queued["content"]!["title"]);
+        Assert.Equal("/calendar?view=day", (string?)queued["content"]!["url"]);
+        Assert.All( // push and email
+            await host.QueryAsync(db => db.Set<Job>().Select(j => j.Payload).ToListAsync(Ct)),
+            payload => Assert.DoesNotContain("For mia", payload, StringComparison.Ordinal));
+        Assert.Equal("For mia", await host.QueryAsync(db => db.Notifications.Select(n => n.Title).SingleAsync(Ct)));
+    }
+
+    [Fact]
     public async Task The_oldest_browser_makes_room_and_invalid_ones_are_refused()
     {
         await using var host = await ApiTestHost.StartAsync(postgres, Configure);
@@ -204,13 +222,15 @@ public sealed class WebPushTests(PostgresFixture postgres)
         Assert.Equal(expected, response.StatusCode);
     }
 
-    private static async Task NotifyAsync(ApiTestHost host, NotificationType type, params Guid[] users)
+    private static Task NotifyAsync(ApiTestHost host, NotificationType type, params Guid[] users) => NotifyAsync(host, type, new BrandOptions(), users);
+
+    private static async Task NotifyAsync(ApiTestHost host, NotificationType type, BrandOptions brand, params Guid[] users)
     {
         await using var scope = host.Api.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IUserNotifier>().QueueAsync(
             users,
             type,
-            user => new EmailTemplate(new BrandOptions(), "For " + user.DisplayName, ["One", "Two"], new EmailAction("Open", new Uri("https://app.example.test/calendar?view=day"))),
+            user => new EmailTemplate(brand, "For " + user.DisplayName, ["One", "Two"], new EmailAction("Open", new Uri("https://app.example.test/calendar?view=day"))),
             cancellationToken: Ct);
         await scope.ServiceProvider.GetRequiredService<IAppDbContext>().SaveChangesAsync(Ct);
     }

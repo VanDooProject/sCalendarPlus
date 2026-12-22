@@ -409,7 +409,8 @@
       "revokeText": "Der Link oder die E-Mail-Einladung funktioniert dann sofort nicht mehr.",
       "revoked": "Einladung widerrufen.",
       "noPermission": "Nur Admins und Inhaber können Leute einladen und offene Einladungen sehen.",
-      "verifyFirst": "Bestätige deine E-Mail-Adresse, um Leute einzuladen."
+      "verifyFirst": "Bestätige deine E-Mail-Adresse, um Leute einzuladen.",
+      "linkQr": "QR-Code des Einladungslinks"
     },
     "settings": {
       "title": "Gruppendetails",
@@ -526,6 +527,14 @@
       "codesSaved": "Ich habe die Codes gespeichert",
       "useCodeInstead": "Stattdessen einen Authenticator-Code verwenden",
       "usePasswordInstead": "Stattdessen das Passwort verwenden"
+    },
+    "accessCheck": {
+      "title": "Wer kommt noch rein?",
+      "description": "Nach einer Trennung oder einem verlorenen Gerät: Nimm anderen den Zugriff, den sie vielleicht noch haben.",
+      "devices": "Kein anderes Gerät ist angemeldet. | Ein anderes Gerät ist angemeldet. | {n} andere Geräte sind angemeldet.",
+      "feeds": "Es gibt keine Kalender-Links. | Ein Kalender-Link ist aktiv. | {n} Kalender-Links sind aktiv.",
+      "more": "Prüfe auch deine {apps}, deine {tokens} und mit wem deine Kalender geteilt sind. Falls jemand dein Passwort kennen könnte, setze über „Passwort vergessen?“ auf der Anmeldeseite ein neues.",
+      "apps": "App-Passwörter und verbundenen Konten"
     },
     "sessions": {
       "title": "Wo du angemeldet bist",
@@ -850,7 +859,7 @@
       "categories": "Kategorien",
       "categoriesHint": "Mehrere mit Enter oder Komma trennen.",
       "coverTitle": "Ersatztitel",
-      "coverTitleHint": "Optional. Wird allen statt „Belegt“ angezeigt, die nur sehen dürfen, dass du belegt bist."
+      "coverTitleHint": "Optional. Wird statt „Belegt“ angezeigt: für alle, die nur sehen dürfen, dass du belegt bist, und in Kalender-Feeds, die nur belegte Zeiten zeigen."
     },
     "scope": {
       "label": "Änderung anwenden auf",
@@ -1261,6 +1270,13 @@
     "notNow": "Nicht jetzt",
     "ok": "OK"
   },
+  "quickHide": {
+    "action": "Schnell ausblenden",
+    "hint": "Ausblenden und abmelden (dreimal Umschalttaste)",
+    "title": "Uhr",
+    "continue": "Weiter",
+    "offline": "Keine Verbindung. Versuche es noch einmal."
+  },
   "icsImport": {
     "cardTitle": "Termine importieren",
     "cardDescription": "Übernimm deine Termine aus Google Kalender, Outlook oder Apple Kalender: exportiere sie als .ics-Datei und lade sie hier hoch. Du siehst vorher, was hinzugefügt wird.",
@@ -1495,7 +1511,7 @@
     "levels": {
       "free_busy": {
         "label": "Nur belegte Zeiten",
-        "hint": "Zeigt, wann der Kalender belegt ist, ohne Titel oder Details."
+        "hint": "Zeigt, wann der Kalender belegt ist (mit Ersatztiteln, wo gesetzt), ohne Titel oder Details."
       },
       "read": {
         "label": "Termine mit Details",
@@ -1576,7 +1592,7 @@
         "title": "Gut zu wissen",
         "delay": "Änderungen erreichen eine Kalender-App erst bei ihrer Aktualisierung; {app} selbst zeigt immer den aktuellen Stand.",
         "recall": "Entziehst du jemandem den Zugriff, enden künftige Aktualisierungen, aber Kopien, die eine Kalender-App schon geladen hat, bleiben dort bis zu ihrer nächsten Aktualisierung. Niemand kann sie früher zurückholen.",
-        "busy": "Termine, bei denen du nur siehst, dass jemand belegt ist, erscheinen auch in Kalender-Apps als „Belegt“; ausgeblendete Termine erscheinen gar nicht.",
+        "busy": "Termine, bei denen du nur siehst, dass jemand belegt ist, erscheinen auch in Kalender-Apps als „Belegt“ (oder mit ihrem Ersatztitel); ausgeblendete Termine erscheinen gar nicht.",
         "rate": "Sehr häufig abgerufene Links werden gebremst; einmal alle 15 Minuten genügt."
       },
       "caldav": {
@@ -1962,5 +1978,45 @@
     "updateAvailable": "Eine neue Version ist verfügbar.",
     "reload": "Neu laden",
     "later": "Später"
+  },
+  "onboarding": {
+    "title": "Los geht’s",
+    "description": "Drei Schritte, bis dein Kalender geteilt ist – etwa zwei Minuten.",
+    "progress": "{done} von {total} erledigt",
+    "progressLabel": "Fortschritt der Einrichtung",
+    "stepDone": "Erledigt",
+    "stepOpen": "Offen",
+    "optional": "Optional",
+    "hide": "Checkliste ausblenden",
+    "hidden": "Checkliste ausgeblendet. Du kannst sie im Kontomenü wieder öffnen.",
+    "reopen": "Erste Schritte",
+    "finishedTitle": "Alles eingerichtet",
+    "finishedText": "Dein Kalender ist bereit, Leute sind eingeladen und deine Kalender-App zeigt alles an.",
+    "close": "Checkliste schließen",
+    "steps": {
+      "calendar": {
+        "title": "Lege deinen ersten Kalender an",
+        "text": "Ein persönlicher Kalender für deine Termine. Weitere kannst du jederzeit anlegen.",
+        "action": "Kalender anlegen"
+      },
+      "group": {
+        "title": "Lade deine Gruppe ein",
+        "text": "Lege eine Gruppe an und teile einen Einladungslink oder seinen QR-Code mit den Leuten, mit denen du planst.",
+        "create": "Gruppe anlegen",
+        "invite": "Einladungslink erstellen",
+        "verifyFirst": "Bestätige zuerst deine E-Mail-Adresse: Einladungen brauchen eine bestätigte Adresse."
+      },
+      "feed": {
+        "title": "In deiner Kalender-App abonnieren",
+        "text": "Ein persönlicher Link zeigt alle deine Kalender in Apple Kalender, Google Kalender, Outlook oder Thunderbird.",
+        "action": "Feed-Link holen"
+      },
+      "event": {
+        "title": "Probiere Rechte pro Termin aus",
+        "text": "Lege einen Termin mit Ersatztitel an: Wer nur sieht, wann du belegt bist, sieht ihn statt „Belegt“. Wer was sieht, stellst du pro Termin unter Berechtigungen ein.",
+        "action": "Termin anlegen",
+        "needsCalendar": "Lege zuerst einen Kalender an."
+      }
+    }
   }
 }

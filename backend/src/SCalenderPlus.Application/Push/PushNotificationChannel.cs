@@ -7,6 +7,7 @@ using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Notifications;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Notifications;
 
@@ -65,7 +66,8 @@ internal sealed class PushNotificationChannel(IAppDbContext db, IJobScheduler jo
                 continue;
             }
 
-            var template = render(users.First(u => u.Id == browsers.Key));
+            var user = users.First(u => u.Id == browsers.Key);
+            var template = render(user).OutsideApp(ReminderNotice.IsGerman(user));
             var content = new PushContent(
                 Cut(template.Subject, TitleMaxLength),
                 Cut(string.Join('\n', template.Paragraphs), BodyMaxLength),

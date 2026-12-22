@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Menu, CloudOff } from '@lucide/vue'
+import { Menu, CloudOff, EyeOff } from '@lucide/vue'
 import { UiButton, UiSheet, UiSpinner } from '@scalenderplus/ui'
 import AppSidebar from '@/components/AppSidebar.vue'
 import BrandMark from '@/components/BrandMark.vue'
@@ -14,6 +14,7 @@ import EnvironmentBadge from '@/components/EnvironmentBadge.vue'
 import LegalLinks from '@/components/LegalLinks.vue'
 import LocaleMenu from '@/components/LocaleMenu.vue'
 import NotificationMenu from '@/components/NotificationMenu.vue'
+import OnboardingChecklist from '@/components/onboarding/OnboardingChecklist.vue'
 import SkipLink from '@/components/SkipLink.vue'
 import ThemeMenu from '@/components/ThemeMenu.vue'
 import TrialNotice from '@/components/TrialNotice.vue'
@@ -22,6 +23,7 @@ import { useLoadState } from '@/composables/loadState'
 import { useOfflineAgendaSync } from '@/composables/offlineAgenda'
 import { claimPushSubscription } from '@/composables/push'
 import { useEmailVerified, useSession } from '@/composables/session'
+import { useQuickHide } from '@/composables/quickHide'
 import { useBrand } from '@/config'
 import { readOfflineAgenda } from '@/lib/offlineAgenda'
 
@@ -30,6 +32,7 @@ const { query, user } = useSession()
 const sessionState = useLoadState(query)
 const verified = useEmailVerified()
 const brand = useBrand()
+const quickHide = useQuickHide()
 const drawerOpen = ref(false)
 
 watch(
@@ -85,14 +88,27 @@ onBeforeUnmount(() => window.removeEventListener('online', onOnline))
         <RouterLink
           :to="{ name: 'calendar' }"
           class="rounded-lg focus-visible:outline-2 focus-visible:outline-focus lg:hidden"
+          :class="{ 'max-[359px]:hidden': quickHide.available }"
           :aria-label="brand.name"
         >
           <BrandMark :show-name="false" />
         </RouterLink>
         <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
-          <TrialNotice v-if="user" />
+          <!-- On phones the header has no room for it next to quick-hide, on the smallest ones not for the logo either. -->
+          <TrialNotice v-if="user" :class="{ 'max-sm:hidden': quickHide.available }" />
           <EnvironmentBadge />
           <EventSearch v-if="user" />
+          <UiButton
+            v-if="quickHide.available && user"
+            variant="ghost"
+            size="icon"
+            :aria-label="t('quickHide.action')"
+            :title="t('quickHide.hint')"
+            data-testid="quick-hide"
+            @click="quickHide.hide()"
+          >
+            <EyeOff class="size-5" aria-hidden="true" />
+          </UiButton>
           <NotificationMenu v-if="user" />
           <!-- No room on phones; signed-in users also find the language in their profile. -->
           <div :class="user && 'hidden sm:block'"><LocaleMenu /></div>
@@ -130,7 +146,10 @@ onBeforeUnmount(() => window.removeEventListener('online', onOnline))
             {{ t('common.retry') }}
           </UiButton>
         </EmptyState>
-        <RouterView v-else />
+        <template v-else>
+          <OnboardingChecklist v-if="user" />
+          <RouterView />
+        </template>
       </main>
       <footer class="px-4 pb-4 text-center text-xs text-on-surface-muted sm:px-6 lg:px-8">
         <LegalLinks>
