@@ -1,8 +1,20 @@
 import { Temporal } from 'temporal-polyfill'
 import type { components, EventResponse } from '@scalenderplus/api-client'
+import {
+  alignTo,
+  countBefore,
+  firstDate,
+  mustSendRule,
+  noRecurrence,
+  parseRecurrence,
+  toRRule,
+  withSeriesDates,
+  type RecurrenceValues,
+} from './recurrence'
 
 type CreateEventRequest = components['schemas']['CreateEventRequest']
 type UpdateEventRequest = components['schemas']['UpdateEventRequest']
+type SplitEventRequest = components['schemas']['SplitEventRequest']
 type UpdateOccurrenceRequest = components['schemas']['UpdateOccurrenceRequest']
 type EventTimeRequest = components['schemas']['EventTimeRequest']
 
@@ -21,6 +33,7 @@ export interface EventFormValues {
   timeZone: string
   location: string
   description: string
+  recurrence: RecurrenceValues
 }
 
 const plusDays = (date: string, days: number) =>
@@ -28,6 +41,21 @@ const plusDays = (date: string, days: number) =>
 
 /** `HH:MM` of a wall-clock date-time (`YYYY-MM-DDTHH:MM[:SS]`). */
 const timeOf = (dateTime: string) => dateTime.slice(11, 16)
+
+/** The start as the api's wall clock (`YYYY-MM-DDTHH:MM:SS`) or date (all-day). */
+const startOf = (event: EventResponse) =>
+  event.start.date ?? (event.start.dateTime ?? '').slice(0, 19)
+
+/** The original start of an occurrence (from its recurrence id): wall clock, or date (all-day). */
+export function originalStart(event: EventResponse): string {
+  const zone = event.start.timeZone
+  if (!event.recurrenceId) return startOf(event)
+  if (event.allDay || !zone) return event.recurrenceId.slice(0, 10)
+  return Temporal.Instant.from(event.recurrenceId)
+    .toZonedDateTimeISO(zone)
+    .toPlainDateTime()
+    .toString({ smallestUnit: 'second' })
+}
 
 /** Values of a new event from a selected range (FullCalendar's `startStr`/`endStr`). */
 export function newEventValues(input: {
@@ -39,6 +67,7 @@ export function newEventValues(input: {
 }): EventFormValues {
   const base = { title: '', calendarId: input.calendarId, timeZone: input.timeZone }
   const startDate = input.start.slice(0, 10)
+  const recurrence = noRecurrence(startDate)
   if (input.allDay) {
     // A selection's end is exclusive; the form shows the last day.
     const end = input.end ? plusDays(input.end.slice(0, 10), -1) : startDate
@@ -51,6 +80,7 @@ export function newEventValues(input: {
       endTime: '10:00',
       location: '',
       description: '',
+      recurrence,
     }
   }
   const start = Temporal.PlainDateTime.from(input.start.slice(0, 16))
@@ -66,6 +96,7 @@ export function newEventValues(input: {
     endTime: timeOf(end.toString()),
     location: '',
     description: '',
+    recurrence,
   }
 }
 
@@ -76,6 +107,16 @@ export function eventValues(event: EventResponse, fallbackZone: string): EventFo
     calendarId: event.calendarId,
     location: event.location ?? '',
     description: event.description ?? '',
+  }
+  const recurrenceFrom = (startDate: string) => {
+    if (!event.recurrence?.rrule) return noRecurrence(startDate)
+    const original = originalStart(event)
+    return parseRecurrence(event.recurrence.rrule, {
+      anchor: original.slice(0, 10),
+      startDate,
+      startTime: original.length > 10 ? timeOf(original) : undefined,
+      timeZone: event.start.timeZone,
+    })
   }
   if (event.allDay) {
     const startDate = event.start.date ?? ''
@@ -88,6 +129,7 @@ export function eventValues(event: EventResponse, fallbackZone: string): EventFo
       endDate: endDate < startDate ? startDate : endDate,
       endTime: '10:00',
       timeZone: event.start.timeZone ?? fallbackZone,
+      recurrence: recurrenceFrom(startDate),
     }
   }
   const start = event.start.dateTime ?? ''
@@ -100,6 +142,7 @@ export function eventValues(event: EventResponse, fallbackZone: string): EventFo
     endDate: end.slice(0, 10),
     endTime: timeOf(end),
     timeZone: event.start.timeZone ?? fallbackZone,
+    recurrence: recurrenceFrom(start.slice(0, 10)),
   }
 }
 
@@ -120,12 +163,14 @@ export function endBeforeStart(v: EventFormValues): boolean {
 
 /** `POST /events` body of the form (empty texts left out). */
 export function toCreateRequest(v: EventFormValues): CreateEventRequest {
+  const rrule = toRRule(v.recurrence, v.startDate)
   return {
     calendarId: v.calendarId,
     title: v.title.trim(),
     ...eventTimes(v),
     ...(v.location.trim() ? { location: v.location.trim() } : {}),
     ...(v.description.trim() ? { description: v.description.trim() } : {}),
+    ...(rrule ? { recurrence: { rrule } } : {}),
   }
 }
 
@@ -134,7 +179,8 @@ const timeFields = ['allDay', 'startDate', 'startTime', 'endDate', 'endTime', 't
 /**
  * JSON Merge Patch of the changed members (api.md: absent members stay; an empty `description` or
  * `location` removes it). Times are sent as a pair whenever one of them changed (switching between
- * timed and all-day needs both).
+ * timed and all-day needs both). `recurrence` is the new rule alone, `null` to stop repeating; for
+ * a series see {@link toSeriesPatch} and {@link toSplitRequest}.
  */
 export function toMergePatch(initial: EventFormValues, v: EventFormValues): UpdateEventRequest {
   const patch: UpdateEventRequest = {}
@@ -145,6 +191,10 @@ export function toMergePatch(initial: EventFormValues, v: EventFormValues): Upda
     ? (['allDay', 'startDate', 'endDate'] as const).some((k) => v[k] !== initial[k])
     : timeFields.some((k) => v[k] !== initial[k])
   if (timesChanged) Object.assign(patch, eventTimes(v))
+  if (mustSendRule(initial, v)) {
+    const rrule = toRRule(v.recurrence, v.startDate)
+    patch.recurrence = rrule ? { rrule } : null
+  }
   return patch
 }
 
@@ -160,29 +210,20 @@ export function toOccurrencePatch(
 }
 
 /**
- * Whether "this and following" can be offered: an occurrence of the rule (not an extra `rdate`, not
- * shifted by a DST gap — the api answers `400` for those, review 2026-10 F3).
+ * Whether "this and following" can be offered: an occurrence of the rule at the time of the series
+ * (`master`), not an extra `rdate` and not shifted by a DST gap — the api answers `400` for those
+ * (review 2026-10 F3).
  */
-export function isRuleOccurrence(event: EventResponse): boolean {
-  if (!event.recurrenceId || !event.recurrence?.rrule) return false
-  const zone = event.start.timeZone
-  if (event.allDay || !zone) {
-    return !(event.recurrence.rdates ?? []).includes(event.recurrenceId)
-  }
-  let nominal: Temporal.PlainDateTime
-  try {
-    nominal = Temporal.Instant.from(event.recurrenceId).toZonedDateTimeISO(zone).toPlainDateTime()
-  } catch {
-    return false
-  }
-  const wall = nominal.toString({ smallestUnit: 'second' })
-  if ((event.recurrence.rdates ?? []).some((d) => d.slice(0, 19) === wall)) return false
-  // An unmodified occurrence whose start differs from its recurrence id was moved by a DST gap.
-  if (!event.modified && event.start.utc) {
-    return Temporal.Instant.compare(event.start.utc, event.recurrenceId) === 0
-  }
-  return true
+export function isRuleOccurrence(event: EventResponse, master: EventResponse): boolean {
+  if (!event.recurrenceId || !master.recurrence?.rrule) return false
+  const original = originalStart(event)
+  if ((master.recurrence.rdates ?? []).some((d) => d.slice(0, 19) === original)) return false
+  return original.slice(10) === startOf(master).slice(10)
 }
+
+/** Whether an occurrence is the first one of its series. */
+export const isFirstOccurrence = (event: EventResponse, master: EventResponse) =>
+  event.recurrenceId === (master.start.date ?? master.start.utc)
 
 /**
  * New times of an event moved or resized in FullCalendar: its wall times there (`startStr`/`endStr`
@@ -251,4 +292,85 @@ export function shiftSeriesTimes(
     start: { dateTime: start.toString(second), timeZone: after.timeZone },
     end: { dateTime: start.add(length).toString(second), timeZone: after.timeZone },
   }
+}
+
+/**
+ * "All events" of a series edited from one occurrence. A new rule starts on one of its own dates
+ * (the start always counts as an occurrence) and keeps the extra and excluded dates.
+ */
+export function toSeriesPatch(
+  master: EventResponse,
+  before: EventFormValues,
+  after: EventFormValues,
+): UpdateEventRequest {
+  const patch = toMergePatch(before, after)
+  if (patch.start) Object.assign(patch, shiftSeriesTimes(master, before, after))
+  if (!patch.recurrence) return patch
+
+  const oldStart = startOf(master)
+  let start = patch.start?.date ?? patch.start?.dateTime ?? oldStart
+  const rule = alignTo(after.recurrence, after.startDate)
+  const first = firstDate(rule, oldStart.slice(0, 10), start.slice(0, 10))
+  const days = Temporal.PlainDate.from(start.slice(0, 10)).until(first).days
+  if (days !== 0) {
+    const move = (time: EventTimeRequest): EventTimeRequest =>
+      time.date
+        ? { date: plusDays(time.date, days) }
+        : {
+            dateTime: plusDays(time.dateTime!.slice(0, 10), days) + time.dateTime!.slice(10, 19),
+            timeZone: time.timeZone,
+          }
+    patch.start = move(patch.start ?? master.start)
+    patch.end = move(patch.end ?? master.end)
+    start = first + start.slice(10)
+  }
+  patch.recurrence = withSeriesDates(patch.recurrence.rrule!, master.recurrence, oldStart, start)
+  return patch
+}
+
+/** Whether the new series of a split takes the rest of an unchanged `COUNT`. */
+export function keepsCount(before: RecurrenceValues, after: RecurrenceValues): boolean {
+  return (
+    before.freq !== 'raw' &&
+    before.end === 'count' &&
+    after.end === 'count' &&
+    Number(before.count) === Number(after.count)
+  )
+}
+
+/**
+ * "This and following": the split at an occurrence with the changes of the new series. An
+ * unchanged number of times stays the total: the new series gets what the earlier events leave.
+ */
+export function toSplitRequest(
+  event: EventResponse,
+  master: EventResponse,
+  before: EventFormValues,
+  after: EventFormValues,
+): SplitEventRequest {
+  const patch = toMergePatch(before, after)
+  const original = originalStart(event)
+  if (patch.start && event.modified) {
+    // The new series starts at the original time: move that, not the occurrence's own time.
+    const start = event.allDay ? { date: original } : { ...event.start, dateTime: original }
+    Object.assign(patch, shiftSeriesTimes({ ...event, start }, before, after))
+  }
+  if (patch.recurrence) {
+    let rule = after.recurrence
+    if (keepsCount(before.recurrence, rule)) {
+      const earlier = countBefore(
+        before.recurrence,
+        startOf(master).slice(0, 10),
+        original.slice(0, 10),
+      )
+      rule = { ...rule, count: String(Math.max(1, Number(rule.count) - earlier)) }
+    }
+    patch.recurrence = withSeriesDates(
+      toRRule(rule, after.startDate),
+      master.recurrence,
+      original,
+      patch.start?.date ?? patch.start?.dateTime ?? original,
+    )
+  }
+  return { recurrenceId: event.recurrenceId!, ...patch }
 }
