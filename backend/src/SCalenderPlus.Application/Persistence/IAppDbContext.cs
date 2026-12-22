@@ -51,6 +51,9 @@ public interface IAppDbContext
     /// <summary>Personal iCal feed tokens (<c>feed_tokens</c>): only the hash of the secret is stored.</summary>
     DbSet<FeedToken> FeedTokens { get; }
 
+    /// <summary>External calendars that calendars subscribe to (<c>ics_subscriptions</c>).</summary>
+    DbSet<IcsSubscription> IcsSubscriptions { get; }
+
     /// <summary>Invited users and their answers (<c>event_attendees</c>).</summary>
     DbSet<EventAttendee> EventAttendees { get; }
 

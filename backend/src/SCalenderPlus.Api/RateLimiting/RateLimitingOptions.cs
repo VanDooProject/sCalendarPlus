@@ -49,6 +49,13 @@ public sealed class RateLimitingOptions
     [Required]
     public WindowLimit FeedPerClient { get; set; } = new() { PermitLimit = 600, Window = TimeSpan.FromHours(1) };
 
+    /// <summary>
+    /// Per signed-in user: requests that fetch external calendars (preview, subscribe, sync now; fixed window). Keeps
+    /// the server from being used to hammer or scan other hosts.
+    /// </summary>
+    [Required]
+    public WindowLimit ExternalFetch { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromHours(1) };
+
     /// <summary>Per API token and minute, by plan (plans.md "API rate limit"); applied once API tokens exist (v1).</summary>
     [Required]
     public PlanLimits TokenPlans { get; set; } = new();

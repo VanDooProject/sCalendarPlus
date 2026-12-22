@@ -68,9 +68,10 @@ public sealed partial class RetentionService(AppDbContext db, IOptions<Retention
             LIMIT {BatchSize})
         """;
 
-    /// <summary>Exceptions and overrides go with the event (cascade); its <c>calendar_changes</c> rows stay for sync clients.</summary>
+    /// <summary>Exceptions and overrides go with the event (cascade); its <c>calendar_changes</c> rows stay for sync clients.
+    /// Events of a calendar subscription stay as long as the subscription: it would import a removed one again.</summary>
     private static FormattableString DeleteEvents(Instant before) =>
-        $"DELETE FROM events WHERE id IN (SELECT id FROM events WHERE deleted_at < {before} LIMIT {BatchSize})";
+        $"DELETE FROM events WHERE id IN (SELECT id FROM events WHERE deleted_at < {before} AND ics_subscription_id IS NULL LIMIT {BatchSize})";
 
     /// <summary>Used-up invites have no date of their own: they go by their expiry (at most 30 days after creation).</summary>
     private static FormattableString DeleteInvites(Instant before) =>
