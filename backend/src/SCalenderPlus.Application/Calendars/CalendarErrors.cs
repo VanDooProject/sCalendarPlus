@@ -33,12 +33,12 @@ public static class CalendarErrors
     public static AppException Changed() =>
         new(ErrorCodes.PreconditionFailed, "The calendar was changed meanwhile. Reload it and try again.");
 
-    /// <summary>The new owner's plan has no room: <c>409</c> with <c>limit</c> and <c>plan</c> like <c>402 plan_limit_reached</c>.</summary>
-    public static AppException TransferWouldFreeze(Plan plan, PlanLimitExceeded exceeded) =>
+    /// <summary>The new owner's plan has no room: <c>409</c> with <c>limit</c>, <c>plan</c> and <c>trialEndsAt</c> like <c>402 plan_limit_reached</c>.</summary>
+    public static AppException TransferWouldFreeze(PlanEntitlements entitlements, PlanLimitExceeded exceeded) =>
         new(
             ErrorCodes.TransferWouldFreeze,
             $"The new owner's plan allows {exceeded.Max} calendars, so this one would be frozen. Send acceptFreeze to transfer it anyway.",
-            EntitlementErrors.LimitReached(plan, exceeded).Extensions);
+            EntitlementErrors.LimitReached(entitlements, exceeded).Extensions);
 
     public static AppException GroupHasCalendars(int count) =>
         new(ErrorCodes.GroupHasCalendars, $"The group still owns {count} calendar(s). Transfer or delete them first.", new Dictionary<string, object?>(StringComparer.Ordinal)
