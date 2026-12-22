@@ -3674,6 +3674,118 @@
         ]
       }
     },
+    "/api/v1/changes": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Events that changed since a token, as I see them (incremental sync)",
+        "description": "Start without since: the answer has no items, only nextToken; then load the events with GET /events. Later pass that token as since: each event of my calendars (or only calendarIds) and shared with me that changed is listed once in its current state, as upsert with the event (series: the master) or as delete when it is gone or I can no longer see it. An event may be listed again without a visible difference (compare etag). Changes appear once all earlier transactions are finished, normally at once. 410 sync_token_invalid: my access to a calendar or group changed, an event was shared with me from a calendar I don't see, the token is older than 90 days, or calendarIds differ; start again without since. limit: log entries per answer, 1 to 1000 (default 500).",
+        "operationId": "ListEventChanges",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "calendarIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventChangesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/availability": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "When people and groups are busy, as far as I may see it",
+        "description": "Busy times from the calendars each person or group owns, from events I see at least as free_busy; transparent events don't count. Only times, no event data. Group calendars count for the group, not for its members. known: false means that I see none of their calendars (the same for ids that don't exist).",
+        "operationId": "GetAvailability",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/event-filter": {
       "get": {
         "tags": [
@@ -4870,6 +4982,118 @@
             "apiToken": [
               "events:read"
             ]
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{id}/revisions": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Earlier versions of an event, newest first (edit; also for deleted events)",
+        "description": "The content after each change, the newest being the current one: details, times, recurrence and exceptions, not permissions or the calendar. Empty when the event never changed. Up to 100 are kept. Below edit: 403; no level: 404. ETag: of the event, for the If-Match of a restore (also when it is deleted).",
+        "operationId": "ListEventRevisions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventRevisionsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{id}/revisions/{revision}/restore": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Restore a version of an event, or bring back a deleted one (edit; requires If-Match)",
+        "description": "The version's content becomes the event's, as a new revision; permissions and calendar stay. A series split by \"this and following\" keeps the series split off, so occurrences may appear twice. Free plan of the calendar's owner: 402 feature_not_in_plan (feature event_restore). Frozen calendar: 409. Deleted event whose UID is in use again: 409 uid_conflict. If-Match: the ETag of GET /events/{id} or of the revisions (or *); stale: 412.",
+        "operationId": "RestoreEventRevision",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
           }
         ]
       }
@@ -8278,6 +8502,79 @@
           }
         }
       },
+      "AvailabilityPrincipalDto": {
+        "required": [
+          "type",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "AvailabilityRequest": {
+        "required": [
+          "principals",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "principals": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AvailabilityPrincipalDto"
+            }
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AvailabilityResponse": {
+        "required": [
+          "items",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrincipalAvailabilityResponse"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
       "BookingAddressResponse": {
         "required": [
           "street",
@@ -8921,6 +9218,23 @@
             "maxLength": 200,
             "minLength": 0,
             "type": "string"
+          }
+        }
+      },
+      "BusyBlockResponse": {
+        "required": [
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -10213,6 +10527,7 @@
           "recurrence_invalid",
           "recurrence_not_supported",
           "service_unavailable",
+          "sync_token_invalid",
           "time_zone_invalid",
           "token_expired",
           "token_invalid",
@@ -10256,6 +10571,54 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "EventChangeResponse": {
+        "required": [
+          "id",
+          "change"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "change": {
+            "type": "string"
+          },
+          "event": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EventResponse"
+              }
+            ]
+          }
+        }
+      },
+      "EventChangesResponse": {
+        "required": [
+          "items",
+          "nextToken",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventChangeResponse"
+            }
+          },
+          "nextToken": {
+            "type": "string"
+          },
+          "hasMore": {
+            "type": "boolean"
           }
         }
       },
@@ -10674,6 +11037,138 @@
             ],
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "EventRevisionResponse": {
+        "required": [
+          "revision",
+          "createdAt",
+          "title",
+          "status",
+          "transparency",
+          "categories",
+          "start",
+          "end",
+          "allDay"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EventCreatorResponse"
+              }
+            ]
+          },
+          "restoredFrom": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "coverTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "transparency": {
+            "type": "string"
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "start": {
+            "$ref": "#/components/schemas/EventTimeResponse"
+          },
+          "end": {
+            "$ref": "#/components/schemas/EventTimeResponse"
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "recurrence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EventRecurrenceResponse"
+              }
+            ]
+          },
+          "exceptions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EventExceptionResponse"
+            }
+          }
+        }
+      },
+      "EventRevisionsResponse": {
+        "required": [
+          "deleted",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventRevisionResponse"
             }
           }
         }
@@ -12470,6 +12965,28 @@
           "token": {
             "maxLength": 200,
             "type": "string"
+          }
+        }
+      },
+      "PrincipalAvailabilityResponse": {
+        "required": [
+          "principal",
+          "known",
+          "busy"
+        ],
+        "type": "object",
+        "properties": {
+          "principal": {
+            "$ref": "#/components/schemas/AvailabilityPrincipalDto"
+          },
+          "known": {
+            "type": "boolean"
+          },
+          "busy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusyBlockResponse"
+            }
           }
         }
       },

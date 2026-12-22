@@ -52,6 +52,9 @@ public interface IAppDbContext
     /// <summary>The sync log (<c>calendar_changes</c>), appended by <c>Events.EventWriter</c>.</summary>
     DbSet<CalendarChange> CalendarChanges { get; }
 
+    /// <summary>Earlier versions of events (<c>event_revisions</c>), appended by <c>Events.EventWriter</c>; read only after a level check on the event.</summary>
+    DbSet<EventRevision> EventRevisions { get; }
+
     /// <summary>Event permission overrides (<c>event_overrides</c>), changed only by the override use cases and the membership lifecycle.</summary>
     DbSet<EventOverrideEntry> EventOverrides { get; }
 
@@ -147,7 +150,17 @@ public interface IAppDbContext
     /// <c>Calendars.AccessFence</c>, which keeps the lock order.
     /// </summary>
     Task LockRowsAsync(LockedTable table, IReadOnlyCollection<Guid> ids, bool exclusive, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The end of the readable sync log: every <see cref="CalendarChange"/> with a smaller <see cref="CalendarChange.Xid"/>
+    /// is committed (or rolled back). <c>DatabaseId</c> tells databases of one server apart (a restored backup has
+    /// another one), since transaction numbers mean nothing across them.
+    /// </summary>
+    Task<ChangeHorizon> ChangeHorizonAsync(CancellationToken cancellationToken = default);
 }
+
+/// <inheritdoc cref="IAppDbContext.ChangeHorizonAsync"/>
+public sealed record ChangeHorizon(uint DatabaseId, ulong Xid);
 
 /// <summary>The tables whose rows fence access (<see cref="IAppDbContext.LockRowsAsync"/>).</summary>
 public enum LockedTable
@@ -155,4 +168,7 @@ public enum LockedTable
     Calendars,
     Groups,
     Users,
+
+    /// <summary>Exclusive only, after the access locks: numbers the revisions of an event one after another.</summary>
+    Events,
 }

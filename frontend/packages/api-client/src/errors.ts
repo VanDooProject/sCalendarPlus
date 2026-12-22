@@ -53,6 +53,7 @@ const errorCodeSet = {
   recurrence_invalid: true,
   recurrence_not_supported: true,
   service_unavailable: true,
+  sync_token_invalid: true,
   time_zone_invalid: true,
   token_expired: true,
   token_invalid: true,

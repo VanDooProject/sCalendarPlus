@@ -55,6 +55,11 @@ public sealed class HealthEndpointTests(PostgresFixture postgres)
         using var client = factory.CreateClient();
 
         var ready = await HealthClient.GetAsync(client, "/health/ready");
+        for (var i = 0; i < 100 && ready.Status != HttpStatusCode.OK; i++)
+        {
+            await Task.Delay(100, TestContext.Current.CancellationToken); // the job loop starts in the background: its first beat may come after the host's start
+            ready = await HealthClient.GetAsync(client, "/health/ready");
+        }
 
         Assert.True(ready.Status == HttpStatusCode.OK, ready.Raw);
         Assert.Equal("Healthy", ready.Body.Checks["database"]);

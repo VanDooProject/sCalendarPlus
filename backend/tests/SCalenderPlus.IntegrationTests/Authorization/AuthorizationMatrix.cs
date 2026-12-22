@@ -604,6 +604,15 @@ public static class AuthorizationMatrix
             .Expect(Actors.CalendarFreeBusy, HttpStatusCode.OK)
             .Expect(Actors.GroupViewer, HttpStatusCode.OK)
             .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/changes")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.NonMember, HttpStatusCode.OK)
+            .Expect(Actors.GroupViewer, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/availability")
+            .WithBody(s => JsonContent.Create(new { principals = new[] { new { type = "group", id = s.Get("group:lions") } }, from = "2026-11-01T00:00:00Z", to = "2026-11-08T00:00:00Z" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.NonMember, HttpStatusCode.OK) // known: false (AvailabilityTests)
+            .Expect(Actors.GroupViewer, HttpStatusCode.OK),
         .. For("GET", "/api/v1/events/search")
             .WithQuery("q=lions")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
@@ -777,6 +786,25 @@ public static class AuthorizationMatrix
             .Expect(Actors.GroupViewer, HttpStatusCode.OK),
 
         // Move (#48): manage on the event and contribute on the target.
+        .. For("GET", "/api/v1/events/{id}/revisions")
+            .WithRoute(LionsEvent)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden) // not the creator
+            .Expect(Actors.CalendarEditor, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("POST", "/api/v1/events/{id}/revisions/{revision}/restore")
+            .WithRoute(s => new Dictionary<string, string>(StringComparer.Ordinal) { ["id"] = s.Get("event:lions"), ["revision"] = "1" })
+            .WithHeaders(IfMatchAny)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden),
         .. For("POST", "/api/v1/events/{id}/move")
             .WithRoute(LionsEvent)
             .WithBody(s => JsonContent.Create(new { targetCalendarId = s.Get("calendar:lions-target") }))

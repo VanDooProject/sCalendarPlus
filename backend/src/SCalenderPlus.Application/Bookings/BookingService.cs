@@ -227,7 +227,7 @@ public sealed class BookingService(
         }
 
         ev!.DeletedAt = ev.UpdatedAt = now;
-        writer.Changed(ev);
+        await writer.ChangedAsync(ev, cancellationToken).ConfigureAwait(false);
         (booking.StartUtc, booking.EndUtc) = (view.Start, view.End);
         booking.CancelledAt = now;
         booking.CancelledBy = by;

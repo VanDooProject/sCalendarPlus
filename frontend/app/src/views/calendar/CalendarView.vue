@@ -393,13 +393,6 @@ const options = computed<CalendarOptions>(() => ({
       return
     }
     info.el.setAttribute('data-testid', 'calendar-event')
-    const notes = [
-      ...(props.editable ? [] : [t('calendar.readOnly')]),
-      ...(props.source?.hasOverrides ? [t('permissions.customPermissions')] : []),
-    ]
-    if (notes.length) {
-      info.el.setAttribute('aria-label', `${info.event.title} (${notes.join(', ')})`)
-    }
   },
 }))
 
@@ -626,6 +619,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 class="scal-event-lock"
                 aria-hidden="true"
               />
+              <span v-if="!arg.event.extendedProps.editable" class="sr-only">
+                ({{ t('calendar.readOnly') }})
+              </span>
             </span>
           </template>
         </FullCalendar>

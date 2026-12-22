@@ -1249,6 +1249,16 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("event_id");
 
+                    b.Property<string>("OverridesBefore")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("overrides_before");
+
+                    b.Property<ulong>("Xid")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("xid8")
+                        .HasColumnName("xid")
+                        .HasDefaultValueSql("pg_current_xact_id()");
+
                     b.HasKey("Seq")
                         .HasName("pk_calendar_changes");
 
@@ -1257,6 +1267,12 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EventId", "Seq")
                         .HasDatabaseName("ix_calendar_changes_event_id_seq");
+
+                    b.HasIndex("CalendarId", "Xid", "Seq")
+                        .HasDatabaseName("ix_calendar_changes_calendar_id_xid_seq");
+
+                    b.HasIndex("EventId", "Xid", "Seq")
+                        .HasDatabaseName("ix_calendar_changes_event_id_xid_seq");
 
                     b.ToTable("calendar_changes", (string)null);
                 });
@@ -1676,6 +1692,54 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_event_reminders_user_id");
 
                     b.ToTable("event_reminders", (string)null);
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Events.EventRevision", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<short>("ActorKind")
+                        .HasColumnType("smallint")
+                        .HasColumnName("actor_kind");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<int?>("RestoredFrom")
+                        .HasColumnType("integer")
+                        .HasColumnName("restored_from");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("Snapshot")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("snapshot");
+
+                    b.HasKey("Id")
+                        .HasName("pk_event_revisions");
+
+                    b.HasIndex("EventId", "Revision")
+                        .IsUnique()
+                        .HasDatabaseName("ix_event_revisions_event_id_revision");
+
+                    b.ToTable("event_revisions", (string)null);
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Feeds.FeedToken", b =>
@@ -2943,6 +3007,16 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_event_reminders_users_user_id");
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Events.EventRevision", b =>
+                {
+                    b.HasOne("SCalenderPlus.Core.Events.Event", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_revisions_events_event_id");
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Feeds.FeedToken", b =>

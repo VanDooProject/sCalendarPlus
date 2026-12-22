@@ -66,7 +66,7 @@ An appointment is an ordinary event of the calendar plus a `bookings` row. The e
 | The same of a current customer | `guestDataDays` after a manager removes the mark |
 | Network address (IPv4, or the /64 network of IPv6) | `Booking__IpDays` after booking (90; `0` = never stored), also for current customers |
 
-- The worker queues `booking.retention` every hour. It deletes the bookings that are due and takes the guest out of their events: the name out of the title, and the whole description if it holds the name or an answer. The event stays. An appointment moved to a later time counts from there.
+- The worker queues `booking.retention` every hour. It deletes the bookings that are due and takes the guest out of their events: the name out of the title, and the whole description if it holds the name or an answer. The event's older versions (`event_revisions`) are deleted, so a restore can't bring the guest back. The event stays. An appointment moved to a later time counts from there.
 - **Current customer** is a mark on the booking. It applies to all bookings with the same email address in the calendar, and new ones take it over. Without an email address it applies to that booking only. Addresses are not verified.
 - A manager can delete a guest's data at any time, customer or not, for one booking or all with the same email address in the calendar. Deleting a page does the same for all its bookings.
 - The guest's link stops working once the booking is deleted.

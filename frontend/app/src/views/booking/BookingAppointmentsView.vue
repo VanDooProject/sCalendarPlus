@@ -221,7 +221,7 @@ async function removeGuest() {
             v-if="canCancel(booking)"
             variant="secondary"
             size="sm"
-            :aria-label="t('bookingPages.appointments.cancelOf', { name: booking.name })"
+            :aria-label="`${t('booking.appointment.cancel')}: ${booking.name}`"
             data-testid="booking-cancel"
             @click="ask(booking)"
           >
@@ -264,7 +264,7 @@ async function removeGuest() {
           <UiButton
             variant="ghost"
             size="sm"
-            :aria-label="t('bookingPages.guest.deleteOf', { name: booking.name })"
+            :aria-label="`${t('bookingPages.guest.delete')}: ${booking.name}`"
             data-testid="booking-delete"
             @click="askDelete(booking)"
           >

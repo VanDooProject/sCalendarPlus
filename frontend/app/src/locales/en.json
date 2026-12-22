@@ -316,6 +316,7 @@
     "tabs": {
       "label": "Group sections",
       "members": "Members",
+      "availability": "Availability",
       "invites": "Invites",
       "settings": "Settings"
     },
@@ -331,6 +332,22 @@
       "noActions": "No actions available",
       "lastOwnerHint": "Only owner: make someone else an owner first.",
       "billingOwnerHint": "Billing owner: transfer billing to another owner first."
+    },
+    "availability": {
+      "caption": "Busy times of {group} in this week",
+      "who": "Who",
+      "previous": "Previous week",
+      "next": "Next week",
+      "anyone": "Anyone",
+      "groupRow": "Group",
+      "busyAt": "Busy: {times}",
+      "wholeDay": "all day",
+      "free": "Free",
+      "unknown": "Not shared with you",
+      "hint": "Each bar is one day from 0:00 to 24:00 in your time zone. You only see times that you may see.",
+      "unknownHint": "{count} calendar is not shared with you and may be busy. | {count} calendars are not shared with you and may be busy.",
+      "truncated": "Too many events in this week: some busy times are missing.",
+      "loadError": "The availability could not be loaded."
     },
     "roleDialog": {
       "title": "Change role of {name}",
@@ -803,6 +820,7 @@
       "recurrence_invalid": "The repeat rule is not valid.",
       "recurrence_not_supported": "This repeat rule is not supported.",
       "service_unavailable": "The service is temporarily unavailable. Please try again in a moment.",
+      "sync_token_invalid": "Your calendar data is out of date. Reload the page.",
       "time_zone_invalid": "Choose a valid time zone.",
       "token_expired": "Your session has expired. Please sign in again.",
       "token_invalid": "The link is invalid, expired or was already used.",
@@ -877,6 +895,12 @@
       "shifted": "{requested} does not exist on that day (clocks change); the event was saved at {resolved}.",
       "ambiguous": "{requested} occurs twice on that day (clocks change); the first one was used.",
       "dropped": "Individual changes or cancellations on these dates were discarded because they no longer fit the series: {dates}."
+    },
+    "conflicts": {
+      "title": "There is another event at this time: | There are {count} other events at this time:",
+      "more": "and {count} more",
+      "untitled": "Untitled event",
+      "seriesHint": "Only this date of the series was checked."
     },
     "rule": {
       "daily": "Daily",
@@ -1739,7 +1763,7 @@
     "actions": {
       "add": "Subscribe to calendar",
       "sync": "Update now",
-      "syncFor": "Update {name} now",
+      "syncFor": "Update now: {name}",
       "edit": "Edit",
       "editFor": "Edit {name}",
       "pause": "Pause",
@@ -1923,7 +1947,7 @@
     },
     "sync": {
       "action": "Sync now",
-      "actionFor": "Sync {name} now",
+      "actionFor": "Sync now: {name}",
       "started": "Syncing {name}."
     },
     "unlink": {
@@ -2216,7 +2240,7 @@
       "optionNumber": "Option {number}",
       "addOption": "Add option",
       "addForOption": "Field for this answer",
-      "addForOptionName": "Add a field that is only asked after “{name}”",
+      "addForOptionName": "Field for this answer: {name}",
       "thenAsks": "Then asked:",
       "always": "Always",
       "dependsOn": "Only after certain answers to “{name}”",
@@ -2277,7 +2301,6 @@
       "bookedOn": "booked on {date}",
       "yes": "Yes",
       "no": "No",
-      "cancelOf": "Cancel appointment of {name}",
       "cancelText": "The event is removed from the calendar. The guest is told by email if this instance sends mail and they gave an address; otherwise please tell them yourself.",
       "done": "Appointment cancelled.",
       "more": "Show more"
@@ -2322,7 +2345,6 @@
       "deletedOn": "Data is deleted on {date}.",
       "kept": "Data is kept until you remove this mark.",
       "delete": "Delete data",
-      "deleteOf": "Delete data of {name}",
       "confirmTitle": "Delete the data of {name}?",
       "confirmText": "Name, email address and answers are deleted for good, also from the event. The event stays, and the guest's link stops working.",
       "upcoming": "This appointment has not taken place yet. Cancel it first if it should not happen.",
