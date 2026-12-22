@@ -4,6 +4,7 @@ import { authHandlers, sessionGuard } from './auth'
 import { calendarHandlers } from './calendars'
 import { eventHandlers } from './events'
 import { appPasswordHandlers } from './appPasswords'
+import { caldavAccountHandlers } from './caldavAccounts'
 import { feedHandlers } from './feeds'
 import { groupHandlers } from './groups'
 import { importHandlers } from './imports'
@@ -37,6 +38,13 @@ export {
   type MockCalendarsState,
 } from './calendars'
 export { mockAppPassword, mockAppPasswords, resetMockAppPasswords } from './appPasswords'
+export {
+  mockCalDavAccount,
+  mockCalDavAccounts,
+  mockCalDavLink,
+  mockRemoteCalendars,
+  resetMockCalDavAccounts,
+} from './caldavAccounts'
 export { mockConflictTitle } from './events'
 export {
   mockFeedToken,
@@ -87,6 +95,7 @@ export const handlers = [
   ...feedHandlers(http),
 
   ...appPasswordHandlers(http),
+  ...caldavAccountHandlers(http),
 
   ...importHandlers(http),
   ...subscriptionHandlers(http),

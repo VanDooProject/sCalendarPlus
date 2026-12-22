@@ -748,7 +748,8 @@
       "uid_conflict": "An event with this identifier already exists.",
       "unauthenticated": "Please sign in to continue.",
       "unsupported_media_type": "This file type is not supported.",
-      "validation_failed": "Please check your input."
+      "validation_failed": "Please check your input.",
+      "caldav_failed": "The other calendar server could not be used."
     }
   },
   "notFound": {
@@ -1179,6 +1180,129 @@
       "title": "Revoke {name}?",
       "text": "The app can no longer sync. Events it has already downloaded stay on the device.",
       "done": "{name} revoked."
+    }
+  },
+  "caldavAccounts": {
+    "title": "Other calendar accounts",
+    "description": "Sync calendars of Zoho, iCloud, Fastmail, Nextcloud or another CalDAV server with {app}.",
+    "empty": "No account is connected.",
+    "verifyFirst": "Confirm your email address to connect accounts.",
+    "noLinks": "No calendar of this account is synced yet.",
+    "syncedWith": "With “{name}” · {mode}",
+    "skipped": "1 event can't be synced. | {n} events can't be synced.",
+    "modes": {
+      "two_way": "Changes go both ways",
+      "pull_only": "Only receive changes",
+      "live_only": "For booking pages only, not copied"
+    },
+    "status": {
+      "waiting": "First sync is running",
+      "synced": "Synced {when}",
+      "stopped": "Sync stopped",
+      "problem": "Problem at the last sync: {reason}"
+    },
+    "providers": {
+      "zoho": "Zoho Calendar",
+      "icloud": "iCloud",
+      "fastmail": "Fastmail",
+      "other": "Nextcloud or another server"
+    },
+    "serverHints": {
+      "zoho": "Use the ending of your Zoho address, for example calendar.zoho.eu for accounts in the EU.",
+      "icloud": "You need an app-specific password from your Apple account.",
+      "fastmail": "You need an app password from the Fastmail settings.",
+      "other": "The CalDAV address from the provider's help. For Nextcloud it ends with /remote.php/dav."
+    },
+    "connect": {
+      "action": "Connect account",
+      "title": "Connect calendar account",
+      "description": "The sign-in is checked before it is saved. The password is stored encrypted.",
+      "provider": "Provider",
+      "server": "Server address",
+      "username": "User name",
+      "usernameHint": "Usually the email address of the account.",
+      "password": "Password",
+      "passwordHint": "If the account uses two-factor sign-in, create an app-specific password at the provider.",
+      "submit": "Connect"
+    },
+    "password": {
+      "needed": "The server no longer accepts the saved password. Nothing is synced until you enter the current one.",
+      "action": "Enter password",
+      "title": "New password for {name}",
+      "text": "The password is checked before it is saved. The sync then continues.",
+      "submit": "Save",
+      "done": "{name} is connected again."
+    },
+    "link": {
+      "action": "Add calendar",
+      "actionFor": "Add calendar from {name}",
+      "title": "Add calendar from {name}",
+      "description": "Choose a calendar and where its events appear in {app}.",
+      "loading": "Loading calendars",
+      "none": "There is no further calendar. If one is missing, check that CalDAV sync is switched on for it at the provider.",
+      "remote": "Calendar",
+      "remoteHint": "Is one missing? Zoho, for example, only offers the main calendar until you switch on CalDAV for others in its settings.",
+      "target": "Calendar in {app}",
+      "newCalendar": "New calendar “{name}”",
+      "mode": "Direction",
+      "readOnly": "You can only read this calendar on the other server.",
+      "restricted": "Also send events with their own permissions",
+      "restrictedHint": "Otherwise they stay here. {account} doesn't know these permissions.",
+      "visibility": "Permissions from {app} don't apply there: everyone who can see the calendar in {account} sees every event sent to it. Reminders are not synced.",
+      "submit": "Sync",
+      "done": "{name} is being synced. This can take a moment."
+    },
+    "sync": {
+      "action": "Sync now",
+      "actionFor": "Sync {name} now",
+      "started": "Syncing {name}."
+    },
+    "unlink": {
+      "action": "Remove",
+      "actionFor": "Remove {name}",
+      "title": "Stop syncing {name}?",
+      "text": "The events stay in both calendars. Later changes are no longer exchanged.",
+      "confirm": "Stop syncing",
+      "done": "{name} is no longer synced."
+    },
+    "disconnect": {
+      "action": "Disconnect",
+      "actionFor": "Disconnect {name}",
+      "title": "Disconnect {name}?",
+      "text": "{app} deletes the saved password and stops syncing all calendars of this account. The events stay in both places.",
+      "confirm": "Disconnect",
+      "done": "{name} is disconnected."
+    },
+    "deletions": {
+      "action": "Review deletions",
+      "title": "Delete events of {name} here too?",
+      "text": "Unusually many events ({count}) have disappeared on the other server. They stay here until you confirm. If that was a mistake, restore them there first.",
+      "confirm": "Delete here too",
+      "done": "The events of {name} are being deleted."
+    },
+    "errors": {
+      "failed": "This did not work: {reason}",
+      "address": "Enter the https:// address of the server and the user name without a colon.",
+      "exists": "This account is already connected, or you have reached 10 accounts.",
+      "linked": "One of the two calendars is already synced.",
+      "plan": "Two-way sync isn't included in the Free plan. Choose “Only receive changes”, or upgrade the plan of the calendar's owner."
+    },
+    "reasons": {
+      "unreachable": "the server can't be reached.",
+      "timeout": "the server took too long to answer.",
+      "blocked_address": "this server is not on the public internet.",
+      "redirect": "the address redirects to a place that can't be used.",
+      "access_denied": "the server refuses the user name or password. With two-factor sign-in you need an app-specific password.",
+      "forbidden": "the server refuses access to this calendar.",
+      "http_error": "the server reported an error.",
+      "too_large": "the calendar has more than 10,000 events or its answers are too large.",
+      "not_caldav": "there is no CalDAV calendar at this address.",
+      "calendar_gone": "the calendar no longer exists there.",
+      "calendar_frozen": "the calendar here is frozen because of the plan limit.",
+      "lost_access": "you can no longer manage the calendar here.",
+      "plan_read_only": "the plan only allows receiving changes; your changes are not sent.",
+      "many_deletions": "unusually many events were deleted there.",
+      "unknown": "something unexpected happened."
     }
   }
 }

@@ -586,31 +586,31 @@ public static class AuthorizationMatrix
             .WithBody(_ => JsonContent.Create(new { serverUrl = "https://127.0.0.1/", username = "u", password = "p" }))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
-            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden)
-            .Expect(Actors.User, HttpStatusCode.UnprocessableEntity),
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.User, HttpStatusCode.UnprocessableEntity, "caldav_failed"),
         .. For("PATCH", "/api/v1/caldav-connections/{id}")
             .WithRoute(s => Route(s, "caldav-connection:user"))
             .WithBody(_ => JsonContent.Create(new { name = "Mine" }))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
-            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
             .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
             .Expect(Actors.User, HttpStatusCode.OK),
         .. For("GET", "/api/v1/caldav-connections/{id}/calendars")
             .WithRoute(s => Route(s, "caldav-connection:user"))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
-            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
             .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
-            .Expect(Actors.User, HttpStatusCode.UnprocessableEntity),
+            .Expect(Actors.User, HttpStatusCode.UnprocessableEntity, "caldav_failed"),
         .. For("POST", "/api/v1/caldav-connections/{id}/links")
             .WithRoute(s => Route(s, "caldav-connection:user"))
             .WithBody(_ => JsonContent.Create(new { url = "https://127.0.0.1/x/", mode = "live_only" }))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
-            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
             .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
-            .Expect(Actors.User, HttpStatusCode.UnprocessableEntity),
+            .Expect(Actors.User, HttpStatusCode.UnprocessableEntity, "caldav_failed"),
         .. For("DELETE", "/api/v1/caldav-connections/{id}")
             .WithRoute(s => Route(s, "caldav-connection:user-deleted"))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
@@ -622,16 +622,16 @@ public static class AuthorizationMatrix
             .WithBody(_ => JsonContent.Create(new { sendRestricted = true }))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
-            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
             .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
             .Expect(Actors.User, HttpStatusCode.OK),
         .. For("POST", "/api/v1/caldav-links/{id}/sync")
             .WithRoute(s => Route(s, "caldav-link:user"))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized)
-            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
             .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
-            .Expect(Actors.User, HttpStatusCode.Conflict),
+            .Expect(Actors.User, HttpStatusCode.Conflict, "conflict"),
         .. For("DELETE", "/api/v1/caldav-links/{id}")
             .WithRoute(s => Route(s, "caldav-link:user"))
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
