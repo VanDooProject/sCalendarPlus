@@ -126,11 +126,18 @@ internal sealed class ImportHost : IAsyncDisposable
 
         public bool Unchanged { get; set; }
 
+        /// <summary>What happens elsewhere while the page is read.</summary>
+        public Func<Task>? DuringFetch { get; set; }
+
         public ExtractionRequest? LastRequest { get; private set; }
 
-        public Task<WebPage> FetchAsync(Uri url, string? etag, Instant? lastModified, CancellationToken cancellationToken = default) =>
-            Failure is not null ? throw new ImportFailedException(Failure, "scripted")
-            : Task.FromResult(new WebPage(Unchanged ? null : $"<p>Version {++_version}</p>", url, null, null));
+        public async Task<WebPage> FetchAsync(Uri url, string? etag, Instant? lastModified, CancellationToken cancellationToken = default)
+        {
+            await (DuringFetch?.Invoke() ?? Task.CompletedTask);
+            return Failure is not null
+                ? throw new ImportFailedException(Failure, "scripted")
+                : new WebPage(Unchanged ? null : $"<p>Version {++_version}</p>", url, null, null);
+        }
 
         public Task<ExtractionResult> ExtractAsync(ExtractionRequest request, CancellationToken cancellationToken = default)
         {

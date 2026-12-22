@@ -8,7 +8,7 @@ Code: `Core/WebImport`, `Application/WebImport`, `Infrastructure/WebImport`, `Ap
 
 Job `import.run`, planned by `ImportSchedule`; a changed or paused source invalidates its planned job through `schedule_id`.
 
-1. **Preconditions:** `Import__Enabled`, calendar not frozen, the source's creator still has `Lc ≥ manage` (else the source pauses with `creator_lost_access`).
+1. **Preconditions:** `Import__Enabled`, calendar not frozen, the source's creator still has `Lc ≥ manage` (else the source pauses with `creator_lost_access`). Checked again when the result is stored, under the `AccessFence`: access revoked while the page was read stops the run.
 2. **Fetch** (§3), conditional (`ETag`/`Last-Modified`). `304` → `unchanged`, free.
 3. **Structured data:** schema.org events in JSON-LD → used directly, no language model, confidence 1.
 4. **Text:** AngleSharp drops scripts, navigation, forms and hidden elements and keeps text with absolute links, cut at `Llm__MaxInputCharacters`. Same SHA-256 as the last successful run → `unchanged`, free.

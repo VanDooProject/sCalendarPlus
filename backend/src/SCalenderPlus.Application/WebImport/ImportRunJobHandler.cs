@@ -45,6 +45,7 @@ internal static class ImportSchedule
 /// </summary>
 internal sealed partial class ImportRunJobHandler(
     IAppDbContext db,
+    AccessFence fence,
     CalendarAccessLoader access,
     EventQueryService queries,
     IEntitlementService entitlements,
@@ -76,8 +77,7 @@ internal sealed partial class ImportRunJobHandler(
             ?? throw new PermanentJobFailureException("The calendar is gone.");
         var billingOwner = await CalendarAudit.BillingSubjectAsync(db, calendar, cancellationToken).ConfigureAwait(false);
         var limits = plans.Value.For((await entitlements.GetAsync(billingOwner, cancellationToken).ConfigureAwait(false)).Plan).Import;
-        var levels = await access.CalendarLevelsAsync([source.CreatedBy], acl, cancellationToken).ConfigureAwait(false);
-        var mayConfigure = levels[source.CreatedBy] >= CalendarLevel.Manage;
+        var mayConfigure = await MayConfigureAsync(source, acl, cancellationToken).ConfigureAwait(false);
 
         var run = new ImportRun { Id = Guid.CreateVersion7(), SourceId = source.Id, BillingOwnerId = billingOwner, StartedAt = clock.Now() };
         PageResult? page = null;
@@ -113,14 +113,22 @@ internal sealed partial class ImportRunJobHandler(
                 return false; // changed while the page was read: that change planned its own run
             }
 
-            if (!mayConfigure)
+            // Decided again: access may have changed while the page was read.
+            await fence.ForWriteAsync(current.CreatedBy, current.CalendarId, ct).ConfigureAwait(false);
+            if (await access.FindAclAsync(current.CalendarId, ct).ConfigureAwait(false) is not { } now)
+            {
+                return false;
+            }
+
+            (calendar, acl) = now;
+            if (!await MayConfigureAsync(current, acl, ct).ConfigureAwait(false))
             {
                 ImportSchedule.Pause(current, WebImportSource.PausedCreatorLostAccess);
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
                 return true;
             }
 
-            if (!skip)
+            if (!skip && calendar.FrozenAt is null && (page is not null || run.Error is not null))
             {
                 if (page is not null)
                 {
@@ -136,6 +144,9 @@ internal sealed partial class ImportRunJobHandler(
             return true;
         }, cancellationToken).ConfigureAwait(false);
     }
+
+    private async Task<bool> MayConfigureAsync(WebImportSource source, CalendarAcl acl, CancellationToken cancellationToken) =>
+        (await access.CalendarLevelsAsync([source.CreatedBy], acl, cancellationToken).ConfigureAwait(false))[source.CreatedBy] >= CalendarLevel.Manage;
 
     /// <param name="Entries">Null: the page did not change.</param>
     private sealed record PageResult(NormalizedEntries? Entries, string? ContentHash, string? ETag, Instant? LastModified, bool Complete);

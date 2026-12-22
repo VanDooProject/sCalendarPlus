@@ -40,6 +40,7 @@ public sealed record ImportSourceView(WebImportSource Source, IReadOnlyList<Appr
 /// <summary>Import sources of a calendar (docs/architecture/llm-import.md §2), for its managers.</summary>
 public sealed class ImportSourceService(
     IAppDbContext db,
+    AccessFence fence,
     CalendarAccessLoader access,
     IEntitlementService entitlements,
     IOptions<PlansOptions> plans,
@@ -72,6 +73,7 @@ public sealed class ImportSourceService(
 
         var source = await db.InTransactionAsync(async ct =>
         {
+            await fence.ForWriteAsync(actorId, calendarId, ct).ConfigureAwait(false);
             var calendar = await access.RequireAsync(actorId, calendarId, CalendarAction.ConfigureImport, cancellationToken: ct).ConfigureAwait(false);
             EnsureNotFrozen(calendar);
             var billingOwner = await CalendarAudit.BillingSubjectAsync(db, calendar.Calendar, ct).ConfigureAwait(false);
@@ -223,6 +225,11 @@ public sealed class ImportSourceService(
         var sources = db.WebImportSources.Include(s => s.Approvers).AsQueryable();
         var source = await (track ? sources : sources.AsNoTracking()).SingleOrDefaultAsync(s => s.Id == sourceId, cancellationToken).ConfigureAwait(false)
             ?? throw ImportErrors.SourceNotFound();
+        if (track)
+        {
+            await fence.ForWriteAsync(actorId, source.CalendarId, cancellationToken).ConfigureAwait(false);
+        }
+
         return (source, await access.RequireAsync(actorId, source.CalendarId, CalendarAction.ConfigureImport, cancellationToken: cancellationToken).ConfigureAwait(false));
     }
 

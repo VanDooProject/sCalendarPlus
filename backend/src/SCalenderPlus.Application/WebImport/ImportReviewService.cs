@@ -27,7 +27,7 @@ public sealed record DecisionResult(Guid Id, string? Error);
 /// left out for them. Accepting writes the event although the approver may only read the calendar: that is the right
 /// the source gives them, for exactly this entry.
 /// </summary>
-public sealed class ImportReviewService(IAppDbContext db, CalendarAccessLoader access, EventQueryService queries, ImportPublisher publisher, IAuditLog audit, IClock clock)
+public sealed class ImportReviewService(IAppDbContext db, AccessFence fence, CalendarAccessLoader access, EventQueryService queries, ImportPublisher publisher, IAuditLog audit, IClock clock)
 {
     public const int MaxDecisions = 200;
 
@@ -183,15 +183,17 @@ public sealed class ImportReviewService(IAppDbContext db, CalendarAccessLoader a
         return true;
     }
 
-    /// <summary>The tracked entry under its source's lock; <c>404</c> unless the actor may approve it.</summary>
+    /// <summary>The tracked entry under its source's lock and the <see cref="AccessFence"/>; <c>404</c> unless the actor may approve it.</summary>
     private async Task<ImportCandidateView> RequireAsync(Guid actorId, Guid candidateId, CancellationToken cancellationToken)
     {
-        var sourceId = await db.ImportCandidates.Where(c => c.Id == candidateId).Select(c => (Guid?)c.SourceId).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+        var source = await db.WebImportSources.Where(s => db.ImportCandidates.Any(c => c.Id == candidateId && c.SourceId == s.Id))
+            .Select(s => new { s.Id, s.CalendarId }).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false)
             ?? throw ImportErrors.CandidateNotFound();
-        await db.LockAsync(sourceId, cancellationToken).ConfigureAwait(false);
+        await db.LockAsync(source.Id, cancellationToken).ConfigureAwait(false);
+        await fence.ForWriteAsync(actorId, source.CalendarId, cancellationToken).ConfigureAwait(false);
         var candidate = await db.ImportCandidates.SingleOrDefaultAsync(c => c.Id == candidateId, cancellationToken).ConfigureAwait(false)
             ?? throw ImportErrors.CandidateNotFound();
-        var sources = await SourcesAsync(actorId, cancellationToken, sourceId).ConfigureAwait(false);
+        var sources = await SourcesAsync(actorId, cancellationToken, source.Id).ConfigureAwait(false);
         return (await ViewsAsync(actorId, [candidate], sources, cancellationToken).ConfigureAwait(false)).SingleOrDefault()
             ?? throw ImportErrors.CandidateNotFound();
     }

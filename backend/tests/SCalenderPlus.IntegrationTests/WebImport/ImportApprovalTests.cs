@@ -1,13 +1,18 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using NodaTime.Text;
+using Npgsql;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Permissions;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.IntegrationTests.Calendars;
 using SCalenderPlus.IntegrationTests.Events;
@@ -266,6 +271,51 @@ public sealed class ImportApprovalTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Empty(await olga.ApprovalsAsync());
         Assert.Single(await EventsAsync(calendar));
         Assert.Equal(1, await _host.Api.QueryAsync(db => db.ImportRuns.CountAsync(r => r.BillingOwnerId == olga.Id && r.SourceId == null, Ct)));
+    }
+
+    [Fact]
+    public async Task Access_lost_while_the_page_is_read_stops_the_run()
+    {
+        var (olga, mia) = (await _host.PersonAsync("olga"), await _host.PersonAsync("mia"));
+        var calendar = await olga.Client.CreateCalendarAsync();
+        await _host.Api.GrantAsync(calendar, mia.Id, CalendarLevel.Manage);
+        _host.Web.Events = [Entry("Cup", 30)];
+        await mia.CreateImportAsync(calendar, approval: "when_unsure");
+        _host.Web.DuringFetch = () => _host.Api.ExecuteSqlAsync($"DELETE FROM calendar_grants WHERE calendar_id = {calendar}");
+
+        await _host.RunDueAsync();
+
+        Assert.Empty(await EventsAsync(calendar));
+        Assert.Empty(await olga.ApprovalsAsync());
+        Assert.Equal(WebImportSource.PausedCreatorLostAccess, await _host.Api.QueryAsync(db => db.WebImportSources.Select(s => s.PausedReason).SingleAsync(Ct)));
+    }
+
+    [Fact]
+    public async Task An_approval_that_starts_during_the_removal_of_the_approver_is_refused()
+    {
+        var (olga, mia) = (await _host.PersonAsync("olga"), await _host.PersonAsync("mia"));
+        var calendar = await olga.Client.CreateCalendarAsync();
+        await _host.Api.GrantAsync(calendar, mia.Id, CalendarLevel.Read);
+        _host.Web.Events = [Entry("Cup", 30)];
+        await olga.CreateImportAsync(calendar, new[] { mia.AsApprover() });
+        await _host.RunDueAsync();
+        var waiting = await mia.ApprovalsAsync();
+
+        // A revocation holds the calendar's row (AccessFence) until it commits.
+        await using var connection = new NpgsqlConnection(_host.Api.Api.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"));
+        await connection.OpenAsync(Ct);
+        await using var revocation = await connection.BeginTransactionAsync(Ct);
+        await using var command = new NpgsqlCommand("SELECT 1 FROM calendars WHERE id = $1 FOR UPDATE", connection, revocation) { Parameters = { new() { Value = calendar } } };
+        await command.ExecuteNonQueryAsync(Ct);
+        await using var delete = new NpgsqlCommand("DELETE FROM calendar_grants WHERE calendar_id = $1", connection, revocation) { Parameters = { new() { Value = calendar } } };
+        await delete.ExecuteNonQueryAsync(Ct);
+        var accepting = mia.DecideAsync("accept", waiting);
+        await Task.Delay(500, Ct);
+        Assert.False(accepting.IsCompleted);
+        await revocation.CommitAsync(Ct);
+
+        Assert.Equal(["not_found"], await accepting);
+        Assert.Empty(await EventsAsync(calendar));
     }
 
     [Fact]
