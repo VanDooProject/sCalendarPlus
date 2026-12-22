@@ -17,8 +17,8 @@ users ─┬─< group_members >─ groups ─?─ organizations
                                │──< event_exceptions (recurrence instances)
                                │──< event_attendees
                                │──< event_revisions
-                               │──< reminders (per user)
-users ──< feed_tokens, api_tokens, user_calendar_prefs, user_event_filters, telegram_links, notifications, passkeys (Identity)
+                               │──< event_reminders (per user)
+users ──< feed_tokens, api_tokens, user_calendar_prefs, user_event_filters, telegram_links, notifications, notification_preferences, passkeys (Identity)
 subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webhook_deliveries
 ```
 
@@ -35,6 +35,7 @@ subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webh
 | locale | text | `en`, `de` |
 | time_zone | text | IANA id, validated against tzdb |
 | week_start | smallint | 1=Mon … 7=Sun (NodaTime `IsoDayOfWeek`) |
+| time_format | text | `auto` (as usual for the locale, default), `12h`, `24h` |
 | acl_version | bigint | bumped on membership/role change and on grants/overrides naming the user (permission caches) |
 | created_at, updated_at | timestamptz | maintained by the user store |
 | deleted_at | timestamptz null | deletion grace period |
@@ -42,11 +43,23 @@ subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webh
 | suspended_at, suspension_reason | timestamptz null, text null | suspended by an admin: no sign-in, feeds and share links answer 404 |
 | email_confirmed, password_hash, security_stamp, concurrency_stamp, lockout_end, lockout_enabled, access_failed_count, two_factor_enabled, phone_number, phone_number_confirmed | | ASP.NET Core Identity columns; `concurrency_stamp` changes on every update |
 
-Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator key; recovery codes as SHA-256 hashes, never in clear text) — `IdentityUserContext<AppUser, Guid>`, no Identity roles (roles are per group). `user_passkeys` follows with passkeys (v1).
+Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator key; recovery codes as SHA-256 hashes, never in clear text) — `IdentityUserContext<AppUser, Guid>`, no Identity roles (roles are per group). `user_logins` holds the Google/Microsoft logins (provider, its id of the account, and in `provider_display_name` the address it stated; api.md §3.6). `user_passkeys(credential_id bytea PK, user_id, data jsonb)` holds the passkeys (public key, name, signature counter …; api.md §3.4).
+
+### `user_sessions`
+
+`id, user_id, created_at, last_seen_at, user_agent`, index `(user_id, last_seen_at)`. One row per signed-in browser; deleting it signs that browser out (api.md §3.4). Deleted with the user, on logout, and once expired (14 days without a request).
 
 ### `telegram_links`
 
 `user_id PK FK → users (cascade), chat_id bigint null, chat_name text null (≤ 200), linked_at null, code_hash bytea null unique, code_expires_at null, silent_types text[], off_types text[], updated_at` — index `(chat_id)` (not unique: several users may link the same group). `chat_id` null = not linked; unlinking keeps the row and with it the chosen types. `code_hash` is the SHA-256 of the pending one-time link code (15 minutes). The arrays hold the notification types (`group_invite`, …) that differ from the default "with sound", so new types are on.
+
+### `notifications`
+
+`id (UUIDv7) PK, user_id FK → users (cascade), type varchar(50), event_id null (no FK), title, text, link null, created_at, read_at null` — indexes `(user_id, id)` and `(created_at)`. Rendered when sent. Rows with an `event_id` are shown only while the user can read the event. The link of a group invite contains its one-time token; that token only works for the invited address. The worker deletes rows older than 90 days.
+
+### `notification_preferences`
+
+`user_id PK FK → users (cascade), email_off_types text[], digest (0 off, 1 daily, 2 weekly), digest_since null, digest_next_at null, updated_at` — partial index `(digest_next_at)` where not null. `email_off_types`: the types not sent by email. `digest_since`: start of the changes the next digest covers (by `events.updated_at`, index `(calendar_id, updated_at)`). No row = all types on, no digest. Telegram's settings are in `telegram_links`.
 
 ### `organizations` (v1, Team plan)
 
@@ -207,9 +220,9 @@ FK `event_id → events` (cascade; events are soft-deleted, their overrides stay
 
 `id, event_id, revision int, snapshot jsonb, actor_user_id, actor_kind (user|import|api|caldav), created_at` — unique `(event_id, revision)`. Trimmed per plan retention.
 
-### `reminders`
+### `event_reminders`
 
-`id, event_id, user_id, offset_minutes, channel (email|push), next_fire_utc` — index `(next_fire_utc)`. Recomputed when the event changes; recurring events store only the next fire time.
+`event_id FK → events (cascade), user_id FK → users (cascade), minutes_before int, next_fire_at null` — PK `(event_id, user_id, minutes_before)`, partial index `(next_fire_at)` where not null. Recomputed when the event or the user's time zone changes; recurring events store only the next fire time. `null` = nothing left to send. Channels are chosen per user and type in the notification settings, not per reminder.
 
 ### `calendar_changes` (sync log)
 
@@ -227,6 +240,7 @@ FK `event_id → events` (cascade; events are soft-deleted, their overrides stay
 `id, user_id FK → users (cascade), name ≤ 100, secret_hash bytea unique (SHA-256), created_at, last_used_at null (15 min resolution), revoked_at null` — see [api.md](api.md#app-passwords).
 
 - `feed_tokens` (built, M4): `id, user_id FK → users (cascade), scope smallint (0 calendar, 1 aggregate, 2 shared_with_me), calendar_id null FK → calendars (cascade; set exactly for scope calendar, CHECK ck_feed_tokens_scope), name ≤ 100 null, token_hash bytea unique, label_mode smallint (0 prefix_emoji, 1 prefix_emoji_both, 2 suffix_text, 3 description_only, 4 none), include_past_days int (0–365, default 90, CHECK), needs_new_link bool (secret replaced unseen by a password reset), last_used_at null (written at most every 15 minutes), rotated_at null, revoked_at null, created_at, updated_at` — indexes `(user_id)`, `(calendar_id)`. No row version: polls write `last_used_at`, settings changes are last-write-wins behind the representation's `If-Match`. Later: `label_texts jsonb` (Pro custom texts), `include_reminders bool` (with reminders).
+- `data_exports` (built, M7): `id, user_id unique FK → users (cascade), status smallint (0 pending, 1 ready, 2 failed), requested_at, completed_at, expires_at, content bytea, size`; the zip of a personal data export, one per user, deleted by a job after 7 days. In PostgreSQL because there is no object storage; exports are therefore also in database backups until those expire.
 - `api_tokens`: `id, user_id, name, token_prefix (the first 13 characters, for display), token_hash bytea unique, scopes text[], created_at, expires_at, last_used_at, revoked_at`.
 - `webhooks`: `id, owner_subject, calendar_ids uuid[], url, secret (encrypted), events text[], disabled_at, failure_count`.
 - `webhook_deliveries`: `id, webhook_id, payload jsonb, status, attempts, next_attempt_at, response_code` (trimmed 30 days).
@@ -308,6 +322,8 @@ The worker's daily job `retention.trim` (02:30 UTC, `Infrastructure/Retention/Re
 | `events` with `deleted_at` | deleted with exceptions and overrides (cascade); their `calendar_changes` rows stay. Events imported by a subscription stay until it is removed, or its next sync would import them again | `DeletedEventDays` (90) |
 | `group_invites` | deleted after `revoked_at` or `expires_at` | `InviteDays` (30) |
 | `jobs` with `dead_at` (e.g. undeliverable email) | deleted with payload | `FailedJobDays` (14) |
+| `user_sessions` | deleted 14 days after the last request, when the cookie has expired too | – |
+| `notifications` | deleted after 90 days, by the worker every 6 hours (`NotificationTrimService`) | – (fixed) |
 
 **IP addresses** of users' actions are not stored, neither in the database nor in the logs; rate limiting keeps them in memory only. A feature that needs them for a purpose of its own (e.g. against spam from anonymous visitors) stores them with its own data and its own period.
 

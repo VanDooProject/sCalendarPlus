@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { components } from '@scalenderplus/api-client'
 import { api } from '@/api'
+import { useClock } from '@/composables/timeFormat'
 import { ApiError, call } from '@/lib/apiError'
 
 export type AdminUser = components['schemas']['AdminUserResponse']
@@ -142,8 +143,14 @@ export function useAdminActions() {
 
 export function useDateTime() {
   const { locale } = useI18n()
+  const clock = useClock()
   const format = computed(
-    () => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }),
+    () =>
+      new Intl.DateTimeFormat(locale.value, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        ...clock.value,
+      }),
   )
   return (value: string) => format.value.format(new Date(value))
 }

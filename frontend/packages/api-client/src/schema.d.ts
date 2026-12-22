@@ -180,9 +180,154 @@ export interface paths {
     put?: never
     /**
      * Set a new password with the token from the reset link
-     * @description Also confirms the email address (the link proved ownership), lifts a lockout and ends all other sessions. rotateFeedTokens: true also replaces the secrets of all the account's iCal feed links (old URLs 404 at once; get new ones by rotating, needsNewLink).
+     * @description Also confirms the email address (the link proved ownership), lifts a lockout and ends all sessions. rotateFeedTokens: true also replaces the secrets of all the account's iCal feed links (old URLs 404 at once; get new ones by rotating, needsNewLink).
      */
     post: operations['ResetPassword']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/passkeys/options': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** First step of a passkey login: a challenge for navigator.credentials.get() */
+    post: operations['GetPasskeyLoginOptions']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/passkeys/login': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sign in with a passkey
+     * @description Sets the session cookie. A passkey verifies its user on the device, so there is no second factor to enter. Failures (unknown passkey, wrong or expired challenge) are 401 invalid_credentials; a suspended account is 403 account_suspended.
+     */
+    post: operations['LoginWithPasskey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/external/providers': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Which of Google and Microsoft can be used to sign in on this instance */
+    get: operations['GetExternalLoginProviders']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/external/complete': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sign in after coming back from Google or Microsoft
+     * @description Needs the cookie set on the way back (valid one hour, otherwise 400 token_invalid). Creates the account on the first login; when the address needs confirming, sends a link instead (confirmationSentTo). With email turned off, an address that has an account is 409 email_disabled: sign in with the password and link the login in the settings.
+     */
+    post: operations['CompleteExternalLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/external/confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Sign in with the link from the confirmation email
+     * @description Links the login to the account with that address, or creates one. 400 token_invalid when the link expired or was opened in another browser than the login; 409 conflict when the account already has another login of this provider.
+     */
+    post: operations['ConfirmExternalLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/sessions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** The signed-in user's active sessions, most recently used first */
+    get: operations['ListSessions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/sessions/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** End one session (the current one: like logout) */
+    delete: operations['RevokeSession']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/sessions/revoke-others': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Sign out everywhere else: end every session but the current one */
+    post: operations['RevokeOtherSessions']
     delete?: never
     options?: never
     head?: never
@@ -208,6 +353,47 @@ export interface paths {
      * @description Absent or null members stay unchanged. Unknown time zones are 422 time_zone_invalid, unsupported locales and week starts 400 validation_failed. If-Match: the ETag of GET /me (or *); missing → 428 precondition_required, stale → 412 precondition_failed.
      */
     patch: operations['UpdateMe']
+    trace?: never
+  }
+  '/api/v1/me/export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** State of my personal data export */
+    get: operations['GetDataExport']
+    put?: never
+    /**
+     * Request a personal data export (built in the background)
+     * @description Replaces a finished export; while one is pending, answers with that one. The zip holds data.json and one .ics file per calendar and can be downloaded for 7 days.
+     */
+    post: operations['RequestDataExport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/export/download': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Download my finished export (zip)
+     * @description 404 unless the export is ready and not expired.
+     */
+    get: operations['DownloadDataExport']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
     trace?: never
   }
   '/api/v1/me/two-factor': {
@@ -290,6 +476,105 @@ export interface paths {
     /** Replace all recovery codes (confirm with password or code); returns the new codes once */
     post: operations['RegenerateRecoveryCodes']
     delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/passkeys': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** The signed-in user's passkeys, oldest first */
+    get: operations['ListPasskeys']
+    put?: never
+    /**
+     * Add the passkey created with the options
+     * @description 400 validation_failed when the credential does not match the options, or they are older than five minutes.
+     */
+    post: operations['AddPasskey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/passkeys/options': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** First step of adding a passkey (confirm with password or code): a challenge for navigator.credentials.create() */
+    post: operations['GetPasskeyCreationOptions']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/passkeys/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Remove a passkey
+     * @description 409 last_sign_in_method when the account has no password, other passkey or Google/Microsoft login.
+     */
+    delete: operations['RemovePasskey']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/external-logins': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** The Google and Microsoft logins of the signed-in user */
+    get: operations['ListExternalLogins']
+    put?: never
+    /**
+     * Link the Google or Microsoft login just made in this browser (confirm with password or code)
+     * @description 400 token_invalid without such a login (valid one hour); 409 conflict when it belongs to another account, or this one already has a login of the provider.
+     */
+    post: operations['LinkExternalLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/me/external-logins/{provider}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Remove a Google or Microsoft login
+     * @description 409 last_sign_in_method when the account has no password, passkey or other login.
+     */
+    delete: operations['UnlinkExternalLogin']
     options?: never
     head?: never
     patch?: never
@@ -1104,6 +1389,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/events/{id}/reminders': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** My reminders of the event (event level read) */
+    get: operations['GetEventReminders']
+    /**
+     * Replace my reminders of the event (event level read)
+     * @description Only for me, for every occurrence of a series. My notification settings decide where reminders arrive. Nothing is sent once I can no longer read the event.
+     */
+    put: operations['ReplaceEventReminders']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/events/{id}/attendees': {
     parameters: {
       query?: never
@@ -1434,7 +1740,7 @@ export interface paths {
     }
     /**
      * My notification settings and linked Telegram chat (with ETag)
-     * @description telegram.available: the instance has a Telegram bot. The ETag covers the types only, not the chat.
+     * @description telegram.available: the instance has a Telegram bot. The ETag does not cover the chat.
      */
     get: operations['GetNotificationSettings']
     put?: never
@@ -1443,8 +1749,8 @@ export interface paths {
     options?: never
     head?: never
     /**
-     * Change how notification types arrive in Telegram (requires If-Match)
-     * @description Only the listed types change. telegram: on, silent (no sound) or off. Emails are not affected.
+     * Change which notification types arrive by email and in Telegram (requires If-Match)
+     * @description Only the listed types change. telegram: on, silent (no sound) or off. email: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.
      */
     patch: operations['UpdateNotificationSettings']
     trace?: never
@@ -1484,6 +1790,46 @@ export interface paths {
      * @description Queued, so it arrives a moment later. No linked chat: 409 conflict.
      */
     post: operations['SendTelegramTest']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/notifications': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * My notifications, newest first
+     * @description Kept for 90 days. Those about an event I can no longer read are left out, so a page can be shorter than its limit although nextCursor is set.
+     */
+    get: operations['ListNotifications']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/notifications/read': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Mark notifications as read (idempotent)
+     * @description Either ids, or upTo: that notification and all older ones.
+     */
+    post: operations['MarkNotificationsRead']
     delete?: never
     options?: never
     head?: never
@@ -1748,6 +2094,10 @@ export interface components {
       hiddenAsTransparent?: null | boolean
       steps: components['schemas']['ExplainStepResponse'][]
     }
+    AddPasskeyRequest: {
+      credential: components['schemas']['JsonElement']
+      name: string
+    }
     AdminOverviewResponse: {
       /** Format: int32 */
       users: number
@@ -1905,10 +2255,21 @@ export interface components {
     ChangeMemberRoleRequest: {
       role: string
     }
+    CompleteExternalLoginRequest: {
+      rememberMe?: boolean
+      locale?: null | string
+      timeZone?: null | string
+    }
     ConfirmEmailRequest: {
       /** Format: uuid */
       userId: string
       token: string
+    }
+    ConfirmExternalLoginRequest: {
+      token: string
+      rememberMe?: boolean
+      locale?: null | string
+      timeZone?: null | string
     }
     CreateAbuseReportRequest: {
       url: string
@@ -2011,9 +2372,20 @@ export interface components {
       /** Format: int32 */
       expiresInDays?: null | number
     }
+    DataExportResponse: {
+      status: string
+      /** Format: date-time */
+      requestedAt: null | string
+      /** Format: date-time */
+      completedAt: null | string
+      /** Format: date-time */
+      expiresAt: null | string
+      /** Format: int64 */
+      size: null | number
+    }
     EnableTwoFactorRequest: {
       code: string
-      password: string
+      password?: null | string
     }
     EntitlementsResponse: {
       plan: string
@@ -2037,6 +2409,7 @@ export interface components {
       | 'email_disabled'
       | 'email_domain_not_allowed'
       | 'email_not_verified'
+      | 'external_email_missing'
       | 'external_sharing_not_allowed'
       | 'feature_disabled'
       | 'feature_not_in_plan'
@@ -2051,6 +2424,7 @@ export interface components {
       | 'invalid_credentials'
       | 'invite_email_mismatch'
       | 'last_owner'
+      | 'last_sign_in_method'
       | 'method_not_allowed'
       | 'not_found'
       | 'override_invalid'
@@ -2062,6 +2436,7 @@ export interface components {
       | 'precondition_required'
       | 'rate_limited'
       | 'reauthentication_failed'
+      | 'recent_login_required'
       | 'recurrence_invalid'
       | 'recurrence_not_supported'
       | 'service_unavailable'
@@ -2119,6 +2494,11 @@ export interface components {
       rrule: string
       rdates?: null | string[]
       exdates?: null | string[]
+    }
+    EventRemindersResponse: {
+      /** Format: uuid */
+      eventId: string
+      minutesBefore: number[]
     }
     EventResponse: {
       /** Format: uuid */
@@ -2205,6 +2585,14 @@ export interface components {
       /** Format: uuid */
       id: string
       displayName?: null | string
+    }
+    ExternalLoginProvidersResponse: {
+      providers: string[]
+    }
+    ExternalLoginResponse: {
+      twoFactorRequired: boolean
+      confirmationSentTo: null | string
+      user: null | components['schemas']['MeResponse']
     }
     FeatureFlagListResponse: {
       items: components['schemas']['FeatureFlagResponse'][]
@@ -2443,6 +2831,14 @@ export interface components {
       /** Format: uri */
       webcalUrl: string
     }
+    JsonElement: unknown
+    LinkedLoginListResponse: {
+      items: components['schemas']['LinkedLoginResponse'][]
+    }
+    LinkedLoginResponse: {
+      provider: string
+      email: null | string
+    }
     LoginRequest: {
       email: string
       password: string
@@ -2456,6 +2852,11 @@ export interface components {
       code?: null | string
       recoveryCode?: null | string
       rememberMe?: boolean
+    }
+    MarkNotificationsReadRequest: {
+      ids?: null | string[]
+      /** Format: uuid */
+      upTo?: null | string
     }
     MemberListResponse: {
       items: components['schemas']['MemberResponse'][]
@@ -2481,7 +2882,9 @@ export interface components {
       locale: string
       timeZone: string
       weekStart: string
+      timeFormat: string
       twoFactorEnabled: boolean
+      hasPassword: boolean
       isAdmin: boolean
       /** Format: date-time */
       createdAt: string
@@ -2490,13 +2893,37 @@ export interface components {
       /** Format: uuid */
       targetCalendarId: null | string
     }
+    NotificationListResponse: {
+      items: components['schemas']['NotificationResponse'][]
+      nextCursor: null | string
+      /** Format: int32 */
+      unread: number
+    }
+    NotificationResponse: {
+      /** Format: uuid */
+      id: string
+      type: string
+      title: string
+      text: string
+      link: null | string
+      /** Format: date-time */
+      createdAt: string
+      read: boolean
+    }
     NotificationSettingsResponse: {
       telegram: components['schemas']['TelegramStatusResponse']
       types: components['schemas']['NotificationTypeResponse'][]
+      digest: string
     }
     NotificationTypeResponse: {
       type: string
       telegram: string
+      email: null | boolean
+    }
+    NotificationTypeUpdate: {
+      type: string
+      telegram?: null | string
+      email?: null | boolean
     }
     OverrideRequest: {
       principal: components['schemas']['PrincipalRequest']
@@ -2508,6 +2935,23 @@ export interface components {
       level: string
       /** Format: uuid */
       createdBy: string
+      /** Format: date-time */
+      createdAt: string
+    }
+    PasskeyListResponse: {
+      items: components['schemas']['PasskeyResponse'][]
+    }
+    PasskeyLoginRequest: {
+      credential: components['schemas']['JsonElement']
+      rememberMe?: boolean
+    }
+    PasskeyOptionsResponse: {
+      options: components['schemas']['JsonElement']
+    }
+    PasskeyResponse: {
+      id: string
+      name: string
+      synced: boolean
       /** Format: date-time */
       createdAt: string
     }
@@ -2594,6 +3038,9 @@ export interface components {
     ReplaceOverridesRequest: {
       overrides: null | components['schemas']['OverrideRequest'][]
     }
+    ReplaceRemindersRequest: {
+      minutesBefore: number[]
+    }
     ResetPasswordRequest: {
       /** Format: uuid */
       userId: string
@@ -2617,6 +3064,19 @@ export interface components {
     }
     RsvpRequest: {
       response: string
+    }
+    SessionListResponse: {
+      items: components['schemas']['SessionResponse'][]
+    }
+    SessionResponse: {
+      /** Format: uuid */
+      id: string
+      current: boolean
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      lastSeenAt: string
+      userAgent: null | string
     }
     SetFeatureFlagRequest: {
       enabled: null | boolean
@@ -2745,7 +3205,8 @@ export interface components {
       enabled?: null | boolean
     }
     UpdateNotificationSettingsRequest: {
-      types: null | components['schemas']['NotificationTypeResponse'][]
+      types?: null | components['schemas']['NotificationTypeUpdate'][]
+      digest?: null | string
     }
     UpdateOccurrenceRequest: {
       title?: null | string
@@ -2762,6 +3223,7 @@ export interface components {
       locale?: null | string
       timeZone?: null | string
       weekStart?: null | string
+      timeFormat?: null | string
     }
   }
   responses: never
@@ -3101,6 +3563,275 @@ export interface operations {
       }
     }
   }
+  GetPasskeyLoginOptions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PasskeyOptionsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  LoginWithPasskey: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PasskeyLoginRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LoginResponse']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['HttpValidationProblemDetails']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetExternalLoginProviders: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExternalLoginProvidersResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CompleteExternalLogin: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CompleteExternalLoginRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExternalLoginResponse']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['HttpValidationProblemDetails']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ConfirmExternalLogin: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConfirmExternalLoginRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExternalLoginResponse']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['HttpValidationProblemDetails']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListSessions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SessionListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RevokeSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RevokeOtherSessions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   GetMe: {
     parameters: {
       query?: never
@@ -3163,6 +3894,91 @@ export interface operations {
         content: {
           'application/problem+json': components['schemas']['HttpValidationProblemDetails']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetDataExport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataExportResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RequestDataExport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DataExportResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DownloadDataExport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {
@@ -3327,6 +4143,230 @@ export interface operations {
         content: {
           'application/json': components['schemas']['RecoveryCodesResponse']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListPasskeys: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PasskeyListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  AddPasskey: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AddPasskeyRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PasskeyResponse']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['HttpValidationProblemDetails']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  GetPasskeyCreationOptions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReauthenticationRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PasskeyOptionsResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RemovePasskey: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListExternalLogins: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LinkedLoginListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  LinkExternalLogin: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReauthenticationRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LinkedLoginResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UnlinkExternalLogin: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        provider: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {
@@ -5275,6 +6315,72 @@ export interface operations {
       }
     }
   }
+  GetEventReminders: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventRemindersResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ReplaceEventReminders: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReplaceRemindersRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EventRemindersResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   ListEventAttendees: {
     parameters: {
       query?: never
@@ -6049,6 +7155,69 @@ export interface operations {
     responses: {
       /** @description Accepted */
       202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListNotifications: {
+    parameters: {
+      query?: {
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NotificationListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  MarkNotificationsRead: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MarkNotificationsReadRequest']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
         headers: {
           [name: string]: unknown
         }

@@ -1,6 +1,6 @@
 # Operations Runbook
 
-For whoever operates production. Setup is in [coolify.md](coolify.md) (production: §12). Commands run as root on the Coolify server unless stated otherwise; they need only Docker and a checkout of this repository.
+For whoever operates production. Setup is in [coolify.md](coolify.md) (production: §15). Commands run as root on the Coolify server unless stated otherwise; they need only Docker and a checkout of this repository.
 
 ```sh
 git clone https://github.com/VanDooProject/sCalendarPlus.git /opt/scalenderplus && cd /opt/scalenderplus
@@ -33,7 +33,7 @@ export DB=<database-uuid>      # Coolify → database → the host in "Postgres 
 
 ## 3. Restore
 
-Everything written after the backup is lost: at most 6 hours with the schedule of [coolify.md §12](coolify.md#12-production-on-coolify). `deploy/backup/restore.sh` restores next to the live database, checks the result, and then swaps the two by renaming. The replaced database stays until you drop it.
+Everything written after the backup is lost: at most 6 hours with the schedule of [coolify.md §15](coolify.md#15-production-on-coolify). `deploy/backup/restore.sh` restores next to the live database, checks the result, and then swaps the two by renaming. The replaced database stays until you drop it.
 
 1. Get the backup (`backup list` shows all; `backup fetch <path>` takes a given one instead of the newest):
 
@@ -41,13 +41,13 @@ Everything written after the backup is lost: at most 6 hours with the schedule o
     docker exec "$BACKUP" backup fetch > backup.dmp.age
     ```
 
-    If the server is gone, on any machine with the bucket's settings in a file `backup.env` (`BACKUP_S3_…` as in coolify.md §12):
+    If the server is gone, on any machine with the bucket's settings in a file `backup.env` (`BACKUP_S3_…` as in coolify.md §15):
 
     ```sh
     docker run --rm --env-file backup.env ghcr.io/vandooproject/scalenderplus-backup:latest fetch > backup.dmp.age
     ```
 
-2. If the server is new: create the database and the application as in [coolify.md §12](coolify.md#12-production-on-coolify), but don't deploy the application yet.
+2. If the server is new: create the database and the application as in [coolify.md §15](coolify.md#15-production-on-coolify), but don't deploy the application yet.
 3. Coolify → application → *Stop*, so nothing writes any more.
 4. Restore. The script shows the last migration, row counts and the newest audit entry of the backup, then asks for the database name. The private key is needed only for this step, so delete the file from the server afterwards:
 

@@ -109,6 +109,10 @@ describe('offline', () => {
     expect(stored()).toContain('Team practice')
     expect(stored()).not.toContain('Lunch with Max')
     const kept = { ...localStorage }
+    // Offline there is no profile: the agenda knows the chosen clock.
+    const agendaKey = 'scal.offline.agenda'
+    expect(JSON.parse(kept[agendaKey])).toMatchObject({ timeFormat: 'auto' })
+    kept[agendaKey] = JSON.stringify({ ...JSON.parse(kept[agendaKey]), timeFormat: '24h' })
 
     // The app is opened again, offline.
     resetDom()
@@ -118,6 +122,7 @@ describe('offline', () => {
     await mountApp('/calendar')
     await until(() => queryTestId('offline-agenda') !== null)
     expect(byTestId('offline-agenda').textContent).toContain('Team practice')
+    expect(byTestId('offline-agenda').textContent).not.toMatch(/\d\s[AP]M/)
     expect(queryTestId('api-unavailable')).toBeNull()
 
     // The connection returns.

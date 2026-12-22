@@ -40,6 +40,29 @@ public static class AuthorizationMatrix
             _ => JsonContent.Create(new { userId = Guid.CreateVersion7(), token = "invalid", newPassword = "new password 123" }),
             HttpStatusCode.BadRequest),
 
+        Anonymous("POST", "/api/v1/auth/passkeys/options", "Passkey login challenge; the same for everyone."),
+        Anonymous(
+            "POST",
+            "/api/v1/auth/passkeys/login",
+            "Passkey login; the signed challenge is the credential.",
+            _ => JsonContent.Create(new { credential = "invalid" }),
+            HttpStatusCode.BadRequest),
+
+        // Google/Microsoft login: the cookie from the provider's answer is the credential.
+        Anonymous("GET", "/api/v1/auth/external/providers", "Which login buttons to show; the same for everyone."),
+        Anonymous(
+            "POST",
+            "/api/v1/auth/external/complete",
+            "Finishes a login at the provider.",
+            _ => JsonContent.Create(new { }),
+            HttpStatusCode.BadRequest),
+        Anonymous(
+            "POST",
+            "/api/v1/auth/external/confirm",
+            "Finishes a login at the provider with the emailed link.",
+            _ => JsonContent.Create(new { token = "invalid" }),
+            HttpStatusCode.BadRequest),
+
         // Group invites (#55): the invite page shows what a token leads to before signing in; the token is the
         // credential (group name, inviter name, role and expiry only; per-IP rate limit).
         Anonymous(
@@ -81,6 +104,21 @@ public static class AuthorizationMatrix
             .Expect(Actors.UnverifiedUser, HttpStatusCode.NoContent)
             .Expect(Actors.User, HttpStatusCode.NoContent),
 
+        // Sessions: every user manages their own; another user's session does not exist for them.
+        .. For("GET", "/api/v1/auth/sessions")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("DELETE", "/api/v1/auth/sessions/{id}")
+            .WithRoute(s => Route(s, "session:fresh-session"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.FreshSession, HttpStatusCode.NoContent),
+        .. For("POST", "/api/v1/auth/sessions/revoke-others")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.NoContent)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+
         // Me (#28)
         .. For("GET", "/api/v1/me")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
@@ -88,6 +126,20 @@ public static class AuthorizationMatrix
             .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
             .Expect(Actors.OtherUser, HttpStatusCode.OK)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized), // password alone is no session
+
+        // Personal data export (M7): one's own only, there is no id to guess.
+        .. For("GET", "/api/v1/me/export")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/me/export")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.Accepted)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Accepted)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("GET", "/api/v1/me/export/download")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound), // no finished export
 
         // My plan and limits (reverse trial): every signed-in user, only their own.
         .. For("GET", "/api/v1/me/entitlements")
@@ -116,6 +168,15 @@ public static class AuthorizationMatrix
             .WithHeaders(new Dictionary<string, string>(StringComparer.Ordinal) { ["If-Match"] = "*" })
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.User, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("GET", "/api/v1/notifications")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/notifications/read")
+            .WithBody(_ => JsonContent.Create(new { ids = new[] { Guid.Empty } })) // other people's ids are ignored (NotificationTests)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NoContent)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
         .. For("POST", "/api/v1/me/telegram/link")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
@@ -165,6 +226,46 @@ public static class AuthorizationMatrix
             .Expect(Actors.TwoFactorUser, HttpStatusCode.OK)
             .Expect(Actors.UnverifiedUser, HttpStatusCode.Conflict)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+
+        // Passkeys: every user manages their own; another user's passkey does not exist for them.
+        .. For("GET", "/api/v1/me/passkeys")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/me/passkeys/options")
+            .WithBody(_ => JsonContent.Create(new { password = MatrixScenario.Password }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherUser, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/me/passkeys")
+            .WithBody(_ => JsonContent.Create(new { credential = new { }, name = "Key" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.FreshSession, HttpStatusCode.BadRequest, "validation_failed") // no ceremony started
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("DELETE", "/api/v1/me/passkeys/{id}")
+            .WithRoute(s => Route(s, "passkey:fresh-session"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.FreshSession, HttpStatusCode.NoContent),
+
+        // Google/Microsoft logins of one's own account
+        .. For("GET", "/api/v1/me/external-logins")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("POST", "/api/v1/me/external-logins")
+            .WithBody(_ => JsonContent.Create(new { password = MatrixScenario.Password }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.OtherUser, HttpStatusCode.BadRequest, "token_invalid") // no login at a provider before
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("DELETE", "/api/v1/me/external-logins/{provider}")
+            .WithRoute(_ => new Dictionary<string, string>(StringComparer.Ordinal) { ["provider"] = "google" })
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.FreshSession, HttpStatusCode.NoContent),
 
         // Groups (#34): members see the group, admins change it, owners delete it; non-members get 404.
         .. For("GET", "/api/v1/groups")
@@ -617,6 +718,23 @@ public static class AuthorizationMatrix
             .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
             .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
             .Expect(Actors.GroupOwner, HttpStatusCode.NotFound), // sees it, but is not invited
+
+        // Reminders: everyone who reads the event sets their own (ReminderTests).
+        .. For("GET", "/api/v1/events/{id}/reminders")
+            .WithRoute(LionsEvent)
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.OK),
+        .. For("PUT", "/api/v1/events/{id}/reminders")
+            .WithRoute(LionsEvent)
+            .WithBody(_ => JsonContent.Create(new { minutesBefore = new[] { 10 } }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.OK),
 
         // Move (#48): manage on the event and contribute on the target.
         .. For("POST", "/api/v1/events/{id}/move")

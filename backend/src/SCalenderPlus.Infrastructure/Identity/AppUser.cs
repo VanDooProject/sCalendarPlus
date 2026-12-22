@@ -29,6 +29,9 @@ public sealed class AppUser : IdentityUser<Guid>
     /// <summary>First day of the week (<c>smallint</c>, 1 = Monday … 7 = Sunday).</summary>
     public IsoDayOfWeek WeekStart { get; set; } = IsoDayOfWeek.Monday;
 
+    /// <summary><c>auto</c>, <c>12h</c> or <c>24h</c> (<see cref="UserPreferences.SupportedTimeFormats"/>).</summary>
+    public string TimeFormat { get; set; } = UserPreferences.DefaultTimeFormat;
+
     /// <summary>Bumped on membership/role changes and overrides naming the user (permission caches, M1-C/M2).</summary>
     public long AclVersion { get; set; }
 
@@ -47,7 +50,7 @@ public sealed class AppUser : IdentityUser<Guid>
 
     public string? SuspensionReason { get; set; }
 
-    public UserPreferences Preferences => new(Locale, TimeZone, WeekStart);
+    public UserPreferences Preferences => new(Locale, TimeZone, WeekStart, TimeFormat);
 }
 
 internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
@@ -62,6 +65,9 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.Property(u => u.SuspensionReason).HasMaxLength(AdminService.ReasonMaxLength);
         builder.Property(u => u.WeekStart).HasConversion<short>();
 
+        // A database default, so that api replicas of the previous release can still insert users.
+        builder.Property(u => u.TimeFormat).HasMaxLength(10).HasDefaultValue(UserPreferences.DefaultTimeFormat);
+
         // Identity's indexes, with conventional names; one account per email (data-model.md §2).
         builder.HasIndex(u => u.NormalizedEmail).IsUnique().HasDatabaseName("ix_users_normalized_email");
         builder.HasIndex(u => u.NormalizedUserName).IsUnique().HasDatabaseName("ix_users_normalized_user_name");
@@ -71,11 +77,26 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
 internal sealed class IdentityTableConfiguration :
     IEntityTypeConfiguration<IdentityUserClaim<Guid>>,
     IEntityTypeConfiguration<IdentityUserLogin<Guid>>,
-    IEntityTypeConfiguration<IdentityUserToken<Guid>>
+    IEntityTypeConfiguration<IdentityUserToken<Guid>>,
+    IEntityTypeConfiguration<IdentityUserPasskey<Guid>>
 {
     public void Configure(EntityTypeBuilder<IdentityUserClaim<Guid>> builder) => builder.ToTable("user_claims");
 
     public void Configure(EntityTypeBuilder<IdentityUserLogin<Guid>> builder) => builder.ToTable("user_logins");
 
     public void Configure(EntityTypeBuilder<IdentityUserToken<Guid>> builder) => builder.ToTable("user_tokens");
+
+    /// <summary>
+    /// The mapping of Identity's schema version 3, which <c>IdentityUserContext</c> applies only when the options are
+    /// configured through dependency injection (not in the worker, the migrate command or <c>dotnet ef</c>).
+    /// </summary>
+    public void Configure(EntityTypeBuilder<IdentityUserPasskey<Guid>> builder)
+    {
+        builder.ToTable("user_passkeys");
+        builder.HasKey(p => p.CredentialId);
+        builder.Property(p => p.CredentialId).HasMaxLength(1024); // WebAuthn: at most 1023 bytes
+        builder.OwnsOne(p => p.Data, data => data.ToJson("data"));
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId)
+            .HasConstraintName("fk_user_passkeys_users_user_id").OnDelete(DeleteBehavior.Cascade).IsRequired();
+    }
 }

@@ -15,7 +15,7 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | Email + password sign-up, email verification, password reset | MVP | Baseline. ASP.NET Core Identity. Verified email required for invites, pending shares, share links, imports (prevents hijacking pending invites by registering someone else's address). |
 | ★ Passkeys (WebAuthn) | v1 | Built into .NET 10 Identity; phishing-resistant. Deferred from MVP to keep M1/M3 small; TOTP covers the 2FA need for beta. |
 | ★ TOTP 2FA + recovery codes | MVP | Managers control other people's data; 2FA is expected for that responsibility. |
-| ★ OAuth login (Google, Microsoft, Apple) | v1 | Reduces sign-up friction; Apple required later for iOS app store if other social logins exist. |
+| ★ OAuth login (Google, Microsoft, Apple) | v1 | Reduces sign-up friction; hosted service only (off unless configured); Apple required later for iOS app store if other social logins exist. |
 | ★ Session management (list/revoke devices) | v1 | Needed with feeds and tokens floating around. |
 | ★ Personal API tokens (scoped, expiring) | v1 | Integrators and power users; also the basis for webhook management. |
 | ★ OAuth2 authorization server (auth code + PKCE) for native apps | later | Native apps need proper token flows; until then the PWA uses cookies. |
