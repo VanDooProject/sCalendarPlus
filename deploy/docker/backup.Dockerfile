@@ -11,8 +11,10 @@ LABEL org.opencontainers.image.title="scalenderplus-backup" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}"
 
-# The volume /backup takes over the owner of the directory.
+# The volume /backup takes over the owner of the directory. gosu (root to postgres in the base image's own entrypoint)
+# is never used here and its old Go runtime has critical CVEs.
 RUN apk add --no-cache age rclone \
+    && rm /usr/local/bin/gosu \
     && mkdir /backup \
     && chown postgres:postgres /backup
 COPY --chmod=755 deploy/backup/backup.sh /usr/local/bin/backup
