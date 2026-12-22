@@ -73,13 +73,13 @@ public sealed class PlanEnforcementService(
         var smallestGroups = possible.Min(p => plans.Value.For(p).OwnedGroups ?? int.MaxValue);
 
         var calendarOwners = await db.Calendars
-            .Select(c => new { Owner = c.OwnerUserId ?? db.Groups.Where(g => g.Id == c.OwnerGroupId).Select(g => (Guid?)g.OwnerUserId).FirstOrDefault(), Frozen = c.FrozenAt != null })
+            .Select(c => new { Owner = c.OwnerUserId ?? db.Groups.Where(g => g.Id == c.OwnerGroupId).Select(g => (Guid?)(g.OrganizationId ?? g.OwnerUserId)).FirstOrDefault(), Frozen = c.FrozenAt != null })
             .GroupBy(c => c.Owner)
             .Where(g => g.Count() > smallestCalendars || g.Any(c => c.Frozen))
             .Select(g => g.Key)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var groupOwners = await db.Groups
-            .GroupBy(g => g.OwnerUserId)
+            .GroupBy(g => g.OrganizationId ?? g.OwnerUserId)
             .Where(g => g.Count() > smallestGroups || g.Any(x => x.FrozenAt != null))
             .Select(g => g.Key)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -108,7 +108,7 @@ public sealed class PlanEnforcementService(
     private async Task<List<FreezeCandidate>> GroupsAsync(Guid billingOwnerId, CancellationToken cancellationToken)
     {
         var limit = (await entitlements.GetAsync(billingOwnerId, cancellationToken).ConfigureAwait(false)).Limits.OwnedGroups;
-        return await db.Groups.AsNoTracking().Where(g => g.OwnerUserId == billingOwnerId)
+        return await db.Groups.AsNoTracking().BilledTo(billingOwnerId)
             .Select(g => new FreezeCandidate(g.Id, g.CreatedAt, g.FrozenAt != null, limit))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }

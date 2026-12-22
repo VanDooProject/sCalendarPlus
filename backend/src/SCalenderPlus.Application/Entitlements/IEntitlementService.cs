@@ -13,7 +13,7 @@ public sealed record PlanEntitlements(Plan Plan, PlanLimitValues Limits, Instant
 /// earlier of the billing owner's and the group's creation, so transferring billing to a new account does not
 /// restart it; personal resources (<see cref="GroupId"/> null) count from the owner's account alone.
 /// </summary>
-/// <param name="BillingOwnerId">The user whose plan governs (<c>groups.owner_user_id</c> for a group).</param>
+/// <param name="BillingOwnerId">Whose plan governs: a user, or an organization (its id) for the groups that belong to it (<c>Group.BillingSubjectId</c>).</param>
 /// <param name="GroupId">The group the limit is evaluated on behalf of; null for the owner's personal resources.</param>
 public readonly record struct PlanSubject(Guid BillingOwnerId, Guid? GroupId = null)
 {
@@ -39,7 +39,7 @@ public readonly record struct PlanSubject(Guid BillingOwnerId, Guid? GroupId = n
 /// </remarks>
 public interface IEntitlementService
 {
-    /// <summary>Plan and limits of the user <paramref name="billingOwnerId"/> for their personal resources (organizations follow with Team).</summary>
+    /// <summary>Plan and limits of the user or organization <paramref name="billingOwnerId"/> (for a user: for their personal resources).</summary>
     Task<PlanEntitlements> GetAsync(Guid billingOwnerId, CancellationToken cancellationToken = default);
 
     /// <summary>Plan and limits of <paramref name="subject"/>: the billing owner's plan, with a group's trial anchored as <see cref="PlanSubject"/> says.</summary>

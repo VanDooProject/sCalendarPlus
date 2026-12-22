@@ -34,6 +34,15 @@ export const groups = {
   fullEmail: 'full@example.com',
 } as const
 
+/**
+ * Organizations of the stateful MSW mocks (frontend/packages/api-client/src/mocks/organizations.ts):
+ * the mock user owns "Lions Association" (Team; Adam is an admin), which pays for `juniors`.
+ */
+export const organizations = {
+  lions: '0192f2c4-0000-7000-8000-000000000601',
+  juniors: '0192f2c4-0000-7000-8000-000000000611',
+} as const
+
 /** Mock mode starts signed in; this makes every page load of `page` start signed out. */
 export async function startSignedOut(page: Page) {
   await page.addInitScript(() => localStorage.setItem('scal.mock.session', 'signed-out'))

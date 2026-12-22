@@ -42,10 +42,10 @@ subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webh
 
 Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator key; recovery codes as SHA-256 hashes, never in clear text) — `IdentityUserContext<AppUser, Guid>`, no Identity roles (roles are per group). `user_passkeys` follows with passkeys (v1).
 
-### `organizations` (v1, Team plan)
+### `organizations` (Team plan)
 
-`id, name, slug unique, billing_subject_id, created_by`.
-`organization_members(org_id, user_id, role [owner|admin|member], PK(org_id,user_id))`.
+`id, name (≤ 100), created_by, created_at, updated_at`. The organization itself is the billing subject of its groups.
+`organization_members(organization_id, user_id, role [0 member, 1 admin, 2 owner], joined_at, PK(organization_id, user_id))`. Membership gives no access to calendars.
 
 ### `groups`
 
@@ -53,8 +53,8 @@ Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator 
 |---|---|---|
 | id | uuid PK | |
 | name, description | text | name ≤ 100, description ≤ 1000 (null = none) |
-| organization_id | uuid null | Team plan (FK added with `organizations`) |
-| owner_user_id | uuid FK → users (restrict) | **billing owner**: one of the role-owners; plan of this user governs when no org |
+| organization_id | uuid null | FK → organizations (restrict); set: the organization's plan governs |
+| owner_user_id | uuid FK → users (restrict) | **billing owner**: one of the role-owners; the plan of this user governs without an organization |
 | acl_version | bigint | bumped on grants/overrides naming the group |
 | frozen_at | timestamptz null | over plan limit: no invites/role changes |
 | member_list_visibility | smallint | 0 all members (default), 1 members and above (hidden from viewers) |

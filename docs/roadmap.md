@@ -124,7 +124,7 @@ Later in this track:
 - [x] **feat(billing): billing disabled mode** — `Billing__Provider=none` hides billing UI, all unlimited (overridable). *AC:* fullstack run with `none` has no billing routes.
 - [x] **feat(core): retention job per plan** — Trim the audit log per plan (`history.trim`); purging soft-deleted events after 90 days belongs to the data protection work of M7. *AC:* Free audit older than 7 days removed after grace.
 - [x] **feat(web): event and calendar history view** — Audit-log-based history (`GET /audit`) with plan retention and upgrade prompt. *AC:* history older than retention not returned (authz + plan test).
-- [ ] **feat(api): organizations** — Orgs, members, org-owned groups and billing subject. *AC:* group moved into org uses org plan.
+- [x] **feat(api): organizations** — Orgs, members, org-owned groups and billing subject. *AC:* group moved into org uses org plan.
 - [ ] **feat(billing): Team seats** — Seat counting per plans.md (content editors via any path; read-only free up to 10×), Stripe quantity sync. *AC:* viewer with an individual `edit` grant counts as a seat.
 
 ## M6 — LLM import

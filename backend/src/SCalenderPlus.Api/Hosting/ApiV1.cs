@@ -5,6 +5,7 @@ using SCalenderPlus.Api.Calendars;
 using SCalenderPlus.Api.Entitlements;
 using SCalenderPlus.Api.Events;
 using SCalenderPlus.Api.Groups;
+using SCalenderPlus.Api.Organizations;
 
 namespace SCalenderPlus.Api.Hosting;
 
@@ -31,6 +32,7 @@ internal static class ApiV1
         group.MapEntitlementEndpoints();
         group.MapBillingEndpoints();
         group.MapAuditEndpoints();
+        group.MapOrganizationEndpoints();
 
         return group;
     }

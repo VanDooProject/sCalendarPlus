@@ -3,23 +3,38 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/PageHeader.vue'
 import { useEntitlements } from '@/composables/entitlements'
+import { useOrganizations } from '@/composables/organizations'
 
 const { t } = useI18n()
 const { entitlements } = useEntitlements()
+const organizations = useOrganizations()
 
 const allTabs = [
   { to: { name: 'settings-profile' }, label: 'settings.profile.title', testid: 'tab-profile' },
   { to: { name: 'settings-security' }, label: 'settings.security.title', testid: 'tab-security' },
   { to: { name: 'settings-billing' }, label: 'settings.billing.title', testid: 'tab-billing' },
+  {
+    to: { name: 'settings-organizations' },
+    label: 'organizations.title',
+    testid: 'tab-organizations',
+  },
 ] as const
 
-/** No billing page on instances without billing (and not before the plan is known). */
+/**
+ * No billing page on instances without billing (and not before the plan is known); organizations
+ * only for their members and where one can be created.
+ */
 const tabs = computed(() =>
-  allTabs.filter(
-    (tab) =>
-      tab.testid !== 'tab-billing' ||
-      (entitlements.value !== null && entitlements.value.plan !== 'selfhost'),
-  ),
+  allTabs.filter((tab) => {
+    if (tab.testid === 'tab-billing') {
+      return entitlements.value !== null && entitlements.value.plan !== 'selfhost'
+    }
+    if (tab.testid === 'tab-organizations') {
+      const mine = organizations.data.value
+      return mine !== undefined && (mine.canCreate || mine.items.length > 0)
+    }
+    return true
+  }),
 )
 </script>
 
@@ -27,12 +42,12 @@ const tabs = computed(() =>
   <div class="mx-auto flex max-w-3xl flex-col gap-6">
     <PageHeader :title="t('nav.settings')" :description="t('settings.description')" />
     <nav :aria-label="t('nav.settings')" class="border-b border-border">
-      <ul class="-mb-px flex gap-6">
+      <ul class="-mb-px flex gap-6 overflow-x-auto">
         <li v-for="tab in tabs" :key="tab.testid">
           <RouterLink
             :to="tab.to"
             :data-testid="tab.testid"
-            class="inline-flex h-11 items-center border-b-2 border-transparent text-sm font-medium text-on-surface-muted transition-colors hover:border-border-strong hover:text-on-surface focus-visible:outline-2 focus-visible:outline-focus"
+            class="inline-flex h-11 items-center border-b-2 border-transparent text-sm font-medium whitespace-nowrap text-on-surface-muted transition-colors hover:border-border-strong hover:text-on-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
             exact-active-class="!border-primary !text-on-surface"
           >
             {{ t(tab.label) }}

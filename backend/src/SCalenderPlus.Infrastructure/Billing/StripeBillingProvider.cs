@@ -9,6 +9,7 @@ using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Entitlements;
 using Stripe;
 using Stripe.Checkout;
+using Plan = SCalenderPlus.Core.Entitlements.Plan;
 using Subscription = Stripe.Subscription;
 using SubscriptionStatus = SCalenderPlus.Core.Billing.SubscriptionStatus;
 
@@ -27,6 +28,9 @@ internal sealed partial class StripeBillingProvider(
     private StripeOptions Settings => options.Value.Stripe;
 
     public bool IsConfigured => options.Value.Provider == BillingProvider.Stripe && Settings.IsConfigured;
+
+    public bool Sells(Plan plan) =>
+        IsConfigured && Settings.Prices.For(plan, BillingInterval.Month) is not null && Settings.Prices.For(plan, BillingInterval.Year) is not null;
 
     public Task<string> CreateCustomerAsync(NewBillingCustomer customer, CancellationToken cancellationToken = default)
     {

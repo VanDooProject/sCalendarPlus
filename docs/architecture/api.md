@@ -125,7 +125,7 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 | **Webhooks** (v1) | `GET/POST /webhooks`, `PATCH/DELETE /webhooks/{id}`, `GET /webhooks/{id}/deliveries`, `POST /webhooks/{id}/test` |
 | **Billing** (v1) | `GET /billing/subscription`, `POST /billing/checkout-session`, `POST /billing/portal-session`; `POST /api/billing/webhooks/stripe` (provider callback, outside `/api/v1` versioning) |
 | **Audit** | `GET /audit?resourceType&resourceId&cursor` (managers; retention per plan) |
-| **Organizations** (v1, Team) | `GET/POST /orgs`, members, seats, groups |
+| **Organizations** (Team) | `GET/POST /orgs`, `GET/PATCH/DELETE /orgs/{id}`, `…/members`, `…/groups`, `…/entitlements`, `…/subscription`, `…/checkout-session`, `…/portal-session` |
 | **System** | `GET /health/live`, `GET /health/ready`, `GET /openapi/v1.json` (root, unversioned) |
 
 ### Me (implemented, M1)
@@ -144,6 +144,17 @@ One's own Pro subscription. Every endpoint answers `404` with `Billing__Provider
 - `POST /api/billing/webhooks/stripe` (not in the OpenAPI document): authenticated by `Stripe-Signature`, no session or CSRF header. `204` when processed, repeated or about an unknown customer, `400` for a bad signature, `5xx` makes Stripe repeat the event.
 - Audit: resource `subscription`, `subscription.changed` (before/after).
 
+### Organizations (implemented, M5)
+
+An organization pays for the groups that belong to it: its plan governs them and their calendars instead of the plan of the group's billing owner ([plans.md](../product/plans.md#organizations)). Rules: `Core/Organizations/OrganizationPolicy`, use cases: `Application/Organizations/OrganizationService`. **Membership gives no access to calendars**, and roles in the groups are independent of it. Non-members get `404`, too low a role `403 insufficient_permission` (+ `required`, `actual`).
+
+- `GET /orgs` → `{ items: [organization], canCreate }`; `POST /orgs { name }` → `201`, the caller becomes `owner`; `404` where Team is not sold (`canCreate: false`).
+- `GET /orgs/{id}` → `{ id, name, myRole: owner|admin|member, memberCount, plan, createdAt }` with `ETag`; `PATCH { name }` and `DELETE` for owners (`If-Match`: 428/412). `409 conflict` when deleting it with groups or a subscription that has not ended.
+- `GET /orgs/{id}/members` → `{ items: [{ userId, displayName, email, role, joinedAt }] }` (`email` for admins and owners); `PUT …/members/{userId} { role }` adds someone or changes the role, `DELETE` removes or leaves. Owners give every role, admins manage plain members, everyone may leave or lower their own role; the last owner stays (`409 last_owner`). Only someone who shares a group with the caller can be added (`400` otherwise, also for unknown ids).
+- `GET /orgs/{id}/groups` (admins, owners) → `{ items: [{ id, name, memberCount, frozen }] }`. `PUT …/groups/{groupId}`: bring in a group the caller is billing owner of; `402 feature_not_in_plan` (`feature: organizations`) without Team, `409 conflict` while it belongs to another organization. `DELETE`: admins, owners, or the group's billing owner. Both apply the limits of the new plan at once.
+- `GET /orgs/{id}/entitlements` (admins, owners), `GET …/subscription`, `POST …/checkout-session`, `POST …/portal-session` (owners): like the ones for one's own plan above, returning to `/organizations/{id}`.
+- Audit: resource `organization`, `organization.created|updated|deleted`, `organization.member.added|removed|role_changed`; on the group `group.organization_changed`.
+
 ### History (implemented, M5)
 
 `GET /audit?resourceType=calendar|event|group&resourceId&limit&cursor` (`Application/Auditing/AuditHistoryService`) → `{ items: [{ id, at, action, actor: { kind: user|anonymous|system, userId, name }, resourceType, resourceId, title, changes: [{ field, before, after }] }], nextCursor, names, plan, historyDays, canUpgrade }`, newest first.
@@ -159,7 +170,7 @@ Rules: `Core/Groups/GroupPolicy` (pure, unit-tested), use cases: `Application/Gr
 
 - `GET /groups?limit&cursor` → `{ items: [group], nextCursor }`: the caller's groups, ordered by creation (UUIDv7 id); `limit` 1–200 (default 50), invalid `limit`/`cursor` → `400 validation_failed`.
 - `POST /groups { name, description? }` → `201` + `Location` + `ETag`: the creator becomes `owner` and **billing owner**. Name 1–100 characters (trimmed), description ≤ 1000. Any signed-in user (verification is only needed to invite).
-- `GET /groups/{id}` → `{ id, name, description, myRole, billingOwnerId, memberCount, memberListVisibility, frozen, createdAt, updatedAt }` with a strong `ETag` (hash of the representation, like `/me`).
+- `GET /groups/{id}` → `{ id, name, description, myRole, billingOwnerId, organizationId, memberCount, memberListVisibility, frozen, createdAt, updatedAt }` with a strong `ETag` (hash of the representation, like `/me`).
 - `PATCH /groups/{id}` (admins and owners): JSON Merge Patch of `name`, `description` (empty string removes it), `memberListVisibility` (`all_members` | `members_and_above`, the latter hides the member list from viewers). `If-Match` required (428/412).
 - `DELETE /groups/{id}` (owners only, `If-Match`) → `204`: hard delete; memberships and invites are deleted with the group (FK cascade), every former member's `acl_version` is bumped. Group-owned calendars must be transferred or deleted first (`409 group_has_calendars` with `calendarCount`; the `calendars.owner_group_id` FK is `RESTRICT`, so the rule also holds in the database). Calendar grants naming the group are deleted with it in the same transaction (each affected calendar's `acl_version` is bumped, audited as `calendar.grant.removed_with_group` on the calendar); so are the event overrides naming it (`CalendarGroupLifecycle` → `EventShareRevocation.RemoveGroupOverridesAsync`: `has_overrides`, `acl` sync row, calendar `acl_version`, audited as `event.overrides.removed_with_group` on each event), and the former members' individual shares on the calendars they lose follow through the membership observer.
 - `GET /groups/{id}/members?limit&cursor` → `{ items: [{ userId, displayName, email, role, isBillingOwner, joinedAt, etag }], nextCursor }` ordered by user id. Every member sees the list unless `memberListVisibility` is `members_and_above` (viewers: 403); `email` is only filled for admins and owners.

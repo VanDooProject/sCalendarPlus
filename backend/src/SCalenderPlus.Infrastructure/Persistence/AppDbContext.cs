@@ -6,6 +6,7 @@ using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -40,6 +41,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
 
     public DbSet<EventExceptionEntry> EventExceptions => Set<EventExceptionEntry>();
+
+    public DbSet<Organization> Organizations => Set<Organization>();
+
+    public DbSet<OrganizationMember> OrganizationMembers => Set<OrganizationMember>();
 
     public DbSet<BillingCustomer> BillingCustomers => Set<BillingCustomer>();
 

@@ -79,6 +79,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `Jobs__Concurrency`, `Jobs__PollInterval`, `Jobs__LeaseDuration`, `Jobs__LeaseRenewalInterval`, `Jobs__BaseRetryDelay`, `Jobs__MaxRetryDelay` | worker | | `4`, `00:00:01`, `00:05:00`, `00:00:30`, `00:00:30`, `01:00:00` (job queue tuning; defaults suit production) |
 | `Billing__Provider` | api, worker | | `stripe` (SaaS: plans follow Stripe subscriptions) / `none` (self-host, default: plan `selfhost`, no billing endpoints or pages); compose: `BILLING_PROVIDER` |
 | `Billing__Stripe__SecretKey`, `__WebhookSecret`, `__Prices__ProMonthly`, `__Prices__ProYearly` | api, worker | together | Stripe account ([§13](#13-stripe)). All empty: plans and limits apply, but nobody can subscribe; only some of them fails start; compose: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` |
+| `Billing__Stripe__Prices__TeamMonthly`, `__TeamYearly` | api, worker | together | Per-seat prices of Team; empty: organizations are not offered; compose: `STRIPE_PRICE_TEAM_MONTHLY`, `STRIPE_PRICE_TEAM_YEARLY` |
 | `Billing__Stripe__AutomaticTax` | api, worker | | `true` — Stripe Tax computes VAT at checkout; compose: `STRIPE_AUTOMATIC_TAX` |
 | `Llm__Provider` | worker, api (dry run) | | `anthropic` / `openai_compatible` / `none` (default) |
 | `Llm__ApiKey`, `Llm__Model`, `Llm__BaseUrl` | worker, api | if provider | |
@@ -194,7 +195,7 @@ Each edition ([editions.md](../product/editions.md)) is a separate tenant; nothi
 
 Subscriptions need a Stripe account; without its keys an instance with `BILLING_PROVIDER=stripe` applies plans and limits but sells nothing. Set it up once in a sandbox (staging) and once live (production):
 
-1. **Products**: one product "Pro" with two recurring prices in EUR, monthly and yearly ([plans.md](../product/plans.md)), tax behaviour *exclusive*. Put the price ids (`price_…`) into `STRIPE_PRICE_PRO_MONTHLY` and `STRIPE_PRICE_PRO_YEARLY`. Prices cannot be edited: to change one, create a new price and swap the id; existing subscribers keep the old price and their plan.
+1. **Products**: one product "Pro" with two recurring prices in EUR, monthly and yearly ([plans.md](../product/plans.md)), tax behaviour *exclusive*. Put the price ids (`price_…`) into `STRIPE_PRICE_PRO_MONTHLY` and `STRIPE_PRICE_PRO_YEARLY`. Prices cannot be edited: to change one, create a new price and swap the id; existing subscribers keep the old price and their plan. To sell Team, add a product "Team" with a monthly and a yearly price *per unit* (one unit = one seat) and set `STRIPE_PRICE_TEAM_MONTHLY` and `STRIPE_PRICE_TEAM_YEARLY`; while they are empty nobody can create an organization.
 2. **Tax**: activate Stripe Tax and add the registrations (e.g. OSS). Until then set `STRIPE_AUTOMATIC_TAX=false`, otherwise checkout fails.
 3. **Customer portal**: allow updating payment methods, invoice history, cancelling at the period's end, and switching between the two Pro prices.
 4. **Failed payments** (Billing → Revenue recovery): retries within 14 days, then *cancel the subscription*.

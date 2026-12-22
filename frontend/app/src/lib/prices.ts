@@ -4,6 +4,10 @@
  */
 export const proPrice = { month: 12, year: 120 } as const
 
+/** Team, per seat; at least {@link teamMinSeats} are charged. */
+export const teamSeatPrice = { month: 8, year: 80 } as const
+export const teamMinSeats = 3
+
 export type BillingInterval = keyof typeof proPrice
 
 export function formatPrice(amount: number, locale: string): string {

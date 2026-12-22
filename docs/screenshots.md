@@ -70,6 +70,10 @@ Two-factor authentication with any authenticator app, with recovery codes after 
 
 Plan and usage in one place: what applies now, what it costs to stay on Pro, and how much of each limit is used. Payment and cancellation happen on Stripe's pages.
 
+![An organization: its Team plan with three seats, usage meters, the groups it pays for and its members](screenshots/organization.png)
+
+An organization pays for several groups with one Team subscription, managed by more than one person.
+
 ## Mobile
 
 <img src="screenshots/mobile-agenda.png" alt="Agenda view on a phone with busy entries and a read-only event" width="390">

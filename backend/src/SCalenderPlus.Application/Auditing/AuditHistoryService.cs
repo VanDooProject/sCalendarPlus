@@ -115,7 +115,7 @@ public sealed partial class AuditHistoryService(
             throw GroupErrors.InsufficientRole(GroupPolicy.RequiredRole(GroupAction.Update), membership.Role);
         }
 
-        return PlanSubject.Group(groupId, await db.Groups.AsNoTracking().Where(g => g.Id == groupId).Select(g => g.OwnerUserId).SingleAsync(cancellationToken).ConfigureAwait(false));
+        return PlanSubject.Group(groupId, await db.Groups.AsNoTracking().Where(g => g.Id == groupId).Select(g => g.OrganizationId ?? g.OwnerUserId).SingleAsync(cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>By entry: from its snapshot, else (e.g. changed overrides) the event's title now.</summary>

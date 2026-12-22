@@ -13,6 +13,7 @@ using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Application.Organizations;
 
 namespace SCalenderPlus.Application;
 
@@ -42,6 +43,7 @@ public static class DependencyInjection
         services.AddSingleton<IValidateOptions<BillingOptions>, BillingOptionsValidator>();
         services.AddScoped<BillingService>();
         services.AddScoped<SubscriptionSync>();
+        services.AddScoped<OrganizationService>();
 
         services.AddOptions<PlansOptions>()
             .Bind(configuration.GetSection(PlansOptions.SectionName))

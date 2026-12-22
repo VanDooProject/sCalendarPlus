@@ -19,6 +19,7 @@ export const mockGroup: Group = {
   description: 'Youth football club',
   myRole: 'owner',
   billingOwnerId: mockUser.id,
+  organizationId: null,
   memberCount: 4,
   memberListVisibility: 'all_members',
   frozen: false,
@@ -137,6 +138,7 @@ interface GroupRecord {
   name: string
   description: string | null
   billingOwnerId: string
+  organizationId: string | null
   memberListVisibility: string
   frozen: boolean
   createdAt: string
@@ -169,6 +171,7 @@ function initialState(): MockGroupsState {
     name: mockGroup.name,
     description: mockGroup.description,
     billingOwnerId: mockUser.id,
+    organizationId: null,
     memberListVisibility: 'all_members',
     frozen: false,
     createdAt: mockGroup.createdAt,
@@ -271,6 +274,7 @@ function groupResponse(group: GroupRecord): Group {
     description: group.description,
     myRole: membership(group)?.role ?? 'member',
     billingOwnerId: group.billingOwnerId,
+    organizationId: group.organizationId,
     memberCount: group.members.length,
     memberListVisibility: group.memberListVisibility,
     frozen: group.frozen,
@@ -392,6 +396,7 @@ export function groupHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>)
         name,
         description: body.description?.trim() || null,
         billingOwnerId: me(),
+        organizationId: null,
         memberListVisibility: 'all_members',
         frozen: false,
         createdAt: now,

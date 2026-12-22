@@ -16,6 +16,12 @@ export const billingQueryKey = ['billing'] as const
 /** Subscription states that grant the plan (a failed payment keeps it while it is retried). */
 const entitledStatuses = ['trialing', 'active', 'past_due']
 
+/** The subscription while it grants a plan; an ended one is null. */
+export function activeSubscription(billing: Billing | null) {
+  const subscription = billing?.subscription
+  return subscription && entitledStatuses.includes(subscription.status) ? subscription : null
+}
+
 /**
  * `GET /billing/subscription` of the signed-in user. Not asked on instances without billing
  * (plan `selfhost`), where the route answers 404.
@@ -34,11 +40,7 @@ export function useBilling(enabled: MaybeRefOrGetter<boolean> = true) {
     refetchOnWindowFocus: true,
   })
   const billing = computed(() => (hasBilling.value ? (query.data.value ?? null) : null))
-  /** The subscription while it grants a plan; an ended one is null. */
-  const active = computed(() => {
-    const subscription = billing.value?.subscription
-    return subscription && entitledStatuses.includes(subscription.status) ? subscription : null
-  })
+  const active = computed(() => activeSubscription(billing.value))
   return { query, billing, active }
 }
 

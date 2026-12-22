@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using SCalenderPlus.Application.Events;
@@ -10,6 +11,7 @@ using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Organizations;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.IntegrationTests.Infrastructure;
@@ -106,6 +108,13 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedInviteAsync("lions", "revocable");
         await SeedInviteAsync("lions", "acceptable");
         await SeedGroupAsync("other", (Actors.OtherTenant.Name, GroupRole.Owner));
+
+        // Organizations: "acme" with an owner, an admin and a member, paying for the group "acme"; its owner also
+        // bills "acme-new" (brought in by a case) and owns "doomed" (deleted by a case).
+        await SeedGroupAsync("acme", (Actors.GroupOwner.Name, GroupRole.Owner));
+        await SeedGroupAsync("acme-new", (Actors.GroupOwner.Name, GroupRole.Owner));
+        await SeedOrganizationAsync("acme", "acme", (Actors.GroupOwner.Name, OrganizationRole.Owner), (Actors.GroupAdmin.Name, OrganizationRole.Admin), (Actors.GroupMember.Name, OrganizationRole.Member));
+        await SeedOrganizationAsync("doomed", null, (Actors.GroupOwner.Name, OrganizationRole.Owner));
 
         // Calendars (#41, #42): "lions" (group calendar, default role defaults) with user grants for the editor and
         // free/busy actors; "lions-doomed" (deleted by a case); "other" (another tenant's calendar).
@@ -237,6 +246,29 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
 
         await db.SaveChangesAsync();
         Set("group:" + name, group.Id.ToString());
+    }
+
+    /// <summary>An organization and the group it pays for; resource <c>org:{name}</c>.</summary>
+    private async Task SeedOrganizationAsync(string name, string? group, params (string Actor, OrganizationRole Role)[] members)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        var now = SystemClock.Instance.GetCurrentInstant();
+        var organization = new Organization { Id = Guid.CreateVersion7(), Name = name, CreatedAt = now, UpdatedAt = now };
+        db.Organizations.Add(organization);
+        foreach (var (actor, role) in members)
+        {
+            db.OrganizationMembers.Add(new OrganizationMember { OrganizationId = organization.Id, UserId = Guid.Parse(Get("user:" + actor)), Role = role, JoinedAt = now });
+        }
+
+        if (group is not null)
+        {
+            var id = Guid.Parse(Get("group:" + group));
+            (await db.Groups.SingleAsync(g => g.Id == id)).OrganizationId = organization.Id;
+        }
+
+        await db.SaveChangesAsync();
+        Set("org:" + name, organization.Id.ToString());
     }
 
     private enum TwoFactorSeed

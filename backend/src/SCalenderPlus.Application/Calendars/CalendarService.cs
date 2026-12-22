@@ -102,7 +102,7 @@ public sealed class CalendarService(
 
             calendar.OwnerGroupId = groupId;
             calendar.RoleDefaults = request.RoleDefaults?.ApplyTo(GroupRoleDefaults.Default) ?? GroupRoleDefaults.Default;
-            subject = PlanSubject.Group(groupId, await db.Groups.AsNoTracking().Where(g => g.Id == groupId).Select(g => g.OwnerUserId)
+            subject = PlanSubject.Group(groupId, await db.Groups.AsNoTracking().Where(g => g.Id == groupId).Select(g => g.OrganizationId ?? g.OwnerUserId)
                 .SingleAsync(cancellationToken).ConfigureAwait(false));
         }
         else
@@ -351,22 +351,22 @@ internal static class CalendarAudit
             .Select(c => new
             {
                 c.Id,
-                Subject = c.OwnerUserId ?? db.Groups.Where(g => g.Id == c.OwnerGroupId).Select(g => (Guid?)g.OwnerUserId).FirstOrDefault(),
+                Subject = c.OwnerUserId ?? db.Groups.Where(g => g.Id == c.OwnerGroupId).Select(g => (Guid?)(g.OrganizationId ?? g.OwnerUserId)).FirstOrDefault(),
             })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return rows.Where(r => r.Subject is not null).ToDictionary(r => r.Id, r => r.Subject!.Value);
     }
 
-    /// <summary>The plan subject of limits on the calendar: the owning user, or the owning group with its billing owner.</summary>
+    /// <summary>The plan subject of limits on the calendar: the owning user, or the owning group with its billing owner or organization.</summary>
     public static async Task<PlanSubject> PlanSubjectAsync(IAppDbContext db, Calendar calendar, CancellationToken cancellationToken) =>
         calendar.OwnerGroupId is { } groupId
-            ? PlanSubject.Group(groupId, await db.Groups.AsNoTracking().Where(g => g.Id == groupId).Select(g => g.OwnerUserId).SingleAsync(cancellationToken).ConfigureAwait(false))
+            ? PlanSubject.Group(groupId, await db.Groups.AsNoTracking().Where(g => g.Id == groupId).Select(g => g.OrganizationId ?? g.OwnerUserId).SingleAsync(cancellationToken).ConfigureAwait(false))
             : PlanSubject.User(calendar.OwnerUserId!.Value);
 
-    /// <summary>The plan subject: the owning user, or the owning group's billing owner.</summary>
+    /// <summary>The plan subject: the owning user, or the owning group's billing owner or organization.</summary>
     public static async Task<Guid> BillingSubjectAsync(IAppDbContext db, Calendar calendar, CancellationToken cancellationToken) =>
         calendar.OwnerGroupId is { } groupId
-            ? await db.Groups.AsNoTracking().Where(g => g.Id == groupId).Select(g => g.OwnerUserId).SingleAsync(cancellationToken).ConfigureAwait(false)
+            ? await db.Groups.AsNoTracking().Where(g => g.Id == groupId).Select(g => g.OrganizationId ?? g.OwnerUserId).SingleAsync(cancellationToken).ConfigureAwait(false)
             : calendar.OwnerUserId!.Value;
 
     public sealed record CalendarState(string Name, string? Description, string Color, string DefaultTimeZone, string Owner, AclSettings AclRelevant, int? GrantCount);

@@ -108,7 +108,7 @@ public sealed class GroupService(
         if (after != before)
         {
             group.UpdatedAt = clock.Now();
-            audit.Record(GroupAuditActions.Updated, GroupAuditActions.ResourceType, group.Id.ToString(), before, after, group.OwnerUserId);
+            audit.Record(GroupAuditActions.Updated, GroupAuditActions.ResourceType, group.Id.ToString(), before, after, group.BillingSubjectId);
             await SaveAsync(cancellationToken).ConfigureAwait(false);
         }
 
@@ -124,7 +124,7 @@ public sealed class GroupService(
     /// </summary>
     public async Task DeleteAsync(Guid actorId, Guid groupId, Action<GroupView>? precondition = null, CancellationToken cancellationToken = default)
     {
-        var billingOwnerId = await db.InTransactionAsync(async ct =>
+        var billingSubjectId = await db.InTransactionAsync(async ct =>
         {
             var (group, _) = await LoadForAsync(actorId, groupId, GroupAction.Delete, precondition, ct).ConfigureAwait(false);
             await calendars.OnGroupDeletingAsync(groupId, ct).ConfigureAwait(false);
@@ -142,13 +142,13 @@ public sealed class GroupService(
                 group.Id.ToString(),
                 GroupAudit.State(group) with { MemberCount = members.Count },
                 null,
-                group.OwnerUserId);
+                group.BillingSubjectId);
             db.GroupMembers.RemoveRange(members);
             db.Groups.Remove(group);
             await SaveAsync(ct).ConfigureAwait(false);
-            return group.OwnerUserId;
+            return group.BillingSubjectId;
         }, cancellationToken).ConfigureAwait(false);
-        await enforcement.EnforceAsync(billingOwnerId, cancellationToken).ConfigureAwait(false); // there may be room for a frozen group now
+        await enforcement.EnforceAsync(billingSubjectId, cancellationToken).ConfigureAwait(false); // there may be room for a frozen group now
     }
 
     private async Task<(Group Group, GroupRole Role)> LoadForAsync(Guid actorId, Guid groupId, GroupAction action, Action<GroupView>? precondition, CancellationToken cancellationToken)

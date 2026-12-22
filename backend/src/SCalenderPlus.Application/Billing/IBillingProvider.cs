@@ -13,6 +13,9 @@ public interface IBillingProvider
     /// <summary>API keys and prices are set. Without them plans still resolve, but nobody can subscribe.</summary>
     bool IsConfigured { get; }
 
+    /// <summary>Subscriptions to <paramref name="plan"/> can be started: configured, with a monthly and a yearly price.</summary>
+    bool Sells(Plan plan);
+
     Task<string> CreateCustomerAsync(NewBillingCustomer customer, CancellationToken cancellationToken = default);
 
     /// <summary>A hosted checkout page for a new subscription.</summary>

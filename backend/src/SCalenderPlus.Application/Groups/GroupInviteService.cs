@@ -66,7 +66,7 @@ public sealed class GroupInviteService(
         }
 
         // A full group takes no new invites (plans.md: "no new invites"); joins are checked again.
-        await entitlements.EnsureCanAddGroupMemberAsync(group.Id, group.OwnerUserId, cancellationToken).ConfigureAwait(false);
+        await entitlements.EnsureCanAddGroupMemberAsync(group.Id, group.BillingSubjectId, cancellationToken).ConfigureAwait(false);
 
         if (!isLink && request.MaxUses is not null and not 1)
         {
@@ -108,7 +108,7 @@ public sealed class GroupInviteService(
             foreach (var old in previous)
             {
                 old.RevokedAt = now;
-                audit.Record(GroupAuditActions.InviteRevoked, GroupAuditActions.ResourceType, groupId.ToString(), InviteState(old), new { RevokedAt = now.ToDateTimeOffset(), ReplacedBy = invite.Id }, group.OwnerUserId);
+                audit.Record(GroupAuditActions.InviteRevoked, GroupAuditActions.ResourceType, groupId.ToString(), InviteState(old), new { RevokedAt = now.ToDateTimeOffset(), ReplacedBy = invite.Id }, group.BillingSubjectId);
             }
 
             var inviter = (await users.GetAsync([actorId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(actorId);
@@ -117,7 +117,7 @@ public sealed class GroupInviteService(
         }
 
         db.GroupInvites.Add(invite);
-        audit.Record(GroupAuditActions.InviteCreated, GroupAuditActions.ResourceType, groupId.ToString(), null, InviteState(invite), group.OwnerUserId);
+        audit.Record(GroupAuditActions.InviteCreated, GroupAuditActions.ResourceType, groupId.ToString(), null, InviteState(invite), group.BillingSubjectId);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return new CreatedInvite(invite, isLink ? emails.InviteLink(token) : null);
     }
@@ -164,7 +164,7 @@ public sealed class GroupInviteService(
             return;
         }
 
-        var billingOwner = await db.Groups.Where(g => g.Id == invite.GroupId).Select(g => g.OwnerUserId).SingleAsync(cancellationToken).ConfigureAwait(false);
+        var billingOwner = await db.Groups.Where(g => g.Id == invite.GroupId).Select(g => g.OrganizationId ?? g.OwnerUserId).SingleAsync(cancellationToken).ConfigureAwait(false);
         invite.RevokedAt = now;
         audit.Record(GroupAuditActions.InviteRevoked, GroupAuditActions.ResourceType, invite.GroupId.ToString(), InviteState(invite), new { RevokedAt = now.ToDateTimeOffset() }, billingOwner);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -284,7 +284,7 @@ public sealed class GroupInviteService(
                 throw GroupErrors.Frozen();
             }
 
-            await entitlements.EnsureCanAddGroupMemberAsync(group.Id, group.OwnerUserId, cancellationToken).ConfigureAwait(false);
+            await entitlements.EnsureCanAddGroupMemberAsync(group.Id, group.BillingSubjectId, cancellationToken).ConfigureAwait(false);
         }
 
         // Atomic use: parallel accepts of the last use cannot both succeed.
@@ -324,7 +324,7 @@ public sealed class GroupInviteService(
             group.Id.ToString(),
             null,
             new { UserId = userId, Role = GroupRoles.Format(invite.Role), InviteId = invite.Id, Via = invite.IsLink ? "link" : "email", Automatic = auto },
-            group.OwnerUserId);
+            group.BillingSubjectId);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }

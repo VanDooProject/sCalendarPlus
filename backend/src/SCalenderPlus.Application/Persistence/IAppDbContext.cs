@@ -3,6 +3,7 @@ using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Organizations;
 
 namespace SCalenderPlus.Application.Persistence;
 
@@ -43,6 +44,10 @@ public interface IAppDbContext
 
     /// <summary>Event permission overrides (<c>event_overrides</c>), changed only by the override use cases and the membership lifecycle.</summary>
     DbSet<EventOverrideEntry> EventOverrides { get; }
+
+    DbSet<Organization> Organizations { get; }
+
+    DbSet<OrganizationMember> OrganizationMembers { get; }
 
     /// <summary>Billing accounts at the payment provider (<c>billing_customers</c>).</summary>
     DbSet<BillingCustomer> BillingCustomers { get; }

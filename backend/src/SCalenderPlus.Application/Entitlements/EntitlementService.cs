@@ -15,7 +15,7 @@ namespace SCalenderPlus.Application.Entitlements;
 /// <see cref="Plan.SelfHost"/>; otherwise the billing owner's subscription (mirrored in <c>subscriptions</c>, never
 /// fetched from Stripe here); without one <see cref="PlanResolution"/>: <see cref="Plan.Pro"/> during the reverse
 /// trial of the billing owner's account (for a group's resources: of the older of account and group,
-/// <see cref="PlanSubject"/>), <see cref="Plan.Free"/> after it.
+/// <see cref="PlanSubject"/>), <see cref="Plan.Free"/> after it. Organizations have no trial.
 /// </summary>
 internal sealed class EntitlementService(
     IAppDbContext db,
@@ -51,9 +51,9 @@ internal sealed class EntitlementService(
         return PlanResolution.Resolve(provider, options, anchor, clock.GetCurrentInstant());
     }
 
-    /// <summary>The plan of the user's subscription; null without one that is paid or in dunning.</summary>
-    private Task<Plan?> PaidPlanAsync(Guid userId, CancellationToken cancellationToken) =>
-        db.Subscriptions.AsNoTracking().EntitledOf(BillingSubjectType.User, userId)
+    /// <summary>The plan of the user's or organization's subscription; null without one that is paid or in dunning.</summary>
+    private Task<Plan?> PaidPlanAsync(Guid subjectId, CancellationToken cancellationToken) =>
+        db.Subscriptions.AsNoTracking().EntitledOf(subjectId)
             .OrderByDescending(s => s.Plan).Select(s => (Plan?)s.Plan).FirstOrDefaultAsync(cancellationToken);
 
     public async Task EnsureCanCreateGroupAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -64,7 +64,7 @@ internal sealed class EntitlementService(
             return;
         }
 
-        var owned = await db.Groups.CountAsync(g => g.OwnerUserId == userId, cancellationToken).ConfigureAwait(false);
+        var owned = await db.Groups.BilledTo(userId).CountAsync(cancellationToken).ConfigureAwait(false);
         Throw(entitlements, PlanLimits.CheckAdd(PlanLimit.OwnedGroups, entitlements.Limits.OwnedGroups, owned));
     }
 
