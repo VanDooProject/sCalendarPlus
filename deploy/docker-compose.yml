@@ -92,6 +92,12 @@ services:
       Smtp__User: ${SMTP_USER:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__From: ${SMTP_FROM:-noreply@scalenderplus.localhost}
+      # Days until the daily cleanup removes data (0 = keep), docs/architecture/data-model.md §11.
+      Retention__AuditUserAgentDays: ${RETENTION_AUDIT_USER_AGENT_DAYS:-90}
+      Retention__AuditContentDays: ${RETENTION_AUDIT_CONTENT_DAYS:-90}
+      Retention__DeletedEventDays: ${RETENTION_DELETED_EVENT_DAYS:-90}
+      Retention__InviteDays: ${RETENTION_INVITE_DAYS:-30}
+      Retention__FailedJobDays: ${RETENTION_FAILED_JOB_DAYS:-14}
     depends_on:
       migrate:
         condition: service_completed_successfully
