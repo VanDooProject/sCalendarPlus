@@ -53,13 +53,14 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | API rate limit (bearer tokens; web app sessions exempt, see api.md) | 60 req/min | 600 req/min | 1,200 req/min per org | |
 | Booking pages with a simple form (per page: the name and 3 more fields of any type) | ✓ | ✓ | ✓ | Three of e.g. phone, address, email and free text cover most appointments; every guest sees the product. |
 | Complex booking forms: more fields, or fields that depend on an answer | ✗ | ✓ | ✓ | Businesses that route requests by form pay. |
+| File uploads in booking forms | ✗ | ✓ | ✓ | Storage costs money. |
 | Booking pages that store appointments only in a remote calendar | ✗ | ✓ | ✓ | Every request of a guest costs a request to another server. |
 | Attachments (later) | ✗ | 1 GB | 5 GB + 1 GB/seat | |
 | Admin console, org-wide audit export | ✗ | ✗ | ✓ | |
 | SSO (OIDC/SAML, later) | ✗ | ✗ | ✓ | |
 | Support | community | email, 2 business days | email, 1 business day | |
 
-All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), booking pages (`BookingFormFields`, `BookingFormFlows`, `RemoteBookingPages`) (calendars and overrides are wired when they land in M2). A DB table `plan_limits` may replace the configuration with billing.
+All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), booking pages (`BookingFormFields`, `BookingFormFlows`, `BookingFormFiles`, `RemoteBookingPages`) (calendars and overrides are wired when they land in M2). A DB table `plan_limits` may replace the configuration with billing.
 
 ## Upgrade triggers (where the paywall appears)
 

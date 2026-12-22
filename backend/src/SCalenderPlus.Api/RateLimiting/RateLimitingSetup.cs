@@ -19,7 +19,7 @@ namespace SCalenderPlus.Api.RateLimiting;
 /// IPv6 grouped by /64), fixed windows, on the anonymous auth endpoints.</item>
 /// <item><see cref="InviteCreate"/> and <see cref="InviteAccept"/> policies: per signed-in user, fixed windows
 /// (invite-email spam, invite-token guessing); <see cref="InvitePreview"/> per client IP (anonymous token guessing).</item>
-/// <item><see cref="BookingRead"/> and <see cref="BookingCreate"/> policies: per client IP on the public booking endpoints.</item>
+/// <item><see cref="BookingRead"/>, <see cref="BookingCreate"/> and <see cref="BookingUpload"/> policies: per client IP on the public booking endpoints.</item>
 /// <item><see cref="CalDav"/> policy: per client IP; syncing devices make bursts of requests, so it only stops abuse.</item>
 /// <item><see cref="ExternalFetch"/> policy: per signed-in user, fixed window, on the endpoints that fetch external calendars.</item>
 /// <item><see cref="Feed"/> policy: per feed token (the <c>{token}</c> route value, hashed, <c>u:</c>/<c>s:</c> for
@@ -41,6 +41,7 @@ public static class RateLimitingSetup
     public const string InvitePreview = "invite-preview";
     public const string BookingRead = "booking-read";
     public const string BookingCreate = "booking-create";
+    public const string BookingUpload = "booking-upload";
     public const string Feed = "feed";
     public const string CalDav = "caldav";
     public const string ExternalFetch = "external-fetch";
@@ -59,7 +60,7 @@ public static class RateLimitingSetup
             .Bind(configuration.GetSection(RateLimitingOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(
-                o => Valid(o.Auth) && Valid(o.SignUp) && Valid(o.Session) && Valid(o.InviteCreate) && Valid(o.InviteAccept) && Valid(o.InvitePreview) && Valid(o.BookingRead) && Valid(o.BookingCreate) && Valid(o.FeedPerClient) && Valid(o.CalDav) && Valid(o.ExternalFetch)
+                o => Valid(o.Auth) && Valid(o.SignUp) && Valid(o.Session) && Valid(o.InviteCreate) && Valid(o.InviteAccept) && Valid(o.InvitePreview) && Valid(o.BookingRead) && Valid(o.BookingCreate) && Valid(o.BookingUpload) && Valid(o.FeedPerClient) && Valid(o.CalDav) && Valid(o.ExternalFetch)
                     && o.Feed is { TokenLimit: >= 1, TokensPerPeriod: >= 1 } && o.Feed.ReplenishmentPeriod >= TimeSpan.FromSeconds(1) && o.Feed.ReplenishmentPeriod <= TimeSpan.FromDays(1),
                 "RateLimiting: every PermitLimit/TokenLimit must be ≥ 1 and every Window/ReplenishmentPeriod between 1 second and 1 day.")
             .ValidateOnStart();
@@ -77,6 +78,7 @@ public static class RateLimitingSetup
             options.AddPolicy(InvitePreview, context => FixedWindowPerClient(context, InvitePreview, settings.InvitePreview));
             options.AddPolicy(BookingRead, context => FixedWindowPerClient(context, BookingRead, settings.BookingRead));
             options.AddPolicy(BookingCreate, context => FixedWindowPerClient(context, BookingCreate, settings.BookingCreate));
+            options.AddPolicy(BookingUpload, context => FixedWindowPerClient(context, BookingUpload, settings.BookingUpload));
             options.AddPolicy(CalDav, context => FixedWindowPerClient(context, CalDav, settings.CalDav));
             options.AddPolicy(ExternalFetch, context => FixedWindowPerUser(context, ExternalFetch, settings.ExternalFetch));
             options.AddPolicy(Feed, context => BucketPerFeed(context, settings.Feed));

@@ -43,6 +43,9 @@ public sealed class PlanLimitOptions
     /// <summary>Fields of a booking form that are asked only after certain answers.</summary>
     public int? BookingFormFlows { get; set; }
 
+    /// <summary>Fields of a booking form that take files.</summary>
+    public int? BookingFormFiles { get; set; }
+
     /// <summary>Booking pages that store appointments only in a remote calendar.</summary>
     public int? RemoteBookingPages { get; set; }
 
@@ -54,6 +57,7 @@ public sealed class PlanLimitOptions
         IcsSubscriptions = IcsSubscriptions,
         BookingFormFields = BookingFormFields,
         BookingFormFlows = BookingFormFlows,
+        BookingFormFiles = BookingFormFiles,
         RemoteBookingPages = RemoteBookingPages,
         MinIcsSyncMinutes = MinIcsSyncMinutes,
     };
@@ -68,7 +72,7 @@ public sealed class PlansOptions
 {
     public const string SectionName = "Plans";
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, BookingFormFields = 3, BookingFormFlows = 0, RemoteBookingPages = 0 };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60, BookingFormFields = 3, BookingFormFlows = 0, BookingFormFiles = 0, RemoteBookingPages = 0 };
 
     public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60 };
 

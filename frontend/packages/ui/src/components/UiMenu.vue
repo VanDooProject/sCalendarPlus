@@ -26,8 +26,9 @@ const open = defineModel<boolean>('open', { default: false })
       <DropdownMenuContent
         :align="align"
         :side-offset="6"
+        :collision-padding="8"
         :data-testid="testid"
-        class="z-50 min-w-56 animate-scale-in rounded-xl border border-border bg-surface-raised p-1 text-on-surface shadow-overlay"
+        class="z-50 max-h-(--reka-dropdown-menu-content-available-height) min-w-56 animate-scale-in overflow-y-auto rounded-xl border border-border bg-surface-raised p-1 text-on-surface shadow-overlay"
       >
         <slot />
       </DropdownMenuContent>

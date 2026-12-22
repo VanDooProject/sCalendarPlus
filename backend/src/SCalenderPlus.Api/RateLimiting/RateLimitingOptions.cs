@@ -35,6 +35,10 @@ public sealed class RateLimitingOptions
     [Required]
     public WindowLimit BookingCreate { get; set; } = new() { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) };
 
+    /// <summary>Per client IP: files uploaded to booking forms (fixed window).</summary>
+    [Required]
+    public WindowLimit BookingUpload { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromMinutes(10) };
+
     /// <summary>
     /// Per signed-in user of a cookie session, all requests (sliding window): an abuse limit generous enough that
     /// normal use of the web app never reaches it (api.md §1: web sessions are exempt from plan limits).

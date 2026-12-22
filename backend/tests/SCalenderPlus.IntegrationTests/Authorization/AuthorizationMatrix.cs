@@ -57,6 +57,11 @@ public static class AuthorizationMatrix
             "/api/v1/public/booking-pages/{slug}/bookings",
             "Guests book without an account.",
             s => JsonContent.Create(new { start = s.Get("booking-slot:lions"), name = "Mia" })) with { RouteValues = LionsBookingSlug },
+        Anonymous(
+            "POST",
+            "/api/v1/public/booking-pages/{slug}/files",
+            "Guests upload files without an account; type, size and number are limited.",
+            _ => new MultipartFormDataContent { { new StringContent("plan"), "field" }, { new ByteArrayContent("%PDF-"u8.ToArray()), "file", "plan.pdf" } }) with { RouteValues = LionsBookingSlug },
         Anonymous("POST", "/api/v1/public/bookings/lookup", "Appointment link; the token is the credential.", s => JsonContent.Create(new { token = s.Get("booking-token:kept") })),
         Anonymous("POST", "/api/v1/public/bookings/cancel", "Appointment link; the token is the credential.", s => JsonContent.Create(new { token = s.Get("booking-token:cancelled-by-guest") })),
 
@@ -638,6 +643,17 @@ public static class AuthorizationMatrix
             .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
             .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
             .Expect(Actors.GroupOwner, HttpStatusCode.OK),
+        .. For("GET", "/api/v1/booking-pages/{id}/bookings/{bookingId}/files/{fileId}")
+            .WithRoute(s => new Dictionary<string, string>(LionsBooking(s, "kept"), StringComparer.Ordinal) { ["fileId"] = s.Get("booking-file:kept") })
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherTenant, HttpStatusCode.NotFound)
+            .Expect(Actors.NonMember, HttpStatusCode.NotFound)
+            .Expect(Actors.CalendarFreeBusy, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupViewer, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupMember, HttpStatusCode.Forbidden)
+            .Expect(Actors.CalendarEditor, HttpStatusCode.Forbidden)
+            .Expect(Actors.GroupAdmin, HttpStatusCode.OK)
+            .Expect(Actors.GroupOwner, HttpStatusCode.OK),
         .. For("PUT", "/api/v1/booking-pages/{id}/bookings/{bookingId}/customer")
             .WithRoute(s => LionsBooking(s, "kept"))
             .WithBody(_ => JsonContent.Create(new { customer = true }))
@@ -978,6 +994,7 @@ public static class AuthorizationMatrix
         timeZone = "Europe/Berlin",
         durationMinutes = 60,
         weeklyHours = Enum.GetValues<NodaTime.IsoDayOfWeek>().Where(d => d != NodaTime.IsoDayOfWeek.None).Select(d => new { day = d.ToString().ToLowerInvariant(), start = "00:00", end = "24:00" }),
+        fields = new[] { new { key = "plan", type = "file", label = "Plan" } },
     });
 
     private static Dictionary<string, string> Occurrence(MatrixScenario s, string series, string recurrenceId) =>

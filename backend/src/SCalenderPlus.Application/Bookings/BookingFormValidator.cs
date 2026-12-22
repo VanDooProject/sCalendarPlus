@@ -17,12 +17,15 @@ public static class BookingFormValidator
 {
     private const string RequiredMessage = "This field is required.";
     private const string VatIdMessage = "Use a VAT id with country prefix, like ATU12345678.";
+    internal const string UploadAgainMessage = "The upload is no longer available. Upload the file again.";
     private const int AddressPartMaxLength = 200;
 
     public static (BookingAnswers Answers, IReadOnlyDictionary<string, string> Errors) Validate(
         BookingForm form,
         IReadOnlyDictionary<string, JsonElement> answers,
-        string? defaultCountry)
+        string? defaultCountry,
+        IReadOnlyDictionary<string, BookingFile>? uploads = null,
+        int maxFiles = 0)
     {
         ArgumentNullException.ThrowIfNull(form);
         ArgumentNullException.ThrowIfNull(answers);
@@ -59,6 +62,16 @@ public static class BookingFormValidator
                 }
 
                 items.Add(new BookingAnswer(field.Key, field.Type, field.Label, ticked ? "true" : "false"));
+                continue;
+            }
+
+            if (field.Type == BookingFieldType.File)
+            {
+                if (Files(field, given, path, uploads, maxFiles, errors) is { Count: > 0 } files)
+                {
+                    items.Add(new BookingAnswer(field.Key, field.Type, field.Label, string.Join(", ", files.Select(f => f.Name)), Files: files));
+                }
+
                 continue;
             }
 
@@ -131,6 +144,38 @@ public static class BookingFormValidator
         {
             return null;
         }
+    }
+
+    /// <summary>The upload tokens of an answer; null when it is no list of texts.</summary>
+    internal static IReadOnlyList<string>? FileTokens(JsonElement given) => given.ValueKind switch
+    {
+        JsonValueKind.Undefined or JsonValueKind.Null => [],
+        JsonValueKind.Array when given.EnumerateArray().All(t => t.ValueKind == JsonValueKind.String) => [.. given.EnumerateArray().Select(t => t.GetString()!)],
+        _ => null,
+    };
+
+    private static List<BookingAnswerFile> Files(BookingField field, JsonElement given, string path, IReadOnlyDictionary<string, BookingFile>? uploads, int maxFiles, Dictionary<string, string> errors)
+    {
+        var tokens = FileTokens(given);
+        var files = (tokens ?? []).Select(t => uploads?.GetValueOrDefault(t)).ToList();
+        if (tokens is null)
+        {
+            errors[path] = "Use a list of upload tokens.";
+        }
+        else if (tokens.Count == 0 && field.Required)
+        {
+            errors[path] = RequiredMessage;
+        }
+        else if (tokens.Count > maxFiles)
+        {
+            errors[path] = $"At most {maxFiles} files.";
+        }
+        else if (files.Any(f => f is null || f.FieldKey != field.Key) || tokens.Distinct(StringComparer.Ordinal).Count() < tokens.Count)
+        {
+            errors[path] = UploadAgainMessage;
+        }
+
+        return errors.ContainsKey(path) ? [] : [.. files.Select(f => new BookingAnswerFile(f!.Id, f.Name, f.Size))];
     }
 
     private static (string? Value, string? Error) Normalize(BookingField field, string text, string? defaultCountry)

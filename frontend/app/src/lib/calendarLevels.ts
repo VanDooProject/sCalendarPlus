@@ -74,6 +74,7 @@ type Translate = (key: string, named?: Record<string, unknown>) => string
 const bookingLimits: Record<string, string> = {
   booking_form_fields: 'bookingPages.limits.fields',
   booking_form_flows: 'bookingPages.limits.flows',
+  booking_form_files: 'bookingPages.limits.files',
   remote_booking_pages: 'bookingPages.limits.remote',
 }
 

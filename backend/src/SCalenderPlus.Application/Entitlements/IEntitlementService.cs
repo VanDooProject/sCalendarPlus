@@ -38,6 +38,6 @@ public interface IEntitlementService
     /// <summary>Before a calendar of <paramref name="billingOwnerId"/>, whose calendars have <paramref name="subscriptions"/> now, subscribes to an external one: <see cref="PlanLimit.IcsSubscriptions"/>.</summary>
     Task EnsureCanAddIcsSubscriptionAsync(Guid billingOwnerId, int subscriptions, CancellationToken cancellationToken = default);
 
-    /// <summary>Before a booking page of a calendar of <paramref name="billingOwnerId"/> is created or changed: <see cref="PlanLimit.BookingFormFields"/>, <see cref="PlanLimit.BookingFormFlows"/> and <see cref="PlanLimit.RemoteBookingPages"/>.</summary>
+    /// <summary>Before a booking page of a calendar of <paramref name="billingOwnerId"/> is created or changed: <see cref="PlanLimit.BookingFormFields"/>, <see cref="PlanLimit.BookingFormFlows"/>, <see cref="PlanLimit.BookingFormFiles"/> and <see cref="PlanLimit.RemoteBookingPages"/>.</summary>
     Task EnsureCanSaveBookingPageAsync(Guid billingOwnerId, BookingPageUsage usage, CancellationToken cancellationToken = default);
 }

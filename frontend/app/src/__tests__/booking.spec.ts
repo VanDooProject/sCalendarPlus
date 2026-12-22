@@ -164,6 +164,47 @@ describe('flows and languages of the guest form', () => {
     expect(answers.map((a) => a.text)).toEqual(expect.arrayContaining(['Sponsoring', 'Acme']))
   })
 
+  it('uploads files while the form is filled in, and the host downloads them', async () => {
+    const plan = { key: 'plan', type: 'file', label: 'Plan', required: true, hidden: false }
+    mockBookings.pages[0]!.page = { ...mockBookingPage, fields: [plan] }
+    await mountApp('/book/first-call')
+    await pickFirstTime()
+    await type('booking-name', 'Gina Guest')
+    expect(text('booking-privacy')).toContain('Uploaded files are deleted 14 days after')
+    await submit('booking-form')
+    expect(text('booking-form')).toContain('This field is required.')
+
+    const pickFiles = async (...files: File[]) => {
+      const input = byTestId('booking-plan') as HTMLInputElement
+      Object.defineProperty(input, 'files', { value: files, configurable: true })
+      Object.defineProperty(input, 'value', { value: '', writable: true, configurable: true })
+      input.dispatchEvent(new Event('change'))
+      await until(() => !input.disabled)
+    }
+    const pdf = (name: string, size = 10) =>
+      new File([new Uint8Array(size)], name, { type: 'application/pdf' })
+    await pickFiles(pdf('a.pdf'), new File(['x'], 'b.exe'), pdf('big.pdf', 5 * 1024 * 1024 + 1))
+    // The test environment loses the names of uploaded files.
+    expect(byTestId('booking-plan-files').children).toHaveLength(1)
+    expect(text('booking-form')).toContain('b.exe is not a PDF, JPEG, PNG or WebP file.')
+    expect(text('booking-form')).toContain('big.pdf is larger than 5 MB.')
+    await pickFiles(pdf('c.pdf'))
+    await click('booking-plan-remove-0')
+    await submit('booking-form')
+    const { booking } = mockBookings.bookings.at(-1)!
+    expect(mockBookings.uploads).toHaveLength(2)
+    expect(booking.answers[0]!.files!.map((f) => f.id)).toEqual([mockBookings.uploads[1]!.token])
+
+    resetMockAuth({ signedIn: true })
+    booking.answers[0]!.files!.push({ id: 'old', name: 'old.pdf', size: 1, available: false })
+    await mountApp(`${pagePath}/appointments`)
+    await until(() => queryTestId('booking-file') !== null)
+    expect(byTestId('booking-file').getAttribute('href')).toBe(
+      `/api/v1${pagePath.replace('booking', 'booking-pages')}/bookings/${booking.id}/files/${booking.answers[0]!.files![0]!.id}`,
+    )
+    expect(text('booking-list')).toContain('old.pdf · deleted')
+  })
+
   it('speaks the language of the guest', async () => {
     await mountApp('/book/first-call', { locale: 'de' })
     expect(heading()).toBe('Erstgespräch')

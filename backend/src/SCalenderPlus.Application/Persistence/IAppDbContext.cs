@@ -54,6 +54,10 @@ public interface IAppDbContext
 
     /// <summary>Appointments with the guests' answers (<c>bookings</c>).</summary>
     DbSet<Booking> Bookings { get; }
+
+    /// <summary>Files guests uploaded (<c>booking_files</c>); the content is in the object storage.</summary>
+    DbSet<BookingFile> BookingFiles { get; }
+
     /// <summary>Anonymous share links of calendars (<c>share_links</c>): only the hash of the secret is stored.</summary>
     DbSet<ShareLink> ShareLinks { get; }
 

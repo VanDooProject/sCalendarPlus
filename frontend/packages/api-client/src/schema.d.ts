@@ -1088,6 +1088,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/booking-pages/{id}/bookings/{bookingId}/files/{fileId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Download a file a guest uploaded (manage)
+     * @description Deleted by age, or unknown: 404 not_found. The file storage does not answer: 503 service_unavailable. Files are not scanned for malware.
+     */
+    get: operations['DownloadBookingFile']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/public/booking-pages/{slug}': {
     parameters: {
       query?: never
@@ -1142,6 +1162,26 @@ export interface paths {
      * @description Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. Too many appointments from one network address within 24 hours: 429 rate_limited. A remote-only page whose calendar does not answer: 503 service_unavailable, nothing is booked. The response has the link to view and cancel the appointment, also when no mail is sent.
      */
     post: operations['CreateBooking']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/booking-pages/{slug}/files': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Upload a file for a form field before booking (no sign-in)
+     * @description PDF, JPEG, PNG or WebP, told by the content. The answer to the field is a list of the returned tokens; one that is not used within two hours is deleted. Unknown field, too large or another type: 400 validation_failed with errors.field or errors.file. Too many: 429 rate_limited. The file storage does not answer: 503 service_unavailable.
+     */
+    post: operations['UploadBookingFile']
     delete?: never
     options?: never
     head?: never
@@ -1533,12 +1573,21 @@ export interface components {
       company: null | string
       vatId: null | string
     }
+    BookingAnswerFileResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      /** Format: int32 */
+      size: number
+      available: boolean
+    }
     BookingAnswerResponse: {
       key: string
       type: string
       label: string
       text: string
       address: null | components['schemas']['BookingAddressResponse']
+      files: null | components['schemas']['BookingAnswerFileResponse'][]
     }
     BookingConditionEntry: {
       field: string
@@ -1573,6 +1622,15 @@ export interface components {
       label?: null | string
       help?: null | string
       patternMessage?: null | string
+    }
+    BookingFileLimitsResponse: {
+      /** Format: int32 */
+      maxCount: number
+      /** Format: int32 */
+      maxBytes: number
+      types: string[]
+      /** Format: int32 */
+      days: number
     }
     BookingListResponse: {
       items: components['schemas']['BookingResponse'][]
@@ -1632,6 +1690,7 @@ export interface components {
       remoteOnly: boolean
       /** Format: uuid */
       remoteCalendarId: null | string
+      files: null | components['schemas']['BookingFileLimitsResponse']
       weeklyHours: components['schemas']['WeeklyHoursEntry'][]
       dateHours: components['schemas']['DateHoursEntry'][]
       fields: components['schemas']['BookingFieldEntry'][]
@@ -2284,6 +2343,8 @@ export interface components {
       /** Format: int32 */
       count: number
     }
+    /** Format: binary */
+    IFormFile: string
     InviteListResponse: {
       items: components['schemas']['InviteResponse'][]
       nextCursor: null | string
@@ -2446,6 +2507,7 @@ export interface components {
       lastDate: string
       defaultCountry: null | string
       privacy: components['schemas']['BookingPrivacyResponse']
+      files: null | components['schemas']['BookingFileLimitsResponse']
       fields: components['schemas']['BookingFieldEntry'][]
     }
     PutCalendarPrefsRequest: {
@@ -2572,6 +2634,8 @@ export interface components {
       categories?: null | string[]
       recurrence?: null | components['schemas']['EventRecurrenceRequest']
     }
+    /** Format: binary */
+    Stream: string
     TransferBillingRequest: {
       /** Format: uuid */
       userId: string
@@ -2649,6 +2713,12 @@ export interface components {
       locale?: null | string
       timeZone?: null | string
       weekStart?: null | string
+    }
+    UploadedBookingFileResponse: {
+      token: string
+      name: string
+      /** Format: int32 */
+      size: number
     }
     WeeklyHoursEntry: {
       day: string
@@ -5180,6 +5250,39 @@ export interface operations {
       }
     }
   }
+  DownloadBookingFile: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        bookingId: string
+        fileId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/octet-stream': components['schemas']['Stream']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
   GetPublicBookingPage: {
     parameters: {
       query?: never
@@ -5267,6 +5370,45 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CreatedBookingResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UploadBookingFile: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          field: string
+        } & {
+          file: components['schemas']['IFormFile']
+        }
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UploadedBookingFileResponse']
         }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */

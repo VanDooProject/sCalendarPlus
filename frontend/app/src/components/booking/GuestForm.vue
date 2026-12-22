@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { nextTick, provide, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   BookingSlotResponse,
@@ -17,6 +17,7 @@ import {
   type AnswerErrors,
   type AnswerValues,
 } from '@/lib/bookingAnswers'
+import { defaultFileLimits, fileUploads, uploadBookingFile } from '@/lib/bookingFiles'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import AnswerFields from './AnswerFields.vue'
 import PrivacyNotice from './PrivacyNotice.vue'
@@ -32,6 +33,11 @@ const emit = defineEmits<{ booked: [result: CreatedBookingResponse]; taken: [] }
 const name = defineModel<string>('name', { required: true })
 const values = defineModel<AnswerValues>('values', { required: true })
 const { t, locale } = useI18n()
+
+provide(fileUploads, {
+  limits: () => props.page.files ?? defaultFileLimits,
+  upload: (field, file) => uploadBookingFile(props.page.slug, field, file),
+})
 
 const form = ref<HTMLFormElement>()
 const errors = ref<AnswerErrors>({})
@@ -103,7 +109,7 @@ async function submit() {
       :default-country="page.defaultCountry"
       testid="booking"
     />
-    <PrivacyNotice :privacy="page.privacy" />
+    <PrivacyNotice :privacy="page.privacy" :file-days="page.files?.days" />
     <UiButton type="submit" size="lg" block :loading="pending" data-testid="booking-submit">
       {{ t('booking.submit') }}
     </UiButton>

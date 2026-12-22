@@ -8,6 +8,7 @@ using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Storage;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Infrastructure.Auditing;
@@ -17,6 +18,7 @@ using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.Infrastructure.Net;
 using SCalenderPlus.Infrastructure.Persistence;
 using SCalenderPlus.Infrastructure.Security;
+using SCalenderPlus.Infrastructure.Storage;
 
 namespace SCalenderPlus.Infrastructure;
 
@@ -34,6 +36,9 @@ public static class DependencyInjection
         services.AddSingleton<ICalendarFetcher, CalendarFetcher>();
         services.AddSingleton<IDavTransport, DavTransport>();
         services.AddSingleton<ICredentialProtector, CredentialProtector>();
+        services.AddOptions<S3Options>().Bind(configuration.GetSection(S3Options.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton<IFileStorage, S3Storage>();
+        services.AddSingleton<IFileCipher, FileCipher>();
         services.TryAddScoped<IActorContext, SystemActorContext>(); // the api registers the HTTP request's actor
 
         return services;

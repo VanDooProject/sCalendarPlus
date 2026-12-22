@@ -21,6 +21,15 @@ x-backend-env: &backend-env
   Booking__GuestDataDays: ${BOOKING_GUEST_DATA_DAYS:-90}
   Booking__IpDays: ${BOOKING_IP_DAYS:-90}
   Booking__MaxPerIpPerDay: ${BOOKING_MAX_PER_IP_PER_DAY:-20}
+  Booking__Files__MaxMegabytes: ${BOOKING_FILES_MAX_MEGABYTES:-5}
+  Booking__Files__MaxCount: ${BOOKING_FILES_MAX_COUNT:-3}
+  Booking__Files__Days: ${BOOKING_FILES_DAYS:-14}
+  # File storage (S3-compatible) for files in booking forms; no bucket = no file fields.
+  Storage__S3__Endpoint: ${S3_ENDPOINT:-}
+  Storage__S3__Region: ${S3_REGION:-us-east-1}
+  Storage__S3__Bucket: ${S3_BUCKET:-}
+  Storage__S3__AccessKey: ${S3_ACCESS_KEY:-}
+  Storage__S3__SecretKey: ${S3_SECRET_KEY:-}
   Logging__Console__FormatterName: json
 
 x-hardening: &hardening

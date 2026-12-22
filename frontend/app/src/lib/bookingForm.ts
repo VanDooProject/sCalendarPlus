@@ -1,3 +1,4 @@
+import type { InjectionKey, Ref } from 'vue'
 import type { BookingFieldEntry, BookingPageResponse } from '@scalenderplus/api-client'
 import type { Locale } from '@/i18n'
 import { toPattern } from './bookingAnswers'
@@ -26,8 +27,12 @@ export const fieldTypes = [
   'select',
   'checkbox',
   'vat_id',
+  'file',
 ] as const
 export type FieldType = (typeof fieldTypes)[number]
+
+/** Whether the page can take files; without it their type is not offered. */
+export const canTakeFiles = Symbol('canTakeFiles') as InjectionKey<Ref<boolean>>
 
 export interface OptionDraft {
   id: number

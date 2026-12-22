@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, inject, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   ArrowDown,
@@ -25,6 +25,7 @@ import {
 } from '@scalenderplus/ui'
 import type { Locale } from '@/i18n'
 import {
+  canTakeFiles,
   conditionError,
   conditionSources,
   fieldTypes,
@@ -75,8 +76,11 @@ const labelError = computed(() => (props.active === props.language ? error('labe
 const placeholder = (member: 'label' | 'help' | 'patternMessage') =>
   props.active === props.language ? '' : mainText(field.value[member], props.language)
 
+const files = inject(canTakeFiles, null)
 const types = computed(() =>
-  fieldTypes.map((value) => ({ value, label: t(`bookingPages.fields.types.${value}`) })),
+  fieldTypes
+    .filter((type) => type !== 'file' || files?.value || field.value.type === 'file')
+    .map((value) => ({ value, label: t(`bookingPages.fields.types.${value}`) })),
 )
 function changeType(type: FieldType) {
   const options =
@@ -124,8 +128,8 @@ const unreachable = computed(() => {
 const wrong = computed(
   () =>
     !!flowError.value ||
-    ['label', 'options', 'showIf', 'minLength', 'maxLength', 'pattern', 'min', 'max'].some((m) =>
-      error(m),
+    ['label', 'options', 'showIf', 'minLength', 'maxLength', 'pattern', 'min', 'max', 'type'].some(
+      (m) => error(m),
     ),
 )
 const indent = computed(() => Math.min(flowDepth(props.fields, field.value), 3))
@@ -264,7 +268,7 @@ const indent = computed(() => Math.min(flowDepth(props.fields, field.value), 3))
             @update:model-value="write('label', $event ?? '')"
           />
         </UiField>
-        <UiField :label="t('bookingPages.fields.type')">
+        <UiField :label="t('bookingPages.fields.type')" :errors="error('type')">
           <UiNativeSelect
             :model-value="field.type"
             :options="types"
@@ -317,6 +321,9 @@ const indent = computed(() => Math.min(flowDepth(props.fields, field.value), 3))
           />
         </UiField>
       </div>
+      <p v-if="field.type === 'file'" class="text-sm text-on-surface-muted">
+        {{ t(files ? 'bookingPages.fields.fileHint' : 'bookingPages.fields.fileOff') }}
+      </p>
       <div v-if="field.type === 'text'" class="grid gap-4 sm:grid-cols-2">
         <UiField
           :label="t('bookingPages.fields.pattern')"

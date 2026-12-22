@@ -38,6 +38,9 @@ public enum PlanLimit
     /// <summary>Fields of a booking page that are asked only after certain answers.</summary>
     BookingFormFlows,
 
+    /// <summary>Fields of a booking page that take files.</summary>
+    BookingFormFiles,
+
     /// <summary>Booking pages that store appointments only in a remote calendar, per calendar plan subject.</summary>
     RemoteBookingPages,
 }
@@ -53,6 +56,8 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
     public int? BookingFormFields { get; init; }
 
     public int? BookingFormFlows { get; init; }
+
+    public int? BookingFormFiles { get; init; }
 
     public int? RemoteBookingPages { get; init; }
 
@@ -71,6 +76,7 @@ public sealed record PlanLimitValues(int? OwnedCalendars, int? OwnedGroups, int?
         PlanLimit.IcsSubscriptions => IcsSubscriptions,
         PlanLimit.BookingFormFields => BookingFormFields,
         PlanLimit.BookingFormFlows => BookingFormFlows,
+        PlanLimit.BookingFormFiles => BookingFormFiles,
         PlanLimit.RemoteBookingPages => RemoteBookingPages,
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };
@@ -95,14 +101,14 @@ public sealed record OverrideUsage(int ActiveEventsWithOverrides, bool EventIsAc
 
 /// <summary>How saving a booking page affects the plan usage; the counts before are 0 for a new page.</summary>
 /// <param name="OtherRemotePages">Other pages of the plan subject that store appointments only in a remote calendar.</param>
-public sealed record BookingPageUsage(int FieldsBefore, int Fields, int FlowsBefore, int Flows, bool RemoteBefore, bool Remote, int OtherRemotePages);
+public sealed record BookingPageUsage(int FieldsBefore, int Fields, int FlowsBefore, int Flows, bool RemoteBefore, bool Remote, int OtherRemotePages, int FilesBefore = 0, int Files = 0);
 
 /// <summary>Pure plan-limit rules (docs/product/plans.md): what counts, and when a change exceeds a limit.</summary>
 public static class PlanLimits
 {
     public static IReadOnlyList<PlanLimit> All { get; } =
         [PlanLimit.OwnedCalendars, PlanLimit.OwnedGroups, PlanLimit.MembersPerGroup, PlanLimit.EventsWithOverrides, PlanLimit.OverridesPerEvent, PlanLimit.IcsSubscriptions,
-            PlanLimit.BookingFormFields, PlanLimit.BookingFormFlows, PlanLimit.RemoteBookingPages];
+            PlanLimit.BookingFormFields, PlanLimit.BookingFormFlows, PlanLimit.BookingFormFiles, PlanLimit.RemoteBookingPages];
 
     /// <summary>The stable API key of a limit (snake case, e.g. <c>events_with_overrides</c>).</summary>
     public static string Key(PlanLimit limit) => limit switch
@@ -115,6 +121,7 @@ public static class PlanLimits
         PlanLimit.IcsSubscriptions => "ics_subscriptions",
         PlanLimit.BookingFormFields => "booking_form_fields",
         PlanLimit.BookingFormFlows => "booking_form_flows",
+        PlanLimit.BookingFormFiles => "booking_form_files",
         PlanLimit.RemoteBookingPages => "remote_booking_pages",
         _ => throw new ArgumentOutOfRangeException(nameof(limit), limit, "Unknown plan limit."),
     };
@@ -139,6 +146,7 @@ public static class PlanLimits
         ArgumentNullException.ThrowIfNull(limits);
         ArgumentNullException.ThrowIfNull(usage);
         return CheckAdd(PlanLimit.BookingFormFlows, limits.BookingFormFlows, usage.FlowsBefore, usage.Flows - usage.FlowsBefore)
+            ?? CheckAdd(PlanLimit.BookingFormFiles, limits.BookingFormFiles, usage.FilesBefore, usage.Files - usage.FilesBefore)
             ?? CheckAdd(PlanLimit.BookingFormFields, limits.BookingFormFields, usage.FieldsBefore, usage.Fields - usage.FieldsBefore)
             ?? CheckAdd(PlanLimit.RemoteBookingPages, limits.RemoteBookingPages, usage.OtherRemotePages, usage.Remote && !usage.RemoteBefore ? 1 : 0);
     }

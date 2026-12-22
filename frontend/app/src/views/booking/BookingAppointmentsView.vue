@@ -11,6 +11,7 @@ import FormAlert from '@/components/FormAlert.vue'
 import { bookingKeys, useBookings } from '@/composables/booking'
 import { useCurrentBookingPage } from '@/composables/currentBookingPage'
 import { useSession } from '@/composables/session'
+import { fileSize } from '@/lib/bookingFiles'
 import { call } from '@/lib/apiError'
 import { countryName } from '@/lib/countries'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
@@ -237,8 +238,29 @@ async function removeGuest() {
           <div v-for="answer in booking.answers" :key="answer.key" class="min-w-0">
             <dt class="text-on-surface-muted">{{ answer.label }}</dt>
             <dd class="break-words whitespace-pre-line">
+              <ul v-if="answer.files" class="flex flex-col gap-1">
+                <li v-for="file in answer.files" :key="file.id">
+                  <a
+                    v-if="file.available"
+                    :href="`/api/v1/booking-pages/${page.id}/bookings/${booking.id}/files/${file.id}`"
+                    :download="file.name"
+                    class="font-medium text-primary underline-offset-2 hover:underline"
+                    data-testid="booking-file"
+                    >{{ file.name }}</a
+                  >
+                  <template v-else>{{ file.name }}</template>
+                  <span class="text-on-surface-muted">
+                    ·
+                    {{
+                      file.available
+                        ? fileSize(file.size, locale)
+                        : t('bookingPages.appointments.fileDeleted')
+                    }}</span
+                  >
+                </li>
+              </ul>
               <a
-                v-if="link(answer)"
+                v-else-if="link(answer)"
                 :href="link(answer)!"
                 rel="noopener noreferrer nofollow"
                 :target="answer.type === 'url' ? '_blank' : undefined"

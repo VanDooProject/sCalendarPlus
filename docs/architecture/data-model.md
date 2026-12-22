@@ -189,13 +189,14 @@ Unique `(event_id, recurrence_id)` as a **deferrable** constraint `uq_event_exce
 
 FK `event_id → events` (cascade; events are soft-deleted, their overrides stay for a restore). CHECK `ck_event_overrides_principal`: users and groups have an id (groups also `min_role`), `anonymous`/`everyone` neither. Unique `(event_id, principal_type, principal_id, min_role)` (NULLS NOT DISTINCT); index `(principal_type, principal_id) WHERE principal_type IN (0,1)` to find "events shared with me" and the entries of a removed member or deleted group. Written only by `EventOverrideService` (replace) and the permission lifecycle (revocations, group deletion); `events.has_overrides` is kept in step in the same transaction.
 
-### `booking_pages`, `booking_page_busy_calendars`, `bookings`
+### `booking_pages`, `booking_page_busy_calendars`, `bookings`, `booking_files`
 
 See [booking.md](booking.md).
 
 - `booking_pages`: `id, calendar_id FK → calendars (cascade), slug unique (≤ 60), title, description, location, language, translations jsonb, active, time_zone, duration_minutes, slot_interval_minutes, buffer_before_minutes, buffer_after_minutes, min_notice_minutes, max_days_ahead, max_per_day null, all_day_events_block, details_in_event, name_in_event, guest_data_days, controller null, privacy_url null, default_country null, remote_only, remote_link_id null FK → caldav_links (set null), hours jsonb (weekly ranges by ISO weekday, ranges by date), form jsonb (fields), created_by (no FK, tombstone), created_at, updated_at, xmin` — index `(calendar_id)`.
 - `booking_page_busy_calendars`: `page_id FK (cascade), calendar_id FK (cascade), added_by` — PK `(page_id, calendar_id)`; read with the permissions of `added_by`.
 - `bookings`: `id, page_id FK (cascade), event_id null unique FK → events (set null), start_utc, end_utc, buffer_before_minutes, buffer_after_minutes, name, email null, answers jsonb (with label and type), locale, time_zone, token_hash bytea unique, customer, customer_ended_at null, client_ip null, remote_link_id null FK → caldav_links (set null), remote_href null, remote_confirmed_at null, created_at, cancelled_at null, cancelled_by smallint null (guest, host), xmin` — indexes `(page_id, id)`, `(end_utc)` without customers, `(client_ip, created_at)`. The event is authoritative for time and existence. With `remote_href` the event is only in a remote calendar and a check constraint keeps `event_id`, `name` and `email` empty (booking.md §6). Deleting a page deletes its bookings with the answers, the events stay without the guests' data. Deletion by age: booking.md §5.
+- `booking_files`: `id, page_id null FK (set null), booking_id null FK → bookings (set null), field_key, name, content_type, size, protected_key, token_hash bytea, created_at, expires_at null` — the content is in the file storage under `booking/{id}`, encrypted. A row without page, or without booking after `expires_at`, is due: the worker deletes the object, then the row.
 
 ### `event_attendees` (v1)
 

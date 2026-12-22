@@ -24,8 +24,9 @@ namespace SCalenderPlus.Application.Bookings;
 /// <param name="ClientIp">The guest's network address, stored against spam.</param>
 public sealed record NewBooking(Instant Start, string Name, IReadOnlyDictionary<string, JsonElement> Answers, string? Locale = null, string? TimeZone = null, string? ClientIp = null);
 
+/// <param name="Files">The files of the answers that still exist (managers' list only).</param>
 /// <summary>An appointment at its current time (<see cref="Start"/> follows the event when the host moves it).</summary>
-public sealed record BookingView(Booking Booking, BookingPage Page, Instant Start, Instant End, bool Cancelled, RemoteState? Remote = null);
+public sealed record BookingView(Booking Booking, BookingPage Page, Instant Start, Instant End, bool Cancelled, RemoteState? Remote = null, IReadOnlySet<Guid>? Files = null);
 
 /// <summary>What is known about an appointment that is stored only in a remote calendar.</summary>
 public enum RemoteState
@@ -52,6 +53,7 @@ public sealed class BookingService(
     IAppDbContext db,
     BookingPageService pages,
     RemoteBookings remote,
+    BookingFiles files,
     EventQueryService events,
     EventWriter writer,
     BookingEmails emails,
@@ -67,6 +69,17 @@ public sealed class BookingService(
     /// <summary>An active page; <c>404</c> otherwise, also while its calendar is frozen.</summary>
     public async Task<BookingPage> PublicPageAsync(string slug, CancellationToken cancellationToken = default) =>
         (await ActiveAsync(slug, cancellationToken).ConfigureAwait(false)).Page;
+
+    /// <summary>Stores a guest's file until the booking that names its token.</summary>
+    public async Task<UploadedBookingFile> UploadAsync(string slug, string? field, string? name, byte[] content, CancellationToken cancellationToken = default) =>
+        await files.UploadAsync(await PublicPageAsync(slug, cancellationToken).ConfigureAwait(false), field, name, content, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>A file of an appointment (managers).</summary>
+    public async Task<BookingFileContent> FileAsync(Guid actorId, Guid pageId, Guid bookingId, Guid fileId, CancellationToken cancellationToken = default)
+    {
+        await pages.LoadAsync(actorId, pageId, forUpdate: false, cancellationToken).ConfigureAwait(false);
+        return await files.DownloadAsync(pageId, bookingId, fileId, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>The free slots starting on <paramref name="from"/> … <paramref name="to"/> (inclusive, in the page's zone).</summary>
     public async Task<(BookingPage Page, IReadOnlyList<BookingSlot> Slots)> SlotsAsync(string slug, LocalDate from, LocalDate to, CancellationToken cancellationToken = default)
@@ -88,7 +101,12 @@ public sealed class BookingService(
         ArgumentNullException.ThrowIfNull(request);
         var (page, calendar) = await ActiveAsync(slug, cancellationToken).ConfigureAwait(false);
 
-        var (answers, errors) = BookingFormValidator.Validate(page.Form, request.Answers, page.DefaultCountry);
+        var (answers, errors) = BookingFormValidator.Validate(
+            files.Usable(page.Form),
+            request.Answers,
+            page.DefaultCountry,
+            await files.PendingAsync(page, request.Answers, cancellationToken).ConfigureAwait(false),
+            files.Limits.MaxCount);
         var name = request.Name?.Trim() ?? string.Empty;
         if (name.Length is 0 or > Booking.NameMaxLength || name.Any(char.IsControl))
         {
@@ -134,6 +152,7 @@ public sealed class BookingService(
             }
 
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            await files.ClaimAsync(booking, ct).ConfigureAwait(false);
             return new CreatedBooking(new BookingView(booking, page, slot.Start, slot.End, false), token, emails.AppointmentLink(token));
         }, cancellationToken).ConfigureAwait(false);
     }
@@ -320,7 +339,9 @@ public sealed class BookingService(
         }
 
         var rows = await query.OrderByDescending(b => b.Id).Take(request.Limit + 1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return request.ToPage(await ViewsAsync(rows, page, cancellationToken).ConfigureAwait(false), v => v.Booking.Id);
+        var existing = await files.ExistingAsync(rows, cancellationToken).ConfigureAwait(false);
+        var views = await ViewsAsync(rows, page, cancellationToken).ConfigureAwait(false);
+        return request.ToPage([.. views.Select(v => v with { Files = existing })], v => v.Booking.Id);
     }
 
     private async Task<(BookingPage Page, Calendar Calendar)> ActiveAsync(string slug, CancellationToken cancellationToken)

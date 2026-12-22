@@ -48,6 +48,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<BookingBusyCalendar> BookingBusyCalendars => Set<BookingBusyCalendar>();
 
     public DbSet<Booking> Bookings => Set<Booking>();
+
+    public DbSet<BookingFile> BookingFiles => Set<BookingFile>();
     public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
 
     public DbSet<FeedToken> FeedTokens => Set<FeedToken>();

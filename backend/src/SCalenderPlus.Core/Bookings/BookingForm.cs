@@ -23,6 +23,9 @@ public enum BookingFieldType
 
     /// <summary>A VAT id with country prefix, without an address (<see cref="BillingAddress"/> has its own).</summary>
     VatId,
+
+    /// <summary>Uploaded files, answered with the tokens of the uploads (<see cref="BookingFile"/>).</summary>
+    File,
 }
 
 /// <summary>API and storage names of <see cref="BookingFieldType"/>.</summary>
@@ -42,6 +45,7 @@ public static class BookingFieldTypes
         [BookingFieldType.Select] = "select",
         [BookingFieldType.Checkbox] = "checkbox",
         [BookingFieldType.VatId] = "vat_id",
+        [BookingFieldType.File] = "file",
     };
 
     private static readonly Dictionary<string, BookingFieldType> _types = _names.ToDictionary(n => n.Value, n => n.Key, StringComparer.Ordinal);
@@ -176,8 +180,11 @@ public sealed record BookingAddress(
 /// <summary>
 /// An answer with the field's type and label at booking time, so later changes of the form don't affect it.
 /// </summary>
-/// <param name="Text">The normalized value: phone in E.164, date ISO, checkbox <c>true</c>/<c>false</c>, addresses as lines.</param>
-public sealed record BookingAnswer(string Key, BookingFieldType Type, string Label, string Text, BookingAddress? Address = null);
+/// <param name="Text">The normalized value: phone in E.164, date ISO, checkbox <c>true</c>/<c>false</c>, addresses as lines, files by name.</param>
+public sealed record BookingAnswer(string Key, BookingFieldType Type, string Label, string Text, BookingAddress? Address = null, IReadOnlyList<BookingAnswerFile>? Files = null);
+
+/// <summary>An uploaded file of an answer; <paramref name="Id"/> is that of its <see cref="BookingFile"/>, which may be deleted already.</summary>
+public sealed record BookingAnswerFile(Guid Id, string Name, int Size);
 
 public sealed record BookingAnswers(IReadOnlyList<BookingAnswer> Items)
 {

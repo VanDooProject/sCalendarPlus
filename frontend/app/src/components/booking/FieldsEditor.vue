@@ -34,7 +34,7 @@ const allOpen = computed(() => model.value.every((f) => open.value.includes(f.id
 
 /** Types that ask for exactly one thing get their name as label, in every language. */
 const labelOf = (type: FieldType) =>
-  ['email', 'phone', 'address', 'billing_address'].includes(type)
+  ['email', 'phone', 'address', 'billing_address', 'vat_id'].includes(type)
     ? makeTexts((l) => t(`bookingPages.fields.types.${type}`, {}, { locale: l }))
     : emptyTexts()
 async function add(type: FieldType, source?: FieldDraft, option?: number) {

@@ -13,6 +13,7 @@ using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Storage;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
@@ -79,7 +80,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _api = new HostFactory<ApiProgram>(TestSettings.For(await postgres.CreateDatabaseAsync(), autoMigrate: true));
+        _api = new HostFactory<ApiProgram>(TestSettings.For(await postgres.CreateDatabaseAsync(), autoMigrate: true), s => s.AddSingleton<IFileStorage, MemoryStorage>());
         using var _ = _api.CreateClient(); // start the host: migrations run before it serves
         await SeedAsync();
     }
@@ -186,7 +187,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
     /// <summary>
     /// A booking page of a seeded calendar, open around the clock, with one appointment per name: resources
     /// <c>booking-page:{calendar}{suffix}</c>, <c>booking-slug:…</c>, <c>booking-slot:…</c> (a time that stays free),
-    /// <c>booking:{name}</c> and <c>booking-token:{name}</c>.
+    /// <c>booking:{name}</c>, <c>booking-token:{name}</c> and <c>booking-file:{name}</c>.
     /// </summary>
     private async Task SeedBookingPageAsync(string name, string calendar, string actor, params string[] bookings)
     {
@@ -199,7 +200,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
                 "Europe/Berlin",
                 DurationMinutes: 60,
                 new BookingHours(Enum.GetValues<IsoDayOfWeek>().Where(d => d != IsoDayOfWeek.None).ToDictionary(d => d, _ => (IReadOnlyList<MinuteRange>)[new MinuteRange(0, 1440)]), []),
-                new BookingForm([])))).Page;
+                new BookingForm([new BookingField("plan", BookingFieldType.File, "Plan")])))).Page;
         Set("booking-page:" + name, page.Id.ToString());
         Set("booking-slug:" + name, page.Slug);
 
@@ -208,7 +209,9 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         var slots = (await service.SlotsAsync(page.Slug, tomorrow, tomorrow)).Slots;
         for (var i = 0; i < bookings.Length; i++)
         {
-            var created = await service.BookAsync(page.Slug, new NewBooking(slots[i].Start, "Guest", new Dictionary<string, JsonElement>()));
+            var upload = await service.UploadAsync(page.Slug, "plan", "plan.pdf", "%PDF-"u8.ToArray());
+            var created = await service.BookAsync(page.Slug, new NewBooking(slots[i].Start, "Guest", new Dictionary<string, JsonElement> { ["plan"] = JsonSerializer.SerializeToElement(new[] { upload.Token }) }));
+            Set("booking-file:" + bookings[i], created.View.Booking.Answers.Items[0].Files![0].Id.ToString());
             Set("booking:" + bookings[i], created.View.Booking.Id.ToString());
             Set("booking-token:" + bookings[i], created.Token);
         }

@@ -51,6 +51,11 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<BookingFileOptions>()
+            .Bind(configuration.GetSection(BookingFileOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddSingleton<AccountEmails>();
         services.AddSingleton<EmailDomainPolicy>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
@@ -92,6 +97,7 @@ public static class DependencyInjection
         services.AddScoped<RemoteBookings>();
         services.AddScoped<BookingEvents>();
         services.AddScoped<BookingGuestData>();
+        services.AddScoped<BookingFiles>();
         services.AddSingleton<BookingEmails>();
         services.AddOptions<FeedOptions>()
             .Bind(configuration.GetSection(FeedOptions.SectionName))

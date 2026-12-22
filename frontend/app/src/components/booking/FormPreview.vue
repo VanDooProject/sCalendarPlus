@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, toRef, watch } from 'vue'
+import { computed, nextTick, provide, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CircleCheck } from '@lucide/vue'
+import type { BookingFileLimitsResponse } from '@scalenderplus/api-client'
 import { UiAlert, UiButton } from '@scalenderplus/ui'
 import { provideGuestLocale } from '@/composables/guestI18n'
 import type { Locale } from '@/i18n'
@@ -11,14 +12,25 @@ import {
   type AnswerErrors,
   type AnswerValues,
 } from '@/lib/bookingAnswers'
+import { defaultFileLimits, fileUploads } from '@/lib/bookingFiles'
 import { previewFields, type FormDraft } from '@/lib/bookingForm'
 
 import AnswerFields from './AnswerFields.vue'
 
 /** The form as guests get it while it is edited, unsaved changes included. It can be filled in. */
-const props = defineProps<{ form: FormDraft; locale: Locale; language: Locale }>()
+const props = defineProps<{
+  form: FormDraft
+  locale: Locale
+  language: Locale
+  files: BookingFileLimitsResponse | null | undefined
+}>()
 const { t } = useI18n()
 provideGuestLocale(toRef(props, 'locale'))
+// Nothing leaves the browser.
+provide(fileUploads, {
+  limits: () => props.files ?? defaultFileLimits,
+  upload: async (_, file) => ({ token: 'preview', name: file.name, size: file.size }),
+})
 
 const fields = computed(() =>
   previewFields(props.form, props.locale, props.language, (type) =>
@@ -35,7 +47,8 @@ const values = computed<AnswerValues>({
     const empty = emptyAnswers(fields.value, country.value)
     for (const { key, type, options } of fields.value) {
       const value = typed.value[key]
-      if (typeof value !== typeof empty[key]) continue
+      if (typeof value !== typeof empty[key] || Array.isArray(value) !== Array.isArray(empty[key]))
+        continue
       if (type === 'select' && !options?.some((o) => o.key === value)) continue
       empty[key] = value!
     }

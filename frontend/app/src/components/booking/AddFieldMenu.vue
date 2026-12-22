@@ -1,14 +1,17 @@
 <script setup lang="ts">
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus } from '@lucide/vue'
 import { UiButton, UiMenu, UiMenuItem } from '@scalenderplus/ui'
-import { fieldTypes, type FieldType } from '@/lib/bookingForm'
+import { canTakeFiles, fieldTypes, type FieldType } from '@/lib/bookingForm'
 import { fieldIcons } from './fieldIcons'
 
 /** Button that asks for the type of the new field. */
 defineProps<{ label: string; ariaLabel?: string; small?: boolean; testid: string }>()
 const emit = defineEmits<{ add: [type: FieldType] }>()
 const { t } = useI18n()
+const files = inject(canTakeFiles, null)
+const types = computed(() => fieldTypes.filter((type) => type !== 'file' || files?.value))
 </script>
 
 <template>
@@ -24,7 +27,7 @@ const { t } = useI18n()
       </UiButton>
     </template>
     <UiMenuItem
-      v-for="type in fieldTypes"
+      v-for="type in types"
       :key="type"
       :data-testid="`${testid}-${type}`"
       @select="emit('add', type)"

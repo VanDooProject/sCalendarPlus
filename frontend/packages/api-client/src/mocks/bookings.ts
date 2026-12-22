@@ -89,6 +89,13 @@ const fields: Field[] = [
   },
 ]
 
+export const mockFileLimits: components['schemas']['BookingFileLimitsResponse'] = {
+  maxCount: 3,
+  maxBytes: 5 * 1024 * 1024,
+  types: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
+  days: 14,
+}
+
 /** An active booking page of {@link mockCalendar} (30 min before, 1 h after) with every kind of field. */
 export const mockBookingPage: Page = {
   id: '0192f2c4-0000-7000-8000-000000000801',
@@ -119,6 +126,7 @@ export const mockBookingPage: Page = {
   privacyUrl: 'https://fc-lions.example/privacy',
   remoteOnly: false,
   remoteCalendarId: null,
+  files: mockFileLimits,
   defaultCountry: 'AT',
   busyCalendarIds: [],
   weeklyHours: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'].map((day) => ({
@@ -144,8 +152,22 @@ export const mockBooking: Booking = {
   name: 'Gina Guest',
   email: 'gina@example.test',
   answers: [
-    { key: 'email', type: 'email', label: 'Email', text: 'gina@example.test', address: null },
-    { key: 'phone', type: 'phone', label: 'Phone', text: '+4315136100', address: null },
+    {
+      key: 'email',
+      type: 'email',
+      label: 'Email',
+      text: 'gina@example.test',
+      address: null,
+      files: null,
+    },
+    {
+      key: 'phone',
+      type: 'phone',
+      label: 'Phone',
+      text: '+4315136100',
+      address: null,
+      files: null,
+    },
     {
       key: 'invoice',
       type: 'billing_address',
@@ -162,6 +184,7 @@ export const mockBooking: Booking = {
         company: null,
         vatId: null,
       },
+      files: null,
     },
     {
       key: 'terms',
@@ -169,6 +192,7 @@ export const mockBooking: Booking = {
       label: 'I agree to the club rules',
       text: 'true',
       address: null,
+      files: null,
     },
   ],
   status: 'confirmed',
@@ -195,12 +219,14 @@ export interface MockBookingsState {
   bookings: { booking: Booking; pageId: string; token: string }[]
   /** Answers of `emailSent`: false like an instance without mail. */
   emailEnabled: boolean
+  uploads: { token: string; name: string; size: number }[]
 }
 
 const initialState = (): MockBookingsState => ({
   pages: [{ page: { ...mockBookingPage }, version: 1 }],
   bookings: [{ booking: { ...mockBooking }, pageId: mockBookingPage.id, token: mockBookingToken }],
   emailEnabled: true,
+  uploads: [],
   remoteCalendars: [],
   remoteDown: false,
 })
@@ -287,6 +313,7 @@ function fromSettings(s: Settings): Omit<Page, 'id' | 'calendarId' | 'createdAt'
     busyCalendarIds: s.busyCalendarIds ?? [],
     weeklyHours: s.weeklyHours ?? [],
     dateHours: s.dateHours ?? [],
+    files: mockFileLimits,
     fields: s.fields ?? [],
   }
 }
@@ -469,6 +496,9 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
           detailsInEvent: page.remoteOnly || page.detailsInEvent,
           remoteOnly: page.remoteOnly,
         },
+        files: page.fields.some((f) => f.type === 'file' && !f.hidden)
+          ? (page.files ?? null)
+          : null,
         fields: page.fields.filter((f) => !f.hidden),
       })
     }),
@@ -490,6 +520,22 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
         items: slots(page, query.get('from') ?? '', query.get('to') ?? ''),
       })
     }),
+    http.post(
+      '/api/v1/public/booking-pages/{slug}/files',
+      async ({ params, request, response }) => {
+        const instance = `/api/v1/public/booking-pages/${params.slug}/files`
+        const form = await (request as unknown as Request).formData()
+        const file = form.get('file') as File
+        if (!mockFileLimits.types.includes(file.type)) {
+          return response('default').json(
+            ...failure('validation_failed', instance, { errors: { file: ['Use a PDF.'] } }),
+          )
+        }
+        const token = `mock-file-${mockBookings.uploads.length}`
+        mockBookings.uploads.push({ token, name: file.name, size: file.size })
+        return response(200).json({ token, name: file.name, size: file.size })
+      },
+    ),
     http.post(
       '/api/v1/public/booking-pages/{slug}/bookings',
       async ({ params, request, response }) => {
@@ -529,6 +575,12 @@ export function bookingHandlers(http: ReturnType<typeof createOpenApiHttp<paths>
               key: f.key,
               type: f.type,
               label: f.label,
+              files:
+                f.type === 'file'
+                  ? mockBookings.uploads
+                      .filter((u) => (answers[f.key] as string[]).includes(u.token))
+                      .map((u) => ({ id: u.token, name: u.name, size: u.size, available: true }))
+                  : null,
               text:
                 f.options?.find((o) => o.key === answers[f.key])?.label ??
                 (typeof answers[f.key] === 'object' ? '…' : String(answers[f.key])),

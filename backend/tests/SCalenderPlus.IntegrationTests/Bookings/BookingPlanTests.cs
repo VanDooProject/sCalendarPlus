@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Errors;
+using SCalenderPlus.Application.Storage;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Infrastructure.Persistence;
 using SCalenderPlus.IntegrationTests.Auth;
@@ -31,7 +32,7 @@ public sealed class BookingPlanTests(PostgresFixture postgres) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _host = await ApiTestHost.StartAsync(postgres, s => s["Billing:Provider"] = "stripe");
+        _host = await ApiTestHost.StartAsync(postgres, s => s["Billing:Provider"] = "stripe", s => s.AddSingleton<IFileStorage, MemoryStorage>());
         var email = ApiTestHost.UniqueEmail("olga");
         _olgaId = await _host.CreateUserAsync(email);
         _olga = await _host.SignedInClientAsync(email);
@@ -60,6 +61,10 @@ public sealed class BookingPlanTests(PostgresFixture postgres) : IAsyncLifetime
 
         await RefusedAsync(page, new { fields = new[] { _kind, _vat } }, "booking_form_flows", 0);
     }
+
+    [Fact]
+    public async Task File_uploads_are_paid() =>
+        await RefusedAsync(null, new { fields = new[] { new { key = "plan", type = "file", label = "Plan" } } }, "booking_form_files", 0);
 
     [Fact]
     public async Task Remote_only_pages_are_paid()

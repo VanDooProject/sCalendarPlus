@@ -10,8 +10,10 @@ import {
   type AddressValue,
   type AnswerErrors,
   type AnswerValues,
+  type UploadedFile,
 } from '@/lib/bookingAnswers'
 import AddressFields from './AddressFields.vue'
+import FileField from './FileField.vue'
 
 /** The guest's name and the fields of the chosen flow; for guests and in the form builder's preview. */
 const props = defineProps<{
@@ -115,6 +117,15 @@ const copySource = computed(() =>
         :errors="messages(`answers.${field.key}`)"
         :data-testid="`${testid}-${field.key}`"
         @update:model-value="set(field, $event === true)"
+      />
+      <FileField
+        v-else-if="field.type === 'file'"
+        :model-value="values[field.key] as UploadedFile[]"
+        :field="field"
+        :label="label(field)"
+        :errors="messages(`answers.${field.key}`)"
+        :testid="`${testid}-${field.key}`"
+        @update:model-value="set(field, $event)"
       />
       <UiField
         v-else

@@ -58,7 +58,8 @@ public sealed record BookingPageSettings(
     bool RemoteOnly = false,
     Guid? RemoteLinkId = null);
 
-public sealed record BookingPageView(BookingPage Page, IReadOnlyList<Guid> BusyCalendarIds);
+/// <param name="Files">What fields for files take; null when the instance has no file storage.</param>
+public sealed record BookingPageView(BookingPage Page, IReadOnlyList<Guid> BusyCalendarIds, BookingFileOptions? Files);
 
 /// <summary>
 /// Booking pages of a calendar (docs/architecture/booking.md). Like share links they open the calendar to the
@@ -71,6 +72,7 @@ public sealed class BookingPageService(
     EventQueryService events,
     BookingEvents bookingEvents,
     IOptions<BookingPrivacyOptions> privacy,
+    BookingFiles files,
     IEntitlementService entitlements,
     IAuditLog audit,
     IClock clock)
@@ -113,6 +115,7 @@ public sealed class BookingPageService(
                 throw BookingErrors.TooManyPages();
             }
 
+            RequireFiles(page, BookingForm.Empty);
             await RequirePlanAsync(calendar, page, BookingForm.Empty, remoteBefore: false, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
             db.BookingPages.Add(page);
@@ -139,6 +142,7 @@ public sealed class BookingPageService(
             var (formBefore, remoteBefore) = (page.Form, page.RemoteOnly);
             Apply(page, settings with { Slug = settings.Slug ?? page.Slug, GuestDataDays = settings.GuestDataDays ?? privacy.Value.GuestDataDays });
             await ApplyStorageAsync(actorId, page, settings, ct).ConfigureAwait(false);
+            RequireFiles(page, formBefore);
             await RequirePlanAsync(calendar, page, formBefore, remoteBefore, ct).ConfigureAwait(false);
             var updated = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], busy, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
@@ -160,6 +164,11 @@ public sealed class BookingPageService(
         foreach (var ev in await events.WithExceptionsForLifecycleAsync(bookings.Keys, cancellationToken).ConfigureAwait(false))
         {
             bookingEvents.RemoveGuest(ev, bookings[ev.Id]);
+        }
+
+        if (await db.BookingFiles.AnyAsync(f => f.PageId == pageId, cancellationToken).ConfigureAwait(false))
+        {
+            files.CleanUpSoon();
         }
 
         db.BookingPages.Remove(page);
@@ -215,7 +224,7 @@ public sealed class BookingPageService(
         return (page, await rows.Where(b => b.PageId == pageId).ToListAsync(cancellationToken).ConfigureAwait(false), calendar);
     }
 
-    private static BookingPageView View(BookingPage page, IEnumerable<BookingBusyCalendar> busy) => new(page, [.. busy.Select(b => b.CalendarId).Order()]);
+    private BookingPageView View(BookingPage page, IEnumerable<BookingBusyCalendar> busy) => new(page, [.. busy.Select(b => b.CalendarId).Order()], files.Enabled ? files.Limits : null);
 
     private static void RequireNotFrozen(Calendar calendar)
     {
@@ -249,6 +258,26 @@ public sealed class BookingPageService(
         return [.. kept, .. added.Select(id => new BookingBusyCalendar { PageId = page.Id, CalendarId = id, AddedBy = actorId })];
     }
 
+    private static bool IsFile(BookingField field) => field.Type == BookingFieldType.File;
+
+    /// <summary>File fields need a storage (existing ones can stay without) and appointments that are stored here.</summary>
+    private void RequireFiles(BookingPage page, BookingForm before)
+    {
+        for (var i = 0; i < page.Form.Fields.Count; i++)
+        {
+            var field = page.Form.Fields[i];
+            if (IsFile(field) && page.RemoteOnly)
+            {
+                throw Validation.Failed($"fields[{i}].type", "Pages that store appointments only in a remote calendar cannot take files.");
+            }
+
+            if (IsFile(field) && !files.Enabled && !before.Fields.Any(f => IsFile(f) && f.Key == field.Key))
+            {
+                throw Validation.Failed($"fields[{i}].type", "This instance has no file storage.");
+            }
+        }
+    }
+
     /// <summary>The plan of the calendar's owner: complex forms and remote-only pages are paid (docs/product/plans.md).</summary>
     private async Task RequirePlanAsync(Calendar calendar, BookingPage page, BookingForm formBefore, bool remoteBefore, CancellationToken cancellationToken)
     {
@@ -266,7 +295,7 @@ public sealed class BookingPageService(
         var (before, now) = (formBefore.Visible().Fields, page.Form.Visible().Fields);
         await entitlements.EnsureCanSaveBookingPageAsync(
             owner,
-            new BookingPageUsage(before.Count, now.Count, before.Count(f => f.ShowIf is not null), now.Count(f => f.ShowIf is not null), remoteBefore, page.RemoteOnly, others),
+            new BookingPageUsage(before.Count, now.Count, before.Count(f => f.ShowIf is not null), now.Count(f => f.ShowIf is not null), remoteBefore, page.RemoteOnly, others, before.Count(IsFile), now.Count(IsFile)),
             cancellationToken).ConfigureAwait(false);
     }
 
