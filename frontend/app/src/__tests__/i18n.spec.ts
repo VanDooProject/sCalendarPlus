@@ -39,6 +39,22 @@ describe('i18n', () => {
     expect(keys(de).sort()).toEqual(keys(en).sort())
   })
 
+  // A merge can keep a block twice; JSON.parse then silently uses the last one.
+  it('has no key twice', () => {
+    const count = (messages: object): number =>
+      Object.values(messages).reduce<number>(
+        (sum, value) =>
+          sum + 1 + (typeof value === 'object' && value !== null ? count(value as object) : 0),
+        0,
+      )
+    for (const [path, messages] of [
+      ['../locales/en.json', en],
+      ['../locales/de.json', de],
+    ] as const) {
+      expect(raw[path]!.match(/^ *"[^"]+":/gm), path).toHaveLength(count(messages))
+    }
+  })
+
   it('has no empty messages', () => {
     for (const messages of [en, de]) {
       expect(values(messages).filter((v) => v.trim() === '')).toEqual([])
