@@ -5,6 +5,7 @@ import {
   mockSoleOwnerBlocker,
   resetMockAccount,
 } from '@scalenderplus/api-client/mocks'
+import { defaultConfig, type AppConfig } from '@/config'
 import { formatPurgeDate } from '@/lib/accountDeletion'
 import { byTestId, click, mountApp, queryTestId, resetDom, settle, type, until } from './app'
 import { useMockApi } from './msw'
@@ -18,8 +19,8 @@ afterEach(() => {
 
 const text = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
 
-async function securityPage(locale: 'en' | 'de' = 'en') {
-  const app = await mountApp('/settings/security', { locale })
+async function securityPage(locale: 'en' | 'de' = 'en', config?: AppConfig) {
+  const app = await mountApp('/settings/security', { locale, config })
   await until(
     () =>
       queryTestId('account-deletion-open') !== null ||
@@ -37,6 +38,14 @@ async function confirm(password: string) {
 }
 
 describe('account deletion', () => {
+  it("doesn't promise an email on an instance without email", async () => {
+    await securityPage('en', { ...defaultConfig, environment: 'test', emailEnabled: false })
+    await confirm(mockCredentials.password)
+    await until(() => queryTestId('account-deletion-scheduled') !== null)
+    expect(text(byTestId('toast'))).toContain('Your account is scheduled for deletion.')
+    expect(text(byTestId('toast'))).not.toContain('email')
+  })
+
   it('schedules the deletion with the password, shows the date everywhere and can be cancelled', async () => {
     const bodies: unknown[] = []
     server.events.on('request:start', async ({ request }) => {

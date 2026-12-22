@@ -10,7 +10,6 @@ using SCalenderPlus.Infrastructure.Auditing;
 using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.IntegrationTests.Calendars;
 using SCalenderPlus.IntegrationTests.Events;
-using SCalenderPlus.IntegrationTests.Feeds;
 using SCalenderPlus.IntegrationTests.Groups;
 using SCalenderPlus.IntegrationTests.Infrastructure;
 using SCalenderPlus.IntegrationTests.Problems;
@@ -99,19 +98,12 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
     }
 
     [Fact]
-    public async Task Requesting_marks_the_account_feeds_answer_410_and_cancelling_restores_them()
+    public async Task Requesting_marks_the_account_and_cancelling_restores_it()
     {
-        var feed = FeedApi.PathOf(await _mia.CreateFeedTokenAsync());
-        Assert.Equal(HttpStatusCode.OK, (await _host.GetFeedAsync(feed)).StatusCode);
-
         var scheduled = await RequestDeletionAsync(_mia);
         var purgeAt = (DateTimeOffset)scheduled["scheduled"]!["purgeAt"]!;
         Assert.Equal(TimeSpan.FromDays(14), purgeAt - (DateTimeOffset)scheduled["scheduled"]!["requestedAt"]!);
         Assert.Equal(purgeAt, (DateTimeOffset)(await GetJsonAsync(_mia, "/api/v1/me"))["deletionScheduledFor"]!); // this session stays
-        using (var gone = await _host.GetFeedAsync(feed))
-        {
-            Assert.Equal(HttpStatusCode.Gone, gone.StatusCode);
-        }
 
         var email = Assert.Single(await _host.EmailsToAsync(_miaEmail));
         Assert.Equal("Your account will be deleted", email.Subject);
@@ -133,7 +125,6 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         }
 
         Assert.Null(await DeletedAtAsync(_miaId));
-        Assert.Equal(HttpStatusCode.OK, (await _host.GetFeedAsync(feed)).StatusCode);
         Assert.Contains(await _host.AuditEventsAsync(_miaId), a => a.Action == "user.deletion_cancelled");
 
         // The pending job finds nothing to do, even after the grace period.
@@ -146,7 +137,7 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
     public async Task The_purge_removes_personal_data_and_access_and_keeps_shared_calendars()
     {
         // Mia: a personal calendar with an event, a group she is alone in (with a calendar), a group she will be the
-        // last owner of, a group she bills with Olga as co-owner, an event in the club, overrides naming her, a feed.
+        // last owner of, a group she bills with Olga as co-owner, an event in the club, overrides naming her.
         var mine = await _mia.CreateCalendarAsync("Mine");
         await _mia.CreateEventIdAsync(EventApi.Timed(mine, "Dentist"));
         var solo = await _mia.CreateGroupAsync("Solo");
@@ -162,14 +153,10 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
             Assert.True(invite.StatusCode == HttpStatusCode.Created, await invite.Content.ReadAsStringAsync(Ct)); // her address in Olga's audit trail
         }
 
-        var feedId = (Guid)(await _mia.CreateFeedTokenAsync())["feedToken"]!["id"]!;
-        var feed = FeedApi.PathOf(await _mia.CreateFeedTokenAsync());
-
         var scheduled = await RequestDeletionAsync(_mia);
         var requestedAt = Instant.FromDateTimeOffset((DateTimeOffset)scheduled["scheduled"]!["requestedAt"]!);
         await _host.AddMemberAsync(later, _vicId, GroupRole.Member); // joined during the grace period: hand-over
 
-        Assert.Equal(HttpStatusCode.Gone, (await _host.GetFeedAsync(feed)).StatusCode);
         await Assert.ThrowsAsync<InvalidOperationException>(() => PurgeAsync(_miaId, requestedAt)); // too early
         _clock.Advance(Duration.FromDays(14));
         Assert.True(await PurgeAsync(_miaId, requestedAt));
@@ -178,9 +165,7 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         Assert.Null(await _host.QueryAsync(db => db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == _miaId, Ct)));
         Assert.False(await _host.QueryAsync(db => db.Calendars.AnyAsync(c => c.Id == mine || c.Id == soloCalendar, Ct)));
         Assert.False(await _host.QueryAsync(db => db.Groups.AnyAsync(g => g.Id == solo, Ct)));
-        Assert.False(await _host.QueryAsync(db => db.FeedTokens.AnyAsync(t => t.Id == feedId, Ct)));
         Assert.False(await _host.QueryAsync(db => db.GroupMembers.AnyAsync(m => m.UserId == _miaId, Ct)));
-        Assert.Equal(HttpStatusCode.NotFound, (await _host.GetFeedAsync(feed)).StatusCode); // the token went with the account
 
         // Shared calendars survive; her grants and overrides are gone, others' stay.
         Assert.True(await _host.QueryAsync(db => db.Calendars.AnyAsync(c => c.Id == _club || c.Id == _olgas, Ct)));

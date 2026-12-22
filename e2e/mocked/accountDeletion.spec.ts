@@ -12,7 +12,7 @@ import { groups, mock } from './fixtures'
 test('schedule the deletion with the password, see it everywhere, cancel it', async ({ page }) => {
   await page.goto('/settings/security')
   const card = page.getByTestId('account-deletion')
-  await expect(card).toContainText('Your calendar subscriptions stop at once.')
+  await expect(card).toContainText('Your personal calendars with their events and your settings are deleted.')
   await page.getByRole('button', { name: 'Delete account' }).click()
 
   const dialog = page.getByRole('dialog', { name: 'Delete your account?' })

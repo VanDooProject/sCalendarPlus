@@ -10,6 +10,7 @@ import FormAlert from '@/components/FormAlert.vue'
 import ReauthDialog, { type ReauthBody } from '@/components/ReauthDialog.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import { sessionQueryKey } from '@/composables/session'
+import { useConfig } from '@/config'
 import { call } from '@/lib/apiError'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { accountDeletionKey, formatPurgeDate } from '@/lib/accountDeletion'
@@ -20,6 +21,7 @@ import { accountDeletionKey, formatPurgeDate } from '@/lib/accountDeletion'
  * password or a code (`DELETE /me`), and cancelling a scheduled deletion.
  */
 const { t, locale } = useI18n()
+const { emailEnabled } = useConfig()
 const toast = useToast()
 const queryClient = useQueryClient()
 
@@ -45,7 +47,9 @@ async function requestDeletion(body: ReauthBody) {
   try {
     const { data } = await call(api.DELETE('/api/v1/me', { body }))
     update(data)
-    toast.success(t('accountDeletion.scheduledToast'))
+    toast.success(
+      t(emailEnabled ? 'accountDeletion.scheduledToast' : 'accountDeletion.scheduledToastNoEmail'),
+    )
   } catch (e) {
     if (isApiError(e, 'account_deletion_blocked')) {
       // Something changed meanwhile (a group got members): show the current blockers.
@@ -116,7 +120,6 @@ function blockerText(blocker: AccountDeletionBlocker) {
         <ul class="flex list-disc flex-col gap-1 pl-5 text-sm text-on-surface-muted">
           <li>{{ t('accountDeletion.effects.personal') }}</li>
           <li>{{ t('accountDeletion.effects.shared') }}</li>
-          <li>{{ t('accountDeletion.effects.feeds') }}</li>
           <li>{{ t('accountDeletion.effects.grace', { days: graceDays }) }}</li>
         </ul>
         <div

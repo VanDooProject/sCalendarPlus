@@ -214,9 +214,8 @@
     "title": "Delete account",
     "description": "Your account is deleted {days} days after you ask for it. Until then you can change your mind.",
     "effects": {
-      "personal": "Your personal calendars and their events, your feed links and your settings are deleted.",
+      "personal": "Your personal calendars with their events and your settings are deleted.",
       "shared": "Group calendars stay with their groups; events you added there stay without your name. Your memberships and the access you were given end.",
-      "feeds": "Your calendar subscriptions stop at once.",
       "grace": "You can sign in and cancel for {days} days; after that the deletion is final."
     },
     "blockedIntro": "Before your account can be deleted, hand these over or stop sharing them:",
@@ -231,6 +230,7 @@
     "scheduled": "Your account will be deleted on {date}. Until then you can cancel the deletion here.",
     "cancel": "Cancel deletion",
     "scheduledToast": "Your account is scheduled for deletion. We sent you an email.",
+    "scheduledToastNoEmail": "Your account is scheduled for deletion.",
     "cancelledToast": "Deletion cancelled. Your account stays.",
     "banner": "Your account will be deleted on {date}.",
     "bannerAction": "Cancel deletion"
