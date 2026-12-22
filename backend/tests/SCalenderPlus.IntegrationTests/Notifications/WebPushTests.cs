@@ -72,7 +72,7 @@ public sealed class WebPushTests(PostgresFixture postgres)
         await NotifyAsync(host, NotificationType.EventReminder, max);
         Assert.Equal(2, (await QueuedAsync(host)).Count);
 
-        await UnsubscribeAsync(miaClient, id); // no longer hers
+        await UnsubscribeAsync(miaClient, id, HttpStatusCode.NotFound); // no longer hers
         Assert.Equal(1, await host.QueryAsync(db => db.PushSubscriptions.CountAsync(Ct)));
         await UnsubscribeAsync(maxClient, id);
         Assert.Equal(0, await host.QueryAsync(db => db.PushSubscriptions.CountAsync(Ct)));
@@ -198,10 +198,10 @@ public sealed class WebPushTests(PostgresFixture postgres)
         return (Guid)(await response.JsonAsync())["id"]!;
     }
 
-    private static async Task UnsubscribeAsync(HttpClient client, Guid id)
+    private static async Task UnsubscribeAsync(HttpClient client, Guid id, HttpStatusCode expected = HttpStatusCode.NoContent)
     {
         using var response = await client.SendJsonAsync(HttpMethod.Delete, $"{Subscriptions}/{id}");
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(expected, response.StatusCode);
     }
 
     private static async Task NotifyAsync(ApiTestHost host, NotificationType type, params Guid[] users)

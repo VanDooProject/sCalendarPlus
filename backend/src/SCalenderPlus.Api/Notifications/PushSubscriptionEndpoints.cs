@@ -16,7 +16,7 @@ internal static class PushSubscriptionEndpoints
             .WithSummary("Send my notifications to this browser (idempotent)")
             .WithDescription("Takes the members of the browser's PushSubscription, created with push.publicKey of GET /me/notifications. A browser that belonged to another account moves to mine. No VAPID keys on the instance: 409 conflict.");
         me.MapDelete("/push-subscriptions/{id:guid}", DeleteAsync).WithName("DeletePushSubscription")
-            .WithSummary("Stop sending notifications to a browser (idempotent)");
+            .WithSummary("Stop sending notifications to a browser");
     }
 
     private static async Task<Ok<PushSubscriptionResponse>> SaveAsync(SavePushSubscriptionRequest request, ClaimsPrincipal principal, PushSubscriptionService push, CancellationToken cancellationToken) =>

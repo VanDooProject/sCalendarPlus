@@ -7,6 +7,7 @@ import { UiButton, UiCheckbox, UiField, UiSelect } from '@scalenderplus/ui'
 import type { AttendeeResponse, EventResponse } from '@scalenderplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
+import { offerUpgrade } from '@/composables/paywall'
 import { usePrincipalCandidates } from '@/composables/eventPermissions'
 import { useSession } from '@/composables/session'
 import { call } from '@/lib/apiError'
@@ -80,6 +81,7 @@ async function change(action: () => Promise<AttendeeResponse[] | undefined>) {
     else await queryClient.invalidateQueries({ queryKey: changed })
     return true
   } catch (e) {
+    offerUpgrade(e)
     error.value = messageOf(e)
     return false
   } finally {

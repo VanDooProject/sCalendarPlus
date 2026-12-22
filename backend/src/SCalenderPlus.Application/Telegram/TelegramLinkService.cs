@@ -60,6 +60,8 @@ public sealed class TelegramLinkService(
             : null;
     }
 
+    private string ProductHtml => TelegramHtml.Encode(brand.Value.ProductName);
+
     private bool Available => WebhookUrl(options.Value, app.Value) is not null;
 
     /// <summary>The linked chat as the settings page shows it.</summary>
@@ -164,8 +166,8 @@ public sealed class TelegramLinkService(
         if (code is null)
         {
             return german
-                ? "👋 Dies ist der Bot von sCalenderPlus.\n\nUm hier Benachrichtigungen zu bekommen, öffne in sCalenderPlus <b>Einstellungen → Benachrichtigungen</b> und verknüpfe Telegram."
-                : "👋 This is the bot of sCalenderPlus.\n\nTo get notifications here, open <b>Settings → Notifications</b> in sCalenderPlus and link Telegram.";
+                ? $"👋 Dies ist der Bot von {ProductHtml}.\n\nUm hier Benachrichtigungen zu bekommen, öffne in {ProductHtml} <b>Einstellungen → Benachrichtigungen</b> und verknüpfe Telegram."
+                : $"👋 This is the bot of {ProductHtml}.\n\nTo get notifications here, open <b>Settings → Notifications</b> in {ProductHtml} and link Telegram.";
         }
 
         var hash = HashCode(code);
@@ -174,8 +176,8 @@ public sealed class TelegramLinkService(
         if (link is null)
         {
             return german
-                ? "❌ Dieser Link ist ungültig oder abgelaufen. Erstelle in sCalenderPlus unter <b>Einstellungen → Benachrichtigungen</b> einen neuen."
-                : "❌ This link is invalid or expired. Create a new one in sCalenderPlus under <b>Settings → Notifications</b>.";
+                ? $"❌ Dieser Link ist ungültig oder abgelaufen. Erstelle in {ProductHtml} unter <b>Einstellungen → Benachrichtigungen</b> einen neuen."
+                : $"❌ This link is invalid or expired. Create a new one in {ProductHtml} under <b>Settings → Notifications</b>.";
         }
 
         link.Link(message.ChatId, message.ChatName, now);
@@ -185,8 +187,8 @@ public sealed class TelegramLinkService(
         var user = (await users.GetAsync([link.UserId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(link.UserId);
         var name = TelegramHtml.Encode(user?.DisplayName ?? string.Empty);
         return IsGerman(user?.Locale)
-            ? $"✅ Verknüpft mit dem sCalenderPlus-Konto von <b>{name}</b>. Benachrichtigungen kommen ab jetzt hier an. Mit /stop hebst du die Verknüpfung auf."
-            : $"✅ Linked to the sCalenderPlus account of <b>{name}</b>. Notifications arrive here from now on. Send /stop to unlink.";
+            ? $"✅ Verknüpft mit dem {ProductHtml}-Konto von <b>{name}</b>. Benachrichtigungen kommen ab jetzt hier an. Mit /stop hebst du die Verknüpfung auf."
+            : $"✅ Linked to the {ProductHtml} account of <b>{name}</b>. Notifications arrive here from now on. Send /stop to unlink.";
     }
 
     /// <summary>Unlinks everyone who linked this chat (a group can be linked by several users).</summary>

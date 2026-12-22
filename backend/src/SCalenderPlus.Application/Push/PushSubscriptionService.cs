@@ -74,9 +74,14 @@ public sealed class PushSubscriptionService(IAppDbContext db, IOptions<WebPushOp
         return subscription.Id;
     }
 
-    /// <summary>Idempotent; other people's are left alone.</summary>
-    public Task DeleteAsync(Guid userId, Guid id, CancellationToken cancellationToken = default) =>
-        db.PushSubscriptions.Where(s => s.Id == id && s.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+    /// <exception cref="AppException"><c>not_found</c>: gone already, or another account's.</exception>
+    public async Task DeleteAsync(Guid userId, Guid id, CancellationToken cancellationToken = default)
+    {
+        if (await db.PushSubscriptions.Where(s => s.Id == id && s.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false) == 0)
+        {
+            throw new AppException(ErrorCodes.NotFound, "Subscription not found.");
+        }
+    }
 
     private static byte[]? Decode(string? value)
     {

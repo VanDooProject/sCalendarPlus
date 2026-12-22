@@ -2,6 +2,7 @@ import type { createOpenApiHttp } from 'openapi-msw'
 import type { components, paths } from '../schema'
 import type { ErrorCode, ProblemDetails } from '../index'
 import { mockProblem, mockUser } from './auth'
+import { mockRuleDates } from './recurrence'
 import { mockGroup, mockGroups, mockMemberGroup } from './groups'
 
 type Calendar = components['schemas']['CalendarResponse']
@@ -147,11 +148,16 @@ export const mockSeries: CalendarEvent = {
 const day = 24 * 60 * 60 * 1000
 const zone = 'Europe/Berlin'
 
+const offsetFormats = new Map<string, Intl.DateTimeFormat>()
+
 /** The UTC offset of a zone (default {@link zone}) at `utc` in milliseconds. */
 function offsetAt(utc: number, timeZone = zone): number {
-  const name = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' })
-    .formatToParts(new Date(utc))
-    .find((p) => p.type === 'timeZoneName')?.value
+  let format = offsetFormats.get(timeZone)
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' })
+    offsetFormats.set(timeZone, format)
+  }
+  const name = format.formatToParts(new Date(utc)).find((p) => p.type === 'timeZoneName')?.value
   const match = /GMT([+-])(\d{2}):(\d{2})/.exec(name ?? '')
   if (!match) return 0
   const sign = match[1] === '-' ? -1 : 1
@@ -199,15 +205,13 @@ function currentMonday(now = Date.now()): number {
   return today - weekday * day
 }
 
+/** A series: its occurrences follow from `master.recurrence`. */
 export interface SeriesRecord {
   master: CalendarEvent
   /** Changed occurrences by recurrence id (the members they override). */
   exceptions?: Record<string, Partial<CalendarEvent>>
   /** Bumped by every change of master or occurrences (the series' ETag). */
   version?: number
-  /** Days between occurrences and their count (the mock knows simple weekly rules only). */
-  everyDays: number
-  count: number
   /** Recurrence ids (UTC) of cancelled occurrences. */
   cancelled: string[]
 }
@@ -216,6 +220,8 @@ export interface MockCalendarsState {
   calendars: Calendar[]
   /** Personal overlays by calendar id (`version` makes the ETag). */
   prefs: Record<string, { hidden: boolean; color: string | null; version: number }>
+  /** The category filter (`version` makes its ETag). */
+  filter: { categories: string[]; version: number }
   events: CalendarEvent[]
   series: SeriesRecord[]
   /** Window responses are cut after this many items with `truncated: true` (the api: 5,000). */
@@ -332,6 +338,7 @@ function seed(): MockCalendarsState {
     busy(mockBusyCalendar.id, at(d(4), '14:00'), at(d(4), '16:00'), 'Out of office'),
     event({
       title: 'League match vs. SV Nord',
+      categories: ['sport'],
       coverTitle: 'Football',
       description: 'Meet 9:15 at the clubhouse.',
       location: 'Stadium Nord',
@@ -340,6 +347,7 @@ function seed(): MockCalendarsState {
     }),
     event({
       title: 'Board meeting',
+      categories: ['Club'],
       location: 'Clubhouse',
       start: at(d(8), '19:00'),
       end: at(d(8), '20:30'),
@@ -428,13 +436,12 @@ function seed(): MockCalendarsState {
     versions: {},
     lastRevokeEventShares: null,
     prefs: {},
+    filter: { categories: [], version: 0 },
     events,
     series: [
-      { master: mockSeries, everyDays: 7, count: 8, cancelled: [] },
+      { master: mockSeries, cancelled: [] },
       {
         master: practice,
-        everyDays: 7,
-        count: 12,
         // One cancelled occurrence (two weeks ahead) shows that exceptions are applied.
         cancelled: [at(d(15), '18:00').utc ?? ''],
       },
@@ -450,38 +457,74 @@ export function resetMockCalendars(): void {
   Object.assign(mockCalendars, seed())
 }
 
-/** Shifts a time value by whole days (wall clock and UTC alike: no DST handling in the mock). */
-function plusDays(value: EventTime, days: number): EventTime {
-  if (value.date) return { date: isoDate(Date.parse(value.date) + days * day) }
-  const date = isoDate(Date.parse(`${value.dateTime}Z`) + days * day)
-  return at(date, (value.dateTime ?? '').slice(11, 16))
-}
-
 /** The ETag of a series (master and exceptions). */
 export function mockSeriesEtag(series: SeriesRecord): string {
   return `"series-${series.master.id.slice(-4)}-${series.version ?? 1}"`
 }
 
+/** Every original start of a series (cancelled ones too) with its recurrence id. */
+export function mockSeriesDates(
+  series: SeriesRecord,
+): { recurrenceId: string; start: EventTime; end: EventTime }[] {
+  const { start, end, recurrence } = series.master
+  const timeZone = start.timeZone ?? zone
+  const wall = (value: EventTime) => (value.date ?? value.dateTime ?? '').slice(0, 19)
+  const parse = (value: string) => Date.parse(value.length > 10 ? `${value}Z` : value)
+  const length = parse(wall(end)) - parse(wall(start))
+  const until = /UNTIL=([^;]+)/.exec(recurrence?.rrule ?? '')?.[1]
+  const time = wall(start).slice(10)
+  const excluded = new Set(recurrence?.exdates ?? [])
+  const starts = mockRuleDates(recurrence?.rrule ?? '', wall(start).slice(0, 10)).map(
+    (date) => date + time,
+  )
+  return [...new Set([...starts, ...(recurrence?.rdates ?? [])])]
+    .sort()
+    .filter((value) => !excluded.has(value))
+    .map((value) => {
+      if (!time) {
+        return {
+          recurrenceId: value,
+          start: { date: value },
+          end: { date: isoDate(parse(value) + length) },
+        }
+      }
+      const first = mockResolveWallTime(value, timeZone)
+      const last = new Date(Date.parse(first.utc) + length)
+      return {
+        recurrenceId: first.utc,
+        start: { dateTime: first.dateTime, timeZone, utc: first.utc },
+        end: {
+          dateTime: new Date(last.getTime() + offsetAt(last.getTime(), timeZone))
+            .toISOString()
+            .slice(0, 19),
+          timeZone,
+          utc: last.toISOString().replace('.000Z', 'Z'),
+        },
+      }
+    })
+    .filter((o) => !until || o.recurrenceId.replace(/[-:]/g, '') <= until)
+}
+
 /** The occurrences of a series (cancelled ones left out), as `expand=occurrences` returns them. */
 export function mockOccurrences(series: SeriesRecord): CalendarEvent[] {
-  return Array.from({ length: series.count }, (_, i) => {
-    const start = plusDays(series.master.start, i * series.everyDays)
-    const recurrenceId = start.utc ?? start.date ?? ''
-    const exception = series.exceptions?.[recurrenceId]
-    // An exception's empty cover title: this occurrence has none (not the series').
-    const { coverTitle, ...changes } = exception ?? {}
-    return {
-      ...series.master,
-      start,
-      end: plusDays(series.master.end, i * series.everyDays),
-      ...changes,
-      ...(coverTitle === '' ? { coverTitle: undefined } : coverTitle ? { coverTitle } : {}),
-      occurrenceId: `${series.master.id}:${recurrenceId}`,
-      recurrenceId,
-      modified: exception !== undefined,
-      etag: mockSeriesEtag(series),
-    }
-  }).filter((o) => !series.cancelled.includes(o.recurrenceId))
+  return mockSeriesDates(series)
+    .filter((o) => !series.cancelled.includes(o.recurrenceId))
+    .map(({ recurrenceId, start, end }) => {
+      const exception = series.exceptions?.[recurrenceId]
+      // An exception's empty cover title: this occurrence has none (not the series').
+      const { coverTitle, ...changes } = exception ?? {}
+      return {
+        ...series.master,
+        start,
+        end,
+        ...changes,
+        ...(coverTitle === '' ? { coverTitle: undefined } : coverTitle ? { coverTitle } : {}),
+        occurrenceId: `${series.master.id}:${recurrenceId}`,
+        recurrenceId,
+        modified: exception !== undefined,
+        etag: mockSeriesEtag(series),
+      }
+    })
 }
 
 const rank = ['none', 'free_busy', 'read', 'contribute', 'edit', 'manage', 'owner']
@@ -632,6 +675,40 @@ export function calendarHandlers(http: ReturnType<typeof createOpenApiHttp<paths
       mockCalendars.events = mockCalendars.events.filter((e) => e.calendarId !== calendar.id)
       mockCalendars.series = mockCalendars.series.filter((r) => r.master.calendarId !== calendar.id)
       return response(204).empty()
+    }),
+
+    // Moving a frozen calendar stands for "the new owner's plan has no room": it needs `acceptFreeze`.
+    http.post('/api/v1/calendars/{id}/transfer', async ({ params, request, response }) => {
+      const instance = `/api/v1/calendars/${params.id}/transfer`
+      const calendar = visible(params.id)
+      if (!calendar) return problem('not_found', 404, instance)
+      if (calendar.myLevel !== 'owner') return problem('insufficient_permission', 403, instance)
+      const precondition = checkIfMatch(request, mockCalendarEtag(calendar.id), instance)
+      if (precondition) return precondition
+      const body = await request.json()
+      const owner = body.groupId
+        ? { type: 'group', id: body.groupId }
+        : { type: 'user', id: mockUser.id }
+      if (owner.id === calendar.owner.id) return problem('validation_failed', 400, instance)
+      if (calendar.frozen && !body.acceptFreeze) {
+        return problem('transfer_would_freeze', 409, instance)
+      }
+      const updated: Calendar = {
+        ...calendar,
+        owner,
+        groupRoleDefaults: body.groupId
+          ? {
+              admin: body.groupRoleDefaults?.admin ?? 'manage',
+              member: body.groupRoleDefaults?.member ?? 'contribute',
+              viewer: body.groupRoleDefaults?.viewer ?? 'read',
+            }
+          : null,
+      }
+      mockCalendars.calendars = mockCalendars.calendars.map((c) =>
+        c.id === calendar.id ? updated : c,
+      )
+      mockCalendars.versions[calendar.id] = (mockCalendars.versions[calendar.id] ?? 1) + 1
+      return response(200).json(updated, { headers: { ETag: mockCalendarEtag(calendar.id) } })
     }),
 
     http.get('/api/v1/calendars/{id}/grants', ({ params, response }) => {

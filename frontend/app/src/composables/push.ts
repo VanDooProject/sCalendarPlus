@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/api'
-import { call } from '@/lib/apiError'
+import { ApiError, call } from '@/lib/apiError'
 
 /**
  * Notifications of this browser (Web Push): the subscription lives in the browser, the server keeps
@@ -77,7 +77,14 @@ async function enable(publicKey: string): Promise<PushState> {
 
 async function disable(id: string | undefined): Promise<PushState> {
   await (await currentSubscription())?.unsubscribe()
-  if (id) await call(api.DELETE('/api/v1/me/push-subscriptions/{id}', { params: { path: { id } } }))
+  if (id) {
+    try {
+      await call(api.DELETE('/api/v1/me/push-subscriptions/{id}', { params: { path: { id } } }))
+    } catch (error) {
+      // Gone already, e.g. dropped after a failed message.
+      if (!(error instanceof ApiError && error.status === 404)) throw error
+    }
+  }
   return { status: 'off' }
 }
 

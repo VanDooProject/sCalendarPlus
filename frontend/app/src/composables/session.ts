@@ -11,6 +11,7 @@ import { api } from '@/api'
 import { dropPushSubscription } from '@/composables/push'
 import { useConfig } from '@/config'
 import { ApiError, call } from '@/lib/apiError'
+import { forgetOfflineAgenda } from '@/lib/offlineAgenda'
 
 /** The signed-in user with the `ETag` of `GET /me` (the `If-Match` of profile changes). */
 export interface Session {
@@ -27,7 +28,11 @@ export async function fetchSession(): Promise<Session | null> {
     const { data, response } = await call(api.GET('/api/v1/me'))
     return { user: data, etag: response.headers.get('ETag') }
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return null
+    if (error instanceof ApiError && error.status === 401) {
+      // Signed out elsewhere (e.g. "sign out everywhere" after losing the device).
+      forgetOfflineAgenda()
+      return null
+    }
     throw error
   }
 }
@@ -37,7 +42,9 @@ export function sessionQuery() {
     queryKey: sessionQueryKey,
     queryFn: fetchSession,
     staleTime: 5 * 60_000,
-    retry: (failureCount, error) => !(error instanceof ApiError) && failureCount < 2,
+    // Without a connection the stored agenda shows at once instead of after the retries.
+    retry: (failureCount, error) =>
+      !(error instanceof ApiError) && navigator.onLine && failureCount < 2,
   })
 }
 
@@ -79,6 +86,8 @@ export function useLogout() {
         if (!(error instanceof ApiError && error.status === 401)) throw error
       }
     },
+    // Before the request: signing out must not leave events behind when there is no connection.
+    onMutate: forgetOfflineAgenda,
     onSuccess: () => {
       void dropPushSubscription()
       queryClient.clear()

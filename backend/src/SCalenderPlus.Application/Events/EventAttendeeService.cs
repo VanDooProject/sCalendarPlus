@@ -26,6 +26,7 @@ public sealed class EventAttendeeService(
     CalendarAccessLoader calendars,
     EventQueryService queries,
     EventOverrideService overrides,
+    AccessFence fence,
     IUserDirectory users,
     AttendeeNotifier notifier,
     IAuditLog audit,
@@ -53,7 +54,7 @@ public sealed class EventAttendeeService(
         ArgumentNullException.ThrowIfNull(userIds);
         await db.InTransactionAsync(async ct =>
         {
-            await db.LockAsync(eventId, ct).ConfigureAwait(false); // the attendee count and the override set
+            await FenceAsync(actorId, eventId, userIds, ct).ConfigureAwait(false);
             var view = await queries.GetAsync(actorId, eventId, cancellationToken: ct).ConfigureAwait(false);
             Require(view, EventAction.Edit);
             if (view.Calendar.FrozenAt is not null)
@@ -105,7 +106,7 @@ public sealed class EventAttendeeService(
     {
         await db.InTransactionAsync(async ct =>
         {
-            await db.LockAsync(eventId, ct).ConfigureAwait(false);
+            await FenceAsync(actorId, eventId, [userId], ct).ConfigureAwait(false);
             var view = await queries.GetAsync(actorId, eventId, cancellationToken: ct).ConfigureAwait(false);
             Require(view, actorId == userId ? EventAction.ViewDetails : EventAction.Edit);
             var attendee = await db.EventAttendees.SingleOrDefaultAsync(a => a.EventId == eventId && a.UserId == userId, ct).ConfigureAwait(false)
@@ -130,6 +131,19 @@ public sealed class EventAttendeeService(
         var updated = await db.EventAttendees.Where(a => a.EventId == eventId && a.UserId == actorId)
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, response).SetProperty(a => a.RespondedAt, now), cancellationToken).ConfigureAwait(false);
         return updated == 0 ? throw NotInvited() : await ListAsync(actorId, eventId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Before the levels are read: locks the attendee list and override set, and everything that carries access to the
+    /// event, exclusively because the invitation may share or unshare it (<see cref="AccessFence"/>). Covers all rows
+    /// <see cref="EventOverrideService.ReplaceAsync"/> locks later, which keeps the lock order.
+    /// </summary>
+    private async Task FenceAsync(Guid actorId, Guid eventId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
+    {
+        await db.LockAsync(eventId, cancellationToken).ConfigureAwait(false);
+        await fence.ForChangeAsync([await queries.CalendarOfAsync(eventId, cancellationToken).ConfigureAwait(false)], [], [], cancellationToken).ConfigureAwait(false);
+        var (namedGroups, namedUsers) = AccessFence.IdsOf((await CurrentOverridesAsync(eventId, cancellationToken).ConfigureAwait(false)).Select(o => o.Principal));
+        await fence.ForChangeAsync([], namedGroups, [actorId, .. namedUsers, .. userIds], cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
