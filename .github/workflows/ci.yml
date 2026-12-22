@@ -110,7 +110,7 @@ jobs:
       - name: Lint workflows
         run: '"$RUNNER_TEMP/actionlint" -color'
       - name: Lint workflow scripts
-        run: shellcheck .github/scripts/*.sh deploy/docker/*.sh
+        run: shellcheck .github/scripts/*.sh deploy/docker/*.sh deploy/coolify/*.sh
 
   backend:
     name: backend
@@ -329,6 +329,11 @@ jobs:
           check /does-not-exist 404
           curl -sI http://127.0.0.1:8090/ | grep -qi "^content-security-policy: default-src 'self'" \
             || { echo "::error::landing serves no CSP"; exit 1; }
+      # Coolify passes every compose variable as a build arg, blank ones included, and by default adds them all
+      # to the Dockerfiles. Reuses the layers built above.
+      - name: Build like Coolify (blank variables, no secret in the image)
+        if: ${{ !matrix.edition && !matrix.static }}
+        run: deploy/coolify/test-build.sh ${{ matrix.image }}
       # No iCal feed secret in the proxy's access or error log (ical-caldav.md §1.1).
       - name: Web image redacts feed secrets in its logs
         if: ${{ matrix.image == 'web' }}

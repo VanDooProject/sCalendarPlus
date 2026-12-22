@@ -5,17 +5,22 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Subscriptions;
+using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Permissions;
+using SCalenderPlus.Core.Users;
 using SCalenderPlus.Infrastructure.Identity;
+using SCalenderPlus.Infrastructure.Persistence;
 using SCalenderPlus.IntegrationTests.Infrastructure;
 using ApiProgram = SCalenderPlus.Api.Program;
 
@@ -88,6 +93,8 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedUserAsync(Actors.TwoFactorUser.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
         await SeedUserAsync(Actors.TwoFactorPending.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled, signIn: false);
 
+        await SeedApiTokenAsync("user", Actors.User.Name);
+
         // Groups (#34–#36).
         foreach (var actor in new[] { Actors.GroupOwner, Actors.GroupAdmin, Actors.GroupMember, Actors.GroupViewer, Actors.NonMember, Actors.OtherTenant })
         {
@@ -157,6 +164,9 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
             await SeedFeedTokenAsync(name, Actors.User.Name);
         }
 
+        await SeedAppPasswordAsync("user", Actors.User.Name);
+        await SeedCalDavConnectionAsync("user", Actors.User.Name);
+        await SeedCalDavConnectionAsync("user-deleted", Actors.User.Name);
         foreach (var name in new[] { "lions", "lions-revoked-by-admin", "lions-revoked-by-owner" })
         {
             await SeedShareLinkAsync(name, "lions");
@@ -178,6 +188,38 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         Set("feed-secret:" + name, issued.Secret);
     }
 
+    /// <summary>An app password of <paramref name="actor"/>: resource <c>app-password:{name}</c>.</summary>
+    private async Task SeedAppPasswordAsync(string name, string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var issued = await scope.ServiceProvider.GetRequiredService<AppPasswordService>().CreateAsync(Guid.Parse(Get("user:" + actor)), "Phone");
+        Set("app-password:" + name, issued.Password.Id.ToString());
+    }
+
+    /// <summary>
+    /// A connected account of <paramref name="actor"/> (on an address that is never reached) with a live-only link:
+    /// resources <c>caldav-connection:{name}</c> and <c>caldav-link:{name}</c>.
+    /// </summary>
+    private async Task SeedCalDavConnectionAsync(string name, string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var connection = new CalDavConnection
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = Guid.Parse(Get("user:" + actor)),
+            Name = name,
+            ServerUrl = "https://127.0.0.1/",
+            Username = "user",
+            ProtectedPassword = scope.ServiceProvider.GetRequiredService<ICredentialProtector>().Protect("secret"),
+        };
+        connection.Links.Add(new CalDavLink { Id = Guid.CreateVersion7(), Url = "https://127.0.0.1/c/", Name = name, Mode = CalDavLinkMode.LiveOnly });
+        db.CalDavConnections.Add(connection);
+        await db.SaveChangesAsync();
+        Set("caldav-connection:" + name, connection.Id.ToString());
+        Set("caldav-link:" + name, connection.Links[0].Id.ToString());
+    }
+
     /// <summary>A read share link of the calendar, created by the group admin: resources <c>share-link:{name}</c> and <c>share-secret:{name}</c>.</summary>
     private async Task SeedShareLinkAsync(string name, string calendar)
     {
@@ -196,6 +238,15 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         var view = await scope.ServiceProvider.GetRequiredService<IcsSubscriptionService>()
             .CreateAsync(Guid.Parse(Get("user:" + Actors.GroupAdmin.Name)), Guid.Parse(Get("calendar:" + calendar)), $"https://example.test/{name}.ics", name, null);
         Set("ics-subscription:" + name, view.Subscription.Id.ToString());
+    }
+
+    /// <summary>An API token of <paramref name="actor"/>; resource <c>api-token:{name}</c>.</summary>
+    private async Task SeedApiTokenAsync(string name, string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var tokens = scope.ServiceProvider.GetRequiredService<ApiTokenService>();
+        var created = await tokens.CreateAsync(Guid.Parse(Get("user:" + actor)), new NewApiToken(name, [ApiScopes.AccountRead], null));
+        Set("api-token:" + name, created.Token.Id.ToString());
     }
 
     /// <summary>A timed event (a series with <paramref name="recurrence"/>) created by <paramref name="actor"/> through the use case; resource <c>event:{name}</c>.</summary>

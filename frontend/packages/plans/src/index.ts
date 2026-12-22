@@ -28,6 +28,8 @@ export interface PlanLimits {
   /** Event history / audit log retention. */
   historyDays: number | null
   apiTokens: number | null
+  /** API tokens may only read. */
+  readOnlyApiTokens: boolean
   /** 0 = not included. */
   webhooks: number | null
   autoPublish: boolean

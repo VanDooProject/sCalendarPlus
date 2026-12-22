@@ -176,10 +176,12 @@
       "autoPublish": "Publish imports without review",
       "historyDays": "Change history",
       "apiTokens": "API tokens",
+      "readOnlyApiTokens": "Their access",
       "webhooks": "Webhooks",
       "support": "Support"
     },
     "feeds": "Personal calendar feeds",
+    "tokenAccess": { "read": "Read only", "write": "Read and write" },
     "interval": { "weekly": "Weekly", "daily": "Daily", "hourly": "Hourly" },
     "days": "{count} day | {count} days",
     "years": "{count} year | {count} years",
@@ -199,7 +201,7 @@
       },
       {
         "q": "Do I have to switch calendar apps?",
-        "a": "No. Everyone gets a personal feed for Apple Calendar, Google Calendar, Outlook or Thunderbird that only contains what they may see. Entries say in the app whether you may edit them."
+        "a": "No. Everyone gets a personal feed for Apple Calendar, Google Calendar, Outlook or Thunderbird that only contains what they may see. Entries say in the app whether you may edit them. To change entries in the app itself, connect it with CalDAV, for example Apple Calendar or Thunderbird."
       },
       {
         "q": "Is the Free plan really free?",

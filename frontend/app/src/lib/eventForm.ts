@@ -35,6 +35,7 @@ export interface EventFormValues {
   timeZone: string
   location: string
   description: string
+  categories: string[]
   recurrence: RecurrenceValues
 }
 
@@ -72,6 +73,7 @@ export function newEventValues(input: {
     coverTitle: '',
     calendarId: input.calendarId,
     timeZone: input.timeZone,
+    categories: [],
   }
   const startDate = input.start.slice(0, 10)
   const recurrence = noRecurrence(startDate)
@@ -115,6 +117,7 @@ export function eventValues(event: EventResponse, fallbackZone: string): EventFo
     calendarId: event.calendarId,
     location: event.location ?? '',
     description: event.description ?? '',
+    categories: [...(event.categories ?? [])],
   }
   const recurrenceFrom = (startDate: string) => {
     if (!event.recurrence?.rrule) return noRecurrence(startDate)
@@ -179,17 +182,24 @@ export function toCreateRequest(v: EventFormValues): CreateEventRequest {
     ...eventTimes(v),
     ...(v.location.trim() ? { location: v.location.trim() } : {}),
     ...(v.description.trim() ? { description: v.description.trim() } : {}),
+    ...(v.categories.length ? { categories: v.categories } : {}),
     ...(rrule ? { recurrence: { rrule } } : {}),
   }
+}
+
+/** Whether two category lists differ (in any order: the order has no meaning). */
+export function categoriesChanged(a: readonly string[], b: readonly string[]): boolean {
+  return a.length !== b.length || a.some((c) => !b.includes(c))
 }
 
 const timeFields = ['allDay', 'startDate', 'startTime', 'endDate', 'endTime', 'timeZone'] as const
 
 /**
  * JSON Merge Patch of the changed members (api.md: absent members stay; an empty `description` or
- * `location` removes it, a cleared cover title is sent as `null`). Times are sent as a pair whenever one of them changed (switching between
- * timed and all-day needs both). `recurrence` is the new rule alone, `null` to stop repeating; for
- * a series see {@link toSeriesPatch} and {@link toSplitRequest}.
+ * `location` or an empty list of `categories` removes them, a cleared cover title is sent as
+ * `null`). Times are sent as a pair whenever one of them changed (switching between timed and
+ * all-day needs both). `recurrence` is the new rule alone, `null` to stop repeating; for a series
+ * see {@link toSeriesPatch} and {@link toSplitRequest}.
  */
 export function toMergePatch(initial: EventFormValues, v: EventFormValues): UpdateEventRequest {
   const patch: UpdateEventRequest = {}
@@ -199,6 +209,7 @@ export function toMergePatch(initial: EventFormValues, v: EventFormValues): Upda
   }
   if (v.location.trim() !== initial.location.trim()) patch.location = v.location.trim()
   if (v.description.trim() !== initial.description.trim()) patch.description = v.description.trim()
+  if (categoriesChanged(initial.categories, v.categories)) patch.categories = v.categories
   const timesChanged = v.allDay
     ? (['allDay', 'startDate', 'endDate'] as const).some((k) => v[k] !== initial[k])
     : timeFields.some((k) => v[k] !== initial[k])
@@ -210,7 +221,10 @@ export function toMergePatch(initial: EventFormValues, v: EventFormValues): Upda
   return patch
 }
 
-/** The patch of one occurrence (the members `PATCH …/occurrences/{rid}` takes). */
+/**
+ * The patch of one occurrence (the members `PATCH …/occurrences/{rid}` takes; categories belong to
+ * the series, so the dialog doesn't offer "this event" once they changed).
+ */
 export function toOccurrencePatch(
   initial: EventFormValues,
   v: EventFormValues,

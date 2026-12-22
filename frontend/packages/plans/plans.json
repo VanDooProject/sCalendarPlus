@@ -9,7 +9,9 @@
     "eventsWithOverrides",
     "overridesPerEvent",
     "icsSubscriptions",
-    "minIcsSyncMinutes"
+    "minIcsSyncMinutes",
+    "apiTokens",
+    "readOnlyApiTokens"
   ],
   "plans": [
     {
@@ -28,6 +30,7 @@
         "llmRunsPerMonth": 8,
         "historyDays": 7,
         "apiTokens": 1,
+        "readOnlyApiTokens": true,
         "webhooks": 0,
         "autoPublish": false,
         "support": "community"
@@ -49,6 +52,7 @@
         "llmRunsPerMonth": 300,
         "historyDays": 365,
         "apiTokens": 10,
+        "readOnlyApiTokens": false,
         "webhooks": 5,
         "autoPublish": true,
         "support": "email"
@@ -70,6 +74,7 @@
         "llmRunsPerMonth": 2000,
         "historyDays": 1095,
         "apiTokens": 100,
+        "readOnlyApiTokens": false,
         "webhooks": 50,
         "autoPublish": true,
         "support": "priority"

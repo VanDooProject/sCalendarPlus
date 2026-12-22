@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Users;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -22,6 +24,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     /// <summary>ASP.NET Core Data Protection key ring shared by every api and worker replica (<c>data_protection_keys</c>).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
+    public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
+
     public DbSet<Group> Groups => Set<Group>();
 
     public DbSet<GroupMember> GroupMembers => Set<GroupMember>();
@@ -33,6 +37,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<CalendarGrantEntry> CalendarGrants => Set<CalendarGrantEntry>();
 
     public DbSet<CalendarPrefs> CalendarPrefs => Set<CalendarPrefs>();
+
+    public DbSet<EventFilter> EventFilters => Set<EventFilter>();
 
     public DbSet<Event> Events => Set<Event>();
 
@@ -51,6 +57,20 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
+
+    public DbSet<AppPassword> AppPasswords => Set<AppPassword>();
+
+    public DbSet<CalDavResource> CalDavResources => Set<CalDavResource>();
+
+    public DbSet<EventAlarms> EventAlarms => Set<EventAlarms>();
+
+    public DbSet<CalDavConnection> CalDavConnections => Set<CalDavConnection>();
+
+    public DbSet<CalDavLink> CalDavLinks => Set<CalDavLink>();
+
+    public DbSet<CalDavLinkedEvent> CalDavLinkedEvents => Set<CalDavLinkedEvent>();
+
+    public void StopTracking() => ChangeTracker.Clear();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {
@@ -113,6 +133,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
         base.OnModelCreating(builder);
         builder.HasPostgresExtension("btree_gist"); // GiST (calendar_id, occurs_range) of events
+        builder.HasPostgresExtension("unaccent"); // full-text search of events (functions and indexes: migration AddEventSearch)
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }

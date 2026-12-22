@@ -16,6 +16,7 @@ export const limitRows: readonly LimitKey[] = [
   'autoPublish',
   'historyDays',
   'apiTokens',
+  'readOnlyApiTokens',
   'webhooks',
   'support',
 ]
@@ -33,6 +34,9 @@ export type Cell =
 
 export function cell<K extends LimitKey>(key: K, value: PlanLimits[K]): Cell {
   if (value === null) return { kind: 'unlimited' }
+  if (key === 'readOnlyApiTokens') {
+    return { kind: 'message', key: `pricing.tokenAccess.${value ? 'read' : 'write'}` }
+  }
   if (typeof value === 'boolean') return { kind: value ? 'included' : 'notIncluded' }
   if (key === 'importInterval') return { kind: 'message', key: `pricing.interval.${value}` }
   if (key === 'support') return { kind: 'message', key: `pricing.supportLevel.${value}` }

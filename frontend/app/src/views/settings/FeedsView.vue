@@ -3,10 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CalendarSync, Plus, RefreshCw, Rss, Trash2, TriangleAlert } from '@lucide/vue'
 import { UiAlert, UiButton, UiDialog, UiSpinner, useToast } from '@scalenderplus/ui'
+import { useBrand } from '@/config'
 import EmptyState from '@/components/EmptyState.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import TextLink from '@/components/TextLink.vue'
+import AppPasswordsCard from '@/components/caldav/AppPasswordsCard.vue'
+import ConnectedAccountsCard from '@/components/caldav/ConnectedAccountsCard.vue'
 import CreateFeedDialog from '@/components/feeds/CreateFeedDialog.vue'
 import FeedRevealDialog from '@/components/feeds/FeedRevealDialog.vue'
 import { useCalendars } from '@/composables/calendars'
@@ -25,7 +28,7 @@ import { errorMessage } from '@/lib/errorMessages'
  */
 const { t } = useI18n()
 const toast = useToast()
-const app = t('app.name')
+const app = useBrand().name
 const tokens = useFeedTokens()
 const calendars = useCalendars()
 const { rotate, rotateAll, revoke } = useFeedActions()
@@ -247,6 +250,9 @@ const confirmText = computed(() => {
         <CalendarSync class="size-4" aria-hidden="true" />{{ t('feeds.rotateAll.action') }}
       </UiButton>
     </SettingsCard>
+
+    <AppPasswordsCard />
+    <ConnectedAccountsCard />
 
     <CreateFeedDialog v-model:open="createOpen" />
     <FeedRevealDialog v-model:open="revealOpen" :title="revealTitle" :items="revealed" />

@@ -33,20 +33,24 @@ const defaultMinSyncMinutes = Number(
 function limitProperties(): string[] {
   const body = /public sealed class PlanLimitOptions\s*\{([\s\S]*?)\n\}/.exec(source)?.[1]
   if (body === undefined) throw new Error('PlanLimitOptions not found in EntitlementOptions.cs')
-  return [...body.matchAll(/public int\?? (\w+) \{ get; set; \}/g)].map((m) => camel(m[1]!))
+  return [...body.matchAll(/public (?:int\??|bool) (\w+) \{ get; set; \}/g)].map((m) => camel(m[1]!))
 }
 
 /** `public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, … };` per plan. */
-function planDefaults(): Map<string, Map<string, number>> {
-  const plans = new Map<string, Map<string, number>>()
+function planDefaults(): Map<string, Map<string, number | boolean>> {
+  const plans = new Map<string, Map<string, number | boolean>>()
   const pattern = /public PlanLimitOptions (\w+) \{ get; set; \} = new\(\)\s*(?:\{([^}]*)\})?\s*;/g
   for (const [, plan, initializer] of source.matchAll(pattern)) {
-    const values = new Map<string, number>()
+    const values = new Map<string, number | boolean>()
     for (const assignment of (initializer ?? '').split(',')) {
       if (assignment.trim() === '') continue
-      const match = /^\s*(\w+)\s*=\s*(\d+)(?:\s*\*\s*(\d+))?\s*$/.exec(assignment)
+      const match = /^\s*(\w+)\s*=\s*(?:(true|false)|(\d+)(?:\s*\*\s*(\d+))?)\s*$/.exec(assignment)
       if (match === null) throw new Error(`Unexpected initializer of ${plan}: "${assignment}"`)
-      values.set(camel(match[1]!), Number(match[2]) * Number(match[3] ?? 1))
+      const [, name, flag, factor, times] = match
+      values.set(
+        camel(name!),
+        flag === undefined ? Number(factor) * Number(times ?? 1) : flag === 'true',
+      )
     }
     plans.set(camel(plan!), values)
   }
@@ -60,9 +64,12 @@ describe('plans.json matches the backend defaults (PlansOptions)', () => {
     expect([...catalogue.backendLimits].sort()).toEqual([...properties].sort())
   })
 
-  it('has the backend default of every enforced limit (missing = unlimited)', () => {
+  it('has the backend default of every enforced limit (missing = unlimited, or off)', () => {
     expect(defaultMinSyncMinutes).toBeGreaterThan(0)
-    const missing = (key: string) => (key === 'minIcsSyncMinutes' ? defaultMinSyncMinutes : null)
+    const missing = (key: LimitKey) => {
+      if (key === 'minIcsSyncMinutes') return defaultMinSyncMinutes
+      return typeof catalogue.plans[0]!.limits[key] === 'boolean' ? false : null
+    }
     const defaults = planDefaults()
     expect([...defaults.keys()].sort()).toEqual(['free', 'pro', 'selfHost', 'team'])
     for (const plan of catalogue.plans) {
