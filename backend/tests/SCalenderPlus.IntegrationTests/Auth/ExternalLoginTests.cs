@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using NodaTime;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.IntegrationTests.Infrastructure;
 using SCalenderPlus.IntegrationTests.Problems;
@@ -195,6 +196,39 @@ public sealed partial class ExternalLoginTests(PostgresFixture postgres) : IAsyn
         Assert.Equal(HttpStatusCode.Unauthorized, (await squatter.GetAsync(Relative("/api/v1/me"), Ct)).StatusCode);
         using var password = await ApiTestHost.LoginAsync(squatter, email);
         Assert.Equal(HttpStatusCode.Unauthorized, password.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_suspended_account_is_refused(bool twoFactor)
+    {
+        using var browser = twoFactor ? (await UserWithGoogleAndTwoFactorAsync("subject-1")).Browser : await UserWithGoogleAsync("subject-1");
+        await _host.QueryAsync(db => db.Users.ExecuteUpdateAsync(s => s.SetProperty(u => u.SuspendedAt, SystemClock.Instance.GetCurrentInstant()), Ct));
+        using var other = _host.CreateClient();
+        await _google.SignInAsync(other, GoogleAccount(UniqueGmail(), "subject-1"));
+
+        await FailAsync(other, Complete, HttpStatusCode.Forbidden, ErrorCodes.AccountSuspended);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await other.GetAsync(Relative("/api/v1/me"), Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Closed_sign_up_creates_no_account_but_existing_ones_sign_in()
+    {
+        await using var host = await StartAsync(settings => settings["Features:sign_up"] = "false");
+        var email = UniqueGmail();
+        await host.CreateUserAsync(email);
+        using var known = host.CreateClient();
+        await _google.SignInAsync(known, GoogleAccount(email, "known"));
+        await SucceedAsync(known, Complete);
+        await SucceedAsync(known, Confirm, new { token = await TokenSentToAsync(email, host) });
+
+        using var stranger = host.CreateClient();
+        await _google.SignInAsync(stranger, GoogleAccount(UniqueGmail(), "stranger"));
+        await FailAsync(stranger, Complete, HttpStatusCode.Forbidden, ErrorCodes.FeatureDisabled);
+
+        Assert.Single(await host.QueryAsync(db => db.Users.AsNoTracking().ToListAsync(Ct)));
     }
 
     [Fact]
@@ -393,8 +427,8 @@ public sealed partial class ExternalLoginTests(PostgresFixture postgres) : IAsyn
             _microsoft.Register(services);
         });
 
-    private async Task<string> TokenSentToAsync(string email) =>
-        Uri.UnescapeDataString(ConfirmationLink().Match((await _host.SingleEmailToAsync(email)).TextBody).Groups["token"].Value);
+    private async Task<string> TokenSentToAsync(string email, ApiTestHost? host = null) =>
+        Uri.UnescapeDataString(ConfirmationLink().Match((await (host ?? _host).SingleEmailToAsync(email)).TextBody).Groups["token"].Value);
 
     /// <summary>A signed-in user whose account was created by a Google login and has no password.</summary>
     private async Task<HttpClient> UserWithGoogleAsync(string subject)

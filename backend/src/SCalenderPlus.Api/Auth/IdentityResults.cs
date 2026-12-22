@@ -53,6 +53,7 @@ internal static class IdentityResults
         UserPreferences.FormatWeekStart(user.WeekStart),
         user.TwoFactorEnabled,
         user.PasswordHash is not null,
+        user.IsAdmin,
         user.CreatedAt.ToDateTimeOffset());
 
     /// <summary>Audit snapshot of the account (no secrets; the redactor would catch them anyway).</summary>

@@ -9,6 +9,7 @@ import FormAlert from '@/components/FormAlert.vue'
 import ReauthDialog, { type ReauthBody } from '@/components/ReauthDialog.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import ProviderLogo from '@/components/auth/ProviderLogo.vue'
+import { useBrand } from '@/config'
 import { externalLoginUrl, providerName, useExternalProviders } from '@/composables/externalLogin'
 import { useEmailVerified, useSession } from '@/composables/session'
 import { call } from '@/lib/apiError'
@@ -18,6 +19,7 @@ import { errorMessage } from '@/lib/errorMessages'
 const loginsKey = ['me', 'external-logins'] as const
 
 const { t } = useI18n()
+const brand = useBrand()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -85,7 +87,7 @@ const remove = useMutation({
   <SettingsCard
     v-if="rows.length"
     :title="t('settings.externalLogins.title')"
-    :description="t('settings.externalLogins.description')"
+    :description="t('settings.externalLogins.description', { app: brand.name })"
     data-testid="external-logins"
   >
     <div v-if="logins.isPending.value" class="flex justify-center py-6">

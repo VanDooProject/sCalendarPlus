@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Groups;
@@ -26,6 +28,9 @@ internal sealed class ExternalLogins(
     AccountEmails emails,
     EmailDomainPolicy domains,
     GroupInviteService invites,
+    FeatureFlagService features,
+    ApiTokenService apiTokens,
+    AppPasswordService appPasswords,
     IOptions<EmailOptions> emailOptions,
     IDataProtectionProvider dataProtection)
 {
@@ -64,7 +69,7 @@ internal sealed class ExternalLogins(
 
                 // Without email on the instance an address stays unconfirmed, as after a sign-up with a password.
                 user = existing is null
-                    ? await CreateAsync(identity, email, confirmed: decided, request).ConfigureAwait(false)
+                    ? await CreateAsync(identity, email, confirmed: decided, request, ct).ConfigureAwait(false)
                     : await ClaimAsync(existing, ct).ConfigureAwait(false);
                 await AddAsync(user, identity).ConfigureAwait(false);
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -112,8 +117,9 @@ internal sealed class ExternalLogins(
     private string CreateToken(ExternalIdentity identity) =>
         _tokens.Protect(JsonSerializer.Serialize(Confirmation.Of(identity)), AuthenticationSetup.ExternalLoginLifetime);
 
-    private async Task<AppUser> CreateAsync(ExternalIdentity identity, string email, bool confirmed, CompleteExternalLoginRequest request)
+    private async Task<AppUser> CreateAsync(ExternalIdentity identity, string email, bool confirmed, CompleteExternalLoginRequest request, CancellationToken cancellationToken)
     {
+        await features.RequireAsync(Features.SignUp, cancellationToken).ConfigureAwait(false);
         var user = new AppUser
         {
             Id = Guid.CreateVersion7(),
@@ -144,12 +150,19 @@ internal sealed class ExternalLogins(
         (await users.RemovePasswordAsync(user).ConfigureAwait(false)).EnsureSucceeded();
         await SignInMethods.RemovePasskeysAndLoginsAsync(users, user).ConfigureAwait(false);
         await sessions.EndAllAsync(user.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await apiTokens.RevokeAllAsync(user.Id, cancellationToken).ConfigureAwait(false);
+        await appPasswords.RevokeAllAsync(user.Id, cancellationToken).ConfigureAwait(false);
         audit.Record(AccountAuditActions.EmailConfirmed, AccountAuditActions.ResourceType, user.Id.ToString(), new { EmailVerified = false }, new { EmailVerified = true }, user.Id);
         return user;
     }
 
     private async Task<ExternalLoginResponse> StartSessionAsync(AppUser user, ExternalIdentity identity, bool rememberMe, CancellationToken cancellationToken)
     {
+        if (!await signIn.CanSignInAsync(user).ConfigureAwait(false))
+        {
+            throw new AppException(ErrorCodes.AccountSuspended, "This account is suspended. Contact support.");
+        }
+
         if (user.TwoFactorEnabled)
         {
             var result = await signIn.ExternalLoginSignInAsync(identity.Provider, identity.Subject, rememberMe, bypassTwoFactor: false).ConfigureAwait(false);

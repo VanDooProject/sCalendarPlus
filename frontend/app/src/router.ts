@@ -6,6 +6,7 @@ import {
 } from 'vue-router'
 import type { QueryClient } from '@tanstack/vue-query'
 import { sessionQuery } from '@/composables/session'
+import { legalDocuments, legalRouteName } from '@/lib/legal'
 import { safeNext } from '@/lib/redirect'
 
 declare module 'vue-router' {
@@ -16,6 +17,8 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     /** Signed-in users are sent on (`next` or the calendar), e.g. login and register. */
     guestOnly?: boolean
+    /** AuthLayout: a wide reading column instead of the narrow form card (legal pages). */
+    wide?: boolean
   }
 }
 
@@ -84,6 +87,51 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
               },
             ],
           },
+          // Event links (feed descriptions link here): open the calendar at the event.
+          {
+            path: 'e/:eventId',
+            name: 'event-link',
+            component: () => import('./views/calendar/EventLinkView.vue'),
+            meta: { title: 'eventLink.title' },
+          },
+          {
+            path: 'e/:eventId/edit',
+            name: 'event-link-edit',
+            component: () => import('./views/calendar/EventLinkView.vue'),
+            props: { edit: true },
+            meta: { title: 'eventLink.title' },
+          },
+          {
+            path: 'help/calendar-apps',
+            name: 'help-calendar-apps',
+            component: () => import('./views/help/CalendarAppsView.vue'),
+            meta: { title: 'help.calendarApps.title' },
+          },
+          {
+            path: 'admin',
+            component: () => import('./layouts/AdminLayout.vue'),
+            children: [
+              { path: '', name: 'admin', redirect: { name: 'admin-users' } },
+              {
+                path: 'users',
+                name: 'admin-users',
+                component: () => import('./views/admin/AdminUsersView.vue'),
+                meta: { title: 'admin.title' },
+              },
+              {
+                path: 'reports',
+                name: 'admin-reports',
+                component: () => import('./views/admin/AdminReportsView.vue'),
+                meta: { title: 'admin.title' },
+              },
+              {
+                path: 'features',
+                name: 'admin-features',
+                component: () => import('./views/admin/AdminFeaturesView.vue'),
+                meta: { title: 'admin.title' },
+              },
+            ],
+          },
           {
             path: 'settings',
             component: () => import('./layouts/SettingsLayout.vue'),
@@ -100,6 +148,18 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 name: 'settings-security',
                 component: () => import('./views/settings/SecurityView.vue'),
                 meta: { title: 'settings.security.title' },
+              },
+              {
+                path: 'api-tokens',
+                name: 'settings-api-tokens',
+                component: () => import('./views/settings/ApiTokensView.vue'),
+                meta: { title: 'apiTokens.title' },
+              },
+              {
+                path: 'feeds',
+                name: 'settings-feeds',
+                component: () => import('./views/settings/FeedsView.vue'),
+                meta: { title: 'feeds.title' },
               },
               {
                 path: 'notifications',
@@ -157,6 +217,20 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
             component: () => import('./views/invite/InviteView.vue'),
             meta: { title: 'invite.title' },
           },
+          {
+            path: 'report-abuse',
+            name: 'report-abuse',
+            component: () => import('./views/ReportAbuseView.vue'),
+            meta: { title: 'abuse.title' },
+          },
+          // Public for everyone, signed in or not.
+          ...legalDocuments.map((doc) => ({
+            path: `legal/${doc}`,
+            name: legalRouteName(doc),
+            component: () => import('./views/legal/LegalView.vue'),
+            props: { doc },
+            meta: { title: `legal.pages.${doc}.title`, wide: true },
+          })),
         ],
       },
       {

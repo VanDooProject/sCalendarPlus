@@ -14,7 +14,7 @@ using SCalenderPlus.Infrastructure.Identity;
 namespace SCalenderPlus.Api.Auth;
 
 /// <summary>
-/// Passkeys (WebAuthn, docs/architecture/api.md §3.4): signing in with one (<c>/api/v1/auth/passkeys</c>) and managing
+/// Passkeys (WebAuthn, docs/architecture/api.md §3.5): signing in with one (<c>/api/v1/auth/passkeys</c>) and managing
 /// one's own (<c>/api/v1/me/passkeys</c>). Both ceremonies have two steps, options and credential; the challenge is kept
 /// in the short-lived <c>__Host-scal-2fa</c> cookie in between.
 /// </summary>
@@ -31,7 +31,7 @@ internal static class PasskeyEndpoints
             .WithSummary("First step of a passkey login: a challenge for navigator.credentials.get()");
         passkeys.MapPost("/login", LoginAsync).WithName("LoginWithPasskey").AllowAnonymous().RequireRateLimiting(RateLimitingSetup.Auth)
             .WithSummary("Sign in with a passkey")
-            .WithDescription("Sets the session cookie. A passkey verifies its user on the device, so there is no second factor to enter. Failures (unknown passkey, wrong or expired challenge) are 401 invalid_credentials.");
+            .WithDescription("Sets the session cookie. A passkey verifies its user on the device, so there is no second factor to enter. Failures (unknown passkey, wrong or expired challenge) are 401 invalid_credentials; a suspended account is 403 account_suspended.");
 
         return passkeys;
     }
@@ -80,6 +80,13 @@ internal static class PasskeyEndpoints
         // The password lockout does not apply: a passkey cannot be guessed, and its owner should get in even while
         // someone else is guessing the password.
         var user = assertion.User;
+        if (!await signIn.CanSignInAsync(user).ConfigureAwait(false))
+        {
+            audit.Record(AccountAuditActions.LoginFailed, AccountAuditActions.ResourceType, user.Id.ToString(), null, new { Reason = "suspended" }, user.Id);
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return AuthEndpoints.AccountSuspended();
+        }
+
         await db.InTransactionAsync(async ct =>
         {
             (await users.AddOrUpdatePasskeyAsync(user, assertion.Passkey).ConfigureAwait(false)).EnsureSucceeded(); // signature counter

@@ -78,11 +78,18 @@ public sealed class ResetPasswordRequest
     [Required]
     [StringLength(IdentitySetup.MaxPasswordLength)]
     public string NewPassword { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Also replace the secrets of all my iCal feed links (default false): their old URLs stop working at once. The
+    /// new URLs are not shown here (no session yet); the links are marked <c>needsNewLink</c> until rotated.
+    /// </summary>
+    public bool? RotateFeedTokens { get; init; }
 }
 
 /// <summary>The signed-in user's account and profile.</summary>
 /// <param name="WeekStart">First day of the week: <c>monday</c> … <c>sunday</c>.</param>
 /// <param name="HasPassword">False for an account created with Google or Microsoft, until it sets one (forgot password).</param>
+/// <param name="IsAdmin">May open the admin console (with two-factor authentication on).</param>
 public sealed record MeResponse(
     Guid Id,
     string Email,
@@ -93,6 +100,7 @@ public sealed record MeResponse(
     string WeekStart,
     bool TwoFactorEnabled,
     bool HasPassword,
+    bool IsAdmin,
     DateTimeOffset CreatedAt);
 
 /// <summary>

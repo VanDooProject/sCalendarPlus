@@ -11,6 +11,7 @@ import { useLocaleSwitch } from '@/composables/locale'
 import { setSessionUser } from '@/composables/session'
 import { call } from '@/lib/apiError'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
+import { startOfflineAgenda } from '@/lib/offlineAgenda'
 import { safeNext } from '@/lib/redirect'
 import { browserTimeZone } from '@/lib/timeZones'
 import { homeRoute } from '@/router'
@@ -63,6 +64,7 @@ async function finish() {
         },
       })
     } else if (data.user) {
+      startOfflineAgenda(rememberMe)
       setSessionUser(queryClient, data.user, null)
       setLocale(data.user.locale)
       await router.replace(next.value ?? homeRoute)

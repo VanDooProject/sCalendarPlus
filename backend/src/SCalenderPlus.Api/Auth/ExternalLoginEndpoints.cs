@@ -15,7 +15,7 @@ using SCalenderPlus.Infrastructure.Identity;
 namespace SCalenderPlus.Api.Auth;
 
 /// <summary>
-/// Login with Google and Microsoft (docs/architecture/api.md §3.5). The browser goes to
+/// Login with Google and Microsoft (docs/architecture/api.md §3.6). The browser goes to
 /// <c>GET /auth/external/{provider}</c>, signs in there and comes back to the web app with the short-lived
 /// <c>__Host-scal-external</c> cookie, which the app then uses in one of two ways: to sign in
 /// (<c>POST /auth/external/complete</c>) or to link the login to the signed-in account (<c>POST /me/external-logins</c>).
