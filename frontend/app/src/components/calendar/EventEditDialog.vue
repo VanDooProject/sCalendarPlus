@@ -20,12 +20,14 @@ import CategoryInput from '@/components/calendar/CategoryInput.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import RecurrenceEditor from '@/components/calendar/RecurrenceEditor.vue'
 import TimeZonePicker from '@/components/TimeZonePicker.vue'
+import { useEventConflicts } from '@/composables/eventConflicts'
 import { useForm, useValidators } from '@/composables/form'
 import { useClock } from '@/composables/timeFormat'
 import { formatWallTime } from '@/lib/timeFormat'
 import { call } from '@/lib/apiError'
+import { isBusyOnly } from '@/lib/calendarView'
 import { errorMessage, isApiError } from '@/lib/errorMessages'
-import { endBefore, noRecurrence, recurrenceErrors, ruleChanged } from '@/lib/recurrence'
+import { endBefore, noRecurrence, presetOf, recurrenceErrors, ruleChanged } from '@/lib/recurrence'
 import { formatDate } from '@/lib/recurrenceText'
 import {
   categoriesChanged,
@@ -172,6 +174,34 @@ watch(open, (isOpen) => {
       document.querySelector<HTMLElement>('[data-testid="event-title"]')?.focus(),
     ),
   )
+})
+
+/** Other events at the chosen time; the first few are named. */
+const conflicts = useEventConflicts({
+  active: () => open.value && step.value === 'form' && !warnings.value.length,
+  values: () => form.values,
+  eventId: () => props.event?.id,
+  timeZone: () => props.timeZone,
+})
+const maxNamedConflicts = 3
+const conflictLines = computed(() => {
+  const time = new Intl.DateTimeFormat(locale.value, {
+    weekday: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: props.timeZone,
+    ...clock.value,
+  })
+  return conflicts.value.slice(0, maxNamedConflicts).map((e) => ({
+    key: e.occurrenceId ?? e.id,
+    title: isBusyOnly(e)
+      ? e.coverTitle || t('calendar.busy')
+      : e.title || t('event.conflicts.untitled'),
+    when:
+      e.allDay || !e.start.utc || !e.end.utc
+        ? t('calendar.allDay')
+        : time.formatRange(new Date(e.start.utc), new Date(e.end.utc)),
+  }))
 })
 
 /** Categories belong to the whole series: one occurrence cannot have its own. */
@@ -526,6 +556,23 @@ const textareaClass =
             <TimeInput v-model="form.values.endTime" data-testid="event-end-time" />
           </UiField>
         </div>
+        <UiAlert
+          v-if="conflicts.length"
+          variant="warning"
+          role="status"
+          data-testid="event-conflicts"
+        >
+          <p>{{ t('event.conflicts.title', conflicts.length) }}</p>
+          <ul class="list-disc pl-5">
+            <li v-for="c in conflictLines" :key="c.key">{{ c.title }} ({{ c.when }})</li>
+          </ul>
+          <p v-if="conflicts.length > maxNamedConflicts">
+            {{ t('event.conflicts.more', conflicts.length - maxNamedConflicts) }}
+          </p>
+          <p v-if="presetOf(form.values.recurrence) !== 'none'">
+            {{ t('event.conflicts.seriesHint') }}
+          </p>
+        </UiAlert>
         <RecurrenceEditor
           v-model="form.values.recurrence"
           :start-date="form.values.startDate"

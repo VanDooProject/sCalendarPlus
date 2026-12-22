@@ -194,7 +194,14 @@ public sealed class ImportApprovalTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Equal(["location"], update["changedFields"]!.AsArray().Select(f => (string?)f));
         Assert.Equal("Hall", Assert.Single(await EventsAsync(calendar)).Location);
         await olga.DecideAsync("accept", update);
-        Assert.Equal("Arena", Assert.Single(await EventsAsync(calendar)).Location);
+        var changed = Assert.Single(await EventsAsync(calendar));
+        Assert.Equal("Arena", changed.Location);
+
+        // The event's history names the approver.
+        using var response = await olga.Client.GetAsync(new Uri($"/api/v1/events/{changed.Id}/revisions", UriKind.Relative), Ct);
+        var revisions = (await response.JsonAsync())["items"]!.AsArray().OrderBy(r => (int)r!["revision"]!).ToList();
+        Assert.Equal(["Hall", "Arena"], revisions.Select(r => (string?)r!["location"]));
+        Assert.Equal(olga.Id, (Guid)revisions[1]!["changedBy"]!["id"]!);
 
         // Gone from the page: asked after two runs, also if the page itself did not change in between.
         _host.Web.Events = [];

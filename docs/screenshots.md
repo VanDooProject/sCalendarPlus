@@ -56,6 +56,34 @@ Groups have owners, admins, members and viewers; the role decides what each pers
 
 Invite people by email or with a link that expires and has a usage limit; links never grant more than the member role.
 
+## Booking
+
+![Public booking page with a month of free days and the free times of the selected day](screenshots/booking-page.png)
+
+Guests book a free time without an account, on the public page or embedded in a website.
+
+![Availability settings: duration, buffers before and after, notice, opening hours per weekday, special days, calendars that block times](screenshots/booking-availability.png)
+
+A time is offered only if the calendar is free, including the time set before and after the appointment.
+
+![Form builder with folded fields, the options of a choice and the fields they lead to, next to the live preview](screenshots/booking-form-builder.png)
+
+![Form builder on a phone, with the switch between editing and preview](screenshots/booking-form-builder-mobile.png)
+
+The form is put together from typed fields.
+
+![Booking form with validation messages](screenshots/booking-form.png)
+
+Answers are checked by type before the appointment is booked.
+
+![List of appointments with the guest's answers](screenshots/booking-appointments.png)
+
+Managers of the calendar see the appointments with the answers.
+
+![Link and embed code for websites](screenshots/booking-share.png)
+
+A page is shared as a link or embedded with two lines of HTML.
+
 ## Account
 
 ![Sign-in page](screenshots/login.png)

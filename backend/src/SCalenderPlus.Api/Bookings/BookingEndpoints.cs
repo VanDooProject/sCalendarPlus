@@ -1,0 +1,152 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using NodaTime;
+using SCalenderPlus.Api.Auth;
+using SCalenderPlus.Api.Hosting;
+using SCalenderPlus.Api.RateLimiting;
+using SCalenderPlus.Application.Bookings;
+using SCalenderPlus.Application.Common;
+using SCalenderPlus.Application.Email;
+
+namespace SCalenderPlus.Api.Bookings;
+
+/// <summary>
+/// Appointment booking (docs/architecture/booking.md): <c>/api/v1/booking-pages</c> for managers of a calendar and the
+/// anonymous <c>/api/v1/public/…</c> for guests, rate limited per client address. Rules live in
+/// <see cref="BookingPageService"/> and <see cref="BookingService"/>.
+/// </summary>
+internal static class BookingEndpoints
+{
+    public const string Tag = "Booking";
+    private const string ETagSource = "GET /api/v1/booking-pages/{id}";
+
+    public static RouteGroupBuilder MapBookingEndpoints(this RouteGroupBuilder v1)
+    {
+        var pages = v1.MapGroup("/booking-pages").WithTags(Tag);
+        pages.MapGet(string.Empty, ListAsync).WithName("ListBookingPages")
+            .WithSummary("Booking pages of the calendars I manage (not paged; at most 50 per calendar)")
+            .WithDescription("With calendarId only that calendar's pages (empty when I don't manage it).");
+        pages.MapPost(string.Empty, CreateAsync).WithName("CreateBookingPage").RequireVerifiedEmail()
+            .WithSummary("Create a public booking page for a calendar (manage)")
+            .WithDescription("Free times are the opening hours minus the busy events of the calendar and of busyCalendarIds, with bufferBeforeMinutes and bufferAfterMinutes free around each. busyCalendarIds must be calendars you see; they count as long as you see them. A slug that is taken: 400 with errors.slug. More than 50 pages: 409 conflict. Below manage: 403; no level: 404. Frozen calendars: 409 calendar_frozen.");
+        pages.MapGet("/{id:guid}", GetAsync).WithName("GetBookingPage")
+            .WithSummary("A booking page of a calendar I manage (with ETag)");
+        pages.MapPut("/{id:guid}", UpdateAsync).WithName("UpdateBookingPage").RequireVerifiedEmail()
+            .WithSummary("Replace the settings of a booking page (manage, requires If-Match)")
+            .WithDescription("A full replace: members left out get their default (slug: unchanged). Existing appointments keep their time and buffers. Frozen calendars: 409 calendar_frozen. If-Match: the ETag of GET /booking-pages/{id} (or *); stale: 412.");
+        pages.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteBookingPage")
+            .WithSummary("Delete a booking page with the guests' answers (manage, requires If-Match)")
+            .WithDescription("The events stay in the calendar; the guests' appointment links stop working.");
+        pages.MapGet("/{id:guid}/bookings", BookingsAsync).WithName("ListBookings")
+            .WithSummary("Appointments of a booking page with the answers, newest first (manage, cursor-paginated)")
+            .WithDescription("start and end follow the event when it was moved in the calendar; an appointment whose event was deleted is cancelled. limit: 1–200 (default 50); cursor: nextCursor of the previous page.");
+        pages.MapPost("/{id:guid}/bookings/{bookingId:guid}/cancel", CancelByHostAsync).WithName("CancelBooking")
+            .WithSummary("Cancel an appointment (manage)")
+            .WithDescription("Deletes the event, so the time is free again, and mails the guest when the instance sends email. Cancelling again changes nothing. Already started: 409 conflict.");
+
+        var open = v1.MapGroup("/public").WithTags(Tag).AllowAnonymous();
+        open.MapGet("/booking-pages/{slug}", PublicPageAsync).WithName("GetPublicBookingPage").RequireRateLimiting(RateLimitingSetup.BookingRead)
+            .WithSummary("A booking page for guests (no sign-in)")
+            .WithDescription("404 for unknown and inactive pages alike.");
+        open.MapGet("/booking-pages/{slug}/slots", SlotsAsync).WithName("ListBookingSlots").RequireRateLimiting(RateLimitingSetup.BookingRead)
+            .WithSummary("Free times from … to (dates in the page's zone, inclusive, at most 42 days; no sign-in)");
+        open.MapPost("/booking-pages/{slug}/bookings", BookAsync).WithName("CreateBooking").RequireRateLimiting(RateLimitingSetup.BookingCreate)
+            .WithSummary("Book a free time (no sign-in)")
+            .WithDescription("Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. The response has the link to view and cancel the appointment, also when no mail is sent.");
+        open.MapPost("/bookings/lookup", LookupAsync).WithName("LookupBooking").RequireRateLimiting(RateLimitingSetup.BookingRead)
+            .WithSummary("The appointment of a link's token (no sign-in)")
+            .WithDescription("The token goes in the body (never the URL: access logs). Unknown: 400 token_invalid.");
+        open.MapPost("/bookings/cancel", CancelByGuestAsync).WithName("CancelBookingAsGuest").RequireRateLimiting(RateLimitingSetup.BookingRead)
+            .WithSummary("Cancel the appointment of a link's token (no sign-in)")
+            .WithDescription("Cancelling again changes nothing. Already started: 409 conflict. Unknown token: 400 token_invalid.");
+        return pages;
+    }
+
+    private static async Task<Ok<BookingPageListResponse>> ListAsync([FromQuery] Guid? calendarId, ClaimsPrincipal principal, BookingPageService pages, BookingEmails links, CancellationToken cancellationToken)
+    {
+        var items = await pages.ListAsync(principal.UserId(), calendarId, cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new BookingPageListResponse([.. items.Select(p => BookingPageResponse.From(p, links))]));
+    }
+
+    private static async Task<Created<BookingPageResponse>> CreateAsync(CreateBookingPageRequest request, ClaimsPrincipal principal, BookingPageService pages, BookingEmails links, HttpResponse response, CancellationToken cancellationToken)
+    {
+        var page = BookingPageResponse.From(await pages.CreateAsync(principal.UserId(), request.CalendarId, request.Parse(), cancellationToken).ConfigureAwait(false), links);
+        response.Headers.ETag = ETags.Of(page);
+        return TypedResults.Created($"{ApiV1.BasePath}/booking-pages/{page.Id}", page);
+    }
+
+    private static async Task<Ok<BookingPageResponse>> GetAsync(Guid id, ClaimsPrincipal principal, BookingPageService pages, BookingEmails links, HttpResponse response, CancellationToken cancellationToken)
+    {
+        var page = BookingPageResponse.From(await pages.GetAsync(principal.UserId(), id, cancellationToken).ConfigureAwait(false), links);
+        response.Headers.ETag = ETags.Of(page);
+        return TypedResults.Ok(page);
+    }
+
+    private static async Task<Ok<BookingPageResponse>> UpdateAsync(
+        Guid id,
+        SaveBookingPageRequest request,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        ClaimsPrincipal principal,
+        BookingPageService pages,
+        BookingEmails links,
+        HttpResponse response,
+        CancellationToken cancellationToken)
+    {
+        var view = await pages.UpdateAsync(
+            principal.UserId(),
+            id,
+            request.Parse(),
+            current => ETags.Require(ifMatch, ETags.Of(BookingPageResponse.From(current, links)), ETagSource),
+            cancellationToken).ConfigureAwait(false);
+        var page = BookingPageResponse.From(view, links);
+        response.Headers.ETag = ETags.Of(page);
+        return TypedResults.Ok(page);
+    }
+
+    private static async Task<NoContent> DeleteAsync(Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, ClaimsPrincipal principal, BookingPageService pages, BookingEmails links, CancellationToken cancellationToken)
+    {
+        await pages.DeleteAsync(
+            principal.UserId(),
+            id,
+            current => ETags.Require(ifMatch, ETags.Of(BookingPageResponse.From(current, links)), ETagSource),
+            cancellationToken).ConfigureAwait(false);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<Ok<BookingListResponse>> BookingsAsync(Guid id, [FromQuery] int? limit, [FromQuery] string? cursor, ClaimsPrincipal principal, BookingService bookings, CancellationToken cancellationToken)
+    {
+        var page = await bookings.ListAsync(principal.UserId(), id, PageRequest.Parse(limit, cursor), cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new BookingListResponse([.. page.Items.Select(BookingResponse.From)], page.NextCursor));
+    }
+
+    private static async Task<Ok<BookingResponse>> CancelByHostAsync(Guid id, Guid bookingId, ClaimsPrincipal principal, BookingService bookings, CancellationToken cancellationToken) =>
+        TypedResults.Ok(BookingResponse.From(await bookings.CancelByHostAsync(principal.UserId(), id, bookingId, cancellationToken).ConfigureAwait(false)));
+
+    private static async Task<Ok<PublicBookingPageResponse>> PublicPageAsync(string slug, BookingService bookings, IClock clock, CancellationToken cancellationToken) =>
+        TypedResults.Ok(PublicBookingPageResponse.From(await bookings.PublicPageAsync(slug, cancellationToken).ConfigureAwait(false), clock.GetCurrentInstant()));
+
+    private static async Task<Ok<BookingSlotsResponse>> SlotsAsync(string slug, [FromQuery] string? from, [FromQuery] string? to, BookingService bookings, CancellationToken cancellationToken)
+    {
+        var (page, slots) = await bookings.SlotsAsync(slug, BookingInput.Date(from, "from"), BookingInput.Date(to, "to"), cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new BookingSlotsResponse(page.TimeZone, [.. slots.Select(s => new BookingSlotResponse(s.Start.ToDateTimeOffset(), s.End.ToDateTimeOffset()))]));
+    }
+
+    private static async Task<Created<CreatedBookingResponse>> BookAsync(string slug, CreateBookingRequest request, BookingService bookings, IOptions<EmailOptions> email, IClock clock, CancellationToken cancellationToken)
+    {
+        var created = await bookings.BookAsync(
+            slug,
+            new NewBooking(Instant.FromDateTimeOffset(request.Start), request.Name, request.Answers ?? new Dictionary<string, System.Text.Json.JsonElement>(), request.Locale, request.TimeZone),
+            cancellationToken).ConfigureAwait(false);
+        return TypedResults.Created(
+            (string?)null,
+            new CreatedBookingResponse(GuestBookingResponse.From(created.View, clock.GetCurrentInstant()), created.Token, created.Link.AbsoluteUri, email.Value.Enabled && created.View.Booking.Email is not null));
+    }
+
+    private static async Task<Ok<GuestBookingResponse>> LookupAsync(BookingTokenRequest request, BookingService bookings, IClock clock, CancellationToken cancellationToken) =>
+        TypedResults.Ok(GuestBookingResponse.From(await bookings.LookupAsync(request.Token, cancellationToken).ConfigureAwait(false), clock.GetCurrentInstant()));
+
+    private static async Task<Ok<GuestBookingResponse>> CancelByGuestAsync(BookingTokenRequest request, BookingService bookings, IClock clock, CancellationToken cancellationToken) =>
+        TypedResults.Ok(GuestBookingResponse.From(await bookings.CancelByGuestAsync(request.Token, cancellationToken).ConfigureAwait(false), clock.GetCurrentInstant()));
+}

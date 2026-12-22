@@ -2,7 +2,15 @@
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { computed, ref } from 'vue'
-import { CalendarDays, ClipboardCheck, Plus, Settings, ShieldCheck, Users } from '@lucide/vue'
+import {
+  CalendarClock,
+  CalendarDays,
+  ClipboardCheck,
+  Plus,
+  Settings,
+  ShieldCheck,
+  Users,
+} from '@lucide/vue'
 import { useGroups } from '@/composables/groups'
 import { useApprovalCount } from '@/composables/webImports'
 import { useLoadState } from '@/composables/loadState'
@@ -35,6 +43,7 @@ const sections = computed(() => [
         },
       ]
     : []),
+  { to: { name: 'booking' }, prefix: '/booking', label: 'nav.booking', icon: CalendarClock },
   { to: { name: 'groups' }, prefix: '/groups', label: 'nav.groups', icon: Users },
   { to: { name: 'settings-profile' }, prefix: '/settings', label: 'nav.settings', icon: Settings },
 ])

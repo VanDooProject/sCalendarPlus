@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { nextTick, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type {
+  BookingSlotResponse,
+  CreatedBookingResponse,
+  PublicBookingPageResponse,
+} from '@scalenderplus/api-client'
+import { UiButton } from '@scalenderplus/ui'
+import { api } from '@/api'
+import FormAlert from '@/components/FormAlert.vue'
+import { ApiError, call } from '@/lib/apiError'
+import {
+  answersBody,
+  apiAnswerErrors,
+  validateAnswers,
+  type AnswerErrors,
+  type AnswerValues,
+} from '@/lib/bookingAnswers'
+import { errorMessage, isApiError } from '@/lib/errorMessages'
+import AnswerFields from './AnswerFields.vue'
+
+/** The page's form with the guest's name; books the chosen time. */
+const props = defineProps<{
+  page: PublicBookingPageResponse
+  chosen: BookingSlotResponse
+  timeZone: string
+}>()
+const emit = defineEmits<{ booked: [result: CreatedBookingResponse]; taken: [] }>()
+/** Kept by the parent, so choosing another time loses nothing. */
+const name = defineModel<string>('name', { required: true })
+const values = defineModel<AnswerValues>('values', { required: true })
+const { t, locale } = useI18n()
+
+const form = ref<HTMLFormElement>()
+const errors = ref<AnswerErrors>({})
+const formError = ref<string | null>(null)
+const pending = ref(false)
+
+async function showErrors(found: AnswerErrors) {
+  errors.value = found
+  formError.value = t('errors.checkFields')
+  await nextTick()
+  form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+}
+
+async function submit() {
+  formError.value = null
+  const { fields, defaultCountry, slug } = props.page
+  const found = validateAnswers(name.value, fields, values.value, defaultCountry)
+  if (Object.keys(found).length > 0) return showErrors(found)
+  errors.value = {}
+  pending.value = true
+  try {
+    const { data } = await call(
+      api.POST('/api/v1/public/booking-pages/{slug}/bookings', {
+        params: { path: { slug } },
+        body: {
+          start: props.chosen.start,
+          name: name.value.trim(),
+          // The contract types free-form JSON as an empty object.
+          answers: answersBody(fields, values.value) as Record<string, never>,
+          locale: locale.value,
+          timeZone: props.timeZone,
+        },
+      }),
+    )
+    emit('booked', data)
+  } catch (error) {
+    if (isApiError(error, 'conflict')) return emit('taken')
+    if (error instanceof ApiError) {
+      const answered = apiAnswerErrors(error.fieldErrors, fields)
+      if (Object.keys(answered).length > 0) return showErrors(answered)
+    }
+    formError.value = isApiError(error, 'validation_failed')
+      ? t('booking.formChanged')
+      : errorMessage(t, error)
+  } finally {
+    pending.value = false
+  }
+}
+</script>
+
+<template>
+  <form
+    ref="form"
+    class="flex flex-col gap-5"
+    novalidate
+    data-testid="booking-form"
+    @submit.prevent="submit"
+  >
+    <FormAlert :message="formError" />
+    <AnswerFields
+      v-model:name="name"
+      v-model:values="values"
+      v-model:errors="errors"
+      :fields="page.fields"
+      :default-country="page.defaultCountry"
+      testid="booking"
+    />
+    <UiButton type="submit" size="lg" block :loading="pending" data-testid="booking-submit">
+      {{ t('booking.submit') }}
+    </UiButton>
+  </form>
+</template>

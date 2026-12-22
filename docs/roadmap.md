@@ -179,9 +179,9 @@ State and gaps: [llm-import.md §9](architecture/llm-import.md#9-not-implemented
 - [x] **feat(caldav): read-only sync** — PROPFIND, calendar-query, multiget, sync-collection (incl. deletes when access drops). *AC:* free/busy stripping identical to feeds (shared golden files). *Status:* done, same renderer as the feeds.
 - [x] **feat(caldav): write support with per-event ACL enforcement** — PUT/DELETE with If-Match, privilege sets, 403 need-privileges, plan gate. *AC:* fixture tests per client; read-only event PUT → 403. *Status:* done; protocol tests instead of recorded fixtures per client.
 - [x] **feat(caldav): client for external calendars** — Connect accounts (Zoho, iCloud, Fastmail, Nextcloud, …), sync calendars both ways or receive only, live access for booking pages. *AC:* changes and deletions arrive on both sides without echo; data we don't store survives. *Status:* done; tested with Radicale, real accounts still to be checked.
-- [ ] **feat(api): incremental changes endpoint** — `/changes?since=` with access-loss deletes. *AC:* event restricted to `none` appears as delete for that user.
-- [ ] **feat(web): availability view and conflict warnings** — *AC:* busy blocks respect permissions.
-- [ ] **feat(api): event revisions and restore** — *AC:* restore creates new revision and audit entry.
+- [x] **feat(api): incremental changes endpoint** — `/changes?since=` with access-loss deletes. *AC:* event restricted to `none` appears as delete for that user.
+- [x] **feat(web): availability view and conflict warnings** — *AC:* busy blocks respect permissions.
+- [x] **feat(api): event revisions and restore** — *AC:* restore creates new revision and audit entry.
 - [x] **feat(web): offline read cache** — *AC:* agenda of next 14 days visible offline.
 - [x] **feat(api): admin console** — Users, subscriptions, abuse flags, feature flags, import cost dashboard. *AC:* admin-only authz tested. (Import cost dashboard and subscriptions follow with M6 and M5; the console shows the plan.)
 - [x] **perf: load tests for feeds and window queries** — k6 scenarios ([load-tests.md](development/load-tests.md)). *AC:* 200 feed req/s with 90 % 304 on 2 vCPU api.
@@ -192,7 +192,8 @@ State and gaps: [llm-import.md §9](architecture/llm-import.md#9-not-implemented
 - Native iOS/Android apps on OAuth2 PKCE (OpenIddict); `Idempotency-Key`.
 - Custom roles, nested groups, SSO (Team).
 - Per-occurrence permission overrides; event share links (anonymous single-event sharing).
-- Attachments (S3), event comments, booking pages, calendar archive, iTIP for external attendees.
+- Attachments (S3), event comments, calendar archive, iTIP for external attendees.
+- Booking pages (the basics are implemented, architecture/booking.md): approval, reminders, rescheduling by the guest, plan limits.
 - Headless rendering for JS-heavy import sources; multi-page imports.
 
 ---

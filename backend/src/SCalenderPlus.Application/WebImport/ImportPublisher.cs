@@ -42,7 +42,7 @@ public sealed class ImportPublisher(IAppDbContext db, EventQueryService queries,
             }
 
             ev.UpdatedAt = clock.Now();
-            writer.Changed(ev);
+            await writer.ChangedAsync(ev, cancellationToken).ConfigureAwait(false);
             audit.Record(EventAuditActions.Updated, EventAuditActions.ResourceType, ev.Id.ToString(), before, after, billingOwnerId);
         }
 

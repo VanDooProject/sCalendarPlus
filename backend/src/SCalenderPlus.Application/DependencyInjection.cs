@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
@@ -112,6 +113,9 @@ public static class DependencyInjection
         services.TryAddScoped<IEventOverrideSource, EventOverrideSource>();
         services.AddScoped<EventQueryService>();
         services.AddScoped<EventWriter>();
+        services.AddScoped<EventChangeFeed>();
+        services.AddScoped<EventRevisionService>();
+        services.AddScoped<AvailabilityService>();
         services.AddScoped<EventService>();
         services.AddScoped<EventOverrideService>();
         services.AddScoped<EventAttendeeService>();
@@ -142,6 +146,10 @@ public static class DependencyInjection
         services.AddScoped<ImportReviewService>();
         services.AddScoped<ImportPublisher>();
         services.AddScoped<ImportApprovers>();
+
+        services.AddScoped<BookingPageService>();
+        services.AddScoped<BookingService>();
+        services.AddSingleton<BookingEmails>();
         services.AddOptions<FeedOptions>()
             .Bind(configuration.GetSection(FeedOptions.SectionName))
             .ValidateDataAnnotations()
@@ -207,6 +215,7 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, IcsSubscriptionsExportSection>();
         services.AddScoped<IDataExportSection, EventFilterExportSection>();
         services.AddScoped<IDataExportSection, WebImportsExportSection>();
+        services.AddScoped<IDataExportSection, BookingPagesExportSection>();
 
         return services;
     }
