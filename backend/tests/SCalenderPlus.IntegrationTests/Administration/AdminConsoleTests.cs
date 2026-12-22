@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +25,8 @@ namespace SCalenderPlus.IntegrationTests.Administration;
 [Trait(PostgresFixture.Category, PostgresFixture.Docker)]
 public sealed class AdminConsoleTests(PostgresFixture postgres) : IAsyncLifetime
 {
+    private static readonly string[] _readScopes = ["calendars:read"];
+
     private readonly string _samEmail = ApiTestHost.UniqueEmail("sam");
     private ApiTestHost _host = null!;
     private HttpClient _ada = null!;
@@ -97,6 +101,39 @@ public sealed class AdminConsoleTests(PostgresFixture postgres) : IAsyncLifetime
         var audit = await _host.AuditEventsAsync(_samId);
         Assert.Equal(_adaId, Assert.Single(audit, a => a.Action == "user.suspended").ActorUserId);
         Assert.Single(audit, a => a.Action == "user.unsuspended");
+    }
+
+    [Fact]
+    public async Task Suspending_stops_api_tokens_and_app_passwords_until_it_is_lifted()
+    {
+        using var token = await _sam.SendJsonAsync(HttpMethod.Post, "/api/v1/api-tokens", new { name = "Script", scopes = _readScopes });
+        using var api = _host.CreateClient();
+        api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", (string)(await token.Content.ReadFromJsonAsync<JsonObject>(Ct))!["token"]!);
+        using var issued = await _sam.SendJsonAsync(HttpMethod.Post, "/api/v1/app-passwords", new { name = "Phone" });
+        var password = (string)(await issued.Content.ReadFromJsonAsync<JsonObject>(Ct))!["password"]!;
+        using var phone = _host.CreateClient();
+        phone.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_samEmail}:{password}")));
+        async Task<HttpStatusCode> PhoneAsync()
+        {
+            using var request = new HttpRequestMessage(new HttpMethod("PROPFIND"), "/dav/");
+            using var response = await phone.SendAsync(request, Ct);
+            return response.StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await api.GetAsync(new Uri("/api/v1/calendars", UriKind.Relative), Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.MultiStatus, await PhoneAsync());
+
+        await SendAsync(HttpMethod.Post, $"/users/{_samId}/suspend", new { reason = "Spam" });
+        using (var refused = await api.GetAsync(new Uri("/api/v1/calendars", UriKind.Relative), Ct))
+        {
+            await ProblemResponse.AssertProblemAsync(refused, HttpStatusCode.Forbidden, ErrorCodes.AccountSuspended);
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await PhoneAsync());
+
+        await SendAsync(HttpMethod.Post, $"/users/{_samId}/unsuspend");
+        Assert.Equal(HttpStatusCode.OK, (await api.GetAsync(new Uri("/api/v1/calendars", UriKind.Relative), Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.MultiStatus, await PhoneAsync());
     }
 
     [Fact]

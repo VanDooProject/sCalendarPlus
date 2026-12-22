@@ -3,8 +3,9 @@ import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createMemoryHistory } from 'vue-router'
 import { useToast } from '@scalenderplus/ui'
 import App from '@/App.vue'
-import { configKey, type AppConfig } from '@/config'
+import { configKey, defaultConfig, type AppConfig } from '@/config'
 import { createAppContext } from '@/appContext'
+import { closePaywall } from '@/composables/paywall'
 import type { Locale } from '@/i18n'
 
 const mounted: { unmount: () => void }[] = []
@@ -30,7 +31,7 @@ export async function mountApp(path: string, options: MountOptions = {}) {
     global: {
       plugins: [i18n, router, [VueQueryPlugin, { queryClient }]],
       provide: {
-        [configKey as symbol]: options.config ?? { environment: 'test', emailEnabled: true },
+        [configKey as symbol]: options.config ?? { ...defaultConfig, environment: 'test' },
       },
     },
   })
@@ -85,9 +86,17 @@ export async function submit(formId: string) {
   await settle()
 }
 
-export function resetDom() {
+/** Unmounts the app like a page reload: browser storage stays. */
+export function unmountApp() {
   mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+  closePaywall()
   document.body.innerHTML = ''
   useToast().clear()
+}
+
+/** Unmounts the app and forgets the browser storage. */
+export function resetDom() {
+  unmountApp()
   localStorage.clear()
+  sessionStorage.clear()
 }

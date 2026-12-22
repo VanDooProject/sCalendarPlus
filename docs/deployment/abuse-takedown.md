@@ -4,13 +4,19 @@ What to do when somebody reports a publicly shared calendar. Reports come in thr
 
 ## 1. Make somebody an admin
 
-Admins are set on the server, in a terminal of the `api` container:
+Admins are set on the server, never in the app. The person signs up first and turns on two-factor authentication (Settings → Security); without it `/admin` stays closed. Then run on the server:
 
 ```sh
-dotnet SCalenderPlus.Api.dll admin grant olga@example.com
+# Coolify: over SSH or in Servers → <server> → Terminal. <uuid> is the last part of the address of the
+# application in Coolify (…/application/<uuid>).
+docker exec "$(docker ps --quiet --filter label=com.docker.compose.service=api --filter name=<uuid>)" \
+  dotnet SCalenderPlus.Api.dll admin grant olga@example.com
+
+# deploy/docker-compose.yml
+docker compose exec api dotnet SCalenderPlus.Api.dll admin grant olga@example.com
 ```
 
-The account needs two-factor authentication before `/admin` opens. `admin revoke` takes the role away at once.
+Coolify's terminal of the `api` container itself doesn't work, because the image has no shell. The console is at `/admin`; reload the page if it was open. `admin revoke` takes the role away at once.
 
 ## 2. Judge the report
 

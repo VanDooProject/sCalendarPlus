@@ -20,12 +20,14 @@ public sealed record IssuedShareLink(ShareLink Link, string Secret, Uri Url, Uri
 /// Anonymous share links of calendars (permissions.md §3, api.md "Share links"): calendar managers create links with
 /// level <c>free_busy</c> or <c>read</c> (<see cref="AccessPolicy.CanCreateShareLink"/>), which act as a ceiling for
 /// their holders in the feed <c>/ical/v1/s/{token}.ics</c>. The secret is shown once and stored as SHA-256 only;
-/// revoking keeps the row and the feed answers 404 at once. Every change bumps the calendar's <c>acl_version</c>
+/// revoking keeps the row and the feed answers 404 at once. Changes of links are changes of access: they take
+/// <see cref="AccessFence"/> before the caller's level is read. Every change bumps the calendar's <c>acl_version</c>
 /// and is audited on the calendar.
 /// </summary>
 public sealed class ShareLinkService(
     IAppDbContext db,
     CalendarAccessLoader access,
+    AccessFence fence,
     AclVersions versions,
     IAuditLog audit,
     FeatureFlagService features,
@@ -68,6 +70,7 @@ public sealed class ShareLinkService(
 
         return await db.InTransactionAsync(async ct =>
         {
+            await fence.ForChangeAsync([calendarId], [], [actorId], ct).ConfigureAwait(false);
             var loaded = await access.RequireAsync(actorId, calendarId, CalendarAction.ManageSharing, cancellationToken: ct).ConfigureAwait(false);
             if (!AccessPolicy.CanCreateShareLink(loaded.Level, level))
             {
@@ -115,8 +118,11 @@ public sealed class ShareLinkService(
     public async Task RevokeAsync(Guid actorId, Guid linkId, CancellationToken cancellationToken = default) =>
         await db.InTransactionAsync(async ct =>
         {
-            var link = await db.ShareLinks.SingleOrDefaultAsync(l => l.Id == linkId, ct).ConfigureAwait(false)
+            // A link's calendar never changes, so it can be read before the locks; the link itself is read after them.
+            var calendarId = await db.ShareLinks.Where(l => l.Id == linkId).Select(l => (Guid?)l.CalendarId).SingleOrDefaultAsync(ct).ConfigureAwait(false)
                 ?? throw new AppException(ErrorCodes.NotFound, "Share link not found.");
+            await fence.ForChangeAsync([calendarId], [], [actorId], ct).ConfigureAwait(false);
+            var link = await db.ShareLinks.SingleAsync(l => l.Id == linkId, ct).ConfigureAwait(false);
             var loaded = await access.RequireAsync(actorId, link.CalendarId, CalendarAction.ManageSharing, cancellationToken: ct).ConfigureAwait(false);
             if (link.RevokedAt is not null)
             {

@@ -81,6 +81,9 @@ public static class ErrorCodes
     /// <summary>The group still owns calendars: transfer or delete them before deleting the group.</summary>
     public const string GroupHasCalendars = "group_has_calendars";
 
+    /// <summary>The calendar would be over the new owner's plan limit: repeat with <c>acceptFreeze</c> to transfer it frozen.</summary>
+    public const string TransferWouldFreeze = "transfer_would_freeze";
+
     // 412 / 428
     public const string PreconditionFailed = "precondition_failed";
     public const string PreconditionRequired = "precondition_required";
@@ -115,6 +118,12 @@ public static class ErrorCodes
 
     /// <summary>An uploaded file takes too long to process (thousands of long recurring series): split it.</summary>
     public const string IcsTooComplex = "ics_too_complex";
+
+    /// <summary>The calendar at an external URL could not be loaded; carries <c>reason</c> (a stable code, see api.md "ICS subscriptions").</summary>
+    public const string IcsFetchFailed = "ics_fetch_failed";
+
+    /// <summary>An external CalDAV server could not be used; carries <c>reason</c> (a stable code, see api.md "CalDAV").</summary>
+    public const string CalDavFailed = "caldav_failed";
 
     /// <summary>Sign-up with an email domain that is blocked (disposable-email providers, operator blocklist); carries <c>errors.email</c>.</summary>
     public const string EmailDomainNotAllowed = "email_domain_not_allowed";

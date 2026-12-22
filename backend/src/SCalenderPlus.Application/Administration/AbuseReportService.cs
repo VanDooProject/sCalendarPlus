@@ -33,6 +33,7 @@ public sealed partial class AbuseReportService(
     IEmailOutbox outbox,
     IOptions<AbuseOptions> options,
     IOptions<AppOptions> app,
+    IOptions<BrandOptions> brand,
     IClock clock)
 {
     /// <summary>More open reports about one link add nothing; further ones are accepted and dropped.</summary>
@@ -176,6 +177,7 @@ public sealed partial class AbuseReportService(
     /// <summary>Says only that there is something to look at: reports hold personal data, mailboxes keep it forever.</summary>
     private EmailMessage Notification(string recipient) =>
         new EmailTemplate(
+            brand.Value,
             "A shared calendar was reported",
             ["Somebody reported a publicly shared calendar. Open the admin console to see the report."],
             new EmailAction("Open reports", new Uri(app.Value.PublicBaseUrl.TrimEnd('/') + ReportsPath))).Render(recipient);

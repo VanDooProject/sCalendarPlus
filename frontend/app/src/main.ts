@@ -4,8 +4,9 @@ import '@fontsource-variable/inter/wght.css'
 import App from './App.vue'
 import { createAppContext } from './appContext'
 import { useTheme } from './composables/theme'
-import { configKey, loadConfig } from './config'
+import { applyBrand, configKey, loadConfig } from './config'
 import { detectLocale } from './i18n'
+import { registerServiceWorker } from './pwa'
 import './style.css'
 
 /** Mock mode (`vite --mode mock`): start MSW before the first request. Tree-shaken from builds. */
@@ -18,6 +19,7 @@ async function enableMocking() {
 async function bootstrap() {
   await enableMocking()
   const config = await loadConfig()
+  applyBrand(config.brand)
   useTheme().apply()
 
   const locale = detectLocale()
@@ -36,6 +38,7 @@ async function bootstrap() {
     .use(router)
     .use(VueQueryPlugin, { queryClient })
     .mount('#app')
+  void registerServiceWorker()
 }
 
 void bootstrap()

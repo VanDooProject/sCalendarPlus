@@ -2,6 +2,8 @@
 
 Native calendar apps are first-class clients. **Phase 1 (MVP, M4):** read-only personalised iCalendar subscription feeds. **Phase 2 (M8):** CalDAV, read-only first, then read/write with per-event ACL enforcement.
 
+Which clients support what, real-time updates and Google/Microsoft API sync: [sync.md](sync.md).
+
 ## 1. iCal subscription feeds (MVP)
 
 Status: **built** (M4) — `Application/Feeds` (`FeedService`, `FeedRenderer`, `VTimeZoneBuilder`, `FeedTokenService`), share links in `Application/Calendars/ShareLinkService`, endpoints in `Api/Feeds` and `Api/Calendars/ShareLinkEndpoints`; management API in [api.md "Feeds"](api.md#feeds-implemented-m4); web UI in §1.6.
@@ -61,7 +63,7 @@ Defaults rationale: in most shared calendars the majority of events a member see
 
 ```text
 —
-🔒 Read-only for you · View in sCalenderPlus: https://app.example.com/e/0192f…
+🔒 Read-only for you · View in sCalendarPlus: https://app.example.com/e/0192f…
 ```
 
 or
@@ -71,7 +73,7 @@ or
 ✏️ You can edit this event: https://app.example.com/e/0192f…/edit
 ```
 
-(`sCalenderPlus` is the product name, the links start with `App__PublicBaseUrl`; the web app's `/e/{id}` routes are described in §1.6.)
+(`sCalendarPlus` is the product name, the links start with `App__PublicBaseUrl`; the web app's `/e/{id}` routes are described in §1.6.)
 
 Machine-readable: `X-SCALENDERPLUS-ACCESS:read|edit|manage` and `X-SCALENDERPLUS-EVENT-ID:<uuid>` on every non-busy VEVENT of personal feeds.
 
@@ -126,56 +128,106 @@ Built in `frontend/app` (`components/feeds`, `views/settings/FeedsView.vue`, `co
   - **Privacy**: imports never set permission overrides (the calendar's defaults apply, like llm-import.md §9); `CLASS:PRIVATE`/`CONFIDENTIAL` events are imported but flagged (`private_event`) in the preview so the uploader can restrict them afterwards. No plan limit applies (plans count calendars, groups, members and overrides, not events). Verified email required (features.md: imports).
   - **Commit**: the same file is sent again with `dryRun=false`; in one transaction under the calendar's advisory lock (the UID check of event creation) the UIDs are checked again and the events inserted through `EventWriter` (one `calendar_changes` upsert each). Audit: one `calendar.ics_imported` record on the calendar with the totals (not one per event).
   - Fixtures: `backend/tests/SCalenderPlus.Application.Tests/Import/Fixtures/` (a Google Calendar export with a weekly series across DST, EXDATEs, a moved, a renamed and a cancelled occurrence, all-day single/multi-day/yearly events with an override, a UTC event, another zone, a COUNT series marked private, a cancelled event, an untitled one; an Outlook export with Windows zone names).
-- **v1:**
-- ICS subscription import: external URL polled by `ics.sync` job; events keep their source UID; same dedupe/update logic as LLM import but without LLM (see llm-import.md). Imported events are owned by the calendar; local edits set `locally_modified_at`.
+- **v1 (implemented): ICS subscriptions** (`Application/Subscriptions`, api.md "ICS subscriptions"). A calendar subscribes to an external `.ics` URL (level `manage`, verified email); the worker imports it and keeps the events up to date.
+  - **Scheduling**: the worker looks for due subscriptions every minute (`Subscriptions__TickInterval`) and queues one `ics.sync` job each (dedupe key per subscription, safe with several workers). The interval is the subscription's, or the plan's minimum when that is longer, plus up to 5 % so subscriptions do not stay in step.
+  - **Fetching** (`Infrastructure/Net/CalendarFetcher`): public addresses only, checked on the address the socket connects to (`PublicHttpHandler`: no DNS rebinding), ports 80 and 443, at most 3 redirects and none from https to http, 5 MB after decompression, 30 seconds. `ETag`/`Last-Modified` are sent back. `Outbound__AllowPrivateNetworks=true` lets self-hosted instances reach their own network, on any port; every calendar manager can then reach it too.
+  - **Reading** is the upload's (`IcsReader`, `IcsImportPlanner`): same limits, time zones and warnings.
+  - **Comparing** (`IcsSyncPlanner`, pure): events match by UID within the subscription. New ones are created, changed ones updated in every field an import sets (color, permission overrides and creator stay), `STATUS:CANCELLED` cancels. A UID the calendar has from elsewhere is left out. An event that has not ended and is missing is cancelled after **2 runs in a row**; it is confirmed again when it returns. Ended events stay.
+  - **Local changes win**: an imported event that is edited, moved or deleted in the app (`locally_modified_at`) no longer follows the subscription, as a whole and not field by field.
+  - **Failures** never touch events. They are shown as `lastError`, double the interval (at most a day) and pause the subscription after 5 in a row and 3 days without success. It pauses at once when whoever added it can no longer manage the calendar; whoever resumes it takes over as creator. Frozen calendars are skipped without counting as a failure.
+  - **Privacy**: the URL is often a secret. The api returns only its host, and it is not logged, traced or audited. It is stored in clear text, since the worker needs it. Links of this app itself are refused (they would import in circles).
+  - **Removing** a subscription deletes its events, except those changed locally; `keepEvents=true` keeps all as ordinary events.
 
-## 3. CalDAV (later, M8)
+## 3. CalDAV server
 
 ### 3.1 Scope
 
-Implement a **minimal, interoperable subset** of RFC 4791/6578/3744 ourselves inside the API (`/dav/`). No mature, maintained .NET CalDAV server library exists; the subset is well understood and our storage already mirrors iCalendar.
+A minimal, interoperable subset of RFC 4918 (WebDAV), 4791 (CalDAV) and 6578 (sync) in the API under `/dav/` (`Api/CalDav` for HTTP and XML, `Application/CalDav/CalDavService` for everything else). No maintained .NET CalDAV server library exists; the subset is small and our storage already mirrors iCalendar.
 
-| Feature | Phase 2a (read-only) | Phase 2b (read/write) |
-|---|---|---|
-| Discovery: `/.well-known/caldav`, `current-user-principal`, `calendar-home-set` | ✓ | ✓ |
-| `PROPFIND` (calendars, props, `getctag`, `getetag`, `current-user-privilege-set`) | ✓ | ✓ |
-| `REPORT calendar-query` (time-range), `calendar-multiget` | ✓ | ✓ |
-| `REPORT sync-collection` (RFC 6578) via `calendar_changes` | ✓ | ✓ |
-| `GET` single resource | ✓ | ✓ |
-| `PUT` (create/update) with `If-Match` / `If-None-Match: *` | – | ✓ |
-| `DELETE` | – | ✓ |
-| `MKCALENDAR`, `ACL` method, scheduling (RFC 6638), VTODO | ✗ | ✗ |
+| Feature | |
+|---|---|
+| Discovery: `/.well-known/caldav` (301 to `/dav/`), `current-user-principal`, `calendar-home-set` | ✓ |
+| `PROPFIND` (depth `infinity` is answered like `1`), `getctag`, `getetag`, `current-user-privilege-set` | ✓ |
+| `REPORT calendar-query` | `VEVENT` with a time range and/or a UID; other filters `403 supported-filter`. `expand` is ignored: the client gets the series |
+| `REPORT calendar-multiget`, `sync-collection` | ✓ (`limit` smaller than the result: `403 number-of-matches-within-limits`) |
+| `GET`, `HEAD`, `PUT`, `DELETE` with `If-Match` / `If-None-Match: *`, `MOVE` between calendars | ✓ |
+| `PROPPATCH` | answered, every property refused: names and colors are managed in the web app |
+| `MKCALENDAR`, `ACL`, `LOCK`, scheduling (RFC 6638), VTODO, attachments | ✗ |
 
-Authentication: HTTP Basic over TLS with **app passwords** (separate per-device credentials, scoped `caldav`, revocable) — native clients don't support OAuth broadly. Passkey/2FA users must use app passwords.
+**Sign-in:** HTTP Basic with the account's email address and an **app password** (`app_passwords`, [api.md](api.md#app-passwords)): 24 random characters, stored as a SHA-256 hash, one per device. The scheme is bound to `/dav`: the session cookie and the account password don't work there, an app password works nowhere else. A password reset revokes all of them. Requests are limited per client IP (`RateLimiting__CalDav__*`, default 1200 per minute).
 
 ### 3.2 Resource mapping
 
-- One CalDAV collection per calendar with `Lc ≥ free_busy`, plus a "Shared with me" collection.
-- One resource per event: `/dav/calendars/{userId}/{calendarId}/{eventId}.ics` containing master + exceptions.
-- Resource content = **the same projection as feeds** (busy-stripping, labels optional per app password, default `description_only` because CalDAV clients expose write ability natively).
-- `getetag` = hash(event row version, effective level, label settings) → an ACL change produces a new ETag and clients re-fetch.
+- `/dav/calendars/{userId}/{calendarId}/` per calendar the user sees and hasn't hidden, plus `…/shared/` ("Shared with me", only while it has events). Paths of other users are `404`.
+- One resource per event with its exceptions. The name is `{eventId}.ics`, or what the client chose on `PUT` (`caldav_resources`).
+- The content is **the feeds' projection** (`FeedRenderer.RenderObject`): busy events without details, a "read-only" footer in the description of events the user can't edit. Events they can edit carry no marker, because clients send the text back when they save.
+- `getetag` is the hash of that content, so a permission change gives a new ETag and the client fetches again. `PUT` returns no ETag: what we store isn't byte for byte what was sent (RFC 4791 §5.3.4).
+- `sync-collection` reads `calendar_changes`. The token carries the last sequence number, its time and a hash of the user's access; if the access changed, everything visible is reported again and everything that may have been visible as removed. Tokens expire after 60 days (`403 valid-sync-token`: the client starts over). The last two minutes are always repeated, because sequence numbers of concurrent transactions don't commit in order. "Shared with me" has no `sync-collection`, only a ctag.
 
-### 3.3 Per-event permission enforcement
+### 3.3 Writing
 
 | Request | Rule | Response |
 |---|---|---|
-| Listing/REPORT | Events with level `none` are never listed. | – |
-| `current-user-privilege-set` on calendar | `read` (+ `bind` if `Lc ≥ contribute`, + `write-content` if `Lc ≥ edit`). | |
-| `current-user-privilege-set` on event resource | `read` always; `write-content` + `unbind` if `Le ≥ edit`. Clients that honour it (Apple, DAVx⁵, Thunderbird partly) show the event as read-only. | |
-| `PUT` new resource | Requires `Lc ≥ contribute`. Creator becomes the user. | `201` / `403` |
-| `PUT` existing, `Le < edit` | Reject. | `403` + `DAV:need-privileges` body |
-| `PUT` existing on `free_busy` event | Reject even if client sends unchanged busy data. | `403` |
-| `PUT` changing ACL-related X-properties | Ignored (ACLs are only changed via API/UI). | |
-| `PUT` with stale `If-Match` | Reject. | `412` |
-| `DELETE` with `Le < edit` | Reject. | `403` |
-| Moving an event between collections | Requires `manage` on event and `contribute` on target. | |
-| Event becomes `none` for the user | Appears as deleted in next `sync-collection`. | |
+| Listing, `REPORT` | Events with level `none` are never listed; `GET` is `404`. | |
+| `current-user-privilege-set` of a calendar | `read`; from `contribute` also `write-content`, `bind`, `unbind`; from `edit` also `write` | |
+| `current-user-privilege-set` of an event | `read`; `write-content` and `unbind` if the user may edit it | |
+| `PUT` of a new event | needs `contribute`; the user becomes its creator | `201` / `403 need-privileges` |
+| `PUT`, `DELETE` of an event without `edit` | refused, also if unchanged | `403 need-privileges` |
+| Stale `If-Match`, or `If-None-Match: *` on an existing name | refused | `412` |
+| A UID the calendar already has, under another name | refused | `403 no-uid-conflict` |
+| Not one usable `VEVENT` series, or over the limits (1 MB) | refused | `403 valid-calendar-object-resource` / `max-resource-size` |
+| `MOVE` | the rules of moving an event in the web app | `201` |
+| Calendar of an owner on the Free plan | read-only ([plans.md](../product/plans.md)) | `403 need-privileges` |
 
-**Client-behaviour caveat:** some clients (notably Google-backed or older Outlook connectors) ignore privileges and let the user edit locally; our `403` causes them to revert on the next sync or to show a sync error. Mitigation: label footer explains, documentation per client, and monitoring of 403 rates per user agent.
+`PUT` changes only what differs, so event permissions, categories of the web app and other data CalDAV doesn't know stay. Reminders (`VALARM`) belong to the user who set them (`event_alarms`); others never see them. Attendees are not stored: invitations are managed in the web app only.
 
-Plan gate: CalDAV read-only on Free; write requires Pro/Team (checked on `PUT`/`DELETE` → `403` with explanatory `DAV:error` + problem text).
+Some clients ignore privileges and let the user edit locally; our `403` makes them revert or show a sync error.
 
 ### 3.4 Testing
 
-- Protocol tests with recorded request/response fixtures from Apple Calendar (macOS/iOS), Thunderbird, DAVx⁵.
-- `caldav-tester`-style smoke suite in CI against the full-stack docker compose.
+`CalDavServerTests` covers discovery, sign-in, writes, permissions and sync over HTTP. Checked by hand with the Python `caldav` library (3.7). **Not yet checked with Apple Calendar, Thunderbird and DAVx⁵ on real devices.**
+
+## 4. CalDAV client
+
+Users connect an account on another CalDAV server (Zoho, iCloud, Fastmail, Nextcloud, …) and link its calendars with calendars here ([api.md](api.md#connected-caldav-accounts), Settings → Calendar feeds). Google and Outlook are not covered: they don't offer CalDAV with a password.
+
+### 4.1 Connecting
+
+- `Application/CalDav/CalDavClient` finds the calendars from any address: server, principal, home or one calendar. It uses only what every server has: ctag, ETag listing, `calendar-multiget` with single `GET`s as fallback. No `sync-collection`.
+- `Infrastructure/Net/DavTransport`: https on ports 443 and 8443, public addresses only (as in §2), bounded answers. A redirect or a listed address gets the password only on the same host, below it, or within iCloud's domain. `Outbound__AllowPrivateNetworks` lifts the network limits, e.g. for a Nextcloud in the same network.
+- The password is encrypted with the shared Data Protection key ring and never returned, logged or audited. After three refused sign-ins in a row (`needsReconnect`) the account waits for a new password.
+
+| Mode | |
+|---|---|
+| `two_way` | Changes go both ways. Not on the Free plan of the calendar's owner (then as `pull_only`, with a notice) |
+| `pull_only` | Remote changes arrive, nothing is sent |
+| `live_only` | Never copied: `IRemoteCalendars` asks the server on demand, for booking pages. A database check keeps these links without a local calendar |
+
+### 4.2 When it runs
+
+The worker looks every `CalDavClient__TickInterval` (20 s) for links that are due (every `CalDavClient__Interval`, 10 min) or whose calendar changed here, at most every 30 s per link. A run lists the remote calendar only if its ctag changed, and every 6 hours regardless. Failures double the interval, up to a day. It acts as the user who connected the account and stops when they can no longer manage the calendar.
+
+### 4.3 Rules
+
+Per event, `caldav_linked_events.base` keeps the last common state as our own rendering. What differs from it was changed, so neither an echo nor a server that rewrites events causes writes.
+
+| Situation | Result |
+|---|---|
+| Changed on one side | taken over on the other |
+| Changed on both sides | merged by property; the same property: ours wins. Start, end and recurrence count as one property, changed occurrences are taken over together |
+| Changed on one side, deleted on the other | the change wins |
+| The first sync finds the same UID on both sides | joined, the remote version counts |
+| More than 10 events and more than half of the calendar disappear remotely | nothing is deleted until the user confirms |
+| Event with permissions of its own | not sent, and removed there if it got them later, unless `sendRestricted`. Events that came from there keep syncing |
+| Event the user who connected the account can't edit or see | left alone |
+| Event we can't represent (unsupported rule, no `VEVENT`) | skipped and counted, tried again when it changes |
+
+`IcsMerge` writes a change into the remote text and leaves everything we don't store as it was: attendees, alarms, conference links, `X-` properties. Writes use `If-Match`; a conflict is resolved in the next run. Reminders are not synced.
+
+**Permissions end at the border:** whoever sees the calendar on the other server sees every event sent to it. The dialog says so.
+
+Limits: 10,000 events per calendar, 200 writes per run (the rest follows a minute later), 10 accounts per user, 50 links per account.
+
+### 4.4 Testing
+
+`CalDavSyncTests`, `CalDavConnectionTests` and `RemoteCalendarsTests` run against our own server in a second host, `IcsMergeTests` covers the merge. Checked by hand with Radicale 3.9. **Not yet checked with a real Zoho, iCloud, Fastmail or Nextcloud account.**

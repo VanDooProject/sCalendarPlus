@@ -95,7 +95,7 @@ export function mockProblem(
   code: ErrorCode,
   status: number,
   instance: string,
-  extras: Partial<ProblemDetails> = {},
+  extras: Partial<ProblemDetails> & Record<string, unknown> = {},
 ): ProblemDetails {
   return {
     type: `https://scalenderplus.app/problems/${code.replaceAll('_', '-')}`,
@@ -328,10 +328,10 @@ export function authHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) 
       if (mockAuth.user.twoFactorEnabled) {
         return response('default').json(mockProblem('conflict', 409, instance), { status: 409 })
       }
-      const label = encodeURIComponent(`sCalenderPlus:${mockAuth.user.email}`)
+      const label = encodeURIComponent(`sCalendarPlus:${mockAuth.user.email}`)
       return response(200).json({
         sharedKey: mockCredentials.sharedKey,
-        authenticatorUri: `otpauth://totp/${label}?secret=${mockCredentials.sharedKey}&issuer=sCalenderPlus&digits=6`,
+        authenticatorUri: `otpauth://totp/${label}?secret=${mockCredentials.sharedKey}&issuer=sCalendarPlus&digits=6`,
       })
     }),
 

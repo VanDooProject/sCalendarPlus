@@ -1,80 +1,59 @@
-import { expect, test } from "@playwright/test";
-import { expectAccessible } from "../support/a11y";
-import { startAsAdmin, startSignedOut } from "./fixtures";
+import { expect, test } from '@playwright/test'
+import { expectAccessible } from '../support/a11y'
+import { startAsAdmin, startSignedOut } from './fixtures'
 
 /**
  * The admin console and the public report form against the stateful MSW mocks
  * (frontend/packages/api-client/src/mocks/admin.ts).
  */
-for (const scheme of ["light", "dark"] as const) {
+for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme} theme`, () => {
-    test.use({ colorScheme: scheme });
+    test.use({ colorScheme: scheme })
 
-    test("an admin takes a reported link down and suspends its creator", async ({
-      page,
-    }) => {
-      await startAsAdmin(page);
-      await page.goto("/admin");
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Administration" }),
-      ).toBeVisible();
-      await expect(page.getByTestId("admin-users")).toContainText(
-        "sam@example.test",
-      );
-      await expectAccessible(page, "admin accounts");
+    test('an admin takes a reported link down and suspends its creator', async ({ page }) => {
+      await startAsAdmin(page)
+      await page.goto('/admin')
+      await expect(page.getByRole('heading', { level: 1, name: 'Administration' })).toBeVisible()
+      await expect(page.getByTestId('admin-users')).toContainText('sam@example.test')
+      await expectAccessible(page, 'admin accounts')
 
-      await page.getByRole("link", { name: "Features" }).click();
-      await page.getByRole("button", { name: "Turn off: Sign-up" }).click();
-      await expect(
-        page.getByRole("button", { name: "Turn on: Sign-up" }),
-      ).toBeVisible();
-      await expectAccessible(page, "admin features");
+      await page.getByRole('link', { name: 'Features' }).click()
+      await page.getByRole('button', { name: 'Turn off: Sign-up' }).click()
+      await expect(page.getByRole('button', { name: 'Turn on: Sign-up' })).toBeVisible()
+      await expectAccessible(page, 'admin features')
 
-      await page.getByRole("link", { name: "Reports" }).click();
-      await expect(page.getByTestId("admin-reports")).toContainText(
-        "Win a phone",
-      );
-      await expectAccessible(page, "admin reports");
-      await page.getByRole("button", { name: "Take down" }).first().click();
-      const dialog = page.getByRole("dialog", {
-        name: "Take the share link down?",
-      });
-      await dialog.getByLabel("Note").fill("Phishing");
-      await expectAccessible(page, "takedown dialog");
-      await dialog.getByRole("button", { name: "Take down" }).click();
-      await expect(page.getByTestId("admin-reports-empty")).toBeVisible();
+      await page.getByRole('link', { name: 'Reports' }).click()
+      await expect(page.getByTestId('admin-reports')).toContainText('Win a phone')
+      await expectAccessible(page, 'admin reports')
+      await page.getByRole('button', { name: 'Take down' }).first().click()
+      const dialog = page.getByRole('dialog', {
+        name: 'Take the share link down?',
+      })
+      await dialog.getByLabel('Note').fill('Phishing')
+      await expectAccessible(page, 'takedown dialog')
+      await dialog.getByRole('button', { name: 'Take down' }).click()
+      await expect(page.getByTestId('admin-reports-empty')).toBeVisible()
 
-      await page.getByLabel("Show resolved reports").click();
+      await page.getByLabel('Show resolved reports').click()
+      await page.getByRole('button', { name: 'Account of Sam' }).first().click()
+      const user = page.getByRole('dialog', { name: 'Sam' })
+      await user.getByLabel('Reason for the suspension').fill('Phishing')
+      await expectAccessible(page, 'account dialog')
+      await user.getByRole('button', { name: 'Suspend' }).click()
+      await expect(page.getByTestId('admin-count-suspendedUsers')).toHaveText('2')
+    })
+
+    test('the report form is open to everybody', async ({ page }) => {
+      await startSignedOut(page)
+      await page.goto('/login')
+      await page.getByRole('link', { name: 'Report a shared calendar' }).click()
+      await expect(page.getByLabel('Address of the shared calendar')).toBeVisible()
+      await expectAccessible(page, 'report form')
       await page
-        .getByRole("button", { name: "Account of Sam" })
-        .first()
-        .click();
-      const user = page.getByRole("dialog", { name: "Sam" });
-      await user.getByLabel("Reason for the suspension").fill("Phishing");
-      await expectAccessible(page, "account dialog");
-      await user.getByRole("button", { name: "Suspend" }).click();
-      await expect(page.getByTestId("admin-count-suspendedUsers")).toHaveText(
-        "2",
-      );
-    });
-
-    test("the report form is open to everybody", async ({ page }) => {
-      await startSignedOut(page);
-      await page.goto("/login");
-      await page
-        .getByRole("link", { name: "Report a shared calendar" })
-        .click();
-      await expect(
-        page.getByLabel("Address of the shared calendar"),
-      ).toBeVisible();
-      await expectAccessible(page, "report form");
-      await page
-        .getByLabel("Address of the shared calendar")
-        .fill("https://app.example.test/ical/v1/s/mockReportable.ics");
-      await page.getByRole("button", { name: "Send report" }).click();
-      await expect(
-        page.getByRole("heading", { name: "Report sent" }),
-      ).toBeVisible();
-    });
-  });
+        .getByLabel('Address of the shared calendar')
+        .fill('https://app.example.test/ical/v1/s/mockReportable.ics')
+      await page.getByRole('button', { name: 'Send report' }).click()
+      await expect(page.getByRole('heading', { name: 'Report sent' })).toBeVisible()
+    })
+  })
 }

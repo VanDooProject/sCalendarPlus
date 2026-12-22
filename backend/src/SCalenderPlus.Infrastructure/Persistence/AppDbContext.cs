@@ -3,10 +3,13 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Administration;
+using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Core.Users;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -22,6 +25,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     /// <summary>ASP.NET Core Data Protection key ring shared by every api and worker replica (<c>data_protection_keys</c>).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
+    public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
+
     public DbSet<Group> Groups => Set<Group>();
 
     public DbSet<GroupMember> GroupMembers => Set<GroupMember>();
@@ -34,11 +39,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<CalendarPrefs> CalendarPrefs => Set<CalendarPrefs>();
 
+    public DbSet<EventFilter> EventFilters => Set<EventFilter>();
+
     public DbSet<Event> Events => Set<Event>();
 
     public DbSet<CalendarChange> CalendarChanges => Set<CalendarChange>();
 
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
+
+    public DbSet<EventAttendee> EventAttendees => Set<EventAttendee>();
 
     public DbSet<EventExceptionEntry> EventExceptions => Set<EventExceptionEntry>();
 
@@ -49,6 +58,24 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<AbuseReport> AbuseReports => Set<AbuseReport>();
 
     public DbSet<FeatureFlag> FeatureFlags => Set<FeatureFlag>();
+
+    public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
+
+    public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
+
+    public DbSet<AppPassword> AppPasswords => Set<AppPassword>();
+
+    public DbSet<CalDavResource> CalDavResources => Set<CalDavResource>();
+
+    public DbSet<EventAlarms> EventAlarms => Set<EventAlarms>();
+
+    public DbSet<CalDavConnection> CalDavConnections => Set<CalDavConnection>();
+
+    public DbSet<CalDavLink> CalDavLinks => Set<CalDavLink>();
+
+    public DbSet<CalDavLinkedEvent> CalDavLinkedEvents => Set<CalDavLinkedEvent>();
+
+    public void StopTracking() => ChangeTracker.Clear();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {
@@ -78,12 +105,40 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         await Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({name}, 0))", cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task LockRowsAsync(LockedTable table, IReadOnlyCollection<Guid> ids, bool exclusive, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        if (Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("Row locks are transaction-scoped: call LockRowsAsync inside InTransactionAsync.");
+        }
+
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        var idList = ids.Distinct().ToArray();
+        FormattableString sql = (table, exclusive) switch
+        {
+            (LockedTable.Calendars, false) => $"SELECT 1 FROM calendars WHERE id = ANY({idList}) ORDER BY id FOR SHARE",
+            (LockedTable.Calendars, true) => $"SELECT 1 FROM calendars WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
+            (LockedTable.Groups, false) => $"SELECT 1 FROM groups WHERE id = ANY({idList}) ORDER BY id FOR SHARE",
+            (LockedTable.Groups, true) => $"SELECT 1 FROM groups WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
+            (LockedTable.Users, false) => $"SELECT 1 FROM users WHERE id = ANY({idList}) ORDER BY id FOR SHARE",
+            (LockedTable.Users, true) => $"SELECT 1 FROM users WHERE id = ANY({idList}) ORDER BY id FOR NO KEY UPDATE",
+            _ => throw new ArgumentOutOfRangeException(nameof(table), table, "Unknown table."),
+        };
+        await Database.ExecuteSqlAsync(sql, cancellationToken).ConfigureAwait(false);
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
         base.OnModelCreating(builder);
         builder.HasPostgresExtension("btree_gist"); // GiST (calendar_id, occurs_range) of events
+        builder.HasPostgresExtension("unaccent"); // full-text search of events (functions and indexes: migration AddEventSearch)
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }

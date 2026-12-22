@@ -6,6 +6,7 @@ import {
 } from 'vue-router'
 import type { QueryClient } from '@tanstack/vue-query'
 import { sessionQuery } from '@/composables/session'
+import { legalDocuments, legalRouteName } from '@/lib/legal'
 import { safeNext } from '@/lib/redirect'
 
 declare module 'vue-router' {
@@ -16,6 +17,8 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     /** Signed-in users are sent on (`next` or the calendar), e.g. login and register. */
     guestOnly?: boolean
+    /** AuthLayout: a wide reading column instead of the narrow form card (legal pages). */
+    wide?: boolean
   }
 }
 
@@ -147,10 +150,22 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 meta: { title: 'settings.security.title' },
               },
               {
+                path: 'api-tokens',
+                name: 'settings-api-tokens',
+                component: () => import('./views/settings/ApiTokensView.vue'),
+                meta: { title: 'apiTokens.title' },
+              },
+              {
                 path: 'feeds',
                 name: 'settings-feeds',
                 component: () => import('./views/settings/FeedsView.vue'),
                 meta: { title: 'feeds.title' },
+              },
+              {
+                path: 'notifications',
+                name: 'settings-notifications',
+                component: () => import('./views/settings/NotificationsView.vue'),
+                meta: { title: 'settings.notifications.title' },
               },
             ],
           },
@@ -202,6 +217,14 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
             component: () => import('./views/ReportAbuseView.vue'),
             meta: { title: 'abuse.title' },
           },
+          // Public for everyone, signed in or not.
+          ...legalDocuments.map((doc) => ({
+            path: `legal/${doc}`,
+            name: legalRouteName(doc),
+            component: () => import('./views/legal/LegalView.vue'),
+            props: { doc },
+            meta: { title: `legal.pages.${doc}.title`, wide: true },
+          })),
         ],
       },
       {
