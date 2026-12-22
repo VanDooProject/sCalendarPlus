@@ -8,7 +8,9 @@ using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Events;
+using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
+using SCalenderPlus.Application.Import;
 using SCalenderPlus.Application.Jobs;
 
 namespace SCalenderPlus.Application;
@@ -64,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<CalendarGrantService>();
         services.AddScoped<CalendarPrefsService>();
         services.AddScoped<CalendarGroupLifecycle>();
+        services.AddScoped<ShareLinkService>();
 
         services.TryAddScoped<IEventOverrideSource, EventOverrideSource>();
         services.AddScoped<EventQueryService>();
@@ -74,7 +77,16 @@ public static class DependencyInjection
         services.AddScoped<EventMoveService>();
         services.AddScoped<EventOccurrenceService>();
         services.AddScoped<EventShareRevocation>();
+        services.AddScoped<IcsImportService>();
         services.AddScoped<IGroupMembershipObserver>(sp => sp.GetRequiredService<EventShareRevocation>());
+
+        services.AddOptions<FeedOptions>()
+            .Bind(configuration.GetSection(FeedOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<FeedCache>();
+        services.AddScoped<FeedTokenService>();
+        services.AddScoped<FeedService>();
 
         return services;
     }

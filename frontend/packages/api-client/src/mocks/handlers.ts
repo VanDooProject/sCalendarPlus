@@ -5,7 +5,9 @@ import { authHandlers, sessionGuard } from './auth'
 import { calendarHandlers } from './calendars'
 import { entitlementHandlers } from './entitlements'
 import { eventHandlers } from './events'
+import { feedHandlers } from './feeds'
 import { groupHandlers } from './groups'
+import { importHandlers } from './imports'
 import { overrideHandlers } from './overrides'
 
 export {
@@ -44,6 +46,15 @@ export {
 } from './calendars'
 export { mockEntitlements } from './entitlements'
 export { mockConflictTitle } from './events'
+export {
+  mockFeedToken,
+  mockFeeds,
+  mockResetFeedToken,
+  mockShareLink,
+  resetMockFeeds,
+  type MockFeedsState,
+} from './feeds'
+export { mockIcsReport, mockImports, resetMockImports } from './imports'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
   mockFullGroupEmail,
@@ -83,4 +94,8 @@ export const handlers = [
   ...eventHandlers(http),
 
   ...overrideHandlers(http),
+
+  ...feedHandlers(http),
+
+  ...importHandlers(http),
 ]

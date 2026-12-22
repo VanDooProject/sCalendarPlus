@@ -28,10 +28,10 @@ internal static class AccountDeletionEndpoints
         me.MapDelete(string.Empty, RequestAsync).WithName("DeleteMe")
             .RequireRateLimiting(RateLimitingSetup.Auth)
             .WithSummary("Schedule my account for deletion (14-day grace period; confirm with password or code)")
-            .WithDescription("Body: { password } or { code } (403 reauthentication_failed when wrong; counts towards the lockout). Refused with 409 account_deletion_blocked (+ blockers: [{ type: group|calendar, id, name, reason: sole_owner|shared, count }]) while I am the only owner of a group with other members or own calendars shared with others: hand them over, stop sharing or delete them first. Then: other sessions end, a confirmation email is sent, and after 14 days the account is purged — groups I am alone in and my personal calendars are deleted, my memberships, grants and event overrides removed (shared calendars survive), the audit trail pseudonymised, and a final email sent. Signing in stays possible until then to cancel. Already scheduled: 200 with the current state.");
+            .WithDescription("Body: { password } or { code } (403 reauthentication_failed when wrong; counts towards the lockout). Refused with 409 account_deletion_blocked (+ blockers: [{ type: group|calendar, id, name, reason: sole_owner|shared, count }]) while I am the only owner of a group with other members or own calendars shared with others: hand them over, stop sharing or delete them first. Then: my iCal feeds answer 410 at once, other sessions end, a confirmation email is sent, and after 14 days the account is purged — groups I am alone in and my personal calendars are deleted, my memberships, grants and event overrides removed (shared calendars survive), the audit trail pseudonymised, and a final email sent. Signing in stays possible until then to cancel. Already scheduled: 200 with the current state.");
         me.MapPost("/deletion/cancel", CancelAsync).WithName("CancelAccountDeletion")
             .WithSummary("Cancel the scheduled deletion of my account (idempotent)")
-            .WithDescription("Clears the schedule; the pending purge does nothing. Not scheduled: 200 unchanged.");
+            .WithDescription("The feeds work again with their old URLs. Not scheduled: 200 unchanged.");
         return me;
     }
 
