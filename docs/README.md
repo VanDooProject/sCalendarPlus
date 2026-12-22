@@ -13,6 +13,7 @@ sCalenderPlus is a shared calendar SaaS whose core idea is **different permissio
 | [product/features.md](product/features.md) | Full feature list by area with priority (MVP / v1 / later) and rationale |
 | [product/plans.md](product/plans.md) | Plan tiers, reverse trial, concrete limits, per-edition defaults, upgrade triggers, downgrade rules, pricing, self-host stance |
 | [product/editions.md](product/editions.md) | Standard and poly editions, tenant model, build-time separation and leak check, runtime branding, poly use cases, discretion, adult add-on, GDPR Art. 9 |
+| [product/poly-dpia.md](product/poly-dpia.md) | Draft data protection impact assessment and sub-processor list of the poly deployment |
 | [product/event-directory.md](product/event-directory.md) | Poly module: public community event calendars, organiser verification and claiming, moderation |
 
 ## Architecture
