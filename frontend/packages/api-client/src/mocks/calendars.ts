@@ -672,6 +672,40 @@ export function calendarHandlers(http: ReturnType<typeof createOpenApiHttp<paths
       return response(204).empty()
     }),
 
+    // Moving a frozen calendar stands for "the new owner's plan has no room": it needs `acceptFreeze`.
+    http.post('/api/v1/calendars/{id}/transfer', async ({ params, request, response }) => {
+      const instance = `/api/v1/calendars/${params.id}/transfer`
+      const calendar = visible(params.id)
+      if (!calendar) return problem('not_found', 404, instance)
+      if (calendar.myLevel !== 'owner') return problem('insufficient_permission', 403, instance)
+      const precondition = checkIfMatch(request, mockCalendarEtag(calendar.id), instance)
+      if (precondition) return precondition
+      const body = await request.json()
+      const owner = body.groupId
+        ? { type: 'group', id: body.groupId }
+        : { type: 'user', id: mockUser.id }
+      if (owner.id === calendar.owner.id) return problem('validation_failed', 400, instance)
+      if (calendar.frozen && !body.acceptFreeze) {
+        return problem('transfer_would_freeze', 409, instance)
+      }
+      const updated: Calendar = {
+        ...calendar,
+        owner,
+        groupRoleDefaults: body.groupId
+          ? {
+              admin: body.groupRoleDefaults?.admin ?? 'manage',
+              member: body.groupRoleDefaults?.member ?? 'contribute',
+              viewer: body.groupRoleDefaults?.viewer ?? 'read',
+            }
+          : null,
+      }
+      mockCalendars.calendars = mockCalendars.calendars.map((c) =>
+        c.id === calendar.id ? updated : c,
+      )
+      mockCalendars.versions[calendar.id] = (mockCalendars.versions[calendar.id] ?? 1) + 1
+      return response(200).json(updated, { headers: { ETag: mockCalendarEtag(calendar.id) } })
+    }),
+
     http.get('/api/v1/calendars/{id}/grants', ({ params, response }) => {
       const instance = `/api/v1/calendars/${params.id}/grants`
       const calendar = visible(params.id)

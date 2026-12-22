@@ -14,8 +14,8 @@
 #   IMAGE_TAG        main (staging default, moving), main-<sha> (pinned by .github/workflows/images.yml),
 #                    X.Y.Z or X.Y (production)
 #   IMAGE_PREFIX     ghcr.io/vandooproject
-#   DATABASE_URL     Npgsql connection string of the Coolify-managed PostgreSQL (not a postgres:// URL):
-#                    Host=<database-uuid>;Port=5432;Database=scal;Username=scal;Password=…;Maximum Pool Size=50
+#   DATABASE_URL     "Postgres URL (internal)" of the Coolify-managed PostgreSQL (postgres://…) or an Npgsql
+#                    connection string: Host=<database-uuid>;Port=5432;Database=scal;Username=scal;Password=…;Maximum Pool Size=50
 #   APP_URL          public URL of web, e.g. https://staging.example.com
 #   APP_ENVIRONMENT  staging | production (shown in the SPA via /config.json)
 #   WEB_IMAGE        scalenderplus-web (default; standard edition) or scalenderplus-poly-web (poly)
