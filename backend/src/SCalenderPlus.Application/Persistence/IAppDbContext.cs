@@ -78,6 +78,12 @@ public interface IAppDbContext
     /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
     DbSet<TelegramLink> TelegramLinks { get; }
 
+    /// <summary>The app's notification list (<c>notifications</c>).</summary>
+    DbSet<Notification> Notifications { get; }
+
+    /// <summary>Notification types turned off per user (<c>notification_preferences</c>).</summary>
+    DbSet<NotificationPreferences> NotificationPreferences { get; }
+
     /// <summary>Per-device credentials of CalDAV clients (<c>app_passwords</c>).</summary>
     DbSet<AppPassword> AppPasswords { get; }
 

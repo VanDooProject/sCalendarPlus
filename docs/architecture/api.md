@@ -130,7 +130,7 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 | **ICS upload** (MVP) | `POST /calendars/{id}/ics-upload?dryRun=true\|false` (implemented, M4, see "ICS upload") |
 | **Imports** (v1) | `GET/POST /calendars/{id}/import-sources`, `GET/PATCH/DELETE /import-sources/{id}`, `POST /import-sources/{id}/dry-run`, `POST /import-sources/{id}/run`, `GET /import-sources/{id}/runs`, `GET /import-candidates?state=pending`, `POST /import-candidates/decide` (bulk) |
 | **Changes** (later, with CalDAV/native apps) | `GET /changes?since={seq}&calendarIds=` (incremental sync; must also emit deletes when an event becomes `none` for the caller) |
-| **Notifications** (v1) | `GET /notifications`, `POST /notifications/read`, `PUT /me/push-subscriptions` |
+| **Notifications** (v1) | `GET /notifications`, `POST /notifications/read` (implemented, see "Notifications in the app"); `PUT /me/push-subscriptions` |
 | **Notification settings** | `GET/PATCH /me/notifications`, `POST/DELETE /me/telegram/link`, `POST /me/telegram/test` (implemented, see "Notification settings and Telegram") |
 | **API tokens** (v1) | `GET/POST /api-tokens`, `DELETE /api-tokens/{id}` (implemented, §3.3) |
 | **Webhooks** (v1) | `GET/POST /webhooks`, `PATCH/DELETE /webhooks/{id}`, `GET /webhooks/{id}/deliveries`, `POST /webhooks/{id}/test` |
@@ -147,15 +147,22 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 
 ### Notification settings and Telegram
 
-Notifications go through `IUserNotifier` (`Application/Notifications`) to every registered `INotificationChannel`: email (confirmed addresses) and Telegram (linked chat, type not turned off). Both work without the other. Account emails (confirm address, reset password) are not notifications and never go to Telegram.
+Notifications go through `IUserNotifier` (`Application/Notifications`) to every registered `INotificationChannel`: the list in the app (always), email (confirmed addresses, type not turned off) and Telegram (linked chat, type not turned off). Each works without the others. Group invites have their own email, which also goes to addresses without an account, so the email channel skips that type. Account emails (confirm address, reset password) are not notifications and never go to Telegram.
 
-- `GET /me/notifications` → `{ telegram: { available, linked, chatName, linkedAt }, types: [{ type, telegram }] }` with an `ETag` of the types only. `available`: the instance has a bot token and an `https` public URL. `type`: `group_invite`, `event_reminder`; `telegram`: `on`, `silent` (no sound), `off`.
-- `PATCH /me/notifications { types: [{ type, telegram }] }` changes the listed types (`If-Match` as usual; unknown values → `400`).
+- `GET /me/notifications` → `{ telegram: { available, linked, chatName, linkedAt }, types: [{ type, telegram, email }] }` with an `ETag` of the types only. `available`: the instance has a bot token and an `https` public URL. `type`: `group_invite`, `event_reminder`; `telegram`: `on`, `silent` (no sound), `off`; `email`: `true`, `false`, or `null` when its email cannot be turned off (`group_invite`).
+- `PATCH /me/notifications { types: [{ type, telegram?, email? }] }` changes the listed types and members (`If-Match` as usual; unknown values → `400`).
 - `POST /me/telegram/link` → `{ url, groupUrl, command, botUsername, expiresAt }`: one-time deep links (15 minutes, a new one replaces the old) for the private chat or a group. Opening one sends `/start <code>` to the bot, which links the chat. No bot → `409 conflict`, Telegram unreachable → `503`. `DELETE` unlinks; so does `/stop` in the chat (in a group: for everyone who linked it), and blocking or removing the bot when the next message fails.
 - `POST /me/telegram/test` → `202`, queues a test message (`409` without a chat).
 - `POST /telegram/webhook` (anonymous, not in the OpenAPI document): called by Telegram, authenticated by the header `X-Telegram-Bot-Api-Secret-Token`, which is derived from the bot token. Wrong secret → `401`, no bot → `404`.
 
 Links in messages are plain links: the reader has to be signed in. Linking and unlinking are audited (`user.telegram_linked`, `user.telegram_unlinked`).
+
+### Notifications in the app
+
+- `GET /notifications` → `{ items: [{ id, type, title, text, link, createdAt, read }], nextCursor, unread }`, newest first. `title` and `text` are in the user's language at the time of sending, `link` is a path of the web app, `unread` counts all unread ones up to 100.
+- Notifications about an event are left out, and not counted, while the user cannot read the event (level below `read`, or deleted). A page can therefore be shorter than `limit`.
+- `POST /notifications/read` with `{ ids }` or `{ upTo }` (that one and all older ones) → `204`.
+- Deleted after 90 days.
 
 ### Reminders
 

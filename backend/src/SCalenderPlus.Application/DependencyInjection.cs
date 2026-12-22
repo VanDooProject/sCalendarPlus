@@ -73,8 +73,10 @@ public static class DependencyInjection
 
         services.AddScoped<IUserNotifier, UserNotifier>();
         services.AddScoped<INotificationChannel, EmailNotificationChannel>();
-        services.AddScoped<TelegramNotificationChannel>();
-        services.AddScoped<INotificationChannel>(sp => sp.GetRequiredService<TelegramNotificationChannel>());
+        services.AddScoped<INotificationChannel, TelegramNotificationChannel>();
+        services.AddScoped<INotificationChannel, InAppNotificationChannel>();
+        services.AddScoped<NotificationService>();
+        services.AddScoped<NotificationSettingsService>();
 
         services.AddScoped<GroupService>();
         services.AddScoped<GroupMembershipService>();

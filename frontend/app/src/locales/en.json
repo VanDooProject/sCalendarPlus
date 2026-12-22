@@ -488,8 +488,8 @@
     "notifications": {
       "title": "Notifications",
       "saved": "Notifications saved.",
-      "typesTitle": "What Telegram sends",
-      "typesDescription": "Emails are not affected.",
+      "typesTitle": "Where notifications arrive",
+      "typesDescription": "The bell at the top always shows all of them.",
       "modeLabel": "Telegram: {type}",
       "modes": {
         "on": "On",
@@ -519,7 +519,9 @@
         "unlink": "Unlink",
         "unlinkedToast": "Telegram is unlinked.",
         "unavailable": "Telegram is not set up on this instance. The operator can add a bot."
-      }
+      },
+      "email": "Email",
+      "emailAlways": "Always by email"
     }
   },
   "auth": {
@@ -917,6 +919,16 @@
     "dayBefore": "The day before at {time}",
     "daysBefore": "{n} days before at {time}",
     "where": "How reminders reach you"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open": "Notifications",
+    "openUnread": "Notifications, {n} unread",
+    "unreadMark": "(unread)",
+    "empty": "Nothing new.",
+    "failed": "Notifications could not be loaded.",
+    "readAll": "Mark all as read",
+    "settings": "Notification settings"
   },
   "attendees": {
     "title": "Attendees",

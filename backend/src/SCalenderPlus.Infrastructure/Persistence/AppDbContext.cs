@@ -65,6 +65,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
 
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<NotificationPreferences> NotificationPreferences => Set<NotificationPreferences>();
+
     public DbSet<AppPassword> AppPasswords => Set<AppPassword>();
 
     public DbSet<CalDavResource> CalDavResources => Set<CalDavResource>();
