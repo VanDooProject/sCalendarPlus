@@ -968,7 +968,7 @@
     "levels": {
       "free_busy": {
         "label": "Busy times only",
-        "hint": "Shows when the calendar is busy (with cover titles where set), no titles or details."
+        "hint": "Shows when the calendar is busy, no titles or details."
       },
       "read": {
         "label": "Events with details",

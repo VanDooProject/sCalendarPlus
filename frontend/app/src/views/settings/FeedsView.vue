@@ -9,7 +9,6 @@ import SettingsCard from '@/components/SettingsCard.vue'
 import TextLink from '@/components/TextLink.vue'
 import CreateFeedDialog from '@/components/feeds/CreateFeedDialog.vue'
 import FeedRevealDialog from '@/components/feeds/FeedRevealDialog.vue'
-import { useBrand } from '@/config'
 import { useCalendars } from '@/composables/calendars'
 import {
   useFeedActions,
@@ -26,7 +25,7 @@ import { errorMessage } from '@/lib/errorMessages'
  */
 const { t } = useI18n()
 const toast = useToast()
-const app = useBrand().name
+const app = t('app.name')
 const tokens = useFeedTokens()
 const calendars = useCalendars()
 const { rotate, rotateAll, revoke } = useFeedActions()

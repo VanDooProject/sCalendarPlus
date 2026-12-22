@@ -8,17 +8,16 @@ namespace SCalenderPlus.Application.Tests.Feeds;
 
 /// <summary>
 /// Golden files of the feed projection (permissions.md §7, ical-caldav.md §1.3): one per projection rule — busy
-/// (cover titles, stripped exceptions, opaque UIDs), read, edit, every label mode, en/de, multi-calendar UIDs, share
+/// (stripped exceptions, opaque UIDs), read, edit, every label mode, en/de, multi-calendar UIDs, share
 /// links and time zones. The same files are parsed by Ical.Net (<see cref="CrossParserTests"/>) and by ical.js
 /// (frontend/packages/api-client/src/__tests__/icalGolden.spec.ts).
 /// </summary>
 public sealed class FeedGoldenTests
 {
-    /// <summary>"Therapy" with cover title, an imported UID and details busy viewers must never see.</summary>
+    /// <summary>"Therapy" with an imported UID and details busy viewers must never see.</summary>
     private static Event Therapy()
     {
         var ev = Timed(1, "Therapy", "2026-11-03T10:00:00", "2026-11-03T11:00:00", uid: "therapy-42@clinic.example");
-        ev.CoverTitle = "Appointment";
         ev.Description = "Room 4, Dr. Smith";
         ev.Location = "Clinic";
         ev.Url = "https://clinic.example/booking/42";
@@ -29,7 +28,6 @@ public sealed class FeedGoldenTests
     private static Event BoardMeeting()
     {
         var ev = Timed(2, "Board meeting", "2026-11-04T18:00:00", "2026-11-04T20:00:00", uid: "board-1@club.example");
-        ev.CoverTitle = "Meeting";
         ev.Description = "Agenda:\n1. Budget; 2. Plans, misc \\ notes";
         ev.Location = "Club house, room 2";
         ev.Url = "https://club.example/board";
@@ -47,7 +45,7 @@ public sealed class FeedGoldenTests
             .WithException("2026-11-02T18:00:00", cancelled: true)
             .WithException("2026-11-09T18:00:00", title: "Training (gym B)", description: "Gym B is closed for repairs")
             .WithException("2026-11-16T18:00:00", transparency: EventTransparency.Transparent)
-            .WithException("2026-11-23T18:00:00", coverTitle: "Away");
+            .WithException("2026-11-23T18:00:00", title: "Training (away)");
 
     private static Event Tournament() => AllDay(4, "Tournament", "2026-11-07", "2026-11-09");
 
@@ -69,18 +67,17 @@ public sealed class FeedGoldenTests
     [Theory]
     [InlineData("en")]
     [InlineData("de")]
-    public void Busy_events_show_only_times_and_the_cover_title_or_busy_label(string locale)
+    public void Busy_events_show_only_times_and_the_busy_label(string locale)
     {
         var items = new[] { Therapy().At(EventLevel.FreeBusy), BoardMeeting().At(EventLevel.FreeBusy), Training().At(EventLevel.FreeBusy), Tournament().At(EventLevel.FreeBusy) };
 
         var ics = GoldenFile.AssertFeed($"busy.{locale}.ics", Document(items, locale: locale));
-        foreach (var secret in new[] { "Therapy", "Room 4", "Clinic", "clinic.example", "Board meeting", "Agenda", "Club house", "board-1@", "gym B", "health", "X-SCALENDERPLUS", "LAST-MODIFIED", "SEQUENCE", "STATUS" })
+        foreach (var secret in new[] { "Therapy", "Room 4", "Clinic", "clinic.example", "Board meeting", "Agenda", "Club house", "board-1@", "gym B", "away", "health", "X-SCALENDERPLUS", "LAST-MODIFIED", "SEQUENCE", "STATUS" })
         {
             Assert.DoesNotContain(secret, ics, StringComparison.Ordinal);
         }
 
-        Assert.Contains("SUMMARY:Appointment\r\n", ics, StringComparison.Ordinal);
-        Assert.Contains("SUMMARY:Away\r\n", ics, StringComparison.Ordinal); // the occurrence's own cover title
+        Assert.Contains(locale == "de" ? "SUMMARY:Beschäftigt\r\n" : "SUMMARY:Busy\r\n", ics, StringComparison.Ordinal);
         Assert.Contains($"UID:{Id(1)}@scalenderplus\r\n", ics, StringComparison.Ordinal); // opaque, not the imported UID
     }
 
@@ -94,7 +91,6 @@ public sealed class FeedGoldenTests
         var ics = GoldenFile.AssertFeed($"read.{locale}.ics", Document(items, locale: locale));
         Assert.Contains("UID:board-1@club.example\r\n", ics, StringComparison.Ordinal); // single-calendar feeds keep the stored UID
         Assert.Contains("SUMMARY:🔒 Board meeting\r\n", ics, StringComparison.Ordinal);
-        Assert.DoesNotContain("SUMMARY:Meeting\r\n", ics, StringComparison.Ordinal); // readers get the title, not the cover title
     }
 
     [Fact]
@@ -158,7 +154,7 @@ public sealed class FeedGoldenTests
     [Fact]
     public void Busy_series_count_only_exceptions_that_change_what_busy_viewers_see()
     {
-        Assert.Equal(3, FeedRenderer.CountVEvents(Training().At(EventLevel.FreeBusy))); // master + moved + own cover title
+        Assert.Equal(2, FeedRenderer.CountVEvents(Training().At(EventLevel.FreeBusy))); // master + moved
         Assert.Equal(5, FeedRenderer.CountVEvents(Training().At(EventLevel.Read))); // master + every exception but the cancelled
         Assert.Equal(1, FeedRenderer.CountVEvents(Hike().At(EventLevel.Read)));
     }

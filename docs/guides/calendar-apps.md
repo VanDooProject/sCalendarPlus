@@ -2,7 +2,7 @@
 
 How people add their personal iCal feeds ([ical-caldav.md §1](../architecture/ical-caldav.md)) to Apple Calendar, Google Calendar, Outlook and Thunderbird, and what each app does about refreshing. The web app shows the same guide at `/help/calendar-apps` (`frontend/app/src/views/help/CalendarAppsView.vue`, en/de in the locale files under `help.calendarApps`); the feed UI links there. Keep both in step: change this page and the messages together.
 
-Refresh behaviour comes from [sync.md](../architecture/sync.md): feeds are polled by the calendar app, we only send hints (`REFRESH-INTERVAL`, `X-PUBLISHED-TTL`, both one hour).
+Feeds are polled by the calendar app, we only send hints (`REFRESH-INTERVAL`, `X-PUBLISHED-TTL`, both one hour).
 
 ## Before you start
 
@@ -20,7 +20,7 @@ Refresh behaviour comes from [sync.md](../architecture/sync.md): feeds are polle
 
 - **Web only:** calendar.google.com → next to "Other calendars" + → From URL, paste the link, Add calendar. Replace a leading `webcal://` with `https://`.
 - **Phones:** the Google Calendar app can't add a calendar by link, but calendars added on the web appear there (Android: turn on Sync for the calendar in the app's settings).
-- **Refresh:** Google decides, usually every few hours, sometimes only once a day; it ignores our refresh hints. Neither the user nor we can change it. For faster updates in Google Calendar, API write-through is planned ([sync.md §3](../architecture/sync.md#3-google-calendar-api-and-microsoft-graph-connectors)).
+- **Refresh:** Google decides, usually every few hours, sometimes only once a day; it ignores our refresh hints. Neither the user nor we can change it.
 
 ## Outlook
 
@@ -37,6 +37,6 @@ Refresh behaviour comes from [sync.md](../architecture/sync.md): feeds are polle
 ## Good to know
 
 - Changes reach a calendar app only when it refreshes; our own web app is always current.
-- Removing someone's access stops future updates, but copies a calendar app already downloaded stay there until its next refresh. Nobody can recall them sooner ([sync.md §4](../architecture/sync.md#4-what-we-control)).
+- Removing someone's access stops future updates, but copies a calendar app already downloaded stay there until its next refresh. Nobody can recall them sooner.
 - Busy-only events appear as "Busy" in calendar apps too; hidden events don't appear.
 - Feeds are rate-limited per link (60 requests per hour) and per network (600 requests per hour from one IP address or IPv6 /64), so a household with many subscribed devices is fine; refreshing every 15 minutes is enough.

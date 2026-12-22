@@ -968,7 +968,7 @@
     "levels": {
       "free_busy": {
         "label": "Nur belegte Zeiten",
-        "hint": "Zeigt, wann der Kalender belegt ist (mit Ersatztiteln, wo gesetzt), ohne Titel oder Details."
+        "hint": "Zeigt, wann der Kalender belegt ist, ohne Titel oder Details."
       },
       "read": {
         "label": "Termine mit Details",
