@@ -29,9 +29,8 @@ public static class CsrfProtection
         builder.WithMetadata(new CsrfExemptMetadata());
 
     /// <summary>
-    /// Hook for API tokens (v1, <c>Authorization: Bearer scal_pat_…</c>): a request with a bearer token and without
-    /// the session cookie cannot be forged by a browser, so it needs no CSRF header. The bearer handler that
-    /// authenticates such requests lands with the API tokens feature.
+    /// A request with an API token (<c>Authorization: Bearer scal_pat_…</c>) and without the session cookie: it cannot
+    /// be forged by a browser, so it needs no CSRF header. <see cref="ApiTokenAuthenticationHandler"/> authenticates it.
     /// </summary>
     public static bool IsTokenRequest(HttpRequest request)
     {

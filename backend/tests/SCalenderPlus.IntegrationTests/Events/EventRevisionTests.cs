@@ -37,12 +37,13 @@ public sealed class EventRevisionTests(PostgresFixture postgres) : IAsyncLifetim
     {
         var id = await _olga.CreateEventIdAsync(EventApi.Timed(_calendar, "Original"));
         Assert.Empty((await RevisionsAsync(id)).Items);
-        await PatchAsync(id, new { title = "Renamed", description = "Bring keys", color = "#112233" });
+        await PatchAsync(id, new { title = "Renamed", coverTitle = "Taken", description = "Bring keys", color = "#112233" });
         await PatchAsync(id, new { start = new { date = "2026-12-01" }, end = new { date = "2026-12-03" } });
 
         var (items, body) = await RevisionsAsync(id);
         Assert.Equal([3, 2, 1], items.Select(r => (int)r["revision"]!));
         Assert.Equal(["Renamed", "Renamed", "Original"], items.Select(r => (string)r["title"]!));
+        Assert.Equal(["Taken", "Taken", null], items.Select(r => (string?)r["coverTitle"]));
         Assert.Equal([true, false, false], items.Select(r => (bool)r["allDay"]!));
         Assert.All(items, r => Assert.Equal((_olgaId, "olga"), ((Guid)r["changedBy"]!["id"]!, (string?)r["changedBy"]!["displayName"])));
         Assert.False((bool)body["deleted"]!);
@@ -50,6 +51,7 @@ public sealed class EventRevisionTests(PostgresFixture postgres) : IAsyncLifetim
         var restored = await RestoreAsync(id, 1);
 
         Assert.Equal("Original", (string?)restored["title"]);
+        Assert.Null(restored["coverTitle"]);
         Assert.Null(restored["description"]);
         Assert.Null(restored["color"]);
         Assert.Equal("2026-11-02T18:00:00", (string?)restored["start"]!["dateTime"]);
@@ -110,7 +112,7 @@ public sealed class EventRevisionTests(PostgresFixture postgres) : IAsyncLifetim
             end = new { dateTime = "2026-11-02T19:30:00" },
             recurrence = new { rrule = "FREQ=WEEKLY;COUNT=6", exdates = _exdates },
         });
-        await AssertOkAsync(_olga.SendJsonAsync(HttpMethod.Patch, $"/api/v1/events/{id}/occurrences/2026-11-09T17:00:00Z", new { title = "Friendly", start = new { dateTime = "2026-11-10T18:00:00" }, end = new { dateTime = "2026-11-10T20:00:00" } }, "*"));
+        await AssertOkAsync(_olga.SendJsonAsync(HttpMethod.Patch, $"/api/v1/events/{id}/occurrences/2026-11-09T17:00:00Z", new { title = "Friendly", coverTitle = "Away", start = new { dateTime = "2026-11-10T18:00:00" }, end = new { dateTime = "2026-11-10T20:00:00" } }, "*"));
         await AssertOkAsync(_olga.SendJsonAsync(HttpMethod.Delete, $"/api/v1/events/{id}/occurrences/2026-11-16T17:00:00Z", ifMatch: "*"));
         var before = (await _olga.GetEventAsync(id)).Body;
         await PatchAsync(id, new { recurrence = (object?)null });
@@ -175,7 +177,11 @@ public sealed class EventRevisionTests(PostgresFixture postgres) : IAsyncLifetim
     public async Task The_free_plan_lists_revisions_but_does_not_restore_them()
     {
         await DisposeAsync();
-        await StartAsync(settings => settings["Billing:Provider"] = "stripe");
+        await StartAsync(settings =>
+        {
+            settings["Billing:Provider"] = "stripe";
+            settings["Plans:TrialDays"] = "0";
+        });
         var id = await _olga.CreateEventIdAsync(EventApi.Timed(_calendar));
         await PatchAsync(id, new { title = "Changed" });
 

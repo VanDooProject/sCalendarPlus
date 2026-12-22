@@ -20,13 +20,16 @@ import SettingsCard from '@/components/SettingsCard.vue'
 import { useCurrentGroup } from '@/composables/currentGroup'
 import { groupKeys, useInvites } from '@/composables/groups'
 import { useForm, useValidators } from '@/composables/form'
-import { useEmailVerified } from '@/composables/session'
+import { offerUpgrade } from '@/composables/paywall'
+import { useEmailVerified, useSession } from '@/composables/session'
+import { useClock } from '@/composables/timeFormat'
 import { useConfig } from '@/config'
 import { call } from '@/lib/apiError'
 import { groupErrorMessage } from '@/lib/groupErrors'
 import { asRole, canManageInvites, canRevokeInvite, inviteRoles } from '@/lib/groupRoles'
 
 const { t, locale } = useI18n()
+const clock = useClock()
 const toast = useToast()
 const queryClient = useQueryClient()
 const rules = useValidators()
@@ -37,6 +40,7 @@ const invites = useInvites(id, allowed)
 const verified = useEmailVerified()
 /** Without email on the instance, invites are links only. */
 const { emailEnabled } = useConfig()
+const { user } = useSession()
 
 const roleOptions = (kind: 'email' | 'link') =>
   inviteRoles(myRole.value, kind).map((value) => ({ value, label: t(`groups.roles.${value}`) }))
@@ -49,6 +53,12 @@ const expiryOptions = computed(() =>
   })),
 )
 
+/** members_per_group counts against the group's billing owner's plan. */
+const offerMemberUpgrade = (error: unknown) =>
+  offerUpgrade(error, {
+    owner: group.value && group.value.billingOwnerId === user.value?.id ? 'me' : 'other',
+  })
+
 const refreshInvites = () =>
   queryClient.invalidateQueries({ queryKey: groupKeys.invites(id.value) })
 
@@ -60,6 +70,7 @@ const emailForm = useForm(
     formRef: emailFormRef,
     validate: (v) => ({ email: rules.email(v.email) }),
     errorMessage: (error) => groupErrorMessage(t, error, { kind: 'other' }),
+    onError: offerMemberUpgrade,
   },
 )
 
@@ -84,6 +95,7 @@ const linkForm = useForm(
   {
     formRef: linkFormRef,
     errorMessage: (error) => groupErrorMessage(t, error, { kind: 'other' }),
+    onError: offerMemberUpgrade,
     validate: (v) => {
       const uses = Number(v.maxUses)
       return {
@@ -151,7 +163,12 @@ async function revoke() {
 
 const target = (invite: InviteResponse) => invite.email ?? t('groups.invites.linkInvite')
 const dateFormat = computed(
-  () => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }),
+  () =>
+    new Intl.DateTimeFormat(locale.value, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      ...clock.value,
+    }),
 )
 const expires = (invite: InviteResponse) =>
   t('groups.invites.expires', { date: dateFormat.value.format(new Date(invite.expiresAt)) })

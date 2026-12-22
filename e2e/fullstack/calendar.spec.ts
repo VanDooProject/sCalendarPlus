@@ -37,7 +37,7 @@ async function account(browser: Browser, name: string) {
   })
   expect(login.ok()).toBeTruthy()
   const me = await (await page.request.get('/api/v1/me')).json()
-  return { page, errors, id: me.id as string }
+  return { page, errors, email, id: me.id as string }
 }
 
 /** Wednesday of next week, 10:00–11:30 Berlin wall time (`date` is the view's `?date=`). */
@@ -349,4 +349,40 @@ test('create a series, change and delete this and the following events', async (
   await week(2)
   await expect(events).toHaveCount(2)
   expect(alice.errors).toEqual([])
+})
+
+// Reminders: the worker sends them within a minute of the due time (docs/roadmap.md M7).
+test('a reminder arrives by email within a minute of being due', async ({ browser }) => {
+  test.setTimeout(240_000)
+  const alice = await account(browser, 'Alice')
+  const title = `Kick-off ${Date.now()}`
+  const calendar = await post(alice.page, '/api/v1/calendars', {
+    name: 'Alice reminders',
+    color: '#0d9488',
+    defaultTimeZone: 'UTC',
+  })
+  const minute = 60_000
+  const start = Math.ceil(Date.now() / minute) * minute + 2 * minute
+  const local = (at: number) => new Date(at).toISOString().slice(0, 19)
+  const event = await post(alice.page, '/api/v1/events', {
+    calendarId: calendar.id,
+    title,
+    start: { dateTime: local(start), timeZone: 'UTC' },
+    end: { dateTime: local(start + 30 * minute), timeZone: 'UTC' },
+  })
+  const saved = await alice.page.request.put(`/api/v1/events/${event.id}/reminders`, {
+    headers: unsafe,
+    data: { minutesBefore: [1] },
+  })
+  expect(saved.ok(), await saved.text()).toBeTruthy()
+
+  const due = start - minute
+  const body = await waitForEmail(
+    alice.page.request,
+    alice.email,
+    new RegExp(`^Reminder: ${title}$`),
+    due + minute - Date.now(),
+  )
+  expect(Date.now()).toBeGreaterThanOrEqual(due)
+  expect(body).toContain('/calendar?view=day')
 })

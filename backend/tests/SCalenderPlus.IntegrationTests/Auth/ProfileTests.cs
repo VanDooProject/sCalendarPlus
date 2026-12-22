@@ -38,7 +38,7 @@ public sealed class ProfileTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var (_, etag) = await GetMeAsync();
 
-        using var response = await PatchAsync(new { displayName = "  Mia Vogel ", locale = "de", timeZone = "America/Argentina/Buenos_Aires", weekStart = "sunday" }, etag);
+        using var response = await PatchAsync(new { displayName = "  Mia Vogel ", locale = "de", timeZone = "America/Argentina/Buenos_Aires", weekStart = "sunday", timeFormat = "24h" }, etag);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var me = JsonNode.Parse(await response.Content.ReadAsStringAsync(Ct))!;
@@ -46,6 +46,7 @@ public sealed class ProfileTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("de", (string?)me["locale"]);
         Assert.Equal("America/Argentina/Buenos_Aires", (string?)me["timeZone"]);
         Assert.Equal("sunday", (string?)me["weekStart"]);
+        Assert.Equal("24h", (string?)me["timeFormat"]);
         var newEtag = response.Headers.ETag!.ToString();
         Assert.NotEqual(etag, newEtag);
 
@@ -55,6 +56,7 @@ public sealed class ProfileTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("en", (string?)after["locale"]);
         Assert.Equal("America/Argentina/Buenos_Aires", (string?)after["timeZone"]);
         Assert.Equal("Mia Vogel", (string?)after["displayName"]);
+        Assert.Equal("24h", (string?)after["timeFormat"]);
         var (reloaded, reloadedEtag) = await GetMeAsync();
         Assert.Equal("en", (string?)reloaded["locale"]);
         Assert.Equal(partial.Headers.ETag!.ToString(), reloadedEtag);
@@ -81,6 +83,7 @@ public sealed class ProfileTests(PostgresFixture postgres) : IAsyncLifetime
     [InlineData("locale", "fr")]
     [InlineData("weekStart", "funday")]
     [InlineData("weekStart", "Monday")]
+    [InlineData("timeFormat", "24")]
     [InlineData("displayName", "   ")]
     [InlineData("displayName", "")]
     public async Task Invalid_settings_are_validation_problems(string field, string value)

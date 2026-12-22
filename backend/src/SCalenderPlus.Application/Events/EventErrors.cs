@@ -188,6 +188,12 @@ public static class EventAuditActions
     /// <summary>The group an entry named was deleted.</summary>
     public const string OverridesRemovedWithGroup = "event.overrides.removed_with_group";
 
+    /// <summary>Users were invited (after: <c>{ userIds }</c>).</summary>
+    public const string AttendeesInvited = "event.attendees.invited";
+
+    /// <summary>An invitation was withdrawn, or the attendee removed themselves (before: <c>{ userIds }</c>).</summary>
+    public const string AttendeeRemoved = "event.attendees.removed";
+
     /// <summary>One occurrence of a series was changed ("this occurrence"; before/after: the exception).</summary>
     public const string OccurrenceUpdated = "event.occurrence.updated";
 

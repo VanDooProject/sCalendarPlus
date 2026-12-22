@@ -34,7 +34,17 @@ public sealed class UserPreferencesTests
     public void Invalid_week_starts_are_rejected(string? value) =>
         Assert.False(UserPreferences.TryParseWeekStart(value, out _));
 
+    [Theory]
+    [InlineData("auto", true)]
+    [InlineData("12h", true)]
+    [InlineData("24h", true)]
+    [InlineData("24H", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void Time_formats_are_auto_12h_and_24h(string? value, bool expected) =>
+        Assert.Equal(expected, UserPreferences.IsSupportedTimeFormat(value));
+
     [Fact]
-    public void Default_is_english_utc_monday() =>
-        Assert.Equal(new UserPreferences("en", "UTC", IsoDayOfWeek.Monday), UserPreferences.Default);
+    public void Default_is_english_utc_monday_and_the_clock_of_the_language() =>
+        Assert.Equal(new UserPreferences("en", "UTC", IsoDayOfWeek.Monday, "auto"), UserPreferences.Default);
 }
