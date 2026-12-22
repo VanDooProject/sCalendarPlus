@@ -189,9 +189,9 @@ Unique `(event_id, recurrence_id)` as a **deferrable** constraint `uq_event_exce
 
 FK `event_id → events` (cascade; events are soft-deleted, their overrides stay for a restore). CHECK `ck_event_overrides_principal`: users and groups have an id (groups also `min_role`), `anonymous`/`everyone` neither. Unique `(event_id, principal_type, principal_id, min_role)` (NULLS NOT DISTINCT); index `(principal_type, principal_id) WHERE principal_type IN (0,1)` to find "events shared with me" and the entries of a removed member or deleted group. Written only by `EventOverrideService` (replace) and the permission lifecycle (revocations, group deletion); `events.has_overrides` is kept in step in the same transaction.
 
-### `event_attendees` (v1)
+### `event_attendees`
 
-`id, event_id, user_id null, email, display_name, role (req/opt), partstat (needs-action/accepted/declined/tentative), rsvp_token_hash` — inviting an internal user also inserts a `user → read` override (permissions rule 7).
+`event_id, user_id, optional bool, status smallint (0 needs-action, 1 accepted, 2 declined, 3 tentative), shared_by_invite bool, invited_by (no FK, tombstone), invited_at, responded_at null` — PK `(event_id, user_id)`, index `(user_id)`, both FKs cascade. Internal users only; `shared_by_invite` marks invitations that created the user's `read` override (permissions rule 7). External attendees (email, RSVP token) come with iTIP later.
 
 ### `event_revisions` (v1)
 

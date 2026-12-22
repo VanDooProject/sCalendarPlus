@@ -72,6 +72,7 @@ export type CalendarPrefsResponse = components['schemas']['CalendarPrefsResponse
 export type GrantResponse = components['schemas']['GrantResponse']
 
 /** An event permission override (`GET/PUT /events/{id}/overrides`). */
+export type AttendeeResponse = components['schemas']['AttendeeResponse']
 export type OverrideResponse = components['schemas']['OverrideResponse']
 
 /** The overrides of an event with their `etag`. */

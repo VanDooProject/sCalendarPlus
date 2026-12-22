@@ -38,6 +38,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
 
+    public DbSet<EventAttendee> EventAttendees => Set<EventAttendee>();
+
     public DbSet<EventExceptionEntry> EventExceptions => Set<EventExceptionEntry>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)

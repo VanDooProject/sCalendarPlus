@@ -229,6 +229,7 @@ public sealed class EventOccurrenceService(
 
             var outcome = events.Apply(created, changes, view.Calendar.DefaultTimeZone);
             await CopyOverridesAsync(series, created, ct).ConfigureAwait(false);
+            await CopyAttendeesAsync(series, created, ct).ConfigureAwait(false);
 
             var subject = await CalendarAudit.BillingSubjectAsync(db, view.Calendar, ct).ConfigureAwait(false);
             audit.Record(EventAuditActions.Split, EventAuditActions.ResourceType, series.Id.ToString(), before, new SplitState(RecurrenceValues.Audit(series), created.Id), subject);
@@ -274,6 +275,13 @@ public sealed class EventOccurrenceService(
         writer.AclChanged(created);
         await aclVersions.BumpCalendarAsync(created.CalendarId, cancellationToken).ConfigureAwait(false);
         await aclVersions.BumpPrincipalsAsync([.. rows.Select(r => r.Principal).Where(p => !p.IsRestrictOnly)], cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The attendees of <paramref name="series"/> are invited to <paramref name="created"/> too, with their answers.</summary>
+    private async Task CopyAttendeesAsync(Event series, Event created, CancellationToken cancellationToken)
+    {
+        var rows = await db.EventAttendees.AsNoTracking().Where(a => a.EventId == series.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        db.EventAttendees.AddRange(rows.Select(r => r.CopyTo(created.Id)));
     }
 
     /// <summary>Records an occurrence change on the series: bounds, <c>updated_at</c>, sync log, audit; saves (concurrent change → 412).</summary>
