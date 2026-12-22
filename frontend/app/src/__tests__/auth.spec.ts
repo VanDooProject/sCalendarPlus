@@ -5,6 +5,7 @@ import {
   mockCredentials,
   mockUser,
   resetMockAuth,
+  mockProblem,
 } from '@scalenderplus/api-client/mocks'
 import { edition } from '@edition'
 import { sessionQueryKey, type Session } from '@/composables/session'
@@ -157,11 +158,13 @@ describe('register', () => {
     await type('register-name', ' Mia ')
     await type('register-email', 'new@example.test')
     await type('register-password', 'a long passphrase')
+    await type('register-confirm', 'a long passphrase')
     await submit('register-form')
     server.events.removeAllListeners()
 
     expect(byTestId('register-done').textContent).toContain('new@example.test')
     expect(body).toMatchObject({ displayName: 'Mia', email: 'new@example.test', locale: 'en' })
+    expect(body).not.toHaveProperty('confirm')
     expect(mockAuth.signedIn).toBe(false)
     expect(byTestId('register-to-login').getAttribute('href')).toBe('/login?next=/invite?token=abc')
     expect(router.currentRoute.value.name).toBe('register')
@@ -197,6 +200,7 @@ describe('register', () => {
       await type('register-name', 'Mia')
       await type('register-email', 'new@example.test')
       await type('register-password', 'a long passphrase')
+      await type('register-confirm', 'a long passphrase')
       await submit('register-form')
       expect(bodies).toEqual([])
       expect(checkbox.getAttribute('aria-invalid')).toBe('true')
@@ -208,6 +212,40 @@ describe('register', () => {
       expect(byTestId('register-done')).toBeTruthy()
       expect(bodies.map((b) => b.consentVersion)).toEqual(['v7'])
     })
+
+    it('asks before a Google or Microsoft login creates an account', async () => {
+      resetMockAuth({ signedIn: false, externalLogin: 'known' })
+      const versions: (string | null | undefined)[] = []
+      server.use(
+        http.post('/api/v1/auth/external/complete', async ({ request, response }) => {
+          const { consentVersion } = await request.json()
+          versions.push(consentVersion)
+          if (consentVersion !== 'v7') {
+            return response('default').json(
+              mockProblem('consent_required', 422, '/api/v1/auth/external/complete'),
+              { status: 422 },
+            )
+          }
+          mockAuth.signedIn = true
+          return response(200).json({
+            twoFactorRequired: false,
+            confirmationSentTo: null,
+            user: mockAuth.user,
+          })
+        }),
+      )
+      const { router } = await mountApp('/login/external?next=/groups')
+      await until(() => queryTestId('external-consent-form') !== null)
+      await submit('external-consent-form')
+      expect(versions).toEqual([undefined])
+      expect(byTestId('external-consent').textContent).toContain('Please agree to continue.')
+
+      byTestId('external-consent').querySelector<HTMLElement>('[role=checkbox]')!.click()
+      await settle()
+      await submit('external-consent-form')
+      await until(() => router.currentRoute.value.path === '/groups')
+      expect(versions).toEqual([undefined, 'v7'])
+    })
   })
 
   it('checks the password length on the client', async () => {
@@ -215,9 +253,35 @@ describe('register', () => {
     await type('register-name', 'Mia')
     await type('register-email', 'new@example.test')
     await type('register-password', 'short')
+    await type('register-confirm', 'short')
     await submit('register-form')
 
     expect(fieldErrors()).toEqual(['Use at least 10 characters.'])
+  })
+
+  it('asks to repeat the password before calling the api', async () => {
+    let calls = 0
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.endsWith('/auth/register')) calls++
+    })
+    await mountApp('/register')
+    await type('register-name', 'Mia')
+    await type('register-email', 'new@example.test')
+    await type('register-password', 'a long passphrase')
+    await submit('register-form')
+    expect(fieldErrors()).toEqual(['Please fill in this field.'])
+
+    await type('register-confirm', 'a different one')
+    await submit('register-form')
+    expect(fieldErrors()).toEqual(["The passwords don't match."])
+    expect(document.activeElement).toBe(byTestId('register-confirm'))
+    expect(calls).toBe(0)
+
+    await type('register-confirm', 'a long passphrase')
+    await submit('register-form')
+    expect(byTestId('register-done')).toBeTruthy()
+    expect(calls).toBe(1)
+    server.events.removeAllListeners()
   })
 
   it('shows field errors of the problem response', async () => {
@@ -239,11 +303,63 @@ describe('register', () => {
     await type('register-name', 'Mia')
     await type('register-email', 'mia@trash.test')
     await type('register-password', 'a long passphrase')
+    await type('register-confirm', 'a long passphrase')
     await submit('register-form')
 
     expect(fieldErrors()).toEqual(['Use a permanent email address.'])
     expect(formError()).toBe('Please check the highlighted fields.')
     expect(document.activeElement).toBe(byTestId('register-email'))
+  })
+})
+
+describe('login with Google or Microsoft', () => {
+  it('is offered only where configured, and carries the target along', async () => {
+    resetMockAuth({ signedIn: false })
+    await mountApp('/login')
+    expect(queryTestId('login-google')).toBeNull()
+    resetDom()
+
+    resetMockAuth({ signedIn: false, externalProviders: ['google', 'microsoft'] })
+    await mountApp('/login?next=/groups')
+    expect(byTestId('login-microsoft').textContent).toContain('Continue with Microsoft')
+    expect(byTestId('login-google').getAttribute('href')).toBe(
+      '/api/v1/auth/external/google?next=%2Fgroups',
+    )
+  })
+
+  it('signs in on the way back', async () => {
+    resetMockAuth({ signedIn: false, externalLogin: 'known' })
+    const { router } = await mountApp('/login/external?next=/groups')
+    await until(() => router.currentRoute.value.path === '/groups')
+  })
+
+  it('asks for the second factor', async () => {
+    resetMockAuth({ signedIn: false, externalLogin: 'two-factor' })
+    const { router } = await mountApp('/login/external')
+    await until(() => queryTestId('two-factor-form') !== null)
+    await type('two-factor-code', mockCredentials.totpCode)
+    await submit('two-factor-form')
+    await until(() => router.currentRoute.value.path === '/calendar')
+  })
+
+  it('confirms the address by email when it has to', async () => {
+    resetMockAuth({ signedIn: false, externalLogin: 'confirm' })
+    await mountApp('/login/external')
+    expect(byTestId('external-sent').textContent).toContain(mockUser.email)
+    resetDom()
+
+    const { router } = await mountApp(`/login/external?token=${mockCredentials.linkToken}`)
+    await until(() => router.currentRoute.value.path === '/calendar')
+  })
+
+  it('explains a cancelled or expired login', async () => {
+    resetMockAuth({ signedIn: false })
+    await mountApp('/login/external?error=failed')
+    expect(byTestId('external-failed').textContent).toContain('cancelled or failed')
+    resetDom()
+
+    await mountApp('/login/external')
+    expect(byTestId('external-failed').textContent).toContain('started in another browser')
   })
 })
 

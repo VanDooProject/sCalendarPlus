@@ -2,9 +2,14 @@ using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Configuration;
+using SCalenderPlus.Application.Digests;
 using SCalenderPlus.Application.Email;
+using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
+using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Telegram;
+using SCalenderPlus.Application.Users;
+using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
 
 namespace SCalenderPlus.Application.Tests;
@@ -45,12 +50,36 @@ public sealed class DiscreetMessagesTests
     {
         string Notice(bool discreet) => TelegramHtml.Render(new GroupEmails(
             Options.Create(new AppOptions { PublicBaseUrl = "https://app.example.test/" }),
-            Options.Create(new BrandOptions { DiscreetMessages = discreet })).InvitationNotice(locale, Inviter, Group, GroupRole.Member, "tok"));
+            Options.Create(new BrandOptions { DiscreetMessages = discreet })).InvitationNotice(locale, Inviter, Group, GroupRole.Member, "tok").OutsideApp(locale == "de"));
 
         Assert.DoesNotContain(Inviter, Notice(discreet: true), StringComparison.Ordinal);
         Assert.DoesNotContain(Group, Notice(discreet: true), StringComparison.Ordinal);
         Assert.Contains(Inviter, Notice(discreet: false), StringComparison.Ordinal);
         Assert.Contains(Group, Notice(discreet: false), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("de")]
+    public void Notifications_leave_the_app_without_title_place_and_calendar(string locale)
+    {
+        var user = new UserSummary(Guid.Empty, "someone@example.test", Person, locale, EmailVerified: true, "Europe/Berlin");
+        var times = EventTimes.Timed(new LocalDateTime(2026, 12, 22, 11, 0), new LocalDateTime(2026, 12, 22, 13, 0), DateTimeZoneProviders.Tzdb["Europe/Berlin"])!;
+        foreach (var discreet in new[] { true, false })
+        {
+            var notice = new ReminderNotice(
+                Options.Create(new AppOptions { PublicBaseUrl = "https://app.example.test/" }),
+                Options.Create(new BrandOptions { DiscreetMessages = discreet }));
+            var reminder = Outside(notice.Render(user, new DueReminder(_at, _at, times, "Secret title", "Secret place")));
+            var digest = Outside(new DigestNotice(notice).Render(user, new EventChangeList([new EventChange(EventChangeKind.Added, "Secret title", times, Repeats: false, "Secret calendar")], Truncated: false), _at));
+            // A notification without its own discreet version, as a new type would be.
+            var other = Outside(new EmailTemplate(notice.Brand, "Secret title", ["Secret place"]));
+
+            Assert.All([reminder, digest, other], text => Assert.Equal(!discreet, text.Contains("Secret", StringComparison.Ordinal)));
+            Assert.Contains("11:00", reminder, StringComparison.Ordinal);
+        }
+
+        string Outside(EmailTemplate template) => TelegramHtml.Render(template.OutsideApp(locale == "de"));
     }
 
     private static List<EmailMessage> AllEmails(string locale, bool discreet)
@@ -65,6 +94,7 @@ public sealed class DiscreetMessagesTests
             accounts.EmailConfirmation(to, Person, locale, Guid.Empty, "tok"),
             accounts.PasswordReset(to, Person, locale, Guid.Empty, "tok"),
             accounts.AlreadyRegistered(to, Person, locale),
+            accounts.ExternalLoginConfirmation(to, Person, locale, "Google", "tok"),
             accounts.DeletionScheduled(to, Person, locale, "Europe/Berlin", _at),
             accounts.AccountDeleted(to, Person, locale),
             groups.Invitation(to, locale, Inviter, Group, GroupRole.Member, "tok", _at),

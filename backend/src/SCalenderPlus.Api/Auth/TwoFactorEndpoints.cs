@@ -59,9 +59,12 @@ internal static class TwoFactorEndpoints
 
     private static async Task<Results<Ok<TwoFactorSetupResponse>, UnauthorizedHttpResult, ProblemHttpResult>> SetupAsync(
         ClaimsPrincipal principal,
+        HttpContext context,
         UserManager<AppUser> users,
+        UserSessions sessions,
         SignInManager<AppUser> signIn,
-        IOptions<BrandOptions> brand)
+        IOptions<BrandOptions> brand,
+        CancellationToken cancellationToken)
     {
         var user = await users.GetUserAsync(principal).ConfigureAwait(false);
         if (user is null)
@@ -75,6 +78,7 @@ internal static class TwoFactorEndpoints
         }
 
         await users.ResetAuthenticatorKeyAsync(user).ConfigureAwait(false);
+        await sessions.EndAllAsync(user.Id, keep: context.SessionId(), cancellationToken).ConfigureAwait(false);
         await signIn.RefreshSignInAsync(user).ConfigureAwait(false);
         var key = (await users.GetAuthenticatorKeyAsync(user).ConfigureAwait(false))!;
         var issuer = Uri.EscapeDataString(brand.Value.ProductName); // the account's label in the authenticator app
@@ -87,7 +91,9 @@ internal static class TwoFactorEndpoints
     private static async Task<Results<Ok<RecoveryCodesResponse>, UnauthorizedHttpResult, ValidationProblem, ProblemHttpResult>> EnableAsync(
         EnableTwoFactorRequest request,
         ClaimsPrincipal principal,
+        HttpContext context,
         UserManager<AppUser> users,
+        UserSessions sessions,
         SignInManager<AppUser> signIn,
         IAppDbContext db,
         IAuditLog audit,
@@ -109,12 +115,23 @@ internal static class TwoFactorEndpoints
             return ApiProblems.Create(ErrorCodes.Conflict, "Set up the authenticator first (POST /api/v1/me/two-factor/setup).");
         }
 
-        if (await ConfirmIdentityAsync(users, audit, db, user, request.Password, code: null, cancellationToken).ConfigureAwait(false) is { } failure)
+        if (user.PasswordHash is not null && string.IsNullOrEmpty(request.Password))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
+            {
+                ["password"] = ["Enter the current password."],
+            });
+        }
+
+        var confirmation = user.PasswordHash is null
+            ? Reauthentication.ConfirmRecentLoginAsync(context, cancellationToken)
+            : Reauthentication.ConfirmIdentityAsync(users, audit, db, user, request.Password, code: null, cancellationToken);
+        if (await confirmation.ConfigureAwait(false) is { } failure)
         {
             return failure;
         }
 
-        if (!await VerifyAuthenticatorCodeAsync(users, user, request.Code).ConfigureAwait(false))
+        if (!await Reauthentication.VerifyAuthenticatorCodeAsync(users, user, request.Code).ConfigureAwait(false))
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
             {
@@ -126,6 +143,7 @@ internal static class TwoFactorEndpoints
         {
             await users.SetTwoFactorEnabledAsync(user, true).ConfigureAwait(false);
             var generated = (await users.GenerateNewTwoFactorRecoveryCodesAsync(user, RecoveryCodeCount).ConfigureAwait(false))!.ToList();
+            await sessions.EndAllAsync(user.Id, keep: context.SessionId(), ct).ConfigureAwait(false);
             audit.Record(AccountAuditActions.TwoFactorEnabled, AccountAuditActions.ResourceType, user.Id.ToString(), new { TwoFactorEnabled = false }, new { TwoFactorEnabled = true }, user.Id);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return generated;
@@ -138,7 +156,9 @@ internal static class TwoFactorEndpoints
     private static async Task<Results<NoContent, UnauthorizedHttpResult, ProblemHttpResult>> DisableAsync(
         ReauthenticationRequest request,
         ClaimsPrincipal principal,
+        HttpContext context,
         UserManager<AppUser> users,
+        UserSessions sessions,
         SignInManager<AppUser> signIn,
         IAppDbContext db,
         IAuditLog audit,
@@ -150,7 +170,7 @@ internal static class TwoFactorEndpoints
             return TypedResults.Unauthorized();
         }
 
-        if (await ReauthenticateAsync(users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
+        if (await Reauthentication.ConfirmAsync(context, users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
         {
             return failure;
         }
@@ -165,6 +185,7 @@ internal static class TwoFactorEndpoints
             await users.SetTwoFactorEnabledAsync(user, false).ConfigureAwait(false);
             await users.ResetAuthenticatorKeyAsync(user).ConfigureAwait(false); // a later setup starts with a new secret
             await users.RemoveAuthenticationTokenAsync(user, RecoveryCodes.LoginProvider, RecoveryCodes.TokenName).ConfigureAwait(false);
+            await sessions.EndAllAsync(user.Id, keep: context.SessionId(), ct).ConfigureAwait(false);
             audit.Record(AccountAuditActions.TwoFactorDisabled, AccountAuditActions.ResourceType, user.Id.ToString(), new { TwoFactorEnabled = true }, new { TwoFactorEnabled = false }, user.Id);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             return true;
@@ -177,6 +198,7 @@ internal static class TwoFactorEndpoints
     private static async Task<Results<Ok<RecoveryCodesResponse>, UnauthorizedHttpResult, ProblemHttpResult>> RegenerateRecoveryCodesAsync(
         ReauthenticationRequest request,
         ClaimsPrincipal principal,
+        HttpContext context,
         UserManager<AppUser> users,
         IAppDbContext db,
         IAuditLog audit,
@@ -188,7 +210,7 @@ internal static class TwoFactorEndpoints
             return TypedResults.Unauthorized();
         }
 
-        if (await ReauthenticateAsync(users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
+        if (await Reauthentication.ConfirmAsync(context, users, audit, db, user, request, cancellationToken).ConfigureAwait(false) is { } failure)
         {
             return failure;
         }
@@ -207,73 +229,6 @@ internal static class TwoFactorEndpoints
         }, cancellationToken).ConfigureAwait(false);
 
         return TypedResults.Ok(new RecoveryCodesResponse(codes));
-    }
-
-    internal static Task<bool> VerifyAuthenticatorCodeAsync(UserManager<AppUser> users, AppUser user, string? code)
-    {
-        var normalized = (code ?? string.Empty).Replace(" ", string.Empty, StringComparison.Ordinal).Replace("-", string.Empty, StringComparison.Ordinal);
-        return normalized.Length == 0
-            ? Task.FromResult(false)
-            : users.VerifyTwoFactorTokenAsync(user, users.Options.Tokens.AuthenticatorTokenProvider, normalized);
-    }
-
-    /// <summary>Null when the password or the authenticator code is correct; otherwise the problem to return.</summary>
-    internal static Task<ProblemHttpResult?> ReauthenticateAsync(
-        UserManager<AppUser> users,
-        IAuditLog audit,
-        IAppDbContext db,
-        AppUser user,
-        ReauthenticationRequest request,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrEmpty(request.Password) == string.IsNullOrEmpty(request.Code))
-        {
-            return Task.FromResult<ProblemHttpResult?>(ApiProblems.Create(
-                ErrorCodes.ValidationFailed,
-                "Send either the current password or a current authenticator code.",
-                ProfileValidation.Errors("password", "Send either the current password or a current authenticator code.")));
-        }
-
-        return ConfirmIdentityAsync(users, audit, db, user, request.Password, request.Code, cancellationToken);
-    }
-
-    /// <summary>
-    /// Checks the password (when given) or else the authenticator code like a login does: a locked-out account is
-    /// refused, a wrong value counts towards the lockout (so a stolen session cannot guess the password or codes
-    /// beyond the rate limit), a correct one resets the failure count.
-    /// </summary>
-    private static async Task<ProblemHttpResult?> ConfirmIdentityAsync(
-        UserManager<AppUser> users,
-        IAuditLog audit,
-        IAppDbContext db,
-        AppUser user,
-        string? password,
-        string? code,
-        CancellationToken cancellationToken)
-    {
-        var failed = ApiProblems.Create(ErrorCodes.ReauthenticationFailed, "The password or code is not correct.");
-        if (await users.IsLockedOutAsync(user).ConfigureAwait(false))
-        {
-            return failed;
-        }
-
-        var valid = !string.IsNullOrEmpty(password)
-            ? await users.CheckPasswordAsync(user, password).ConfigureAwait(false)
-            : user.TwoFactorEnabled && await VerifyAuthenticatorCodeAsync(users, user, code).ConfigureAwait(false);
-        if (valid)
-        {
-            await users.ResetAccessFailedCountAsync(user).ConfigureAwait(false);
-            return null;
-        }
-
-        await users.AccessFailedAsync(user).ConfigureAwait(false);
-        if (await users.IsLockedOutAsync(user).ConfigureAwait(false))
-        {
-            audit.Record(AccountAuditActions.LockedOut, AccountAuditActions.ResourceType, user.Id.ToString(), null, new { user.LockoutEnd, Reason = "reauthentication" }, user.Id);
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        return failed;
     }
 }
 

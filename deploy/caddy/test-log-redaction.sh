@@ -48,7 +48,8 @@ for path in \
   "/ical%2Fv1/$secret.ics" \
   "/ical%5Cv1/$secret.ics" \
   "/ical\\v1/$secret.ics" \
-  "/ical/v1/x.ics?token=$secret"; do
+  "/ical/v1/x.ics?token=$secret" \
+  "/api/v1/auth/external/google/callback?code=$secret&state=$link_secret"; do
   curl -s -o /dev/null -H "Referer: https://app.example.test/ical/v1/s/$link_secret.ics" "$base$path" || true
 done
 # A same-origin page whose Referer carries a secret (e.g. a feed opened in the browser, then the app).

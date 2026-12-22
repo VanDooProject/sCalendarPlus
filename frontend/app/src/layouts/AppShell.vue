@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Menu, CloudOff, EyeOff } from '@lucide/vue'
 import { UiButton, UiSheet, UiSpinner } from '@scalenderplus/ui'
@@ -9,17 +9,21 @@ import AccountDeletionBanner from '@/components/AccountDeletionBanner.vue'
 import EmailVerificationBanner from '@/components/EmailVerificationBanner.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import EventSearch from '@/components/calendar/EventSearch.vue'
+import OfflineAgenda from '@/components/calendar/OfflineAgenda.vue'
 import EnvironmentBadge from '@/components/EnvironmentBadge.vue'
 import LegalLinks from '@/components/LegalLinks.vue'
 import LocaleMenu from '@/components/LocaleMenu.vue'
+import NotificationMenu from '@/components/NotificationMenu.vue'
 import SkipLink from '@/components/SkipLink.vue'
 import ThemeMenu from '@/components/ThemeMenu.vue'
 import TrialNotice from '@/components/TrialNotice.vue'
 import UserMenu from '@/components/UserMenu.vue'
 import { useLoadState } from '@/composables/loadState'
+import { useOfflineAgendaSync } from '@/composables/offlineAgenda'
 import { useEmailVerified, useSession } from '@/composables/session'
 import { useQuickHide } from '@/composables/quickHide'
 import { useBrand } from '@/config'
+import { readOfflineAgenda } from '@/lib/offlineAgenda'
 
 const { t } = useI18n()
 const { query, user } = useSession()
@@ -28,6 +32,15 @@ const verified = useEmailVerified()
 const brand = useBrand()
 const quickHide = useQuickHide()
 const drawerOpen = ref(false)
+
+useOfflineAgendaSync()
+const offlineAgenda = computed(() => (sessionState.failed.value ? readOfflineAgenda() : null))
+/** An app opened offline goes on by itself once the connection is back. */
+function onOnline() {
+  if (sessionState.failed.value) void query.refetch()
+}
+onMounted(() => window.addEventListener('online', onOnline))
+onBeforeUnmount(() => window.removeEventListener('online', onOnline))
 </script>
 
 <template>
@@ -87,7 +100,9 @@ const drawerOpen = ref(false)
           >
             <EyeOff class="size-5" aria-hidden="true" />
           </UiButton>
-          <LocaleMenu />
+          <NotificationMenu v-if="user" />
+          <!-- No room on phones; signed-in users also find the language in their profile. -->
+          <div :class="user && 'hidden sm:block'"><LocaleMenu /></div>
           <ThemeMenu />
           <span class="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
           <UserMenu v-if="user" :user="user" />
@@ -104,6 +119,13 @@ const drawerOpen = ref(false)
         <div v-if="sessionState.loading.value" class="flex justify-center py-24">
           <UiSpinner class="size-8 text-primary" :label="t('common.loading')" />
         </div>
+        <OfflineAgenda
+          v-else-if="offlineAgenda"
+          :agenda="offlineAgenda"
+          :retrying="query.isFetching.value"
+          heading-level="h1"
+          @retry="query.refetch()"
+        />
         <EmptyState
           v-else-if="sessionState.failed.value"
           :title="t('errors.apiUnavailableTitle')"

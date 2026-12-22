@@ -34,17 +34,17 @@ public sealed class EnableTwoFactorRequest
 
     /// <summary>
     /// The current password: turning on 2FA decides who can sign in from now on, so a stolen session alone must
-    /// not be able to do it (wrong → <c>403 reauthentication_failed</c>, counts towards the lockout).
+    /// not be able to do it (wrong → <c>403 reauthentication_failed</c>, counts towards the lockout). An account
+    /// without a password leaves it out and needs a recent login (<c>403 recent_login_required</c>).
     /// </summary>
-    [Required]
     [StringLength(Infrastructure.Identity.IdentitySetup.MaxPasswordLength)]
-    public string Password { get; init; } = string.Empty;
+    public string? Password { get; init; }
 }
 
 /// <param name="RecoveryCodes">Ten single-use codes. Shown only now: the server stores hashes.</param>
 public sealed record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes);
 
-/// <summary>Confirms a sensitive change with the current password or a current authenticator code (one of them).</summary>
+/// <summary>Confirms a sensitive change with the current password or a current authenticator code (one of them). An account that has neither sends none and needs a login in the last ten minutes.</summary>
 public sealed class ReauthenticationRequest
 {
     [StringLength(Infrastructure.Identity.IdentitySetup.MaxPasswordLength)]
