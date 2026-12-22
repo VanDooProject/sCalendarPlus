@@ -601,6 +601,16 @@
         "daily": "Jeden Tag",
         "weekly": "Jeden Montag",
         "notInPlan": "Dein Tarif enthält nur die wöchentliche Zusammenfassung."
+      },
+      "push": {
+        "title": "Dieses Gerät",
+        "description": "Erhalte Benachrichtigungen auf diesem Gerät, auch wenn die App geschlossen ist.",
+        "on": "Benachrichtigungen sind an.",
+        "enable": "Einschalten",
+        "disable": "Ausschalten",
+        "blocked": "Benachrichtigungen sind für diese Website blockiert. Erlaube sie in den Einstellungen des Browsers und lade die Seite neu.",
+        "unsupported": "Dieser Browser kann keine Benachrichtigungen empfangen. Füge die App auf einem iPhone oder iPad zum Home-Bildschirm hinzu und öffne sie von dort.",
+        "type": "Geräte"
       }
     }
   },

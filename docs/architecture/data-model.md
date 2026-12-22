@@ -18,7 +18,7 @@ users ─┬─< group_members >─ groups ─?─ organizations
                                │──< event_attendees
                                │──< event_revisions
                                │──< event_reminders (per user)
-users ──< feed_tokens, api_tokens, user_calendar_prefs, user_event_filters, telegram_links, notifications, notification_preferences, passkeys (Identity)
+users ──< feed_tokens, api_tokens, user_calendar_prefs, user_event_filters, telegram_links, notifications, notification_preferences, push_subscriptions, passkeys (Identity)
 subscriptions, plan_limits, audit_events, calendar_changes, jobs, webhooks, webhook_deliveries
 ```
 
@@ -59,7 +59,11 @@ Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator 
 
 ### `notification_preferences`
 
-`user_id PK FK → users (cascade), email_off_types text[], digest (0 off, 1 daily, 2 weekly), digest_since null, digest_next_at null, updated_at` — partial index `(digest_next_at)` where not null. `email_off_types`: the types not sent by email. `digest_since`: start of the changes the next digest covers (by `events.updated_at`, index `(calendar_id, updated_at)`). No row = all types on, no digest. Telegram's settings are in `telegram_links`.
+`user_id PK FK → users (cascade), email_off_types text[], push_off_types text[], digest (0 off, 1 daily, 2 weekly), digest_since null, digest_next_at null, updated_at` — partial index `(digest_next_at)` where not null. `email_off_types`: the types not sent by email; `push_off_types`: not sent to browsers. `digest_since`: start of the changes the next digest covers (by `events.updated_at`, index `(calendar_id, updated_at)`). No row = all types on, no digest. Telegram's settings are in `telegram_links`.
+
+### `push_subscriptions`
+
+`id (UUIDv7) PK, user_id FK → users (cascade), endpoint varchar(2048) unique, p256dh bytea, auth bytea, created_at` — index `(user_id)`. A browser that gets the user's notifications. `endpoint` is a secret URL of the browser vendor's push service.
 
 ### `organizations` (v1, Team plan)
 
@@ -324,6 +328,7 @@ The worker's daily job `retention.trim` (02:30 UTC, `Infrastructure/Retention/Re
 | `jobs` with `dead_at` (e.g. undeliverable email) | deleted with payload | `FailedJobDays` (14) |
 | `user_sessions` | deleted 14 days after the last request, when the cookie has expired too | – |
 | `notifications` | deleted after 90 days, by the worker every 6 hours (`NotificationTrimService`) | – (fixed) |
+| `push_subscriptions` | deleted when the push service reports the browser as gone (`404`/`410`, also after sign-out), or when notifications are turned off there | – |
 
 **IP addresses** of users' actions are not stored, neither in the database nor in the logs; rate limiting keeps them in memory only. A feature that needs them for a purpose of its own (e.g. against spam from anonymous visitors) stores them with its own data and its own period.
 

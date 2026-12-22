@@ -21,6 +21,7 @@ using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.Core.Users;
 using SCalenderPlus.Infrastructure.Identity;
@@ -182,6 +183,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         }
 
         await SeedAppPasswordAsync("user", Actors.User.Name);
+        await SeedPushSubscriptionAsync("user", Actors.User.Name);
         await SeedCalDavConnectionAsync("user", Actors.User.Name);
         await SeedCalDavConnectionAsync("user-deleted", Actors.User.Name);
         await SeedCalDavConnectionAsync("user-link-deleted", Actors.User.Name);
@@ -222,6 +224,17 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await using var scope = Api.Services.CreateAsyncScope();
         var issued = await scope.ServiceProvider.GetRequiredService<AppPasswordService>().CreateAsync(Guid.Parse(Get("user:" + actor)), "Phone");
         Set("app-password:" + name, issued.Password.Id.ToString());
+    }
+
+    /// <summary>A browser of <paramref name="actor"/>: resource <c>push-subscription:{name}</c>.</summary>
+    private async Task SeedPushSubscriptionAsync(string name, string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var subscription = new PushSubscription { UserId = Guid.Parse(Get("user:" + actor)), Endpoint = "https://push.example.test/" + name };
+        db.PushSubscriptions.Add(subscription);
+        await db.SaveChangesAsync();
+        Set("push-subscription:" + name, subscription.Id.ToString());
     }
 
     /// <summary>

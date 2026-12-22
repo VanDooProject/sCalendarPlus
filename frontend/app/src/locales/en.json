@@ -601,6 +601,16 @@
         "daily": "Every day",
         "weekly": "Every Monday",
         "notInPlan": "Your plan includes the weekly summary only."
+      },
+      "push": {
+        "title": "This device",
+        "description": "Get notifications on this device, even when the app is closed.",
+        "on": "Notifications are on.",
+        "enable": "Turn on",
+        "disable": "Turn off",
+        "blocked": "Notifications are blocked for this site. Allow them in the browser's settings, then reload the page.",
+        "unsupported": "This browser cannot receive notifications. On an iPhone or iPad, add the app to the home screen and open it from there.",
+        "type": "Devices"
       }
     }
   },

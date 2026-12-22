@@ -178,6 +178,17 @@ public static class AuthorizationMatrix
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.User, HttpStatusCode.NoContent)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("PUT", "/api/v1/me/push-subscriptions")
+            .WithBody(_ => JsonContent.Create(new { endpoint = "https://push.example.test/x", p256dh = "x", auth = "x" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.Conflict) // no VAPID keys; own subscriptions only (WebPushTests)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
+        .. For("DELETE", "/api/v1/me/push-subscriptions/{id}")
+            .WithRoute(s => Route(s, "push-subscription:user"))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.OtherUser, HttpStatusCode.NotFound)
+            .Expect(Actors.User, HttpStatusCode.NoContent)
+            .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
         .. For("POST", "/api/v1/me/telegram/link")
             .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
             .Expect(Actors.User, HttpStatusCode.Conflict)
