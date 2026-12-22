@@ -58,6 +58,8 @@ export type TwoFactorStatus = components['schemas']['TwoFactorStatusResponse']
 
 /** A personal API token (`GET /api/v1/api-tokens`); never contains the secret. */
 export type ApiTokenResponse = components['schemas']['ApiTokenResponse']
+/** Notification settings and the linked Telegram chat (`GET /api/v1/me/notifications`, with `ETag`). */
+export type NotificationSettingsResponse = components['schemas']['NotificationSettingsResponse']
 
 /** A calendar visible to the signed-in user (`GET /api/v1/calendars`). */
 export type CalendarResponse = components['schemas']['CalendarResponse']
