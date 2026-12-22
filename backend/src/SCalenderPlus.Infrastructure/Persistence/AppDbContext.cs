@@ -17,7 +17,7 @@ namespace SCalenderPlus.Infrastructure.Persistence;
 /// <summary>
 /// The system of record (PostgreSQL). Tables use snake_case names; instants map to <c>timestamptz</c>
 /// via NodaTime. Includes the ASP.NET Core Identity user tables (<c>users</c>, <c>user_claims</c>,
-/// <c>user_logins</c>, <c>user_tokens</c>, <c>user_sessions</c>; no Identity roles: roles are per group). See docs/architecture/data-model.md.
+/// <c>user_logins</c>, <c>user_tokens</c>, <c>user_passkeys</c>, <c>user_sessions</c>; no Identity roles: roles are per group). See docs/architecture/data-model.md.
 /// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityUserContext<AppUser, Guid>(options), IDataProtectionKeyContext, IAppDbContext

@@ -20,6 +20,7 @@ import QrCode from '@/components/QrCode.vue'
 import ReauthDialog, { type ReauthBody } from '@/components/ReauthDialog.vue'
 import RecoveryCodes from '@/components/RecoveryCodes.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
+import PasskeysCard from '@/components/security/PasskeysCard.vue'
 import SessionsCard from '@/components/security/SessionsCard.vue'
 import { useForm, useValidators } from '@/composables/form'
 import { sessionQueryKey, useEmailVerified, useSession } from '@/composables/session'
@@ -270,6 +271,7 @@ async function regenerate(body: ReauthBody) {
       </div>
     </SettingsCard>
 
+    <PasskeysCard />
     <SessionsCard />
 
     <ReauthDialog

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
@@ -94,6 +95,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await SeedUserAsync(Actors.OtherUser.Name, emailConfirmed: true);
         await SeedUserAsync(Actors.FreshSession.Name, emailConfirmed: true, signIn: false);
         await SeedSessionAsync(Actors.FreshSession.Name);
+        await SeedPasskeyAsync(Actors.FreshSession.Name);
         await SeedUserAsync(Actors.TwoFactorUser.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled);
         await SeedUserAsync(Actors.TwoFactorPending.Name, emailConfirmed: true, twoFactor: TwoFactorSeed.Enabled, signIn: false);
 
@@ -373,6 +375,18 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         await using var scope = Api.Services.CreateAsyncScope();
         var id = await scope.ServiceProvider.GetRequiredService<UserSessions>().StartAsync(Guid.Parse(Get("user:" + actor)), userAgent: null);
         Set("session:" + actor, id.ToString());
+    }
+
+    /// <summary>A passkey of the actor (no usable key pair); resource <c>passkey:{actor}</c>.</summary>
+    private async Task SeedPasskeyAsync(string actor)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var credentialId = Guid.NewGuid().ToByteArray();
+        var passkey = new UserPasskeyInfo(credentialId, [1], DateTimeOffset.UtcNow, 0, null, true, false, false, [1], [1]) { Name = actor };
+        var added = await users.AddOrUpdatePasskeyAsync((await users.FindByIdAsync(Get("user:" + actor)))!, passkey);
+        Assert.True(added.Succeeded);
+        Set("passkey:" + actor, WebEncoders.Base64UrlEncode(credentialId));
     }
 
     private enum TwoFactorSeed

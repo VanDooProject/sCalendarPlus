@@ -71,11 +71,26 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
 internal sealed class IdentityTableConfiguration :
     IEntityTypeConfiguration<IdentityUserClaim<Guid>>,
     IEntityTypeConfiguration<IdentityUserLogin<Guid>>,
-    IEntityTypeConfiguration<IdentityUserToken<Guid>>
+    IEntityTypeConfiguration<IdentityUserToken<Guid>>,
+    IEntityTypeConfiguration<IdentityUserPasskey<Guid>>
 {
     public void Configure(EntityTypeBuilder<IdentityUserClaim<Guid>> builder) => builder.ToTable("user_claims");
 
     public void Configure(EntityTypeBuilder<IdentityUserLogin<Guid>> builder) => builder.ToTable("user_logins");
 
     public void Configure(EntityTypeBuilder<IdentityUserToken<Guid>> builder) => builder.ToTable("user_tokens");
+
+    /// <summary>
+    /// The mapping of Identity's schema version 3, which <c>IdentityUserContext</c> applies only when the options are
+    /// configured through dependency injection (not in the worker, the migrate command or <c>dotnet ef</c>).
+    /// </summary>
+    public void Configure(EntityTypeBuilder<IdentityUserPasskey<Guid>> builder)
+    {
+        builder.ToTable("user_passkeys");
+        builder.HasKey(p => p.CredentialId);
+        builder.Property(p => p.CredentialId).HasMaxLength(1024); // WebAuthn: at most 1023 bytes
+        builder.OwnsOne(p => p.Data, data => data.ToJson("data"));
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId)
+            .HasConstraintName("fk_user_passkeys_users_user_id").OnDelete(DeleteBehavior.Cascade).IsRequired();
+    }
 }

@@ -509,6 +509,26 @@
       "revokeOthers": "Sign out all other devices",
       "othersRevoked": "All other devices were signed out."
     },
+    "passkeys": {
+      "title": "Passkeys",
+      "description": "Sign in with your fingerprint, face or device PIN instead of your password. No second factor needed.",
+      "none": "You have no passkeys yet.",
+      "add": "Add a passkey",
+      "addTitle": "Add a passkey",
+      "addText": "Confirm it's you. Your browser then asks where to save the passkey.",
+      "added": "Passkey added.",
+      "addedOn": "added {date}",
+      "synced": "synced between your devices",
+      "exists": "This device already has a passkey for your account.",
+      "remove": "Remove",
+      "removeLabel": "Remove the passkey {name}",
+      "removeTitle": "Remove the passkey \"{name}\"?",
+      "removeText": "You can no longer sign in with it. Also delete it in your browser or password manager.",
+      "removed": "Passkey removed.",
+      "unsupported": "This browser doesn't support passkeys.",
+      "verifyFirst": "Confirm your email address before adding a passkey.",
+      "continue": "Continue"
+    },
     "notifications": {
       "title": "Notifications",
       "saved": "Notifications saved.",
@@ -582,6 +602,9 @@
       "noAccount": "New here?",
       "register": "Create an account",
       "secondFactorExpired": "The sign-in took too long. Please enter your password again.",
+      "passkey": "Use a passkey",
+      "passkeyRefused": "This passkey is not known here. Sign in another way.",
+      "or": "or",
       "rememberMeHint": "Also stores your next 14 days on this device, to read them offline."
     },
     "twoFactor": {

@@ -67,6 +67,9 @@ export type UpdateNotificationSettingsRequest =
 /** A signed-in browser of the user (`GET /api/v1/auth/sessions`). */
 export type SessionResponse = components['schemas']['SessionResponse']
 
+/** A passkey of the user (`GET /api/v1/me/passkeys`). */
+export type PasskeyResponse = components['schemas']['PasskeyResponse']
+
 /** A personal API token (`GET /api/v1/api-tokens`); never contains the secret. */
 export type ApiTokenResponse = components['schemas']['ApiTokenResponse']
 

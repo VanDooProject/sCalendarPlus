@@ -95,3 +95,15 @@ internal sealed class SessionsExportSection(UserSessions sessions) : IDataExport
             s.UserAgent,
         });
 }
+
+/// <summary><c>passkeys</c>: what the user named them; not the credential ids and public keys.</summary>
+internal sealed class PasskeysExportSection(AppDbContext db) : IDataExportSection
+{
+    public string Name => "passkeys";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.UserPasskeys.AsNoTracking().Where(p => p.UserId == user.UserId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.OrderBy(p => p.Data.CreatedAt).Select(p => new { p.Data.Name, p.Data.CreatedAt, Synced = p.Data.IsBackedUp });
+    }
+}

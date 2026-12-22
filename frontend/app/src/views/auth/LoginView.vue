@@ -15,11 +15,12 @@ import { useForm, useValidators } from '@/composables/form'
 import { useLocaleSwitch } from '@/composables/locale'
 import { setSessionUser } from '@/composables/session'
 import { call } from '@/lib/apiError'
-import { isApiError } from '@/lib/errorMessages'
+import { errorMessage, isApiError } from '@/lib/errorMessages'
 import { startOfflineAgenda } from '@/lib/offlineAgenda'
 import { safeNext } from '@/lib/redirect'
 import { homeRoute } from '@/router'
 import { useConfig } from '@/config'
+import { getPasskey, PasskeyCancelledError, passkeysSupported } from '@/lib/passkeys'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -83,6 +84,30 @@ async function submitPassword() {
       await finish(data.user)
     }
   })
+}
+
+const passkeyPending = ref(false)
+
+async function signInWithPasskey() {
+  passkeyPending.value = true
+  login.formError.value = null
+  try {
+    const { data: challenge } = await call(api.POST('/api/v1/auth/passkeys/options'))
+    const credential = await getPasskey(challenge.options)
+    const { data } = await call(
+      api.POST('/api/v1/auth/passkeys/login', {
+        body: { credential, rememberMe: login.values.rememberMe },
+      }),
+    )
+    if (data.user) await finish(data.user)
+  } catch (error) {
+    if (error instanceof PasskeyCancelledError) return
+    login.formError.value = isApiError(error, 'invalid_credentials')
+      ? t('auth.login.passkeyRefused')
+      : errorMessage(t, error)
+  } finally {
+    passkeyPending.value = false
+  }
 }
 
 async function submitSecondFactor() {
@@ -170,6 +195,24 @@ function backToPassword() {
         {{ t('auth.login.submit') }}
       </UiButton>
     </form>
+    <div v-if="passkeysSupported()" class="mt-6 flex flex-col gap-4">
+      <p
+        class="flex items-center gap-3 text-sm text-on-surface-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border"
+      >
+        {{ t('auth.login.or') }}
+      </p>
+      <UiButton
+        variant="secondary"
+        size="lg"
+        block
+        :loading="passkeyPending"
+        data-testid="login-passkey"
+        @click="signInWithPasskey"
+      >
+        <KeyRound class="size-5" aria-hidden="true" />
+        {{ t('auth.login.passkey') }}
+      </UiButton>
+    </div>
     <p class="mt-6 text-center text-sm text-on-surface-muted">
       {{ t('auth.login.noAccount') }}
       <TextLink :to="registerLink">{{ t('auth.login.register') }}</TextLink>

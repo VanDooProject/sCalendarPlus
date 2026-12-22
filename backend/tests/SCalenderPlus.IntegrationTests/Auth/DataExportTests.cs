@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -118,6 +119,27 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         var exported = Assert.Single(JsonNode.Parse(json)!["sessions"]!.AsArray())!;
         Assert.Equal(session.CreatedAt.ToDateTimeOffset(), (DateTimeOffset)exported["createdAt"]!);
         Assert.DoesNotContain(session.Id.ToString(), json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Passkeys_are_exported_by_name_without_their_keys()
+    {
+        var key = Enumerable.Repeat((byte)5, 32).ToArray();
+        await _host.QueryAsync(async db =>
+        {
+            db.UserPasskeys.Add(new IdentityUserPasskey<Guid>
+            {
+                UserId = _miaId,
+                CredentialId = key,
+                Data = new IdentityPasskeyData { Name = "Laptop", PublicKey = key, CreatedAt = DateTimeOffset.UtcNow, AttestationObject = key, ClientDataJson = key },
+            });
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var json = (await ExportAsync(_mia))["data.json"];
+
+        Assert.Equal("Laptop", (string?)Assert.Single(JsonNode.Parse(json)!["passkeys"]!.AsArray())!["name"]);
+        Assert.DoesNotContain(Convert.ToBase64String(key).TrimEnd('='), json, StringComparison.Ordinal);
     }
 
     [Fact]

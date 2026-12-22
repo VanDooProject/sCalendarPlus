@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using SCalenderPlus.Api.CalDav;
 using SCalenderPlus.Api.Hosting;
 using SCalenderPlus.Api.RateLimiting;
+using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Api.Auth;
@@ -65,6 +67,16 @@ internal static class AuthenticationSetup
         });
         services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorRememberMeScheme, o => ConfigureCookie(o, "__Host-scal-2fa-device"));
         services.Configure<CookieAuthenticationOptions>(IdentityConstants.ExternalScheme, o => ConfigureCookie(o, "__Host-scal-external"));
+
+        services.AddOptions<IdentityPasskeyOptions>().Configure<IOptions<AppOptions>>((options, app) =>
+        {
+            var origin = new Uri(app.Value.PublicBaseUrl);
+            options.ServerDomain = origin.Host;
+            options.UserVerificationRequirement = "required"; // a passkey login skips the second factor
+            options.ResidentKeyRequirement = "required"; // the login does not ask for an email address
+            options.ValidateOrigin = context => ValueTask.FromResult(
+                !context.CrossOrigin && string.Equals(context.Origin, origin.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase));
+        });
 
         services.AddAuthorization(options =>
         {

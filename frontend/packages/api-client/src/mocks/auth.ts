@@ -3,6 +3,7 @@ import type { createOpenApiHttp } from 'openapi-msw'
 import type { components, paths } from '../schema'
 
 type MeResponse = components['schemas']['MeResponse']
+type PasskeyResponse = components['schemas']['PasskeyResponse']
 type SessionResponse = components['schemas']['SessionResponse']
 type ErrorCode = components['schemas']['ErrorCode']
 type ProblemDetails = components['schemas']['ProblemDetails']
@@ -52,6 +53,7 @@ export interface MockAuthState {
   version: number
   recoveryCodesLeft: number
   sessions: SessionResponse[]
+  passkeys: PasskeyResponse[]
 }
 
 function initialState(): MockAuthState {
@@ -62,6 +64,7 @@ function initialState(): MockAuthState {
     version: 1,
     recoveryCodesLeft: 0,
     sessions: mockSessions(),
+    passkeys: [],
   }
 }
 
@@ -239,6 +242,55 @@ export function authHandlers(http: ReturnType<typeof createOpenApiHttp<paths>>) 
         return response('default').json(unauthenticated('/api/v1/auth/logout'), { status: 401 })
       }
       mockAuth.signedIn = false
+      return response(204).empty()
+    }),
+
+    http.post('/api/v1/auth/passkeys/options', ({ response }) =>
+      response(200).json({ options: { challenge: 'bW9jaw', rpId: 'localhost' } }),
+    ),
+
+    /** Any passkey signs in; mock credentials are not verified. */
+    http.post('/api/v1/auth/passkeys/login', ({ response }) => {
+      mockAuth.signedIn = true
+      return response(200).json({ twoFactorRequired: false, user: mockAuth.user })
+    }),
+
+    http.get('/api/v1/me/passkeys', ({ response }) =>
+      response(200).json({ items: mockAuth.passkeys }),
+    ),
+
+    http.post('/api/v1/me/passkeys/options', async ({ request, response }) => {
+      const body = await request.json()
+      if (body.password !== mockCredentials.password && body.code !== mockCredentials.totpCode) {
+        return response('default').json(
+          mockProblem('reauthentication_failed', 403, '/api/v1/me/passkeys/options'),
+          { status: 403 },
+        )
+      }
+      return response(200).json({
+        options: {
+          challenge: 'bW9jaw',
+          rp: { id: 'localhost', name: 'localhost' },
+          user: { id: 'bWlh', name: mockAuth.user.email, displayName: mockAuth.user.displayName },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+        },
+      })
+    }),
+
+    http.post('/api/v1/me/passkeys', async ({ request, response }) => {
+      const { name } = await request.json()
+      const passkey: PasskeyResponse = {
+        id: `mock-passkey-${mockAuth.passkeys.length + 1}`,
+        name,
+        synced: true,
+        createdAt: '2026-10-05T09:00:00Z',
+      }
+      mockAuth.passkeys = [...mockAuth.passkeys, passkey]
+      return response(201).json(passkey)
+    }),
+
+    http.delete('/api/v1/me/passkeys/{id}', ({ params, response }) => {
+      mockAuth.passkeys = mockAuth.passkeys.filter((p) => p.id !== params.id)
       return response(204).empty()
     }),
 
