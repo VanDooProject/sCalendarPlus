@@ -1762,7 +1762,7 @@
     "actions": {
       "add": "Subscribe to calendar",
       "sync": "Update now",
-      "syncFor": "Update {name} now",
+      "syncFor": "Update now: {name}",
       "edit": "Edit",
       "editFor": "Edit {name}",
       "pause": "Pause",
@@ -1946,7 +1946,7 @@
     },
     "sync": {
       "action": "Sync now",
-      "actionFor": "Sync {name} now",
+      "actionFor": "Sync now: {name}",
       "started": "Syncing {name}."
     },
     "unlink": {

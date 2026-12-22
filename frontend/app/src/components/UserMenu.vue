@@ -44,11 +44,11 @@ async function signOut() {
       <button
         type="button"
         class="flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:rounded-lg sm:pr-2.5"
-        :aria-label="t('nav.userMenu', { name: user.displayName })"
         data-testid="user-menu-trigger"
       >
         <UserAvatar :name="user.displayName" />
-        <span class="hidden max-w-36 truncate text-sm font-medium sm:block">
+        <span class="sr-only">{{ t('nav.userMenu', { name: user.displayName }) }}</span>
+        <span class="hidden max-w-36 truncate text-sm font-medium sm:block" aria-hidden="true">
           {{ user.displayName }}
         </span>
       </button>
