@@ -49,8 +49,8 @@ Items marked ★ are proactive additions not in the original brief, with the rea
 | ★ Public embeddable calendar widget | v1 | Clubs put it on their website; strong acquisition loop. Built on a share link. |
 | ★ Calendar transfer between user and group | v1 | Organizers leave; calendars must survive (also needed by account deletion). |
 | ★ Archive calendar (read-only, out of default view) | later | Season ends; hiding via personal overlay covers it until then. |
-| ★ Privacy level B `content_encrypted` (title/description/location end-to-end encrypted, times clear) | later | Default for the poly edition; keeps feeds, free/busy and reminders working. Needs key management first ([privacy-levels.md](../architecture/privacy-levels.md)). |
-| ★ Privacy level A `end_to_end` (everything encrypted) | later (maybe) | Removes feeds, sync, server reminders and search; build only on proven demand. |
+| ★ Privacy level 1 `details_encrypted` (description, location, URL, categories end-to-end encrypted) | later | Opt-in, free. Titles stay usable in calendar apps. |
+| ★ Privacy level 2 `content_encrypted` (title too) | later | Opt-in, free. Times stay readable, so feeds, sync, free/busy and reminders keep working. Needs key management first ([privacy-levels.md](../architecture/privacy-levels.md)). |
 
 ## 4. Events
 
