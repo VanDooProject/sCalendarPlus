@@ -79,6 +79,7 @@ internal static class AccountDeletionEndpoints
         var requestedAt = clock.Now();
         await db.InTransactionAsync(async ct =>
         {
+            await db.LockRowsAsync(LockedTable.Users, [user.Id], exclusive: true, ct).ConfigureAwait(false); // before the advisory lock, as the purge
             await db.LockAsync(user.Id, ct).ConfigureAwait(false);
             await deletion.EnsureDeletableAsync(user.Id, ct).ConfigureAwait(false); // under the lock: a group joined meanwhile
             user.DeletedAt = requestedAt;
@@ -114,6 +115,7 @@ internal static class AccountDeletionEndpoints
         {
             await db.InTransactionAsync(async ct =>
             {
+                await db.LockRowsAsync(LockedTable.Users, [user.Id], exclusive: true, ct).ConfigureAwait(false); // before the advisory lock, as the purge
                 await db.LockAsync(user.Id, ct).ConfigureAwait(false);
                 user.DeletedAt = null;
                 var result = await users.UpdateAsync(user).ConfigureAwait(false);

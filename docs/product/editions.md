@@ -144,7 +144,7 @@ Market analysis of the target group (size, willingness to pay) is the customer's
 | Feature | Purpose |
 |---|---|
 | Neutral app name and icon option (PWA manifest) | Home screen does not reveal what the app is for. Built: `PUBLIC_APP_NAME` names the installed app only (e.g. "Calendar"); the edition's icon is a plain calendar glyph. Per deployment, not per user. |
-| Discreet notification and email texts | "You have 1 new update" instead of event titles or names on lock screens and in inboxes. Built for emails: `Brand__DiscreetMessages=true` for the whole deployment, because invited people have no settings yet. Every new email, push or messenger text must respect it (`BrandOptions.DiscreetMessages`). |
+| Discreet notification and email texts | "You have 1 new update" instead of event titles or names on lock screens and in inboxes. Built for emails and Telegram messages: `Brand__DiscreetMessages=true` for the whole deployment, because invited people have no settings yet. Every new email, push or messenger text must respect it (`BrandOptions.DiscreetMessages`). |
 | Quick-hide | Built (`features.quickHide`): a header button or three quick presses of Shift show a clock, forget the loaded data and end the session, in all tabs. A reload keeps the clock; "Continue" leads to the login once the sign-out went through. |
 | Session revoke | List and revoke sessions (shared core feature, M7), prominent in poly settings. |
 | Feed token rotation | Rotate all feed URLs at once (core feature, M4), prominent after a breakup or lost device. |

@@ -545,7 +545,7 @@
     "loadError": "Die Einladung konnte nicht geladen werden."
   },
   "settings": {
-    "description": "Verwalte dein Profil und wie du dich anmeldest.",
+    "description": "Verwalte dein Profil, deine Anmeldung und deine Benachrichtigungen.",
     "profile": {
       "title": "Profil",
       "description": "Wie andere dich sehen und wie dir Datum und Uhrzeit angezeigt werden.",
@@ -593,6 +593,41 @@
       "codesSaved": "Ich habe die Codes gespeichert",
       "useCodeInstead": "Stattdessen einen Authenticator-Code verwenden",
       "usePasswordInstead": "Stattdessen das Passwort verwenden"
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "saved": "Benachrichtigungen gespeichert.",
+      "typesTitle": "Was Telegram sendet",
+      "typesDescription": "E-Mails sind davon nicht betroffen.",
+      "modeLabel": "Telegram: {type}",
+      "modes": {
+        "on": "An",
+        "silent": "Ohne Ton",
+        "off": "Aus"
+      },
+      "types": {
+        "group_invite": "Einladungen in Gruppen"
+      },
+      "telegram": {
+        "title": "Telegram",
+        "description": "Erhalte Benachrichtigungen zusätzlich zur E-Mail in einem Telegram-Chat.",
+        "link": "Telegram verknüpfen",
+        "qrLabel": "QR-Code, der den Bot in Telegram öffnet",
+        "steps": "Öffne den Bot in Telegram (oder scanne den Code mit dem Handy) und tippe auf Start.",
+        "open": "Chat mit dem Bot öffnen",
+        "openGroup": "Stattdessen eine Gruppe verwenden (alle Mitglieder sehen deine Benachrichtigungen)",
+        "manual": "Der Link öffnet Telegram nicht? Sende das an {bot}:",
+        "waiting": "Warte auf Telegram. Der Link gilt 15 Minuten.",
+        "expired": "Der Link ist abgelaufen. Erstelle einen neuen.",
+        "linkedTo": "Verknüpft mit {chat}",
+        "since": "Seit {date}",
+        "linkedToast": "Telegram ist verknüpft.",
+        "test": "Testnachricht senden",
+        "testToast": "Die Testnachricht ist unterwegs.",
+        "unlink": "Verknüpfung aufheben",
+        "unlinkedToast": "Die Verknüpfung mit Telegram ist aufgehoben.",
+        "unavailable": "Telegram ist auf dieser Instanz nicht eingerichtet. Der Betreiber kann einen Bot hinterlegen."
+      }
     }
   },
   "auth": {
@@ -779,11 +814,15 @@
       "following": "Diesen und alle folgenden Termine",
       "all": "Alle Termine",
       "deleteThis": "Nur diesen Termin löschen",
-      "deleteAll": "Alle Termine der Serie löschen"
+      "deleteAll": "Alle Termine der Serie löschen",
+      "ruleHint": "Eine neue Wiederholungsregel kann nicht für einen einzelnen Termin gelten.",
+      "countHint": "Die neue Serie hat {n} Termine, ab diesem gezählt.",
+      "deleteFollowing": "Diesen und alle folgenden Termine löschen"
     },
     "warnings": {
       "shifted": "{requested} gibt es an diesem Tag nicht (Zeitumstellung); der Termin wurde auf {resolved} gelegt.",
-      "ambiguous": "{requested} gibt es an diesem Tag zweimal (Zeitumstellung); die erste wurde verwendet."
+      "ambiguous": "{requested} gibt es an diesem Tag zweimal (Zeitumstellung); die erste wurde verwendet.",
+      "dropped": "Einzelne Änderungen oder Absagen an diesen Tagen wurden verworfen, weil sie nicht mehr zur Serie passen: {dates}."
     },
     "rule": {
       "daily": "Täglich",
@@ -797,7 +836,20 @@
         "yearly": "Alle {n} Jahre"
       },
       "count": "{rule}, {n}-mal",
-      "until": "{rule}, bis {date}"
+      "until": "{rule}, bis {date}",
+      "weekdays": "Jeden Werktag (Mo–Fr)",
+      "onDays": "{rule} am {days}",
+      "onDay": "{rule} am {day}.",
+      "onNth": "{rule} am {nth} {day}",
+      "onLastDay": "{rule} am letzten Tag",
+      "nth": {
+        "first": "ersten",
+        "second": "zweiten",
+        "third": "dritten",
+        "fourth": "vierten",
+        "last": "letzten"
+      },
+      "once": "{rule}, einmal"
     },
     "noWritableCalendar": "Du hast keinen Kalender, in dem du Termine anlegen kannst.",
     "move": {
@@ -810,6 +862,44 @@
       "open": "Verschieben",
       "blocked": "Diese eigenen Berechtigungen können nicht in diesen Kalender mitziehen. Entferne sie zuerst oder frag einen Verwalter des Zielkalenders.",
       "changed": "Der Termin wurde inzwischen geändert. Prüfe ihn und versuche es erneut."
+    },
+    "repeat": {
+      "label": "Wiederholen",
+      "none": "Keine Wiederholung",
+      "yearlyOn": "Jährlich am {date}",
+      "custom": "Benutzerdefiniert…",
+      "keep": "Aktuelle Regel: {rule}",
+      "rawHint": "Diese Regel stammt aus einer anderen App und bleibt unverändert. Wähle eine andere Option, um sie zu ersetzen.",
+      "interval": "Wiederholen alle",
+      "unit": "Einheit",
+      "units": {
+        "daily": "Tage",
+        "weekly": "Wochen",
+        "monthly": "Monate",
+        "yearly": "Jahre"
+      },
+      "weekdays": "Wiederholen am",
+      "weekdaysHint": "Der Wochentag des Startdatums ist immer dabei.",
+      "monthly": "Im Monat",
+      "monthlyModes": {
+        "day": "Am {day}.",
+        "nth": "Am {nth} {weekday}",
+        "last": "Am letzten {weekday}",
+        "lastDay": "Am letzten Tag"
+      },
+      "end": "Endet",
+      "ends": {
+        "never": "Nie",
+        "until": "An einem Datum",
+        "count": "Nach einer Anzahl"
+      },
+      "until": "Letzter Tag",
+      "count": "Anzahl der Termine",
+      "errors": {
+        "interval": "Gib eine ganze Zahl von 1 bis 1000 ein.",
+        "until": "Wähle ein Datum ab dem Beginn.",
+        "count": "Gib eine ganze Zahl von 1 bis 5000 ein."
+      }
     }
   },
   "permissions": {

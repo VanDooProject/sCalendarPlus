@@ -70,15 +70,15 @@ export function brandBackgroundColor(hue: number): string {
 
 /**
  * Navigations the service worker leaves to the network instead of answering with the app shell:
- * every path the web server proxies to the api (`/ical/` feeds, `/api/`, …) and the files it
- * renders per request.
+ * every path the web server proxies to the api (`/ical/` feeds, `/api/`, …) the files it
+ * renders per request, and the license texts (served, but not precached).
  */
 export function networkOnlyNavigations(proxiedPaths: readonly string[]): RegExp[] {
   const escaped = proxiedPaths.map((path) => path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   return [
     // Workbox matches the path and query string.
     new RegExp(`^(?:${escaped.join('|')})(?:[/?]|$)`),
-    /^\/(?:config\.json|healthz|manifest\.webmanifest)(?:\?|$)/,
+    /^\/(?:config\.json|healthz|manifest\.webmanifest|third-party-licenses\.md)(?:\?|$)/,
   ]
 }
 

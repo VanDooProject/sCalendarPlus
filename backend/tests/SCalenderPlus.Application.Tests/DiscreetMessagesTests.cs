@@ -4,6 +4,7 @@ using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Groups;
+using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Core.Groups;
 
 namespace SCalenderPlus.Application.Tests;
@@ -36,6 +37,21 @@ public sealed class DiscreetMessagesTests
     public void Names_are_there_by_default(string locale) =>
         Assert.All(AllEmails(locale, discreet: false), m => Assert.True(
             m.TextBody.Contains(Person, StringComparison.Ordinal) || m.TextBody.Contains(Inviter, StringComparison.Ordinal)));
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("de")]
+    public void The_chat_notice_of_an_invitation_follows_the_setting(string locale)
+    {
+        string Notice(bool discreet) => TelegramHtml.Render(new GroupEmails(
+            Options.Create(new AppOptions { PublicBaseUrl = "https://app.example.test/" }),
+            Options.Create(new BrandOptions { DiscreetMessages = discreet })).InvitationNotice(locale, Inviter, Group, GroupRole.Member, "tok"));
+
+        Assert.DoesNotContain(Inviter, Notice(discreet: true), StringComparison.Ordinal);
+        Assert.DoesNotContain(Group, Notice(discreet: true), StringComparison.Ordinal);
+        Assert.Contains(Inviter, Notice(discreet: false), StringComparison.Ordinal);
+        Assert.Contains(Group, Notice(discreet: false), StringComparison.Ordinal);
+    }
 
     private static List<EmailMessage> AllEmails(string locale, bool discreet)
     {
