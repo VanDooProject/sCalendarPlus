@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { EventResponse } from '@scalenderplus/api-client'
 import { mockEvent, mockNewUser, mockUser, resetMockAuth } from '@scalenderplus/api-client/mocks'
+import { defaultConfig } from '@/config'
 import { resetOnboardingState, triesCoreFeature } from '@/composables/onboarding'
 import {
   byTestId,
@@ -35,6 +36,19 @@ async function openUserMenu() {
 }
 
 describe('onboarding checklist', () => {
+  it.each([true, false])(
+    'asks to confirm the email first only if it is sent (%s)',
+    async (sent) => {
+      mockNewUser()
+      resetMockAuth({ user: { emailVerified: false, createdAt: new Date().toISOString() } })
+      await mountApp('/calendar', {
+        config: { ...defaultConfig, environment: 'test', emailEnabled: sent },
+      })
+      await until(() => queryTestId('onboarding') !== null)
+      expect(queryTestId('onboarding-verify-first') !== null).toBe(sent)
+    },
+  )
+
   it('stays away for an account that is set up already, and reopens from the user menu', async () => {
     await mountApp('/calendar')
     expect(queryTestId('onboarding')).toBeNull()
