@@ -24,7 +24,7 @@ import {
   type IssuedShareLink,
   type ShareLink,
 } from '@/composables/feeds'
-import { useSession } from '@/composables/session'
+import { useEmailVerified } from '@/composables/session'
 import { ApiError, call } from '@/lib/apiError'
 import { calendarErrorMessage } from '@/lib/calendarLevels'
 import { isApiError } from '@/lib/errorMessages'
@@ -39,10 +39,9 @@ const props = defineProps<{ calendarId: string; frozen: boolean }>()
 const { t } = useI18n()
 const toast = useToast()
 const queryClient = useQueryClient()
-const { user } = useSession()
 const links = useShareLinks(() => props.calendarId)
 const { formatDate, formatDateTime } = useFeedLabels()
-const verified = computed(() => user.value?.emailVerified ?? true)
+const verified = useEmailVerified()
 
 const refresh = () =>
   queryClient.invalidateQueries({ queryKey: feedKeys.shareLinks(props.calendarId) })
