@@ -75,6 +75,7 @@ export type CalendarPrefsResponse = components['schemas']['CalendarPrefsResponse
 export type GrantResponse = components['schemas']['GrantResponse']
 
 /** An event permission override (`GET/PUT /events/{id}/overrides`). */
+export type AttendeeResponse = components['schemas']['AttendeeResponse']
 export type OverrideResponse = components['schemas']['OverrideResponse']
 
 /** The overrides of an event with their `etag`. */
@@ -91,3 +92,9 @@ export type AccountDeletionResponse = components['schemas']['AccountDeletionResp
 
 /** A group I own alone (with other members) or a calendar of mine shared with others: blocks deleting the account. */
 export type AccountDeletionBlocker = components['schemas']['AccountDeletionBlocker']
+
+/** Report of `POST /api/v1/calendars/{id}/ics-upload` (preview with `dryRun=true`, or the import). */
+export type IcsUploadResponse = components['schemas']['IcsUploadResponse']
+
+/** One event of an uploaded file and what the upload does with it (`action`: create, duplicate, skip). */
+export type IcsUploadItem = components['schemas']['IcsUploadItem']

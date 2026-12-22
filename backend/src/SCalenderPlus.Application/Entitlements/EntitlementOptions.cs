@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Entitlements;
 
 namespace SCalenderPlus.Application.Entitlements;
@@ -37,7 +38,16 @@ public sealed class PlanLimitOptions
 
     public int? OverridesPerEvent { get; set; }
 
-    public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent);
+    public int? IcsSubscriptions { get; set; }
+
+    /// <summary>Shortest interval at which subscribed calendars sync, in minutes (1 to a week).</summary>
+    public int MinIcsSyncMinutes { get; set; } = PlanLimitValues.DefaultMinIcsSyncMinutes;
+
+    public PlanLimitValues ToValues() => new(OwnedCalendars, OwnedGroups, MembersPerGroup, EventsWithOverrides, OverridesPerEvent)
+    {
+        IcsSubscriptions = IcsSubscriptions,
+        MinIcsSyncMinutes = MinIcsSyncMinutes,
+    };
 }
 
 /// <summary>
@@ -59,11 +69,11 @@ public sealed class PlansOptions
     /// <summary>Upper bound of <see cref="TrialDays"/> (ten years): larger values overflow the trial's end and are surely typos.</summary>
     public const int MaxTrialDays = 3650;
 
-    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3 };
+    public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, OwnedGroups = 1, MembersPerGroup = 15, EventsWithOverrides = 10, OverridesPerEvent = 3, IcsSubscriptions = 1, MinIcsSyncMinutes = 24 * 60 };
 
-    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25 };
+    public PlanLimitOptions Pro { get; set; } = new() { OwnedCalendars = 30, OwnedGroups = 10, MembersPerGroup = 150, OverridesPerEvent = 25, IcsSubscriptions = 20, MinIcsSyncMinutes = 60 };
 
-    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100 };
+    public PlanLimitOptions Team { get; set; } = new() { OwnedCalendars = 300, MembersPerGroup = 1000, OverridesPerEvent = 100, IcsSubscriptions = 100 };
 
     public PlanLimitOptions SelfHost { get; set; } = new();
 
@@ -97,6 +107,11 @@ internal sealed class PlansOptionsValidator : IValidateOptions<PlansOptions>
                 {
                     failures.Add($"{PlansOptions.SectionName}:{plan}:{limit} must be empty (unlimited) or ≥ 0.");
                 }
+            }
+
+            if (limits.MinIcsSyncMinutes is < 1 or > IcsSubscription.MaxIntervalMinutes)
+            {
+                failures.Add($"{PlansOptions.SectionName}:{plan}:{nameof(PlanLimitOptions.MinIcsSyncMinutes)} must be between 1 and {IcsSubscription.MaxIntervalMinutes}.");
             }
         }
 

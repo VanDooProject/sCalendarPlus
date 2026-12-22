@@ -86,6 +86,8 @@ public static class ErrorCodes
     /// owns calendars shared with others; carries <c>blockers</c> (what to hand over or stop sharing first).
     /// </summary>
     public const string AccountDeletionBlocked = "account_deletion_blocked";
+    /// <summary>The calendar would be over the new owner's plan limit: repeat with <c>acceptFreeze</c> to transfer it frozen.</summary>
+    public const string TransferWouldFreeze = "transfer_would_freeze";
 
     // 412 / 428
     public const string PreconditionFailed = "precondition_failed";
@@ -112,6 +114,18 @@ public static class ErrorCodes
     /// group or user that cannot be selected); carries <c>violations</c> and <c>errors.overrides</c>.
     /// </summary>
     public const string OverrideInvalid = "override_invalid";
+
+    /// <summary>An uploaded file is not an iCalendar object (no VCALENDAR, unbalanced components, broken content lines).</summary>
+    public const string IcsInvalid = "ics_invalid";
+
+    /// <summary>An uploaded file has more events than one upload takes (5,000 VEVENTs); carries <c>limit: { max }</c>.</summary>
+    public const string IcsTooManyEvents = "ics_too_many_events";
+
+    /// <summary>An uploaded file takes too long to process (thousands of long recurring series): split it.</summary>
+    public const string IcsTooComplex = "ics_too_complex";
+
+    /// <summary>The calendar at an external URL could not be loaded; carries <c>reason</c> (a stable code, see api.md "ICS subscriptions").</summary>
+    public const string IcsFetchFailed = "ics_fetch_failed";
 
     /// <summary>Sign-up with an email domain that is blocked (disposable-email providers, operator blocklist); carries <c>errors.email</c>.</summary>
     public const string EmailDomainNotAllowed = "email_domain_not_allowed";
