@@ -484,6 +484,8 @@
         "year": "Billed yearly"
       },
       "renewsOn": "{interval}, renews on {date}.",
+      "granted": "Active without a subscription.",
+      "grantedUntil": "Active without a subscription until {date}, then the Free plan applies.",
       "endsOn": "Cancelled. {plan} ends on {date}, then the Free plan applies.",
       "pastDue": "The last payment failed and will be retried. Please check your payment method, otherwise the subscription ends.",
       "upgradeText": "More calendars, larger groups and unlimited events with custom permissions.",

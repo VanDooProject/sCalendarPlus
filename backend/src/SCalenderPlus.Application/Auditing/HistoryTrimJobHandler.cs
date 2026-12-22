@@ -73,6 +73,9 @@ public sealed partial class HistoryTrimJobHandler(
             var ended = await db.Subscriptions.AsNoTracking()
                 .Where(s => s.SubjectId == subjectId && s.EntitledUntil > graceStart)
                 .Select(s => s.Plan).ToListAsync(cancellationToken).ConfigureAwait(false);
+            ended.AddRange(await db.PlanGrants.AsNoTracking()
+                .Where(g => g.SubjectId == subjectId && (g.RevokedAt ?? g.EndsAt) > graceStart)
+                .Select(g => g.Plan).ToListAsync(cancellationToken).ConfigureAwait(false));
             days.AddRange(ended.Select(p => plans.Value.For(p).HistoryDays));
 
             var createdAt = await users.CreatedAtAsync(subjectId, cancellationToken).ConfigureAwait(false);

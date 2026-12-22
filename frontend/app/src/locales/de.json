@@ -484,6 +484,8 @@
         "year": "Jährliche Zahlung"
       },
       "renewsOn": "{interval}, verlängert sich am {date}.",
+      "granted": "Aktiv ohne Abo.",
+      "grantedUntil": "Aktiv ohne Abo bis {date}, danach gilt der Free-Tarif.",
       "endsOn": "Gekündigt. {plan} endet am {date}, danach gilt der Free-Tarif.",
       "pastDue": "Die letzte Zahlung ist fehlgeschlagen und wird erneut versucht. Bitte prüfe deine Zahlungsmethode, sonst endet das Abo.",
       "upgradeText": "Mehr Kalender, größere Gruppen und unbegrenzt viele Termine mit eigenen Berechtigungen.",

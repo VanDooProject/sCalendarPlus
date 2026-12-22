@@ -44,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<BillingService>();
         services.AddScoped<SubscriptionSync>();
         services.AddScoped<SeatSync>();
+        services.AddScoped<PlanGrantService>();
         services.AddScoped<OrganizationService>();
 
         services.AddOptions<PlansOptions>()

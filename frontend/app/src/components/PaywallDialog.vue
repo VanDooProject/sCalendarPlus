@@ -86,6 +86,7 @@ const comingSoon = computed(
     upgradable.value &&
     billing.value !== null &&
     !billing.value.checkoutAvailable &&
+    billing.value.grant === null &&
     active.value === null,
 )
 

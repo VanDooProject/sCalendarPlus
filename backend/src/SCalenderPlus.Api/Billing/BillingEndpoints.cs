@@ -37,7 +37,8 @@ public sealed record SubscriptionResponse(string Plan, string Interval, string S
 /// <param name="Subscription">The current subscription, else the last one that ended; null if there never was one.</param>
 /// <param name="CheckoutAvailable">A subscription can be started now.</param>
 /// <param name="PortalAvailable">The customer portal can be opened.</param>
-public sealed record BillingResponse(SubscriptionResponse? Subscription, bool CheckoutAvailable, bool PortalAvailable)
+/// <param name="Grant">The plan is given by the operator without a subscription; null otherwise. There is no checkout meanwhile.</param>
+public sealed record BillingResponse(SubscriptionResponse? Subscription, bool CheckoutAvailable, bool PortalAvailable, PlanGrantResponse? Grant)
 {
     public static BillingResponse From(BillingOverview overview)
     {
@@ -45,9 +46,14 @@ public sealed record BillingResponse(SubscriptionResponse? Subscription, bool Ch
         return new(
             overview.Subscription is null ? null : SubscriptionResponse.From(overview.Subscription),
             overview.CheckoutAvailable,
-            overview.PortalAvailable);
+            overview.PortalAvailable,
+            overview.Grant is null ? null : new(EntitlementErrors.PlanName(overview.Grant.Plan), overview.Grant.EndsAt?.ToDateTimeOffset()));
     }
 }
+
+/// <param name="Plan"><c>pro</c> or <c>team</c>.</param>
+/// <param name="EndsAt">When it ends; null without a set end.</param>
+public sealed record PlanGrantResponse(string Plan, DateTimeOffset? EndsAt);
 
 /// <param name="Interval"><c>month</c> or <c>year</c>.</param>
 public sealed record CheckoutSessionRequest([property: JsonRequired] string Interval)

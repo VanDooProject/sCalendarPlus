@@ -64,6 +64,12 @@ const planText = computed(() => {
       ? t('settings.billing.renewsOn', { interval, date: date(subscription.currentPeriodEnd) })
       : interval
   }
+  const grant = props.billing.grant
+  if (grant) {
+    return grant.endsAt
+      ? t('settings.billing.grantedUntil', { date: date(grant.endsAt) })
+      : t('settings.billing.granted')
+  }
   if (kind.value === 'trial') {
     return t('settings.billing.trialText', { date: date(props.entitlements.trialEndsAt!) })
   }
@@ -121,7 +127,11 @@ const planText = computed(() => {
           {{ verified ? offer.note : t('settings.billing.verifyFirst') }}
         </p>
       </div>
-      <p v-else-if="!active" class="text-on-surface-muted" data-testid="billing-unavailable">
+      <p
+        v-else-if="!active && !billing.grant"
+        class="text-on-surface-muted"
+        data-testid="billing-unavailable"
+      >
         {{ t('paywall.comingSoon') }}
       </p>
 

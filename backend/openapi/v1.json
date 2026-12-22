@@ -3977,7 +3977,8 @@
         "required": [
           "subscription",
           "checkoutAvailable",
-          "portalAvailable"
+          "portalAvailable",
+          "grant"
         ],
         "type": "object",
         "properties": {
@@ -3996,6 +3997,16 @@
           },
           "portalAvailable": {
             "type": "boolean"
+          },
+          "grant": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlanGrantResponse"
+              }
+            ]
           }
         }
       },
@@ -6117,6 +6128,25 @@
           },
           "createdAt": {
             "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PlanGrantResponse": {
+        "required": [
+          "plan",
+          "endsAt"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }

@@ -8,6 +8,7 @@ export const mockBilling: BillingResponse = {
   subscription: null,
   checkoutAvailable: true,
   portalAvailable: false,
+  grant: null,
 }
 
 /**

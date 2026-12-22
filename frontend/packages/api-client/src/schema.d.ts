@@ -1148,6 +1148,7 @@ export interface components {
       subscription: null | components['schemas']['SubscriptionResponse']
       checkoutAvailable: boolean
       portalAvailable: boolean
+      grant: null | components['schemas']['PlanGrantResponse']
     }
     CalendarListResponse: {
       items: components['schemas']['CalendarResponse'][]
@@ -1679,6 +1680,11 @@ export interface components {
       createdBy: string
       /** Format: date-time */
       createdAt: string
+    }
+    PlanGrantResponse: {
+      plan: string
+      /** Format: date-time */
+      endsAt: null | string
     }
     PlanLimitsResponse: {
       /** Format: int32 */

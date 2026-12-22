@@ -15,7 +15,8 @@ namespace SCalenderPlus.Application.Billing;
 /// <param name="Subscription">The subscription that grants the plan, or the most recent ended one; null if there never was one.</param>
 /// <param name="CheckoutAvailable">A new subscription can be started now.</param>
 /// <param name="PortalAvailable">The customer portal can be opened (there is a customer).</param>
-public sealed record BillingOverview(Subscription? Subscription, bool CheckoutAvailable, bool PortalAvailable);
+/// <param name="Grant">The plan an admin has given, while it lasts; there is no checkout then.</param>
+public sealed record BillingOverview(Subscription? Subscription, bool CheckoutAvailable, bool PortalAvailable, PlanGrant? Grant);
 
 /// <summary>Who a subscription is for: a user (Pro) or an organization (Team).</summary>
 /// <param name="ReturnPath">Web app route the hosted pages return to.</param>
@@ -26,7 +27,9 @@ public sealed record BillingAccount(BillingSubjectType Type, Guid Id, string Ret
     public static BillingAccount Organization(Guid organizationId) => new(BillingSubjectType.Organization, organizationId, $"/organizations/{organizationId}");
 
     /// <summary>The plan that is sold to it.</summary>
-    public Plan Plan => Type == BillingSubjectType.User ? Plan.Pro : Plan.Team;
+    public Plan Plan => PlanOf(Type);
+
+    public static Plan PlanOf(BillingSubjectType type) => type == BillingSubjectType.User ? Plan.Pro : Plan.Team;
 }
 
 /// <summary>
@@ -53,7 +56,8 @@ public sealed class BillingService(
             .Where(s => s.SubjectId == account.Id && s.Status != SubscriptionStatus.Incomplete)
             .OrderByDescending(s => s.StartedAt).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         var hasCustomer = await db.BillingCustomers.AnyAsync(c => c.SubjectType == account.Type && c.SubjectId == account.Id, cancellationToken).ConfigureAwait(false);
-        return new(shown, provider.Sells(account.Plan) && entitled is null, provider.IsConfigured && hasCustomer);
+        var grant = await GrantAsync(account.Id, cancellationToken).ConfigureAwait(false);
+        return new(shown, provider.Sells(account.Plan) && entitled is null && grant is null, provider.IsConfigured && hasCustomer, grant);
     }
 
     /// <summary>The checkout page for the plan of <paramref name="account"/>.</summary>
@@ -67,6 +71,11 @@ public sealed class BillingService(
         if (!provider.Sells(account.Plan))
         {
             throw new AppException(ErrorCodes.ServiceUnavailable, "Subscriptions are not available yet.");
+        }
+
+        if (await GrantAsync(account.Id, cancellationToken).ConfigureAwait(false) is not null)
+        {
+            throw new AppException(ErrorCodes.SubscriptionExists, "The plan is already active without a subscription.");
         }
 
         var actor = (await users.GetAsync([actorId], cancellationToken).ConfigureAwait(false))[actorId];
@@ -122,6 +131,9 @@ public sealed class BillingService(
     private Task<Subscription?> EntitledAsync(Guid subjectId, CancellationToken cancellationToken) =>
         db.Subscriptions.AsNoTracking().EntitledOf(subjectId)
             .OrderByDescending(s => s.Plan).ThenByDescending(s => s.StartedAt).FirstOrDefaultAsync(cancellationToken);
+
+    private Task<PlanGrant?> GrantAsync(Guid subjectId, CancellationToken cancellationToken) =>
+        db.PlanGrants.AsNoTracking().ActiveOf(subjectId, clock.GetCurrentInstant()).OrderByDescending(g => g.CreatedAt).FirstOrDefaultAsync(cancellationToken);
 
     private Uri ReturnUrl(BillingAccount account, string query) => new(app.Value.PublicBaseUrl.TrimEnd('/') + account.ReturnPath + query);
 

@@ -124,6 +124,17 @@ Freezing is done by `PlanEnforcementService` whenever a subscription changes, a 
 
 **Shared-quota note:** on a Free group calendar every contributor's overrides count against the billing owner's 10. A single member can exhaust it; the usage meter shows usage per creator and managers can remove overrides. Accepted for MVP; revisit with beta data.
 
+## Plans given by an admin
+
+An instance admin can give a user Pro or an organization Team without a subscription, for customers who pay outside Stripe, such as by invoice (`PlanGrantService`, table `plan_grants`):
+
+- With an end date or open-ended, and with a note for the admins that the customer never sees. A new grant replaces the current one, for example to extend it. It can be revoked at any time.
+- It gives the whole plan. When it ends, the usual downgrade applies: limits at once, freezing within a day.
+- It is refused while a subscription is active, because the customer would go on paying, and there is no checkout while it lasts.
+- Team given this way has no seat charge: seats are shown, billing them is up to whoever writes the invoice.
+- Organizations can only be created where the Team prices are configured, so without them only Pro can be given.
+- With `Billing__Provider=none` nothing is limited and nothing can be given.
+
 ## Billing architecture (summary)
 
 - `IBillingProvider` abstraction (customer, checkout, portal, subscriptions, webhook signature), implemented by `StripeBillingProvider`. With `Billing__Provider=none` it is never called: every subject resolves to plan `selfhost`.
