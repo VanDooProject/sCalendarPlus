@@ -4,7 +4,7 @@ import { http, mockEntitlements, mockUser, resetMockAuth } from '@scalenderplus/
 import { trialDaysLeft, useTrialDaysLeft } from '@/composables/entitlements'
 import { sessionQueryKey } from '@/composables/session'
 import { defaultConfig } from '@/config'
-import { byTestId, click, mountApp, queryTestId, resetDom, settle, unmountApp } from './app'
+import { byTestId, click, mountApp, queryTestId, resetDom, settle, unmountApp, until } from './app'
 import { useMockApi } from './msw'
 
 const server = useMockApi()
@@ -75,6 +75,60 @@ describe('routing and session', () => {
     )
     await mountApp('/calendar')
     expect(byTestId('api-unavailable').textContent).toContain("We can't reach the server")
+  })
+
+  it('keeps one error state in the sidebar while a failed load retries', async () => {
+    let attempts = 0
+    let respond: ((response: Response) => void) | undefined
+    server.use(
+      http.get('/api/v1/calendars', ({ response }) => {
+        attempts++
+        if (attempts === 1) return response.untyped(new Response(null, { status: 502 }))
+        return new Promise((resolve) => (respond = (r) => resolve(response.untyped(r))))
+      }),
+    )
+    await mountApp('/calendar')
+    const section = () => document.querySelector('[aria-labelledby="sidebar-calendars"]')!
+    const error = 'Calendars could not be loaded.'
+
+    // Shown after the first failed attempt, not only after the last automatic retry.
+    expect(attempts).toBe(1)
+    expect(section().textContent).toContain(error)
+
+    // The error stays (no skeleton) while the next attempts run, then the data replaces it.
+    await until(() => attempts === 2)
+    expect(section().textContent).toContain(error)
+    expect(section().querySelector('.animate-pulse')).toBeNull()
+    respond!(Response.json({ items: [] }))
+    await settle()
+    expect(section().textContent).not.toContain(error)
+  })
+
+  it('keeps the error state when "Try again" starts a new load', async () => {
+    let respond: (() => void) | undefined
+    let failing = true
+    server.use(
+      http.get('/api/v1/groups', ({ response }) => {
+        // 4xx: fails for good without automatic retries.
+        const failure = response.untyped(new Response(null, { status: 400 }))
+        if (failing) return failure
+        return new Promise((resolve) => (respond = () => resolve(failure)))
+      }),
+    )
+    await mountApp('/calendar')
+    const section = () => document.querySelector('[aria-labelledby="sidebar-groups"]')!
+    const error = 'Groups could not be loaded.'
+    expect(section().textContent).toContain(error)
+
+    failing = false
+    section().querySelector('button')!.click()
+    await until(() => respond !== undefined)
+    expect(section().textContent).toContain(error)
+    expect(section().querySelector('.animate-pulse')).toBeNull()
+    expect(section().querySelector('button')!.getAttribute('aria-busy')).toBe('true')
+    respond!()
+    await settle()
+    expect(section().textContent).toContain(error)
   })
 
   it('signs out from the user menu', async () => {

@@ -7,6 +7,7 @@ using SCalenderPlus.Api.Problems;
 using SCalenderPlus.Api.RateLimiting;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Feeds;
@@ -376,7 +377,9 @@ internal static partial class AuthEndpoints
         IAppDbContext db,
         IAuditLog audit,
         GroupInviteService invites,
+        ApiTokenService apiTokens,
         FeedTokenService feedTokens,
+        AppPasswordService appPasswords,
         CancellationToken cancellationToken)
     {
         var user = await users.FindByIdAsync(request.UserId.ToString()).ConfigureAwait(false);
@@ -399,7 +402,9 @@ internal static partial class AuthEndpoints
             user.EmailConfirmed = true;
             await users.SetLockoutEndDateAsync(user, null).ConfigureAwait(false);
             await users.ResetAccessFailedCountAsync(user).ConfigureAwait(false);
+            await apiTokens.RevokeAllAsync(user.Id, ct).ConfigureAwait(false); // whoever knew the old password may have created one
             audit.Record(AccountAuditActions.PasswordReset, AccountAuditActions.ResourceType, user.Id.ToString(), null, null, user.Id);
+            await appPasswords.RevokeAllAsync(user.Id, ct).ConfigureAwait(false);
             if (request.RotateFeedTokens == true)
             {
                 await feedTokens.RotateAllForPasswordResetAsync(user.Id, ct).ConfigureAwait(false);

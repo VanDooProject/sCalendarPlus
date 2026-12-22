@@ -25,6 +25,8 @@ Applies to the poly deployment only ([editions.md §7.1](editions.md#71-gdpr-art
 | Invitations | Email address of the invited person, constellation, role | Legitimate interest of the inviting person, Art. 6(1)(f) [review: the invitation itself can reveal special-category data] | 30 days after it expires or is withdrawn |
 | Calendar feeds | Secret link per user, time of access | Contract | Until the link is replaced or the account is deleted |
 | External calendars a user subscribes to | Their address (often a secret link) and the entries behind it, fetched by the server | Contract | Until the user removes the subscription or the calendar |
+| Calendar accounts a user connects (CalDAV) | Server, user name, encrypted password, the entries of the connected calendars; with two-way sync, entries are also written to that server | Contract | Until the user disconnects the account or deletes their own |
+| Apps a user connects | Names and last use of app passwords and API tokens; the secrets only hashed | Contract | Until revoked and the account is deleted [review: revoked ones stay until then] |
 | Security and accountability | Audit entries with the browser, sign-in failures; no IP addresses | Legitimate interest, Art. 6(1)(f) | Browser and contents 90 days, the entry itself [period]; pseudonymised when the account is deleted. Periods are settings ([data-model.md §11](../architecture/data-model.md#11-retention)) |
 | Payment (only with billing) | Plan, status, payment provider's customer id; card data stays with the provider | Contract; tax law for invoices | [statutory period] |
 
@@ -45,7 +47,7 @@ Keep this list as short as it is. Every addition needs a data processing agreeme
 | Email delivery (SMTP) | Confirmation, password reset, invitations, account notices | Address, display name, constellation name in invitations | only with email on | [provider, EU region, agreement date] |
 | Payment provider | Subscriptions | Email, payment data, plan | only with billing on | [provider; note transfers outside the EU] |
 
-Not sub-processors, but recipients chosen by the user: calendar apps that subscribe to a feed (Google, Apple, Microsoft and others). They receive a copy of what the user may see. The privacy policy has to say so.
+Not sub-processors, but recipients chosen by the user: calendar apps that subscribe to a feed or connect with an app password (Google, Apple, Microsoft and others), servers of calendar accounts connected with two-way sync, and whatever uses an API token. They receive a copy of what the user may see. The privacy policy has to say so.
 
 ## 4. Measures in place
 
@@ -54,7 +56,7 @@ Not sub-processors, but recipients chosen by the user: calendar apps that subscr
 | Separation | Own deployment, database, backups, domain and operator; nothing shared with the standard edition except the server, if chosen |
 | Access between users | Permission per event, enforced by the server for the app, api and feeds; people without access get no hint that something exists |
 | Less detail for others | Free/busy level, and cover titles instead of the real title |
-| Transport and storage | TLS; passwords hashed; disk encryption [confirm with the hosting provider]; backups encrypted at rest |
+| Transport and storage | TLS; passwords hashed; passwords of connected calendar accounts encrypted with a key of the application; disk encryption [confirm with the hosting provider]; backups encrypted at rest |
 | Accounts | Two-factor authentication, lockout after failed sign-ins, rate limits, no disclosure whether an address has an account |
 | Traceability | Audit entries for changes to access |
 | Rights | Deletion by the user in the app (14 days to cancel); access and export are handled by hand on request until the export is built |
@@ -71,8 +73,8 @@ Likelihood and severity are proposals for the owner to correct.
 | R1 | An outsider reads the database or a backup and people are outed | low | very high | Separation, encryption at rest, few sub-processors | [medium until level B is built] |
 | R2 | A user shares an entry with the wrong person | medium | high | Per-event permissions, access explanation in the event, cover titles | [ ] |
 | R3 | Someone nearby sees the app, an email or a notification | medium | high | Neutral name and icon configurable per deployment; discreet mode (§7) | [ ] |
-| R4 | A former partner keeps access | medium | high | Removing members, replacing feed links; content already seen or synced cannot be recalled | [ ] |
-| R5 | A calendar app's provider receives special-category data through a feed | high | medium | User's own choice, explained in the privacy policy; free/busy detail for others | [ ] |
+| R4 | A former partner keeps access | medium | high | Removing members, replacing feed links, revoking app passwords and API tokens; content already seen or synced cannot be recalled | [ ] |
+| R5 | A calendar app's provider or a connected calendar server receives special-category data | high | medium | User's own choice, explained in the privacy policy; free/busy detail for others | [ ] |
 | R6 | Third parties are named without knowing it | high | medium | Terms ask for restraint [add wording]; contact address for requests by third parties [add] | [ ] |
 | R7 | The operator or an authority accesses entries | low | very high | Few people with access [name them], EU hosting | [medium until level B is built] |
 | R8 | Consent is not free or not informed | low | medium | Separate checkbox, plain text, no extra purposes | [ ] |

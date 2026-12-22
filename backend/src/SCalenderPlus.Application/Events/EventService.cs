@@ -138,6 +138,35 @@ public sealed class EventService(
     public Task<EventWindow> WindowAsync(Guid actorId, EventWindowQuery query, CancellationToken cancellationToken = default) =>
         queries.WindowAsync(actorId, query, cancellationToken);
 
+    public const int MaxSearchLength = 200;
+    public const int MaxSearchWords = 10;
+    public const int DefaultSearchResults = 25;
+    public const int MaxSearchResults = 100;
+
+    /// <summary>
+    /// Full-text search of the events the actor may read (<see cref="EventQueryService.SearchAsync"/>).
+    /// <paramref name="text"/>: 2–200 characters; its first <see cref="MaxSearchWords"/> words count.
+    /// </summary>
+    public Task<EventSearchResult> SearchAsync(Guid actorId, string? text, int? limit = null, CancellationToken cancellationToken = default)
+    {
+        var trimmed = text?.Trim() ?? string.Empty;
+        if (trimmed.Length is < 2 or > MaxSearchLength || trimmed.Contains('\0', StringComparison.Ordinal))
+        {
+            throw Validation.Failed("q", $"Search for 2 to {MaxSearchLength} characters.");
+        }
+
+        if (limit is < 1 or > MaxSearchResults)
+        {
+            throw Validation.Failed("limit", $"Use a limit between 1 and {MaxSearchResults}.");
+        }
+
+        var words = trimmed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(MaxSearchWords).ToList();
+        return queries.SearchAsync(actorId, words, limit ?? DefaultSearchResults, clock.Now(), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<string>> CategoriesAsync(Guid actorId, CancellationToken cancellationToken = default) =>
+        queries.CategoriesAsync(actorId, cancellationToken);
+
     /// <param name="precondition">Checks If-Match against the current state (after authorization); throws to refuse.</param>
     public async Task<EventResult> UpdateAsync(Guid actorId, Guid eventId, EventChanges changes, Action<EventView>? precondition = null, CancellationToken cancellationToken = default)
     {

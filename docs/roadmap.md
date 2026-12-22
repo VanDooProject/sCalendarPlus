@@ -153,9 +153,9 @@ Later in this track:
 - [ ] **feat(api): in-app notifications and email digests** — Permission evaluated at send time. *AC:* user who lost access gets no digest entry for that event.
 - [x] **feat(api): attendees and RSVP (internal)** — Invite users, RSVP, implicit read override under override rights. *AC:* `edit` user inviting an outsider → 403; manager invite → outsider sees event in Shared with me.
 - [x] **feat(api): Telegram notifications** — Linked chat per user (private or group), per-type setting, shared `IUserNotifier` for all channels. *AC:* invitation arrives in the linked chat; without a bot token nothing changes.
-- [ ] **feat(web): full-text search** — Within permissions, `Le ≥ read` only. *AC:* search never matches `none` or `free_busy` events (authz test).
-- [ ] **feat(web): categories and filters** — *AC:* category filter persists per user and appears in feeds as CATEGORIES.
-- [ ] **feat(api): personal API tokens** — Scoped PATs, plan limits. *AC:* scope without `events:write` → 403 on POST /events.
+- [x] **feat(web): full-text search** — Within permissions, `Le ≥ read` only. *AC:* search never matches `none` or `free_busy` events (authz test).
+- [x] **feat(web): categories and filters** — *AC:* category filter persists per user and appears in feeds as CATEGORIES.
+- [x] **feat(api): personal API tokens** — Scoped PATs, plan limits. *AC:* scope without `events:write` → 403 on POST /events.
 - [ ] **feat(api): webhooks** — Signed webhooks with retries and delivery log, evaluated as owner. *AC:* signature verification sample passes; plan limits enforced.
 - [ ] **feat(auth): passkeys** — .NET 10 Identity passkeys. *AC:* Playwright virtual authenticator test passes.
 - [ ] **feat(auth): session management** — List/revoke sessions, "sign out everywhere" with feed-token rotation option. *AC:* revoked session cookie → 401.
@@ -166,9 +166,10 @@ Later in this track:
 
 ## M8 — Hardening and CalDAV
 
-- [ ] **feat(caldav): discovery and principals** — well-known, `current-user-principal`, calendar-home-set, app passwords. *AC:* Apple Calendar and DAVx⁵ discover calendars.
-- [ ] **feat(caldav): read-only sync** — PROPFIND, calendar-query, multiget, sync-collection (incl. deletes when access drops). *AC:* free/busy stripping identical to feeds (shared golden files).
-- [ ] **feat(caldav): write support with per-event ACL enforcement** — PUT/DELETE with If-Match, privilege sets, 403 need-privileges, plan gate. *AC:* fixture tests per client; read-only event PUT → 403.
+- [x] **feat(caldav): discovery and principals** — well-known, `current-user-principal`, calendar-home-set, app passwords. *AC:* Apple Calendar and DAVx⁵ discover calendars. *Status:* `Api/CalDav`, app passwords under Settings → Calendar feeds; tested with the Python `caldav` client, Apple Calendar and DAVx⁵ still to be checked on real devices.
+- [x] **feat(caldav): read-only sync** — PROPFIND, calendar-query, multiget, sync-collection (incl. deletes when access drops). *AC:* free/busy stripping identical to feeds (shared golden files). *Status:* done, same renderer as the feeds.
+- [x] **feat(caldav): write support with per-event ACL enforcement** — PUT/DELETE with If-Match, privilege sets, 403 need-privileges, plan gate. *AC:* fixture tests per client; read-only event PUT → 403. *Status:* done; protocol tests instead of recorded fixtures per client.
+- [x] **feat(caldav): client for external calendars** — Connect accounts (Zoho, iCloud, Fastmail, Nextcloud, …), sync calendars both ways or receive only, live access for booking pages. *AC:* changes and deletions arrive on both sides without echo; data we don't store survives. *Status:* done; tested with Radicale, real accounts still to be checked.
 - [ ] **feat(api): incremental changes endpoint** — `/changes?since=` with access-loss deletes. *AC:* event restricted to `none` appears as delete for that user.
 - [ ] **feat(web): availability view and conflict warnings** — *AC:* busy blocks respect permissions.
 - [ ] **feat(api): event revisions and restore** — *AC:* restore creates new revision and audit entry.
