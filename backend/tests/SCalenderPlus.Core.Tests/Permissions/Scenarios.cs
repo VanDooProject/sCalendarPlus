@@ -17,17 +17,17 @@ internal sealed record Scenario(
     public static readonly Guid[] Groups = [.. Enumerable.Range(1, 3).Select(i => new Guid($"cccccccc-0000-0000-0000-00000000000{i}"))];
 
     public static readonly Gen<GroupRole> Role = Gen.Enum<GroupRole>();
-    public static readonly Gen<CalendarLevel> GrantLevel = Gen.OneOfConst(CalendarLevel.FreeBusy, CalendarLevel.Read, CalendarLevel.Contribute, CalendarLevel.Edit, CalendarLevel.Manage);
-    public static readonly Gen<CalendarLevel> DefaultLevel = Gen.OneOfConst(CalendarLevel.None, CalendarLevel.FreeBusy, CalendarLevel.Read, CalendarLevel.Contribute, CalendarLevel.Edit, CalendarLevel.Manage);
-    public static readonly Gen<EventLevel> OverrideLevel = Gen.OneOfConst(EventLevel.None, EventLevel.FreeBusy, EventLevel.Read, EventLevel.Edit);
+    public static readonly Gen<CalendarLevel> GrantLevel = Gen.OneOf(CalendarLevel.FreeBusy, CalendarLevel.Read, CalendarLevel.Contribute, CalendarLevel.Edit, CalendarLevel.Manage);
+    public static readonly Gen<CalendarLevel> DefaultLevel = Gen.OneOf(CalendarLevel.None, CalendarLevel.FreeBusy, CalendarLevel.Read, CalendarLevel.Contribute, CalendarLevel.Edit, CalendarLevel.Manage);
+    public static readonly Gen<EventLevel> OverrideLevel = Gen.OneOf(EventLevel.None, EventLevel.FreeBusy, EventLevel.Read, EventLevel.Edit);
 
     /// <summary>Includes <c>manage</c>, which stored overrides never carry: the engine must cap it anyway.</summary>
     public static readonly Gen<EventLevel> AnyOverrideLevel = Gen.Enum<EventLevel>();
 
-    public static readonly Gen<Principal> UserPrincipal = Gen.OneOfConst(Users).Select(Principal.User);
-    public static readonly Gen<Principal> GroupPrincipal = Gen.Select(Gen.OneOfConst(Groups), Role, Principal.Group);
+    public static readonly Gen<Principal> UserPrincipal = Gen.OneOf(Users).Select(Principal.User);
+    public static readonly Gen<Principal> GroupPrincipal = Gen.Select(Gen.OneOf(Groups), Role, Principal.Group);
     public static readonly Gen<Principal> GrantPrincipal = Gen.OneOf(UserPrincipal, GroupPrincipal);
-    public static readonly Gen<Principal> RestrictOnlyPrincipal = Gen.OneOfConst(Principal.Anonymous, Principal.Everyone);
+    public static readonly Gen<Principal> RestrictOnlyPrincipal = Gen.OneOf(Principal.Anonymous, Principal.Everyone);
     public static readonly Gen<Principal> AnyPrincipal = Gen.OneOf(UserPrincipal, GroupPrincipal, RestrictOnlyPrincipal);
 
     public static readonly Gen<CalendarGrant> Grant = Gen.Select(GrantPrincipal, GrantLevel, (p, l) => new CalendarGrant(p, l));
@@ -58,14 +58,14 @@ internal sealed record Scenario(
         });
 
     public static readonly Gen<CalendarAcl> CalendarGen = Gen.Select(
-        Gen.OneOf(UserPrincipal, Gen.OneOfConst(Groups).Select(g => Principal.Group(g))),
+        Gen.OneOf(UserPrincipal, Gen.OneOf(Groups).Select(g => Principal.Group(g))),
         Grant.Array[0, 4],
         Gen.Select(DefaultLevel, DefaultLevel, DefaultLevel, (a, m, v) => new GroupRoleDefaults(a, m, v)),
         Gen.Bool,
         Gen.Bool,
         (owner, grants, defaults, manageOwn, shareExternally) => new CalendarAcl(CalendarId, owner, grants, defaults, manageOwn, shareExternally));
 
-    public static readonly Gen<Guid?> Creator = Gen.OneOf(Gen.OneOfConst(Users).Select(u => (Guid?)u), Gen.Const((Guid?)null));
+    public static readonly Gen<Guid?> Creator = Gen.OneOf(Gen.OneOf(Users).Select(u => (Guid?)u), Gen.Const((Guid?)null));
 
     public static Gen<EventAcl> EventGen(Gen<EventOverride> overrides) => Gen.Select(
         Creator,
@@ -77,7 +77,7 @@ internal sealed record Scenario(
             return exception ? EventAcl.ExceptionOf(series, Guid.CreateVersion7()) : series;
         });
 
-    public static readonly Gen<CalendarLevel> LinkLevel = Gen.OneOfConst(CalendarLevel.FreeBusy, CalendarLevel.Read);
+    public static readonly Gen<CalendarLevel> LinkLevel = Gen.OneOf(CalendarLevel.FreeBusy, CalendarLevel.Read);
 
     public static Gen<Scenario> With(Gen<EventOverride> overrides) => Gen.Select(
         MembershipGen,
