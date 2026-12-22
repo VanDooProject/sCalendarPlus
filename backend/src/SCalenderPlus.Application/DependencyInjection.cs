@@ -94,6 +94,8 @@ public static class DependencyInjection
 
         services.AddScoped<BookingPageService>();
         services.AddScoped<BookingService>();
+        services.AddScoped<RegistrationService>();
+        services.AddScoped<RegistrationSeats>();
         services.AddScoped<RemoteBookings>();
         services.AddScoped<BookingEvents>();
         services.AddScoped<BookingGuestData>();

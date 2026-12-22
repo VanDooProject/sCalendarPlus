@@ -231,14 +231,14 @@ public sealed class BookingFiles(
     {
         var ids = due.Where(f => f.BookingId is not null).Select(f => f.BookingId!.Value).Distinct().ToList();
         var bookings = await db.Bookings.AsNoTracking().Where(b => ids.Contains(b.Id) && b.EventId != null).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var byId = (await events.ForLifecycleAsync([.. bookings.Select(b => b.EventId!.Value)], cancellationToken: cancellationToken).ConfigureAwait(false)).ToDictionary(e => e.Id);
+        var byId = (await events.WithExceptionsForLifecycleAsync([.. bookings.Select(b => b.EventId!.Value).Distinct()], cancellationToken).ConfigureAwait(false)).ToDictionary(e => e.Id);
         var moved = new HashSet<Guid>();
         foreach (var booking in bookings)
         {
-            if (byId.GetValueOrDefault(booking.EventId!.Value) is { IsDeleted: false } ev && ev.EndUtc >= cutoff)
+            if (byId.GetValueOrDefault(booking.EventId!.Value) is { } ev && BookingGuestData.CurrentTime(booking, ev) is { } time && time.End >= cutoff)
             {
                 await db.Bookings.Where(b => b.Id == booking.Id)
-                    .ExecuteUpdateAsync(s => s.SetProperty(b => b.StartUtc, ev.StartUtc).SetProperty(b => b.EndUtc, ev.EndUtc), cancellationToken).ConfigureAwait(false);
+                    .ExecuteUpdateAsync(s => s.SetProperty(b => b.StartUtc, time.Start).SetProperty(b => b.EndUtc, time.End), cancellationToken).ConfigureAwait(false);
                 moved.Add(booking.Id);
             }
         }

@@ -49,6 +49,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Booking> Bookings => Set<Booking>();
 
+    public DbSet<BookingPageEvent> BookingPageEvents => Set<BookingPageEvent>();
+
     public DbSet<BookingFile> BookingFiles => Set<BookingFile>();
     public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
 

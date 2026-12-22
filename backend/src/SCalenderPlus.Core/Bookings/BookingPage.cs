@@ -3,6 +3,30 @@ using NodaTime;
 
 namespace SCalenderPlus.Core.Bookings;
 
+/// <summary>What guests do on a page (stored as <c>smallint</c>).</summary>
+public enum BookingPageKind : short
+{
+    /// <summary>They pick a free time; every booking creates its own event.</summary>
+    Appointment = 0,
+
+    /// <summary>They register for events that exist already (<see cref="BookingPageEvent"/>), e.g. workshops.</summary>
+    Event = 1,
+}
+
+/// <summary>State of a registration for an event (stored as <c>smallint</c>); appointments are always confirmed.</summary>
+public enum BookingStatus : short
+{
+    Confirmed = 0,
+
+    /// <summary>Waits for the host's decision.</summary>
+    Pending = 1,
+
+    /// <summary>The date was full; moves up when a place becomes free.</summary>
+    Waitlisted = 2,
+
+    Declined = 3,
+}
+
 /// <summary>
 /// A public appointment page (<c>booking_pages</c>, docs/architecture/booking.md): anyone with the link picks a free
 /// slot and fills in <see cref="Form"/>; the appointment becomes an event of <see cref="CalendarId"/>. Slots come
@@ -34,10 +58,28 @@ public sealed partial class BookingPage
     /// <summary>Abuse limit, not a plan limit.</summary>
     public const int MaxPagesPerCalendar = 50;
 
+    /// <summary>Upper bound of <see cref="MaxAttendees"/>.</summary>
+    public const int AttendeesLimit = 10_000;
+
+    /// <summary>Abuse limit; a series counts once.</summary>
+    public const int MaxEventsPerPage = 200;
+
     public Guid Id { get; set; }
 
     /// <summary>The calendar that receives the appointments (and always counts as busy).</summary>
     public Guid CalendarId { get; set; }
+
+    /// <summary>Set on creation, never changed. <see cref="BookingPageKind.Event"/> pages don't use hours, durations, buffers and busy calendars.</summary>
+    public BookingPageKind Kind { get; set; }
+
+    /// <summary>Event pages: the host decides about every registration.</summary>
+    public bool RequiresApproval { get; set; }
+
+    /// <summary>Event pages: confirmed guests per date unless <see cref="BookingPageEvent.MaxAttendees"/> says otherwise; null = unlimited.</summary>
+    public int? MaxAttendees { get; set; }
+
+    /// <summary>Event pages: full dates take guests on a waiting list.</summary>
+    public bool Waitlist { get; set; }
 
     /// <summary>The public address <c>/book/{slug}</c>, unique on the instance.</summary>
     public string Slug { get; set; } = string.Empty;
@@ -160,6 +202,23 @@ public sealed class BookingBusyCalendar
     public Guid AddedBy { get; set; }
 }
 
+/// <summary>
+/// An event guests register for on a page of kind <see cref="BookingPageKind.Event"/> (<c>booking_page_events</c>);
+/// an event belongs to at most one page. Every occurrence of a series is a date of its own. Only events of the
+/// page's calendar can be booked; one that was moved away or became an all-day event is closed.
+/// </summary>
+public sealed class BookingPageEvent
+{
+    public Guid PageId { get; set; }
+
+    public Guid EventId { get; set; }
+
+    /// <summary>Instead of the page's <see cref="BookingPage.MaxAttendees"/>.</summary>
+    public int? MaxAttendees { get; set; }
+
+    public Instant CreatedAt { get; set; }
+}
+
 /// <summary>Who cancelled an appointment (stored as <c>smallint</c>).</summary>
 public enum BookingCancelledBy : short
 {
@@ -168,7 +227,7 @@ public enum BookingCancelledBy : short
 }
 
 /// <summary>
-/// An appointment (<c>bookings</c>): the guest's answers plus the event it created. The event is authoritative for
+/// An appointment (<c>bookings</c>), or with <see cref="Registration"/> a guest of an event that many share. An appointment: the guest's answers plus the event it created. The event is authoritative for
 /// time and existence: moving it moves the appointment, deleting it cancels the appointment. Remote-only appointments
 /// (<see cref="IsRemote"/>) have no event here, and neither <see cref="Name"/>, <see cref="Email"/> nor
 /// <see cref="Answers"/>: those are only in the event of the remote calendar.
@@ -179,6 +238,7 @@ public sealed class Booking
     public const int EmailMaxLength = 254;
     public const int LocaleMaxLength = 10;
     public const int ClientIpMaxLength = 50;
+    public const int HostMessageMaxLength = 1000;
 
     public Guid Id { get; set; }
 
@@ -186,6 +246,20 @@ public sealed class Booking
 
     /// <summary>Null once the event is gone for good.</summary>
     public Guid? EventId { get; set; }
+
+    /// <summary>
+    /// A registration for an event of the host: the event is shared by all its guests and holds nothing about them,
+    /// so cancelling or deleting the registration leaves it alone.
+    /// </summary>
+    public bool Registration { get; set; }
+
+    /// <summary>Registrations for a series: the occurrence (<c>EventExceptionEntry.RecurrenceId</c>).</summary>
+    public LocalDateTime? RecurrenceId { get; set; }
+
+    public BookingStatus Status { get; set; }
+
+    /// <summary>What the host wrote with the last decision; shown to the guest.</summary>
+    public string? HostMessage { get; set; }
 
     /// <summary>The remote calendar; null for appointments stored here, and once it was disconnected.</summary>
     public Guid? RemoteLinkId { get; set; }

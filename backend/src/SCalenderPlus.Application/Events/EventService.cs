@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NodaTime.Text;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Persistence;
@@ -141,6 +142,7 @@ public sealed class EventService(
         var view = await RequireAsync(actorId, eventId, EventAction.Edit, precondition, cancellationToken).ConfigureAwait(false);
         var ev = view.Event;
         var before = EventAudit.State(ev);
+        var first = RegistrationDates.FirstOf(ev);
         var outcome = Apply(ev, changes, view.Calendar.DefaultTimeZone);
         var after = EventAudit.State(ev);
         if (after == before)
@@ -155,6 +157,7 @@ public sealed class EventService(
 
         ev.UpdatedAt = clock.Now();
         writer.Changed(ev);
+        await RegistrationDates.FollowAsync(db, ev, first, cancellationToken).ConfigureAwait(false);
         audit.Record(EventAuditActions.Updated, EventAuditActions.ResourceType, ev.Id.ToString(), before, after, await SubjectAsync(view.Calendar, cancellationToken).ConfigureAwait(false));
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         return new EventResult(

@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Errors;
@@ -123,6 +124,7 @@ public sealed class EventIcsService(
         var now = clock.Now();
         var before = EventAudit.State(ev);
         var beforeExceptions = Exceptions(ev);
+        var first = RegistrationDates.FirstOf(ev);
         Overwrite(ev, source.Event, now);
         var after = EventAudit.State(ev);
         var changed = after != before || Exceptions(ev) != beforeExceptions;
@@ -137,6 +139,7 @@ public sealed class EventIcsService(
         {
             ev.Sequence++;
             ev.UpdatedAt = now;
+            await RegistrationDates.FollowAsync(db, ev, first, cancellationToken).ConfigureAwait(false);
             var subject = await CalendarAudit.BillingSubjectAsync(db, view.Calendar, cancellationToken).ConfigureAwait(false);
             audit.Record(EventAuditActions.Updated, EventAuditActions.ResourceType, ev.Id.ToString(), before, after, subject);
         }

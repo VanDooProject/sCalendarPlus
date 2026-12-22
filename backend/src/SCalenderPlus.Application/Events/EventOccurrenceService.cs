@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NodaTime.Text;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Persistence;
@@ -228,6 +229,7 @@ public sealed class EventOccurrenceService(
             writer.Changed(series);
 
             var outcome = events.Apply(created, changes, view.Calendar.DefaultTimeZone);
+            await RegistrationDates.SplitAsync(db, series, created, key, ct).ConfigureAwait(false);
             await CopyOverridesAsync(series, created, ct).ConfigureAwait(false);
 
             var subject = await CalendarAudit.BillingSubjectAsync(db, view.Calendar, ct).ConfigureAwait(false);

@@ -29,6 +29,8 @@ namespace SCalenderPlus.Application.Bookings;
 /// <param name="Translations">The page's texts in other locales.</param>
 /// <param name="GuestDataDays">Null: the instance's default.</param>
 /// <param name="RemoteOnly">Store appointments only in the remote calendar <paramref name="RemoteLinkId"/>.</param>
+/// <param name="Kind">Counts on create only.</param>
+/// <param name="RequiresApproval">Event pages, like <paramref name="MaxAttendees"/> and <paramref name="Waitlist"/>.</param>
 public sealed record BookingPageSettings(
     string Title,
     string TimeZone,
@@ -56,7 +58,11 @@ public sealed record BookingPageSettings(
     string? Controller = null,
     string? PrivacyUrl = null,
     bool RemoteOnly = false,
-    Guid? RemoteLinkId = null);
+    Guid? RemoteLinkId = null,
+    BookingPageKind Kind = BookingPageKind.Appointment,
+    bool RequiresApproval = false,
+    int? MaxAttendees = null,
+    bool Waitlist = false);
 
 /// <param name="Files">What fields for files take; null when the instance has no file storage.</param>
 public sealed record BookingPageView(BookingPage Page, IReadOnlyList<Guid> BusyCalendarIds, BookingFileOptions? Files);
@@ -73,6 +79,7 @@ public sealed class BookingPageService(
     BookingEvents bookingEvents,
     IOptions<BookingPrivacyOptions> privacy,
     BookingFiles files,
+    RegistrationSeats seats,
     IEntitlementService entitlements,
     IAuditLog audit,
     IClock clock)
@@ -102,10 +109,10 @@ public sealed class BookingPageService(
         RequireNotFrozen(calendar);
 
         var now = clock.Now();
-        var page = new BookingPage { Id = Guid.CreateVersion7(), CalendarId = calendarId, CreatedBy = actorId, CreatedAt = now, UpdatedAt = now };
+        var page = new BookingPage { Id = Guid.CreateVersion7(), Kind = settings.Kind, CalendarId = calendarId, CreatedBy = actorId, CreatedAt = now, UpdatedAt = now };
         Apply(page, settings with { Slug = settings.Slug ?? SuggestSlug(settings.Title), GuestDataDays = settings.GuestDataDays ?? privacy.Value.GuestDataDays });
         await ApplyStorageAsync(actorId, page, settings, cancellationToken).ConfigureAwait(false);
-        var busy = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], [], cancellationToken).ConfigureAwait(false);
+        var busy = await BusyCalendarsAsync(actorId, page, page.Kind == BookingPageKind.Event ? [] : settings.BusyCalendarIds ?? [], [], cancellationToken).ConfigureAwait(false);
 
         await db.InTransactionAsync(async ct =>
         {
@@ -144,13 +151,19 @@ public sealed class BookingPageService(
             await ApplyStorageAsync(actorId, page, settings, ct).ConfigureAwait(false);
             RequireFiles(page, formBefore);
             await RequirePlanAsync(calendar, page, formBefore, remoteBefore, ct).ConfigureAwait(false);
-            var updated = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], busy, ct).ConfigureAwait(false);
+            var updated = await BusyCalendarsAsync(actorId, page, page.Kind == BookingPageKind.Event ? [] : settings.BusyCalendarIds ?? [], busy, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
             db.BookingBusyCalendars.RemoveRange(busy.Except(updated));
             db.BookingBusyCalendars.AddRange(updated.Except(busy));
             page.UpdatedAt = clock.Now();
             await RecordAsync(BookingAuditActions.PageUpdated, calendar, page.Id, before, State(page, updated), ct).ConfigureAwait(false);
             await SaveAsync(ct).ConfigureAwait(false);
+            if (page.Kind == BookingPageKind.Event)
+            {
+                // More places, or no approval any more.
+                await seats.PromoteAsync(page, await db.BookingPageEvents.Where(e => e.PageId == page.Id).Select(e => e.EventId).ToListAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+            }
+
             return View(page, updated);
         }, cancellationToken);
     }
@@ -160,7 +173,7 @@ public sealed class BookingPageService(
     {
         var (page, busy, calendar) = await LoadAsync(actorId, pageId, forUpdate: true, cancellationToken).ConfigureAwait(false);
         precondition?.Invoke(View(page, busy));
-        var bookings = await db.Bookings.AsNoTracking().Where(b => b.PageId == pageId && b.EventId != null).ToDictionaryAsync(b => b.EventId!.Value, cancellationToken).ConfigureAwait(false);
+        var bookings = await db.Bookings.AsNoTracking().Where(b => b.PageId == pageId && b.EventId != null && !b.Registration).ToDictionaryAsync(b => b.EventId!.Value, cancellationToken).ConfigureAwait(false);
         foreach (var ev in await events.WithExceptionsForLifecycleAsync(bookings.Keys, cancellationToken).ConfigureAwait(false))
         {
             bookingEvents.RemoveGuest(ev, bookings[ev.Id]);
@@ -338,6 +351,10 @@ public sealed class BookingPageService(
         page.PrivacyUrl,
         page.RemoteOnly,
         page.RemoteLinkId,
+        Kind = page.Kind.ToString(),
+        page.RequiresApproval,
+        page.MaxAttendees,
+        page.Waitlist,
         Fields = page.Form.Fields.Select(f => $"{f.Key}:{BookingFieldTypes.Format(f.Type)}").ToList(),
         BusyCalendars = busy.Select(b => b.CalendarId).ToList(),
     };
@@ -369,6 +386,19 @@ public sealed class BookingPageService(
 
     private static void Apply(BookingPage page, BookingPageSettings s)
     {
+        if (page.Kind == BookingPageKind.Event)
+        {
+            // The events have the times; what only makes sense for free times gets neutral values.
+            s = s with { DurationMinutes = 60, SlotIntervalMinutes = null, BufferBeforeMinutes = 0, BufferAfterMinutes = 0, MaxPerDay = null, Hours = BookingHours.Empty, BusyCalendarIds = [], DetailsInEvent = false };
+            if (s.RemoteOnly)
+            {
+                throw Validation.Failed("remoteOnly", "Registrations for events are always stored here.");
+            }
+        }
+
+        page.RequiresApproval = page.Kind == BookingPageKind.Event && s.RequiresApproval;
+        page.MaxAttendees = page.Kind == BookingPageKind.Event && s.MaxAttendees is { } attendees ? InRange(attendees, 1, BookingPage.AttendeesLimit, "maxAttendees") : null;
+        page.Waitlist = page.Kind == BookingPageKind.Event && s.Waitlist;
         page.Title = EventService.Optional(s.Title ?? string.Empty, BookingPage.TitleMaxLength, "title") ?? throw Validation.Failed("title", "Give the page a title.");
         page.Description = EventService.Optional(s.Description ?? string.Empty, BookingPage.DescriptionMaxLength, "description");
         page.Location = EventService.Optional(s.Location ?? string.Empty, BookingPage.LocationMaxLength, "location");
