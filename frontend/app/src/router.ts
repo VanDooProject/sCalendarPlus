@@ -108,6 +108,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
             path: 'settings',
             component: () => import('./layouts/SettingsLayout.vue'),
             children: [
+              {
+                path: 'webhooks',
+                name: 'settings-webhooks',
+                component: () => import('./views/settings/WebhooksView.vue'),
+                meta: { title: 'webhooks.title' },
+              },
               { path: '', name: 'settings', redirect: { name: 'settings-profile' } },
               {
                 path: 'profile',

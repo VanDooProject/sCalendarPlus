@@ -6,6 +6,7 @@ using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Webhooks;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -46,6 +47,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<FeedToken> FeedTokens => Set<FeedToken>();
 
     public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
+
+    public DbSet<Webhook> Webhooks => Set<Webhook>();
+
+    public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {

@@ -55,7 +55,7 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | SSO (OIDC/SAML, later) | ✗ | ✗ | ✓ | |
 | Support | community | email, 2 business days | email, 1 business day | |
 
-All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes) (calendars and overrides are wired when they land in M2). A DB table `plan_limits` may replace the configuration with billing.
+All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, ICS subscriptions with their minimum interval (`IcsSubscriptions`, `MinIcsSyncMinutes`; self-host: unlimited, 15 minutes), webhooks (calendars and overrides are wired when they land in M2). A DB table `plan_limits` may replace the configuration with billing.
 
 ## Upgrade triggers (where the paywall appears)
 
@@ -79,7 +79,7 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 | Overrides over limit (count or entries/event) | Existing overrides remain **enforced and editable only to remove**; no new overrides. |
 | Members / editors over limit | Existing stay; no new invites or editor grants. |
 | Import sources | Over-limit sources paused; schedule clamped to plan minimum; auto-publish → review. |
-| Share links, API tokens, webhooks over limit | Existing share links keep working (revoking is the owner's choice); newest over-limit API tokens and all webhooks (Free) disabled, not deleted. |
+| Share links, API tokens, webhooks over limit | Existing share links keep working (revoking is the owner's choice); newest over-limit API tokens and webhooks (Free: all) are not used, but not deleted. |
 | Custom feed labels / CalDAV write | Revert to default labels / read-only. |
 | Audit/history | Retention job trims to new retention after 30-day grace. |
 | Payment failed | Stripe dunning (3 retries over 14 days) → then downgrade as above. |

@@ -7,6 +7,7 @@ import { feedHandlers } from './feeds'
 import { groupHandlers } from './groups'
 import { importHandlers } from './imports'
 import { subscriptionHandlers } from './subscriptions'
+import { webhookHandlers } from './webhooks'
 import { overrideHandlers } from './overrides'
 
 export {
@@ -46,6 +47,7 @@ export {
 } from './feeds'
 export { mockIcsReport, mockImports, resetMockImports } from './imports'
 export { mockSubscription, mockSubscriptions, resetMockSubscriptions } from './subscriptions'
+export { mockWebhookId, mockWebhooks, resetMockWebhooks } from './webhooks'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
   mockGroup,
@@ -86,4 +88,5 @@ export const handlers = [
 
   ...importHandlers(http),
   ...subscriptionHandlers(http),
+  ...webhookHandlers(http),
 ]

@@ -157,7 +157,8 @@ Queue mechanics (`Application/Jobs`, `Infrastructure/Jobs`, data-model.md §8): 
 | `ics.sync` | interval per ICS subscription, queued by the worker's minute tick | Conditional GET. |
 | `reminder.dispatch` | every minute: due reminders | Email + web push. |
 | `email.send` | enqueued (`IEmailOutbox`) | Retries with backoff (8 attempts); invalid/rejected recipient → dead letter. |
-| `webhook.deliver` | enqueued on change | HMAC-signed, exponential backoff up to 24 h, auto-disable after 50 consecutive failures. |
+| `webhook.fan_out` | enqueued in the transaction of a change, if a webhook watches the calendar | Creates the deliveries its owner may see. |
+| `webhook.deliver` | after `webhook.fan_out`; every 15 s for webhooks with waiting messages | One job per webhook. HMAC-signed, retries for 24 h, auto-disable after 50 consecutive failures. |
 | `digest.build` | daily 06:00 per user TZ bucket | |
 | `retention.trim` | daily | Audit/history per plan retention; expired tokens/invites. |
 | `tzdb.recompute` | on deploy when tzdb version changes | Recompute UTC instants of future events. |

@@ -325,6 +325,15 @@ backend/openapi/v1.json
 
 ## 7. Webhooks (v1)
 
-- Events: `event.created|updated|deleted`, `calendar.updated`, `import.run.completed`, `import.review.pending`.
-- Payload: `{ "id", "type", "occurredAt", "data": { … resource as seen by the webhook owner … } }` — permissions are evaluated **as the webhook owner**, so webhooks never leak more than the owner could read.
-- Signature header `Scal-Signature: t=<unix>,v1=<hex hmac-sha256(secret, t + "." + body)>`; 5-minute tolerance; retries with exponential backoff for 24 h; delivery log visible.
+Implemented in `Application/Webhooks`; the receiver's side (headers, signature, samples) is in [webhooks.md](../development/webhooks.md).
+
+- A webhook belongs to a user, who alone can see it (`404` for others). It watches 1 to 50 calendars the user can see. Events shared from other calendars ("Shared with me") are not covered.
+- `GET /webhooks` → `{ items, max }`. `POST /webhooks { url, name?, calendarIds, events }` → `201 { webhook, secret }`; the secret is shown only here. `PATCH /webhooks/{id} { name?, url?, calendarIds?, events?, enabled? }` (no `If-Match`, last write wins), `DELETE /webhooks/{id}`. All writes except `DELETE` need a verified email.
+- `GET /webhooks/{id}/deliveries` → the latest 100 of the past 30 days: `type`, `status` (`pending`, `succeeded`, `failed`), `attempts`, `responseCode`, `error`. The content of messages is not stored. `POST /webhooks/{id}/test` → `202`, queues a `ping`.
+- `url`: https, default port, public address (checked when connecting, no redirects). `Outbound__AllowPrivateNetworks=true` lifts this for self-hosted instances.
+- Types: `event.created`, `event.updated`, `event.deleted`, `calendar.updated`. `import.run.completed` and `import.review.pending` follow with LLM import.
+- Body: `{ "id", "type", "occurredAt", "data": { … } }`. **Permissions are evaluated as the webhook's owner**, when a change is queued and again for each attempt. Below `read` an event has its times only. An event the owner cannot see is not reported, not even its id; if they were told of it before, they get `event.deleted`.
+- A change of access alone (membership, grants, role defaults) sends nothing; a change of an event's own permissions does.
+- Delivery: at least once, in no guaranteed order. Any status but 2xx within 10 seconds is a failure. The webhook then pauses for a minute, doubling up to an hour, and a message is given up after 24 hours. After 50 failures in a row the webhook is switched off (`disabledByFailures`); its owner switches it on again.
+- Plan limit `webhooks`: Free none, Pro 5, Team 50 (`402 plan_limit_reached`). After a downgrade the oldest ones up to the limit keep working, the others are `overLimit`.
+- Audit: `webhook.created|updated|deleted|disabled` (with the host only).

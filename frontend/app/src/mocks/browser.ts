@@ -8,6 +8,7 @@ import {
   resetMockGroups,
   resetMockImports,
   resetMockSubscriptions,
+  resetMockWebhooks,
 } from '@scalenderplus/api-client/mocks'
 import type { AppConfig } from '@/config'
 
@@ -38,5 +39,6 @@ export async function startMockWorker() {
   resetMockFeeds()
   resetMockImports()
   resetMockSubscriptions()
+  resetMockWebhooks()
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true })
 }

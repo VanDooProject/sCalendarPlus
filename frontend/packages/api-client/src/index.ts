@@ -88,3 +88,9 @@ export type IcsUploadResponse = components['schemas']['IcsUploadResponse']
 
 /** One event of an uploaded file and what the upload does with it (`action`: create, duplicate, skip). */
 export type IcsUploadItem = components['schemas']['IcsUploadItem']
+
+/** A webhook of the user (`GET /api/v1/webhooks`); never contains the signing secret. */
+export type WebhookResponse = components['schemas']['WebhookResponse']
+
+/** An entry of a webhook's delivery log (`GET /api/v1/webhooks/{id}/deliveries`). */
+export type WebhookDeliveryResponse = components['schemas']['WebhookDeliveryResponse']

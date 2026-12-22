@@ -9,6 +9,7 @@ using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Users;
+using SCalenderPlus.Application.Webhooks;
 using SCalenderPlus.Infrastructure.Auditing;
 using SCalenderPlus.Infrastructure.Email;
 using SCalenderPlus.Infrastructure.Identity;
@@ -16,6 +17,7 @@ using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.Infrastructure.Net;
 using SCalenderPlus.Infrastructure.Persistence;
 using SCalenderPlus.Infrastructure.Security;
+using SCalenderPlus.Infrastructure.Webhooks;
 
 namespace SCalenderPlus.Infrastructure;
 
@@ -31,6 +33,8 @@ public static class DependencyInjection
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddSingleton<ICalendarFetcher, CalendarFetcher>();
+        services.AddSingleton<IWebhookSender, WebhookSender>();
+        services.AddSingleton<IWebhookSecretProtector, WebhookSecretProtector>();
         services.TryAddScoped<IActorContext, SystemActorContext>(); // the api registers the HTTP request's actor
 
         return services;
@@ -87,7 +91,8 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddDbContext<AppDbContext>((sp, options) =>
-            options.UseAppDatabase(sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
+            options.UseAppDatabase(sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString)
+                .AddInterceptors(new WebhookOutbox(sp.GetService<IClock>() ?? SystemClock.Instance)));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<DatabaseMigrator>();
 

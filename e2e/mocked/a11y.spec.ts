@@ -27,6 +27,7 @@ const signedInPages = [
   ['profile', '/settings/profile', 'Settings'],
   ['security', '/settings/security', 'Settings'],
   ['calendar feeds', '/settings/feeds', 'Settings'],
+  ['webhooks', '/settings/webhooks', 'Settings'],
   ['group members', `/groups/${groups.lions}/members`, 'FC Lions'],
   ['group invites', `/groups/${groups.lions}/invites`, 'FC Lions'],
   ['group settings', `/groups/${groups.lions}/settings`, 'FC Lions'],

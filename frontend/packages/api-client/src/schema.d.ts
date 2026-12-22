@@ -939,6 +939,91 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/webhooks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Your webhooks
+     * @description Ordered by creation. The signing secret is never returned again.
+     */
+    get: operations['ListWebhooks']
+    put?: never
+    /**
+     * Add a webhook
+     * @description Returns the signing secret once. calendarIds: 1 to 50 calendars you can see; events: event.created, event.updated, event.deleted, calendar.updated. url: https, default port, public host. Counts against webhooks of your plan (402 plan_limit_reached). Needs a verified email.
+     */
+    post: operations['CreateWebhook']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/webhooks/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Remove a webhook and its delivery log */
+    delete: operations['DeleteWebhook']
+    options?: never
+    head?: never
+    /**
+     * Change a webhook or switch it on or off (JSON Merge Patch)
+     * @description Absent or null members stay unchanged. enabled: false drops what waits to be sent; enabled: true also resets the failures.
+     */
+    patch: operations['UpdateWebhook']
+    trace?: never
+  }
+  '/api/v1/webhooks/{id}/deliveries': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The latest 100 deliveries, newest first
+     * @description Kept for 30 days. Pending ones are retried for 24 hours.
+     */
+    get: operations['ListWebhookDeliveries']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/webhooks/{id}/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a ping
+     * @description Queues a message of type ping and answers 202 with its log entry; look at the deliveries for the result. Switched off or over the plan's limit: 409 conflict.
+     */
+    post: operations['TestWebhook']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/feed-tokens': {
     parameters: {
       query?: never
@@ -1142,6 +1227,10 @@ export interface components {
       creatorsManageOwnEvents?: null | boolean
       creatorsMayShareExternally?: null | boolean
     }
+    CreatedWebhookResponse: {
+      webhook: components['schemas']['WebhookResponse']
+      secret: string
+    }
     CreateEventRequest: {
       /** Format: uuid */
       calendarId: null | string
@@ -1198,6 +1287,12 @@ export interface components {
       label?: null | string
       /** Format: int32 */
       expiresInDays?: null | number
+    }
+    CreateWebhookRequest: {
+      name?: null | string
+      url: string
+      calendarIds: string[]
+      events: string[]
     }
     EnableTwoFactorRequest: {
       code: string
@@ -1817,6 +1912,57 @@ export interface components {
       locale?: null | string
       timeZone?: null | string
       weekStart?: null | string
+    }
+    UpdateWebhookRequest: {
+      name?: null | string
+      url?: null | string
+      calendarIds?: null | string[]
+      events?: null | string[]
+      enabled?: null | boolean
+    }
+    WebhookDeliveryListResponse: {
+      items: components['schemas']['WebhookDeliveryResponse'][]
+    }
+    WebhookDeliveryResponse: {
+      /** Format: uuid */
+      id: string
+      type: string
+      /** Format: uuid */
+      calendarId: null | string
+      /** Format: uuid */
+      eventId: null | string
+      status: string
+      /** Format: int32 */
+      attempts: number
+      /** Format: int32 */
+      responseCode: null | number
+      error: null | string
+      /** Format: date-time */
+      occurredAt: string
+      /** Format: date-time */
+      lastAttemptAt: null | string
+    }
+    WebhookListResponse: {
+      items: components['schemas']['WebhookResponse'][]
+      /** Format: int32 */
+      max: null | number
+    }
+    WebhookResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      url: string
+      calendarIds: string[]
+      events: string[]
+      enabled: boolean
+      disabledByFailures: boolean
+      overLimit: boolean
+      /** Format: int32 */
+      failureCount: number
+      /** Format: date-time */
+      nextAttemptAt: null | string
+      /** Format: date-time */
+      createdAt: string
     }
   }
   responses: never
@@ -4004,6 +4150,195 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['AccessExplanationResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListWebhooks: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebhookListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateWebhook: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateWebhookRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatedWebhookResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteWebhook: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateWebhook: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['UpdateWebhookRequest']
+        'application/json': components['schemas']['UpdateWebhookRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebhookResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListWebhookDeliveries: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebhookDeliveryListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  TestWebhook: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebhookDeliveryResponse']
         }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */

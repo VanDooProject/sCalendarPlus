@@ -1136,5 +1136,70 @@
         "rate": "Sehr häufig abgerufene Links werden gebremst; einmal alle 15 Minuten genügt."
       }
     }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "description": "Benachrichtige einen anderen Server, wenn sich in deinen Kalendern etwas ändert. Er erhält nur, was du selbst sehen kannst.",
+    "add": "Webhook hinzufügen",
+    "addTitle": "Webhook hinzufügen",
+    "editTitle": "Webhook bearbeiten",
+    "editOf": "{name} bearbeiten",
+    "saved": "Webhook gespeichert.",
+    "none": "Du hast keine Webhooks.",
+    "notInPlan": "Dein Tarif enthält keine Webhooks.",
+    "url": "Adresse",
+    "urlHint": "Die https://-Adresse, die die Nachrichten empfängt.",
+    "urlInvalid": "Gib eine https://-Adresse ohne Benutzername und Passwort ein.",
+    "name": "Name",
+    "nameHint": "Leer lassen, um den Namen des Servers zu verwenden.",
+    "calendars": "Kalender",
+    "calendarsRequired": "Wähle mindestens einen Kalender.",
+    "events": "Nachricht senden bei",
+    "eventsRequired": "Wähle mindestens eine Art von Nachricht.",
+    "gone": "{n} Kalender, den du nicht siehst | {n} Kalender, die du nicht siehst",
+    "types": {
+      "event_created": "Termin erstellt",
+      "event_updated": "Termin geändert",
+      "event_deleted": "Termin gelöscht",
+      "calendar_updated": "Kalendereinstellungen geändert",
+      "ping": "Testnachricht"
+    },
+    "off": "Pausiert",
+    "overLimit": "Nicht aktiv: Dein Tarif erlaubt weniger Webhooks. Entferne ältere oder wechsle den Tarif.",
+    "disabledByFailures": "Abgeschaltet, weil der Server dauerhaft Fehler gemeldet hat. Setze ihn fort, sobald der Server wieder funktioniert.",
+    "failing": "Die letzte Nachricht ist fehlgeschlagen. Nächster Versuch: {when}",
+    "pause": "Pausieren",
+    "pauseOf": "{name} pausieren",
+    "resume": "Fortsetzen",
+    "resumeOf": "{name} fortsetzen",
+    "remove": "Entfernen",
+    "removeOf": "{name} entfernen",
+    "removeTitle": "„{name}“ entfernen?",
+    "removeText": "Es werden keine Nachrichten mehr gesendet, und das Zustellprotokoll wird gelöscht.",
+    "removed": "Webhook entfernt.",
+    "secretTitle": "Signaturschlüssel kopieren",
+    "secretText": "Damit prüft dein Server, dass Nachrichten von dieser App stammen. Er wird nur dieses eine Mal angezeigt.",
+    "secretDone": "Ich habe ihn gespeichert",
+    "log": "Zustellungen",
+    "logOf": "Zustellungen von {name}",
+    "logTitle": "Zustellungen von „{name}“",
+    "logText": "Die letzten 100 Nachrichten der vergangenen 30 Tage. Fehlgeschlagene werden bis zu 24 Stunden lang erneut gesendet.",
+    "logEmpty": "Es wurde noch nichts gesendet.",
+    "attempts": "noch kein Versuch | {n} Versuch | {n} Versuche",
+    "test": "Testnachricht senden",
+    "status": {
+      "pending": "Wartet",
+      "succeeded": "Zugestellt",
+      "failed": "Nicht zugestellt"
+    },
+    "reasons": {
+      "unreachable": "der Server ist nicht erreichbar",
+      "timeout": "der Server hat zu lange gebraucht",
+      "blocked_address": "dieser Server ist nicht öffentlich erreichbar",
+      "http_error": "der Server hat mit einem Fehler geantwortet",
+      "disabled": "der Webhook wurde abgeschaltet",
+      "secret_unreadable": "der Signaturschlüssel ist verloren, füge den Webhook neu hinzu"
+    },
+    "edit": "Bearbeiten"
   }
 }

@@ -13,6 +13,7 @@ using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Import;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Subscriptions;
+using SCalenderPlus.Application.Webhooks;
 
 namespace SCalenderPlus.Application;
 
@@ -78,6 +79,12 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddScoped<IcsSubscriptionService>();
         services.AddScoped<IcsSyncService>();
+        services.AddOptions<WebhookOptions>()
+            .Bind(configuration.GetSection(WebhookOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<WebhookService>();
+        services.AddScoped<WebhookDispatcher>();
         services.AddScoped<IGroupMembershipObserver>(sp => sp.GetRequiredService<EventShareRevocation>());
 
         services.AddOptions<FeedOptions>()
@@ -100,6 +107,8 @@ public static class DependencyInjection
     {
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
+        services.AddScoped<IJobHandler, WebhookFanOutJobHandler>();
+        services.AddScoped<IJobHandler, WebhookDeliverJobHandler>();
 
         return services;
     }

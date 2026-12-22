@@ -209,8 +209,8 @@ FK `event_id → events` (cascade; events are soft-deleted, their overrides stay
 
 - `feed_tokens` (built, M4): `id, user_id FK → users (cascade), scope smallint (0 calendar, 1 aggregate, 2 shared_with_me), calendar_id null FK → calendars (cascade; set exactly for scope calendar, CHECK ck_feed_tokens_scope), name ≤ 100 null, token_hash bytea unique, label_mode smallint (0 prefix_emoji, 1 prefix_emoji_both, 2 suffix_text, 3 description_only, 4 none), include_past_days int (0–365, default 90, CHECK), needs_new_link bool (secret replaced unseen by a password reset), last_used_at null (written at most every 15 minutes), rotated_at null, revoked_at null, created_at, updated_at` — indexes `(user_id)`, `(calendar_id)`. No row version: polls write `last_used_at`, settings changes are last-write-wins behind the representation's `If-Match`. Later: `label_texts jsonb` (Pro custom texts), `include_reminders bool` (with reminders).
 - `api_tokens`: `id, user_id, name, token_prefix (first 8 chars, for display), token_hash bytea unique, scopes text[], expires_at, last_used_at, revoked_at`.
-- `webhooks`: `id, owner_subject, calendar_ids uuid[], url, secret (encrypted), events text[], disabled_at, failure_count`.
-- `webhook_deliveries`: `id, webhook_id, payload jsonb, status, attempts, next_attempt_at, response_code` (trimmed 30 days).
+- `webhooks` (implemented): `id, owner_id (cascade), name, url, calendar_ids uuid[] (GIN; no FK), events text[], protected_secret (encrypted), disabled_at, disabled_by_failures, failure_count, next_attempt_at, created_at, updated_at`.
+- `webhook_deliveries` (implemented): `id, webhook_id (cascade), type, calendar_id, event_id, occurred_at, status, attempts, last_attempt_at, response_code, error, created_at` (trimmed after 30 days). No payload: the body is built for each attempt.
 
 Tokens are 32 random bytes (base64url) and stored only as SHA-256 hashes; lookup by hash. Shown once at creation.
 

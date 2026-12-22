@@ -3,6 +3,7 @@ using SCalenderPlus.Api.Calendars;
 using SCalenderPlus.Api.Events;
 using SCalenderPlus.Api.Feeds;
 using SCalenderPlus.Api.Groups;
+using SCalenderPlus.Api.Webhooks;
 
 namespace SCalenderPlus.Api.Hosting;
 
@@ -26,6 +27,7 @@ internal static class ApiV1
         group.MapInviteEndpoints();
         group.MapCalendarEndpoints();
         group.MapEventEndpoints();
+        group.MapWebhookEndpoints();
         group.MapFeedTokenEndpoints();
 
         return group;

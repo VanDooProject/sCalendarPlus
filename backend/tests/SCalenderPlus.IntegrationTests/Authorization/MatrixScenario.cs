@@ -11,6 +11,7 @@ using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Subscriptions;
+using SCalenderPlus.Application.Webhooks;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
@@ -165,6 +166,11 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         {
             await SeedIcsSubscriptionAsync(name, "lions");
         }
+
+        foreach (var name in new[] { "lions", "lions-removed" })
+        {
+            await SeedWebhookAsync(name, "lions");
+        }
     }
 
     /// <summary>An aggregate feed link of <paramref name="actor"/>: resources <c>feed-token:{name}</c> and <c>feed-secret:{name}</c>.</summary>
@@ -187,6 +193,16 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         Set("share-secret:" + name, issued.Secret);
     }
 
+
+    /// <summary>A webhook of the group member on the calendar: resource <c>webhook:{name}</c>.</summary>
+    private async Task SeedWebhookAsync(string name, string calendar)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var (view, _) = await scope.ServiceProvider.GetRequiredService<WebhookService>().CreateAsync(
+            Guid.Parse(Get("user:" + Actors.GroupMember.Name)),
+            new WebhookInput(name, "https://example.test/hook", [Guid.Parse(Get("calendar:" + calendar))], [Core.Webhooks.WebhookEventTypes.EventCreated], null));
+        Set("webhook:" + name, view.Webhook.Id.ToString());
+    }
 
     /// <summary>A subscription of the calendar, added by the group admin: resource <c>ics-subscription:{name}</c>.</summary>
     private async Task SeedIcsSubscriptionAsync(string name, string calendar)
