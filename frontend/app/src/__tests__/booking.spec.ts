@@ -197,7 +197,12 @@ describe('the form builder', () => {
       ...byTestId('booking-fields').querySelectorAll(
         '[aria-expanded][aria-controls], [data-testid$="-toggle"]',
       ),
-    ].map((b) => b.querySelector('.font-medium')!.textContent!.replace('*', '').trim())
+    ].map((b) =>
+      b
+        .querySelector('.font-medium')!
+        .textContent!.replace(/\s*\*$/, '')
+        .trim(),
+    )
   const key = async (id: string, name: string) => {
     byTestId(id).focus()
     byTestId(id).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
