@@ -37,6 +37,7 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
     private HttpClient _olga = null!;
     private HttpClient _mia = null!;
     private Guid _miaId;
+    private Guid _olgaId;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -45,7 +46,7 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
         _host = await ApiTestHost.StartAsync(postgres);
         var database = _host.Api.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default")!;
         _worker = await JobTestHost.StartAsync(database, SystemClock.Instance);
-        (_, _olga) = await PersonAsync("olga");
+        (_olgaId, _olga) = await PersonAsync("olga");
         (_miaId, _mia) = await PersonAsync("mia");
     }
 

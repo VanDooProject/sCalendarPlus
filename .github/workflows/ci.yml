@@ -88,7 +88,7 @@ jobs:
       # Config and globs: .markdownlint-cli2.jsonc
       - uses: DavidAnson/markdownlint-cli2-action@21c1be1b93ad9ed58fa840aacc3f279cde2a72ff # v24.2.0
 
-  # Workflows (actionlint, incl. shellcheck of run: blocks) and .github/scripts (shellcheck).
+  # Workflows (actionlint, incl. shellcheck of run: blocks), .github/scripts and deploy/backup (shellcheck).
   actionlint:
     name: actionlint
     runs-on: ubuntu-latest
@@ -110,7 +110,7 @@ jobs:
       - name: Lint workflows
         run: '"$RUNNER_TEMP/actionlint" -color'
       - name: Lint workflow scripts
-        run: shellcheck .github/scripts/*.sh deploy/docker/*.sh deploy/coolify/*.sh
+        run: shellcheck .github/scripts/*.sh deploy/docker/*.sh deploy/coolify/*.sh deploy/backup/*.sh
 
   backend:
     name: backend
@@ -252,7 +252,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [api, worker, web, poly-web, landing, poly-landing]
+        image: [api, worker, web, poly-web, landing, poly-landing, backup]
         # poly-*: the images of the poly edition (web/landing.Dockerfile with EDITION=poly). The landing
         # images are static sites, not part of the fullstack suite.
         include:
@@ -462,6 +462,29 @@ jobs:
       - name: Install Playwright Chromium
         uses: ./.github/actions/playwright-browsers
       - run: pnpm -C e2e test:fullstack
+      # An encrypted backup into an S3 server (rclone's, from the same image), then the runbook's restore drill
+      # (docs/deployment/runbook.md) with the downloaded file and a restore into the running stack; the smoke test
+      # must pass on the restored database.
+      - name: Backup, restore drill and restore
+        run: |
+          db="$(docker compose ps --quiet postgres)"
+          image=ghcr.io/vandooproject/scalenderplus-backup:ci
+          docker run --rm "$image" keygen > key.txt
+          BACKUP_AGE_RECIPIENTS="$(sed -n 's/^# public key: //p' key.txt)"
+          export BACKUP_AGE_RECIPIENTS BACKUP_KEY_FILE=key.txt BACKUP_IMAGE="$image"
+          export BACKUP_S3_ENDPOINT=http://s3:9000 BACKUP_S3_BUCKET=backups BACKUP_S3_ACCESS_KEY=ci BACKUP_S3_SECRET_KEY=ci
+          docker run --detach --rm --name s3 --network scalenderplus_default --entrypoint sh "$image" \
+            -c 'mkdir -p /tmp/s3/backups && exec rclone serve s3 --addr :9000 /tmp/s3'
+          docker compose --profile with-backup up --detach --no-build --no-deps --wait --wait-timeout 120 backup
+          # The same database as a URL, the form Coolify shows.
+          docker compose exec -T -e DATABASE_URL=postgres://scal:scal@postgres:5432/scal backup backup now
+          docker compose exec -T backup backup list
+          docker compose exec -T backup backup fetch > backup.dmp.age
+          deploy/backup/drill.sh backup.dmp.age
+          docker compose stop api worker
+          deploy/backup/restore.sh backup.dmp.age "$db" --yes
+          docker compose up --detach --no-build --wait --wait-timeout 180
+          pnpm -C e2e exec playwright test --project=fullstack smoke
       - name: Compose logs
         if: failure()
         run: docker compose logs --no-color --timestamps > compose-logs.txt

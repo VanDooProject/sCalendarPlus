@@ -1,5 +1,5 @@
 # Reusable workflow: build and push the multi-arch (linux/amd64 + linux/arm64) images api, worker, web,
-# poly-web (the web image of the poly edition: web.Dockerfile with EDITION=poly), landing and poly-landing
+# poly-web (the web image of the poly edition: web.Dockerfile with EDITION=poly), landing, poly-landing and backup
 # to GHCR. The landing's site settings are build args from repository variables (LANDING_SITE_URL,
 # LANDING_APP_URL, LANDING_SUPPORT_EMAIL and POLY_LANDING_* for the poly edition; unset = placeholders),
 # see docs/deployment/coolify.md §13. Called by release-please.yml (release tags X.Y.Z, X.Y, latest) and images.yml (main, main-<sha>).
@@ -48,6 +48,8 @@ jobs:
             description: sCalendarPlus background worker (jobs, emails, imports)
           - image: web
             description: sCalendarPlus web app (Caddy serving the SPA and proxying the api)
+          - image: backup
+            description: sCalendarPlus encrypted database backups to S3
           - image: poly-web
             dockerfile: web
             edition: poly

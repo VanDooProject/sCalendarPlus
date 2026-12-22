@@ -176,7 +176,7 @@ Later in this track:
 - [x] **feat(web): offline read cache** — *AC:* agenda of next 14 days visible offline.
 - [x] **feat(api): admin console** — Users, subscriptions, abuse flags, feature flags, import cost dashboard. *AC:* admin-only authz tested. (Import cost dashboard and subscriptions follow with M6 and M5; the console shows the plan.)
 - [x] **perf: load tests for feeds and window queries** — k6 scenarios ([load-tests.md](development/load-tests.md)). *AC:* 200 feed req/s with 90 % 304 on 2 vCPU api.
-- [ ] **docs: operations runbook** — Incidents, restore, key rotation, abuse takedown. *AC:* restore drill follows the runbook verbatim.
+- [x] **docs: operations runbook** ([runbook.md](deployment/runbook.md), [abuse-takedown.md](deployment/abuse-takedown.md)) — Incidents, restore, key rotation, abuse takedown. *AC:* restore drill follows the runbook verbatim.
 
 ## M9+ — Later
 
