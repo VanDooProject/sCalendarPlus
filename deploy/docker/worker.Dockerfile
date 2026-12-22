@@ -24,6 +24,12 @@ COPY backend/src/ backend/src/
 RUN dotnet publish backend/src/SCalenderPlus.Worker/SCalenderPlus.Worker.csproj --no-restore --configuration Release --output /app \
       -p:UseAppHost=false -p:OpenApiGenerateDocuments=false
 
+# Most package licenses require shipping their copyright notice and text with the binaries.
+COPY deploy/docker/nuget-notices.sh deploy/docker/
+COPY deploy/licenses/ deploy/licenses/
+RUN bash deploy/docker/nuget-notices.sh /app deploy/licenses > /tmp/notices \
+    && mv /tmp/notices /app/THIRD-PARTY-NOTICES.txt
+
 # Chiseled Ubuntu: no shell or package manager, runs as the non-root `app` user (UID 1654).
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled AS runtime
 ARG VERSION=0.0.0-dev

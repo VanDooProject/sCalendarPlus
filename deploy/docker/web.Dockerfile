@@ -17,7 +17,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store --filter app...
 
 COPY frontend/ ./
-RUN pnpm --filter app build
+# Vite lists the packages of the JavaScript and font assets; Tailwind's base styles end up in the CSS only.
+RUN pnpm --filter app build \
+    && { printf '\n## tailwindcss (MIT)\n\n'; cat app/node_modules/tailwindcss/LICENSE; } >> app/dist/third-party-licenses.md
 
 FROM caddy:2-alpine AS runtime
 ARG VERSION=0.0.0-dev
@@ -41,6 +43,7 @@ RUN apk add --no-cache libcap \
 COPY deploy/caddy/web.Caddyfile /etc/caddy/Caddyfile
 COPY deploy/caddy/config.json.tmpl /srv/config.json
 COPY --from=build /src/frontend/app/dist/ /srv/
+COPY deploy/licenses/Apache-2.0.txt /usr/share/licenses/caddy/LICENSE
 
 ENV WEB_PORT=8080 \
     API_UPSTREAM=api:8080 \
