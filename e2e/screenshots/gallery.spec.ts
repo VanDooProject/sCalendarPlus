@@ -225,6 +225,16 @@ test('profile settings dark', async ({ page }) => {
   await shot(page, 'profile-dark')
 })
 
+test('plan and usage', async ({ page }) => {
+  await prepare(page)
+  // Within the mock user's 90-day trial.
+  await page.clock.setFixedTime(new Date('2026-11-10T10:20:00+01:00'))
+  await page.setViewportSize({ width: 1280, height: 1100 })
+  await page.goto('/settings/billing')
+  await expect(page.getByTestId('usage-members')).toBeVisible()
+  await shot(page, 'billing')
+})
+
 test('two-factor setup', async ({ page }) => {
   await prepare(page)
   await page.goto('/settings/security')

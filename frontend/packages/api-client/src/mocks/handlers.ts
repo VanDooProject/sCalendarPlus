@@ -1,6 +1,7 @@
 import { createOpenApiHttp } from 'openapi-msw'
 import type { paths } from '../schema'
 import { authHandlers, sessionGuard } from './auth'
+import { billingHandlers } from './billing'
 import { calendarHandlers } from './calendars'
 import { entitlementHandlers } from './entitlements'
 import { eventHandlers } from './events'
@@ -15,6 +16,7 @@ export {
   resetMockAuth,
   type MockAuthState,
 } from './auth'
+export { mockBilling } from './billing'
 export {
   mockBusyCalendar,
   mockBusyEvent,
@@ -65,6 +67,8 @@ export const handlers = [
   ),
   ...authHandlers(http),
   ...entitlementHandlers(http),
+
+  ...billingHandlers(http),
 
   ...groupHandlers(http),
 

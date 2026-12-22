@@ -243,6 +243,6 @@ describe('create calendar dialog', () => {
     await type('calendar-name', mockPlanLimitName)
     byTestId('create-calendar-submit').click()
     await until(() => queryTestId('form-error') !== null)
-    expect(text(byTestId('form-error'))).toContain('See plans')
+    expect(text(byTestId('form-error'))).toContain('Upgrade it or delete')
   })
 })

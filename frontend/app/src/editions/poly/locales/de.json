@@ -143,5 +143,11 @@
       "owned_groups": "Mehrere Konstellationen? Mit Pro kannst du mehr davon besitzen.",
       "members_per_group": "Deine Konstellation wächst. Pro bietet Platz für viel mehr Mitglieder pro Konstellation."
     }
+  },
+  "settings": {
+    "billing": {
+      "planDescription": "Er gilt für deine Kalender und für die Konstellationen, deren Rechnungsinhaber du bist.",
+      "upgradeText": "Mehr Kalender, größere Konstellationen und unbegrenzt viele Termine mit eigenen Berechtigungen."
+    }
   }
 }

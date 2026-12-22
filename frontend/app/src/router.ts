@@ -101,6 +101,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
                 component: () => import('./views/settings/SecurityView.vue'),
                 meta: { title: 'settings.security.title' },
               },
+              {
+                path: 'billing',
+                name: 'settings-billing',
+                component: () => import('./views/settings/BillingView.vue'),
+                meta: { title: 'settings.billing.title' },
+              },
             ],
           },
         ],

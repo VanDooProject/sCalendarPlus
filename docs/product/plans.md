@@ -55,7 +55,7 @@ A seat is a distinct user who can **create or change content** in any org-owned 
 | SSO (OIDC/SAML, later) | ✗ | ✗ | ✓ | |
 | Support | community | email, 2 business days | email, 1 business day | |
 
-All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)); usage counts follow in M5. A DB table `plan_limits` may replace the configuration with billing.
+All numbers live in a single configuration, so marketing can tune them without a release: `PlansOptions` (`Application/Entitlements`) carries the numbers of this table as defaults, and every limit can be overridden per plan with `Plans__{Plan}__{Limit}` (empty = unlimited). Enforced so far: owned calendars, owned groups, members per group, events with overrides, override entries per event, and the reverse trial (Pro limits until `trialEndsAt`). `GET /api/v1/me/entitlements` returns `{ plan, trialEndsAt, limits, usage }` (`null` = unlimited; [api.md](../architecture/api.md#me-implemented-m1)). A DB table `plan_limits` may replace the configuration with billing.
 
 ## Per-edition defaults
 
@@ -82,7 +82,7 @@ Set via `Plans__Free__EventsWithOverrides`, `Plans__Free__OverridesPerEvent`, `P
 | Org with > 1 Pro user in same group | Suggest Team (central billing, seats, admin console). |
 | Trial ends in 7 days (*planned*: email + in-app banner) | "Your Pro trial ends on {date}. Keep unlimited private entries and 150 members per group with Pro." |
 
-Paywalls appear **in context, after the user tried to do something**, with a one-click upgrade and a "not now" that never nags again for 14 days. Implemented in the web app for the enforced limits ([overview.md §4.1](../architecture/overview.md#41-web-app-structure-implemented-m3)): the dialog shows the limit's numbers and the governing plan's wording from the `402` (Free, Pro trial with its end, paid Pro, Team, self-hosted); until billing exists (M5) it says "coming soon" instead of offering a checkout. Its messages avoid fixed Pro numbers, since every limit is configurable per deployment.
+Paywalls appear **in context, after the user tried to do something**, with a one-click upgrade and a "not now" that never nags again for 14 days. Implemented in the web app for the enforced limits ([overview.md §4.1](../architecture/overview.md#41-web-app-structure-implemented-m3)): the dialog shows the limit's numbers and the governing plan's wording from the `402` (Free, Pro trial with its end, paid Pro, Team, self-hosted); "See plans" leads to the billing page while a checkout is possible; without Stripe keys it says "coming soon". Its messages avoid fixed Pro numbers, since every limit is configurable per deployment.
 
 ## Downgrade and payment-failure behaviour
 
@@ -108,6 +108,7 @@ Paywalls appear **in context, after the user tried to do something**, with a one
 - Stripe is the source of truth for subscriptions; we mirror state in `subscriptions` via webhooks (idempotent by event id). Entitlements are computed from the mirrored state, never by calling Stripe on the request path.
 - Stripe Tax for EU VAT, Stripe Checkout and Customer Portal (no card forms of our own → minimal PCI scope).
 - A webhook only says which customer changed; the state is then read from Stripe, so late or reordered events cannot bring back an old plan. A daily job (`billing.reconcile`) repairs lost webhooks. `past_due` keeps the plan while Stripe retries; it ends when Stripe cancels or marks the subscription unpaid.
+- Web app: `/settings/billing` shows the plan, starts the checkout, opens the portal and shows the usage meters. The prices on it are constants (`frontend/app/src/lib/prices.ts`) and must match the Stripe prices. The page does not exist with plan `selfhost`.
 - A subscription starts at the payment; days left of the reverse trial are not added.
 - Configuration: `Billing__Provider=stripe|none`, `Billing__Stripe__SecretKey`, `Billing__Stripe__WebhookSecret`, price ids per plan/interval ([coolify.md §13](../deployment/coolify.md#13-stripe)).
 
