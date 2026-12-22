@@ -120,6 +120,7 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 | **Imports** | `GET/POST /calendars/{id}/web-imports`, `PATCH/DELETE /web-imports/{id}`, `POST /web-imports/{id}/run`, `GET /web-imports/{id}/runs`, `GET /approvals?sourceId=`, `GET /approvals/count`, `PATCH /approvals/{id}`, `POST /approvals/decisions` (bulk, at most 200 ids; a result per id) |
 | **Changes** (later, with CalDAV/native apps) | `GET /changes?since={seq}&calendarIds=` (incremental sync; must also emit deletes when an event becomes `none` for the caller) |
 | **Notifications** (v1) | `GET /notifications`, `POST /notifications/read`, `PUT /me/push-subscriptions` |
+| **Notification settings** | `GET/PATCH /me/notifications`, `POST/DELETE /me/telegram/link`, `POST /me/telegram/test` (implemented, see "Notification settings and Telegram") |
 | **API tokens** (v1) | `GET/POST /api-tokens`, `DELETE /api-tokens/{id}` |
 | **Webhooks** (v1) | `GET/POST /webhooks`, `PATCH/DELETE /webhooks/{id}`, `GET /webhooks/{id}/deliveries`, `POST /webhooks/{id}/test` |
 | **Billing** (v1) | `GET /billing/subscription`, `POST /billing/checkout-session`, `POST /billing/portal-session`; `POST /billing/webhooks/stripe` (provider callback, outside `/api/v1` versioning) |
@@ -130,6 +131,18 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 ### Me (implemented, M1)
 
 `GET /api/v1/me` → `{ id, email, emailVerified, displayName, locale, timeZone, weekStart, twoFactorEnabled, createdAt }` with a strong `ETag` (hash of the representation). `PATCH /api/v1/me` takes a JSON Merge Patch (`application/merge-patch+json`; plain `application/json` is accepted too) of `displayName` (1–100 chars, trimmed), `locale` (`en`, `de`), `timeZone` (IANA id validated against the bundled tzdb with NodaTime; unknown → `422 time_zone_invalid` with `errors.timeZone`) and `weekStart` (`monday` … `sunday`); other invalid values are `400 validation_failed`. Absent **and `null`** members stay unchanged (all fields are required, so none can be removed). `If-Match` (the ETag, or `*`) is required: missing → `428`, stale → `412`. Changes are audited (`user.profile_updated` with before/after).
+
+### Notification settings and Telegram
+
+Notifications go through `IUserNotifier` (`Application/Notifications`) to every registered `INotificationChannel`: email (confirmed addresses) and Telegram (linked chat, type not turned off). Both work without the other. Account emails (confirm address, reset password) are not notifications and never go to Telegram.
+
+- `GET /me/notifications` → `{ telegram: { available, linked, chatName, linkedAt }, types: [{ type, telegram }] }` with an `ETag` of the types only. `available`: the instance has a bot token and an `https` public URL. `type`: `group_invite`, `import_approval`; `telegram`: `on`, `silent` (no sound), `off`.
+- `PATCH /me/notifications { types: [{ type, telegram }] }` changes the listed types (`If-Match` as usual; unknown values → `400`).
+- `POST /me/telegram/link` → `{ url, groupUrl, command, botUsername, expiresAt }`: one-time deep links (15 minutes, a new one replaces the old) for the private chat or a group. Opening one sends `/start <code>` to the bot, which links the chat. No bot → `409 conflict`, Telegram unreachable → `503`. `DELETE` unlinks; so does `/stop` in the chat (in a group: for everyone who linked it), and blocking or removing the bot when the next message fails.
+- `POST /me/telegram/test` → `202`, queues a test message (`409` without a chat).
+- `POST /telegram/webhook` (anonymous, not in the OpenAPI document): called by Telegram, authenticated by the header `X-Telegram-Bot-Api-Secret-Token`, which is derived from the bot token. Wrong secret → `401`, no bot → `404`.
+
+Links in messages are plain links: the reader has to be signed in. Linking and unlinking are audited (`user.telegram_linked`, `user.telegram_unlinked`).
 
 ### Groups (implemented, M1)
 

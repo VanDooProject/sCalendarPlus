@@ -65,7 +65,7 @@ Each import has an approval mode and a list of approvers.
 
 **Waiting entries** are listed under *Approvals* (`/approvals`, with a count in the navigation): old and new values of updates, hints about duplicates and unsure entries, a link to the page, correct before accepting, accept or reject several at once. The first decision counts; a second one gets an error for that entry. Entries whose date has passed leave the list.
 
-**Notification:** when a run adds or changes waiting entries, approvers with *notify* get one mail per run (at most 10 entries listed, at most 50 recipients) with a link to the list. Without approvers the managers get it. Access is checked when the mail is queued. With `EMAIL_ENABLED=false` no mail is sent and approvals work through the list and its count. Other channels attach in `ImportApprovers.NotifyAsync`.
+**Notification:** when a run adds or changes waiting entries, approvers with *notify* get one message per run (at most 10 entries listed, at most 50 recipients) with a link to the list, by mail and, if linked, in Telegram (type `import_approval`). Without approvers the managers get it. Access is checked when the message is queued. Without mail and Telegram, approvals work through the list and its count.
 
 Accepting, rejecting and changes of imports are audited (`web_import.*`).
 

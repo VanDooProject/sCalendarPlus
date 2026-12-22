@@ -20,6 +20,8 @@
 #                    invites by link only) | true (real delivery via SMTP_*)
 #   SMTP_HOST, SMTP_FROM, SMTP_PORT (587), SMTP_SECURITY (Auto), SMTP_USER, SMTP_PASSWORD
 #                    only with EMAIL_ENABLED=true (SMTP_HOST and SMTP_FROM then required by the worker)
+#   TELEGRAM_BOT_TOKEN  optional: token from @BotFather, turns on Telegram notifications (also without
+#                    email). One bot per instance: a bot has a single webhook
 #   LLM_PROVIDER     None (default: imports read only pages with embedded schema.org events) | Anthropic |
 #                    OpenAiCompatible; with LLM_API_KEY, LLM_MODEL, LLM_BASE_URL
 #   IMPORT_ENABLED (true), IMPORT_BLOCKED_DOMAINS (comma-separated)
@@ -34,6 +36,7 @@ x-backend-env: &backend-env
   Import__Enabled: ${IMPORT_ENABLED:-true}
   Import__BlockedDomains: ${IMPORT_BLOCKED_DOMAINS:-}
   Email__Enabled: ${EMAIL_ENABLED:-false}
+  Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
 
 x-hardening: &hardening
   read_only: true

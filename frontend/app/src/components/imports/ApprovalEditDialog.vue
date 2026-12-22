@@ -9,7 +9,13 @@ import FormAlert from '@/components/FormAlert.vue'
 import { useForm, useValidators } from '@/composables/form'
 import { importKeys } from '@/composables/webImports'
 import { call } from '@/lib/apiError'
-import { endBeforeStart, eventTimes, eventValues, type EventFormValues } from '@/lib/eventForm'
+import {
+  endBeforeStart,
+  eventTimes,
+  eventValues,
+  newEventValues,
+  type EventFormValues,
+} from '@/lib/eventForm'
 
 /** Corrects an imported entry before it is accepted. */
 const props = defineProps<{ item: ApprovalResponse | null }>()
@@ -24,18 +30,7 @@ const formRef = ref<HTMLFormElement>()
 const valuesOf = (item: ApprovalResponse | null): EventFormValues =>
   item
     ? eventValues({ ...item.proposed, calendarId: item.calendar.id }, 'UTC')
-    : {
-        title: '',
-        calendarId: '',
-        allDay: false,
-        startDate: '',
-        startTime: '',
-        endDate: '',
-        endTime: '',
-        timeZone: 'UTC',
-        location: '',
-        description: '',
-      }
+    : newEventValues({ calendarId: '', timeZone: 'UTC', start: '2000-01-01', allDay: true })
 const form = useForm<EventFormValues>(valuesOf(props.item), {
   formRef,
   validate: (v) => ({

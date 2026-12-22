@@ -5,9 +5,10 @@ using NodaTime;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
 using SCalenderPlus.Application.Email;
+using SCalenderPlus.Application.Notifications;
 using SCalenderPlus.Application.Persistence;
-using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.Core.WebImport;
 using Calendar = SCalenderPlus.Core.Calendars.Calendar;
@@ -15,7 +16,7 @@ using Calendar = SCalenderPlus.Core.Calendars.Calendar;
 namespace SCalenderPlus.Application.WebImport;
 
 /// <summary>Finds the people who approve a source's entries and tells them that some are waiting.</summary>
-public sealed class ImportApprovers(IAppDbContext db, CalendarAccessLoader access, IUserDirectory users, IEmailOutbox outbox, IOptions<EmailOptions> email, IOptions<AppOptions> app)
+public sealed class ImportApprovers(IAppDbContext db, CalendarAccessLoader access, IUserNotifier notifier, IOptions<AppOptions> app)
 {
     public const string ReviewPath = "/approvals";
 
@@ -35,14 +36,12 @@ public sealed class ImportApprovers(IAppDbContext db, CalendarAccessLoader acces
         ArgumentNullException.ThrowIfNull(waiting);
         var recipients = await RecipientsAsync(source, calendar, cancellationToken).ConfigureAwait(false);
         var link = new Uri(new Uri(app.Value.PublicBaseUrl.TrimEnd('/') + "/"), $"{ReviewPath.TrimStart('/')}?source={source.Id}");
-        foreach (var user in (await users.GetAsync(recipients, cancellationToken).ConfigureAwait(false)).Values.OrderBy(u => u.Id))
-        {
-            // The single place that knows the channel (mail; Telegram follows with the shared notifier).
-            if (email.Value.Enabled && user.EmailVerified)
-            {
-                outbox.Queue(Render(user.Locale, source, calendar, waiting, link).Render(user.Email, user.DisplayName));
-            }
-        }
+        await notifier.QueueAsync(
+            recipients,
+            NotificationType.ImportApproval,
+            user => Render(user.Locale, source, calendar, waiting, link),
+            new NotificationSubject(CalendarId: calendar.Id),
+            cancellationToken).ConfigureAwait(false);
     }
 
     internal async Task<IReadOnlyList<Guid>> RecipientsAsync(WebImportSource source, Calendar calendar, CancellationToken cancellationToken)

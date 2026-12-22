@@ -4,6 +4,7 @@ import { authHandlers, sessionGuard } from './auth'
 import { calendarHandlers } from './calendars'
 import { eventHandlers } from './events'
 import { groupHandlers } from './groups'
+import { notificationHandlers } from './notifications'
 import { overrideHandlers } from './overrides'
 import { webImportHandlers } from './webImports'
 
@@ -33,7 +34,13 @@ export {
   resetMockCalendars,
   type MockCalendarsState,
 } from './calendars'
+export {
+  mockNotifications,
+  resetMockNotifications,
+  type MockNotificationsState,
+} from './notifications'
 export { mockConflictTitle } from './events'
+export { mockRuleDates } from './recurrence'
 export { mockExplain, mockOverrideLimit } from './overrides'
 export {
   mockApprovals,
@@ -77,5 +84,6 @@ export const handlers = [
 
   ...overrideHandlers(http),
 
+  ...notificationHandlers(http),
   ...webImportHandlers(http),
 ]

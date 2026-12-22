@@ -7,10 +7,13 @@ using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.Notifications;
+using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.IntegrationTests.Calendars;
 using SCalenderPlus.IntegrationTests.Events;
 using SCalenderPlus.IntegrationTests.Groups;
 using SCalenderPlus.IntegrationTests.Infrastructure;
+using SCalenderPlus.IntegrationTests.Notifications;
 using SCalenderPlus.IntegrationTests.Problems;
 
 namespace SCalenderPlus.IntegrationTests.WebImport;
@@ -278,6 +281,35 @@ public sealed class ImportApprovalTests(PostgresFixture postgres) : IAsyncLifeti
 
         Assert.Empty(await host.Api.EmailsToAsync(olga.Email));
         Assert.Equal([null], await olga.DecideAsync("accept", await olga.ApprovalsAsync()));
+    }
+
+    [Fact]
+    public async Task A_linked_Telegram_chat_is_told_even_without_email()
+    {
+        await using var telegram = await FakeTelegram.StartAsync();
+        await using var host = await ImportHost.StartAsync(postgres, s =>
+        {
+            telegram.Configure(s);
+            s["Email:Enabled"] = "false";
+        });
+        var olga = await host.PersonAsync("olga");
+        await host.Api.QueryAsync(async db =>
+        {
+            var link = new TelegramLink { UserId = olga.Id };
+            link.Link(5, "@olga", host.Clock.GetCurrentInstant());
+            db.TelegramLinks.Add(link);
+            return await db.SaveChangesAsync(Ct);
+        });
+        var calendar = await olga.Client.CreateCalendarAsync();
+        host.Web.Events = [Entry("Cup", 30)];
+        await olga.CreateImportAsync(calendar);
+
+        await host.RunDueAsync();
+
+        var payload = Assert.Single(await host.Api.QueryAsync(db => db.Set<Job>().Where(j => j.Type == "telegram.send").Select(j => j.Payload).ToListAsync(Ct)));
+        var html = (string?)JsonNode.Parse(payload)!["html"];
+        Assert.Contains("Cup", html, StringComparison.Ordinal);
+        Assert.Contains("https://app.example.test/approvals?source=", html, StringComparison.Ordinal);
     }
 
     [Fact]
