@@ -170,6 +170,20 @@ public static class AuthorizationMatrix
             .Expect(Actors.UnverifiedUser, HttpStatusCode.OK)
             .Expect(Actors.TwoFactorPending, HttpStatusCode.Unauthorized),
 
+        // Billing: only one's own; the scenario runs without a billing provider, where it does not exist (BillingTests
+        // cover the rest).
+        .. For("GET", "/api/v1/billing/subscription")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound),
+        .. For("POST", "/api/v1/billing/checkout-session")
+            .WithBody(_ => JsonContent.Create(new { interval = "month" }))
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.UnverifiedUser, HttpStatusCode.Forbidden, "email_not_verified")
+            .Expect(Actors.User, HttpStatusCode.NotFound),
+        .. For("POST", "/api/v1/billing/portal-session")
+            .Expect(Actors.Anonymous, HttpStatusCode.Unauthorized)
+            .Expect(Actors.User, HttpStatusCode.NotFound),
+
         // Profile settings (#33)
         .. For("PATCH", "/api/v1/me")
             .WithBody(_ => JsonContent.Create(new { weekStart = "sunday" }))

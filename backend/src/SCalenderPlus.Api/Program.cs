@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.ResponseCompression;
 using SCalenderPlus.Api.Auth;
+using SCalenderPlus.Api.Billing;
 using SCalenderPlus.Api.CalDav;
 using SCalenderPlus.Api.Feeds;
 using SCalenderPlus.Api.Hosting;
@@ -98,6 +99,7 @@ public sealed class Program
         app.MapPlatformHealthEndpoints();
         app.MapApiDocument();
         app.MapApiV1();
+        app.MapStripeWebhook();
         app.MapFeedEndpoints();
         app.MapCalDavEndpoints();
 

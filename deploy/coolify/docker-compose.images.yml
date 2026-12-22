@@ -21,6 +21,8 @@
 #   WEB_IMAGE        scalenderplus-web (default; standard edition) or scalenderplus-poly-web (poly)
 #   BRAND_PRODUCT_NAME, BRAND_SUPPORT_EMAIL  optional: product name (default sCalendarPlus, also the
 #                    email sender name) and support address in emails
+#   BILLING_PROVIDER none (default: everything unlimited) | stripe (plans and limits; subscriptions need the
+#                    STRIPE_* variables, see §16)
 #   SIGNUP_CONSENT_VERSION  poly edition only: version of the consent text its web image shows at sign-up
 #                    (default empty: no consent asked)
 #   EMAIL_ENABLED    false (default: no mail, no SMTP settings needed, accounts count as verified,
@@ -56,6 +58,13 @@ x-backend-env: &backend-env
   # Product name and support address in emails and other server-rendered text (Brand__*).
   Brand__ProductName: ${BRAND_PRODUCT_NAME:-sCalendarPlus}
   Brand__SupportEmail: ${BRAND_SUPPORT_EMAIL:-}
+  # Plans and subscriptions (docs/deployment/coolify.md §16): none = self-host, everything unlimited.
+  Billing__Provider: ${BILLING_PROVIDER:-none}
+  Billing__Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
+  Billing__Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
+  Billing__Stripe__AutomaticTax: ${STRIPE_AUTOMATIC_TAX:-true}
+  Billing__Stripe__Prices__ProMonthly: ${STRIPE_PRICE_PRO_MONTHLY:-}
+  Billing__Stripe__Prices__ProYearly: ${STRIPE_PRICE_PRO_YEARLY:-}
   # true: emails and notifications name no event, group or person.
   Brand__DiscreetMessages: ${BRAND_DISCREET_MESSAGES:-false}
   Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}

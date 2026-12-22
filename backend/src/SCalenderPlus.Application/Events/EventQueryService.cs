@@ -350,13 +350,25 @@ public sealed partial class EventQueryService(
     /// the billing owner of.
     /// </summary>
     public Task<int> ActiveEventsWithOverridesAsync(Guid billingOwnerId, Instant now, CancellationToken cancellationToken = default) =>
-        db.Events.CountAsync(
+        ActiveWithOverrides(billingOwnerId, now).CountAsync(cancellationToken);
+
+    /// <summary><see cref="ActiveEventsWithOverridesAsync"/> broken down by the events' creators, most first (null: no creator, e.g. imported).</summary>
+    public async Task<IReadOnlyList<(Guid? CreatorId, int Count)>> ActiveEventsWithOverridesByCreatorAsync(Guid billingOwnerId, Instant now, CancellationToken cancellationToken = default)
+    {
+        var rows = await ActiveWithOverrides(billingOwnerId, now)
+            .GroupBy(e => e.CreatorUserId)
+            .Select(g => new { CreatorId = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.OrderByDescending(r => r.Count).ThenBy(r => r.CreatorId).Select(r => (r.CreatorId, r.Count))];
+    }
+
+    private IQueryable<Event> ActiveWithOverrides(Guid billingOwnerId, Instant now) =>
+        db.Events.Where(
             e => e.HasOverrides
                 && e.DeletedAt == null
                 && ((e.Rrule == null && e.EndUtc > now) || (e.Rrule != null && (e.SeriesUntilUtc == null || e.SeriesUntilUtc > now)))
                 && db.Calendars.Any(c => c.Id == e.CalendarId
-                    && (c.OwnerUserId == billingOwnerId || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == billingOwnerId))),
-            cancellationToken);
+                    && (c.OwnerUserId == billingOwnerId || db.Groups.Any(g => g.Id == c.OwnerGroupId && g.OwnerUserId == billingOwnerId))));
 
     /// <summary>
     /// The users and groups the overrides of the calendar's events name (deleted events included): their

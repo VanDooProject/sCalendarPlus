@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Core.Administration;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
@@ -68,6 +69,15 @@ public interface IAppDbContext
 
     /// <summary>Appointments with the guests' answers (<c>bookings</c>).</summary>
     DbSet<Booking> Bookings { get; }
+
+    /// <summary>Billing accounts at the payment provider (<c>billing_customers</c>).</summary>
+    DbSet<BillingCustomer> BillingCustomers { get; }
+
+    /// <summary>Mirrored subscriptions, written only by <c>Billing.SubscriptionSync</c>.</summary>
+    DbSet<Subscription> Subscriptions { get; }
+
+    /// <summary>Processed webhook events of the payment provider (<c>billing_events</c>).</summary>
+    DbSet<ProcessedBillingEvent> BillingEvents { get; }
 
     /// <summary>Personal reminders (<c>event_reminders</c>).</summary>
     DbSet<EventReminder> EventReminders { get; }
@@ -164,6 +174,7 @@ public interface IAppDbContext
     /// <see cref="InTransactionAsync"/>.
     /// </summary>
     Task LockAsync(Guid key, CancellationToken cancellationToken = default);
+
 
     /// <summary>
     /// Locks the existing rows <paramref name="ids"/> of <paramref name="table"/> until the commit or rollback, in id

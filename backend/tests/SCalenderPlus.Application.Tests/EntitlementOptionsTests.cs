@@ -27,6 +27,30 @@ public sealed class EntitlementOptionsTests
     }
 
     [Fact]
+    public void A_stripe_account_is_configured_completely_or_not_at_all()
+    {
+        var settings = new Dictionary<string, string?> { ["Billing:Provider"] = "stripe" };
+        using (var none = BuildProvider(settings))
+        {
+            none.GetRequiredService<IStartupValidator>().Validate();
+        }
+
+        settings["Billing:Stripe:SecretKey"] = "sk_test_x";
+        using (var partly = BuildProvider(settings))
+        {
+            var ex = Assert.Throws<OptionsValidationException>(() => partly.GetRequiredService<IStartupValidator>().Validate());
+            Assert.Contains("WebhookSecret", ex.Message, StringComparison.Ordinal);
+            Assert.Contains("ProMonthly", ex.Message, StringComparison.Ordinal);
+        }
+
+        settings["Billing:Stripe:WebhookSecret"] = "whsec_x";
+        settings["Billing:Stripe:Prices:ProMonthly"] = "price_1";
+        settings["Billing:Stripe:Prices:ProYearly"] = "price_2";
+        using var complete = BuildProvider(settings);
+        complete.GetRequiredService<IStartupValidator>().Validate();
+    }
+
+    [Fact]
     public void Trial_days_are_configurable_and_never_negative()
     {
         using (var provider = BuildProvider(new() { ["Plans:TrialDays"] = "0" }))

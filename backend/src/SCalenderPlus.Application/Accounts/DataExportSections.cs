@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Calendars;
+using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
@@ -379,6 +381,29 @@ internal sealed class WebhooksExportSection(IAppDbContext db) : IDataExportSecti
             w.Events,
             Enabled = w.DisabledAt is null,
             CreatedAt = w.CreatedAt.ToDateTimeOffset(),
+        });
+    }
+}
+
+/// <summary><c>subscriptions</c>: the user's own paid plans, ended ones included; invoices and payment data are only at the payment provider.</summary>
+internal sealed class SubscriptionsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "subscriptions";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.Subscriptions.AsNoTracking()
+            .Where(s => s.SubjectType == BillingSubjectType.User && s.SubjectId == user.UserId)
+            .OrderBy(s => s.StartedAt).ThenBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(s => new
+        {
+            Plan = EntitlementErrors.PlanName(s.Plan),
+            Interval = s.Interval.ToString().ToLowerInvariant(),
+            Status = SubscriptionStatuses.Format(s.Status),
+            StartedAt = s.StartedAt.ToDateTimeOffset(),
+            CurrentPeriodEnd = s.CurrentPeriodEnd?.ToDateTimeOffset(),
+            CancelAt = s.CancelAt?.ToDateTimeOffset(),
+            EndedAt = s.EntitledUntil?.ToDateTimeOffset(),
         });
     }
 }

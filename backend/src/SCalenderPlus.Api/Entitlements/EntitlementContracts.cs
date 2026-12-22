@@ -20,14 +20,49 @@ public sealed record PlanLimitsResponse(int? OwnedCalendars, int? OwnedGroups, i
     }
 }
 
-/// <summary>The caller's plan and its limits (usage counts follow later).</summary>
+/// <summary>What the caller uses of each countable limit; same names as the limits.</summary>
+/// <param name="OwnedCalendars">Calendars owned by the user or by groups they are the billing owner of.</param>
+/// <param name="OwnedGroups">Groups the user is the billing owner of.</param>
+/// <param name="EventsWithOverrides">Upcoming events with their own permissions, in those calendars.</param>
+/// <param name="EventsWithOverridesByCreator">The same events by who created them, most first.</param>
+/// <param name="MembersPerGroup">Members of each group the user bills, largest first.</param>
+public sealed record PlanUsageResponse(
+    int OwnedCalendars,
+    int OwnedGroups,
+    int EventsWithOverrides,
+    IReadOnlyList<CreatorUsageResponse> EventsWithOverridesByCreator,
+    IReadOnlyList<GroupUsageResponse> MembersPerGroup)
+{
+    public static PlanUsageResponse From(PlanUsage usage)
+    {
+        ArgumentNullException.ThrowIfNull(usage);
+        return new(
+            usage.OwnedCalendars,
+            usage.OwnedGroups,
+            usage.EventsWithOverrides,
+            [.. usage.EventsWithOverridesByCreator.Select(c => new CreatorUsageResponse(c.UserId, c.DisplayName, c.Count))],
+            [.. usage.MembersPerGroup.Select(g => new GroupUsageResponse(g.GroupId, g.Name, g.Members))]);
+    }
+}
+
+/// <param name="UserId">Null for events without a creator.</param>
+/// <param name="DisplayName">Null when the account no longer exists.</param>
+public sealed record CreatorUsageResponse(Guid? UserId, string? DisplayName, int Count);
+
+public sealed record GroupUsageResponse(Guid GroupId, string Name, int Members);
+
+/// <summary>The caller's plan, its limits and what they use of them.</summary>
 /// <param name="Plan"><c>free</c>, <c>pro</c>, <c>team</c> or <c>selfhost</c>.</param>
 /// <param name="TrialEndsAt">End of the reverse trial while it runs (plan <c>pro</c>); null otherwise.</param>
-public sealed record EntitlementsResponse(string Plan, DateTimeOffset? TrialEndsAt, PlanLimitsResponse Limits)
+public sealed record EntitlementsResponse(string Plan, DateTimeOffset? TrialEndsAt, PlanLimitsResponse Limits, PlanUsageResponse Usage)
 {
-    public static EntitlementsResponse From(PlanEntitlements entitlements)
+    public static EntitlementsResponse From(PlanEntitlements entitlements, PlanUsage usage)
     {
         ArgumentNullException.ThrowIfNull(entitlements);
-        return new(EntitlementErrors.PlanName(entitlements.Plan), entitlements.TrialEndsAt?.ToDateTimeOffset(), PlanLimitsResponse.From(entitlements.Limits));
+        return new(
+            EntitlementErrors.PlanName(entitlements.Plan),
+            entitlements.TrialEndsAt?.ToDateTimeOffset(),
+            PlanLimitsResponse.From(entitlements.Limits),
+            PlanUsageResponse.From(usage));
     }
 }

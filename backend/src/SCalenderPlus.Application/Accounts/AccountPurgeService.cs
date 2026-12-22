@@ -2,15 +2,18 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
+using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
+using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Application.WebImport;
+using SCalenderPlus.Core.Billing;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Permissions;
@@ -30,6 +33,7 @@ namespace SCalenderPlus.Application.Accounts;
 /// <item>Grants and event overrides naming the account are removed (calendars, events and named principals get their
 /// <c>acl_version</c> / sync rows), so its id lingers in no ACL; events it created elsewhere keep
 /// <c>creator_user_id</c> as a tombstone (no floor, no name).</item>
+/// <item>Its subscriptions are cancelled at the payment provider (<c>billing.cancel</c> job).</item>
 /// <item>The audit trail is pseudonymised (<see cref="IAccountStore.PseudonymiseAuditAsync"/>), the final email is
 /// queued, <c>user.deleted</c> is recorded and the account row is deleted (feed links, prefs, Identity data cascade).</item>
 /// </list>
@@ -47,6 +51,7 @@ public sealed class AccountPurgeService(
     AclVersions aclVersions,
     IAuditLog audit,
     IEmailOutbox outbox,
+    IJobScheduler jobs,
     AccountEmails emails,
     IErasureLog erasures,
     IClock clock)
@@ -139,6 +144,11 @@ public sealed class AccountPurgeService(
         await RemoveGrantsAsync(userId, summary, ct).ConfigureAwait(false);
         await RemoveApproverAsync(userId, ct).ConfigureAwait(false);
         await shares.RemoveUserOverridesAsync(userId, ct).ConfigureAwait(false);
+        if (await db.BillingCustomers.AnyAsync(c => c.SubjectType == BillingSubjectType.User && c.SubjectId == userId, ct).ConfigureAwait(false))
+        {
+            jobs.Enqueue(BillingCancelJobHandler.JobType, new BillingCancelPayload(BillingSubjectType.User, userId));
+        }
+
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
         await accounts.PseudonymiseAuditAsync(userId, account.Email, summary.DeletedResources, ct).ConfigureAwait(false);

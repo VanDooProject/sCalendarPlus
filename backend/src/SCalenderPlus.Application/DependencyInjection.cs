@@ -2,8 +2,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
+using SCalenderPlus.Application.Billing;
 using SCalenderPlus.Application.Bookings;
 using SCalenderPlus.Application.CalDav;
 using SCalenderPlus.Application.Calendars;
@@ -56,12 +58,16 @@ public static class DependencyInjection
         services.AddOptions<BillingOptions>()
             .Bind(configuration.GetSection(BillingOptions.SectionName))
             .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<BillingOptions>, BillingOptionsValidator>();
+        services.AddScoped<BillingService>();
+        services.AddScoped<SubscriptionSync>();
 
         services.AddOptions<PlansOptions>()
             .Bind(configuration.GetSection(PlansOptions.SectionName))
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<PlansOptions>, PlansOptionsValidator>();
         services.TryAddScoped<IEntitlementService, EntitlementService>();
+        services.AddScoped<PlanUsageService>();
 
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))
@@ -205,6 +211,9 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
         services.AddScoped<IJobHandler, BookingRetentionJobHandler>();
         services.AddScoped<IJobHandler, RemoteBookingCleanupHandler>();
+        services.AddScoped<IJobHandler, BillingReconcileJobHandler>();
+        services.AddScoped<IJobHandler, BillingCancelJobHandler>();
+        services.AddSingleton(new RecurringJob(BillingReconcileJobHandler.JobType, new LocalTime(3, 0)));
         services.AddScoped<IJobHandler, AccountPurgeJobHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
         services.AddScoped<IJobHandler, SendTelegramJobHandler>();
@@ -237,6 +246,7 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, BookingPagesExportSection>();
         services.AddScoped<IJobHandler, WebhookFanOutJobHandler>();
         services.AddScoped<IJobHandler, WebhookDeliverJobHandler>();
+        services.AddScoped<IDataExportSection, SubscriptionsExportSection>();
 
         return services;
     }

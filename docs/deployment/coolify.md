@@ -96,9 +96,10 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `Telegram__BotToken` | api, worker | | token from @BotFather (secret); empty = no Telegram. Independent of email. See [Telegram bot](#telegram-bot) |
 | `WebPush__VapidPublicKey`, `WebPush__VapidPrivateKey` | api, worker | | VAPID key pair (the private one is secret); empty = no web push. See [Web push](#web-push) |
 | `Jobs__Concurrency`, `Jobs__PollInterval`, `Jobs__LeaseDuration`, `Jobs__LeaseRenewalInterval`, `Jobs__BaseRetryDelay`, `Jobs__MaxRetryDelay` | worker | | `4`, `00:00:01`, `00:05:00`, `00:00:30`, `00:00:30`, `01:00:00` (job queue tuning; defaults suit production) |
+| `Billing__Provider` | api, worker | | `stripe` (SaaS: plans follow Stripe subscriptions) / `none` (self-host, default: plan `selfhost`, no billing endpoints or pages); compose: `BILLING_PROVIDER` |
+| `Billing__Stripe__SecretKey`, `__WebhookSecret`, `__Prices__ProMonthly`, `__Prices__ProYearly` | api, worker | together | Stripe account ([§16](#16-stripe)). All empty: plans and limits apply, but nobody can subscribe; only some of them fails start; compose: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` |
+| `Billing__Stripe__AutomaticTax` | api, worker | | `true` — Stripe Tax computes VAT at checkout; compose: `STRIPE_AUTOMATIC_TAX` |
 | `Retention__AuditUserAgentDays`, `Retention__AuditContentDays`, `Retention__DeletedEventDays`, `Retention__InviteDays`, `Retention__FailedJobDays`, `Retention__ErasureDays` | worker | | `90`, `90`, `90`, `30`, `14`, `210` — days until the daily cleanup removes the data (data-model.md §11); `0` = keep. Compose: `RETENTION_AUDIT_USER_AGENT_DAYS`, … |
-| `Billing__Provider` | api, worker | | `stripe` (SaaS; until billing lands every account is on plan Free) / `none` (self-host, default: plan `selfhost`) |
-| `Billing__Stripe__SecretKey`, `__WebhookSecret`, `__Prices__ProMonthly` … | api, worker | if stripe | |
 | `Llm__Provider` | worker | | `Anthropic` / `OpenAiCompatible` / `None` (default: only pages with embedded schema.org events can be imported) |
 | `Llm__ApiKey`, `Llm__Model`, `Llm__BaseUrl` | worker | if provider | `Anthropic`: key required, model default `claude-sonnet-5-6`; `OpenAiCompatible`: base URL (`http://ollama:11434/v1`) and model required, key optional |
 | `Llm__MaxInputCharacters`, `Llm__MaxOutputTokens`, `Llm__TimeoutSeconds` | worker | | `120000`, `16000`, `300` |
@@ -334,3 +335,16 @@ Same as staging (§11) with these differences. Pipeline: merging the release PR 
 6. **Monitoring.** Repository *variable* `PRODUCTION_URL` (host name; on the repository, not only on the environment, because `uptime.yml` reads it too). GitHub starts scheduled runs late at times and disables them after 60 days without activity, so also point an external monitor at `https://<app>/health/ready` (1–5 min interval, alert after 2 failures).
 
 Rollback: set `IMAGE_TAG` to the previous version in Coolify and *Redeploy*.
+
+## 16. Stripe
+
+Subscriptions need a Stripe account; without its keys an instance with `BILLING_PROVIDER=stripe` applies plans and limits but sells nothing. Set it up once in a sandbox (staging) and once live (production):
+
+1. **Products**: one product "Pro" with two recurring prices in EUR, monthly and yearly ([plans.md](../product/plans.md)), tax behaviour *exclusive*. Put the price ids (`price_…`) into `STRIPE_PRICE_PRO_MONTHLY` and `STRIPE_PRICE_PRO_YEARLY`. Prices cannot be edited: to change one, create a new price and swap the id; existing subscribers keep the old price and their plan.
+2. **Tax**: activate Stripe Tax and add the registrations (e.g. OSS). Until then set `STRIPE_AUTOMATIC_TAX=false`, otherwise checkout fails.
+3. **Customer portal**: allow updating payment methods, invoice history, cancelling at the period's end, and switching between the two Pro prices.
+4. **Failed payments** (Billing → Revenue recovery): retries within 14 days, then *cancel the subscription*.
+5. **Webhook**: endpoint `https://<app domain>/api/billing/webhooks/stripe` with the events `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`. Its signing secret is `STRIPE_WEBHOOK_SECRET`.
+6. **API key**: a restricted key with write access to Customers, Checkout Sessions, Customer portal and Subscriptions as `STRIPE_SECRET_KEY`.
+
+Check: buy Pro with a test card (`4242 4242 4242 4242`) on staging; `/settings/billing` shows the subscription a few seconds after returning. Locally, `stripe listen --forward-to localhost:8080/api/billing/webhooks/stripe` prints a signing secret for the api and forwards the events.

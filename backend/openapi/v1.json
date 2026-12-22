@@ -3892,8 +3892,8 @@
         "tags": [
           "Me"
         ],
-        "summary": "My plan and its limits",
-        "description": "plan: free, pro, team or selfhost. trialEndsAt: end of the reverse trial while it runs (plan pro, then free), else null. limits: null = unlimited. The plan of a resource's owner governs it (a group's billing owner, a calendar's owner), so limits of shared resources may differ from mine.",
+        "summary": "My plan, its limits and my usage",
+        "description": "plan: free, pro, team or selfhost. trialEndsAt: end of the reverse trial while it runs (plan pro, then free), else null. limits: null = unlimited. usage: live counts. The plan of a resource's owner governs it (a group's billing owner, a calendar's owner), so limits of shared resources may differ from mine.",
         "operationId": "GetMyEntitlements",
         "responses": {
           "200": {
@@ -6590,6 +6590,127 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/billing/subscription": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "My subscription",
+        "description": "404 on instances without billing. The plan itself is in GET /me/entitlements.",
+        "operationId": "GetSubscription",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/billing/checkout-session": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Start a Pro subscription on the payment provider's checkout page",
+        "description": "The plan changes when the provider reports the payment, usually seconds after the browser returns to /settings/billing?checkout=success. 409 subscription_exists: use the portal. 503: the provider is unreachable or not set up.",
+        "operationId": "CreateCheckoutSession",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedPageResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/billing/portal-session": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Manage payment method, invoices and cancellation on the payment provider's portal",
+        "description": "404 before the first checkout.",
+        "operationId": "CreatePortalSession",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedPageResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
       }
     },
     "/api/v1/feed-tokens": {
@@ -9795,6 +9916,32 @@
           }
         }
       },
+      "BillingResponse": {
+        "required": [
+          "subscription",
+          "checkoutAvailable",
+          "portalAvailable"
+        ],
+        "type": "object",
+        "properties": {
+          "subscription": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SubscriptionResponse"
+              }
+            ]
+          },
+          "checkoutAvailable": {
+            "type": "boolean"
+          },
+          "portalAvailable": {
+            "type": "boolean"
+          }
+        }
+      },
       "BookingAddressResponse": {
         "required": [
           "street",
@@ -10812,6 +10959,17 @@
           }
         }
       },
+      "CheckoutSessionRequest": {
+        "required": [
+          "interval"
+        ],
+        "type": "object",
+        "properties": {
+          "interval": {
+            "type": "string"
+          }
+        }
+      },
       "CompleteExternalLoginRequest": {
         "type": "object",
         "properties": {
@@ -11790,6 +11948,33 @@
           }
         }
       },
+      "CreatorUsageResponse": {
+        "required": [
+          "userId",
+          "displayName",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "DataExportResponse": {
         "required": [
           "status",
@@ -12007,7 +12192,8 @@
         "required": [
           "plan",
           "trialEndsAt",
-          "limits"
+          "limits",
+          "usage"
         ],
         "type": "object",
         "properties": {
@@ -12023,6 +12209,9 @@
           },
           "limits": {
             "$ref": "#/components/schemas/PlanLimitsResponse"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/PlanUsageResponse"
           }
         }
       },
@@ -12072,6 +12261,7 @@
           "recurrence_invalid",
           "recurrence_not_supported",
           "service_unavailable",
+          "subscription_exists",
           "sync_token_invalid",
           "time_zone_invalid",
           "token_expired",
@@ -13308,6 +13498,27 @@
           }
         }
       },
+      "GroupUsageResponse": {
+        "required": [
+          "groupId",
+          "name",
+          "members"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "members": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "GuestBookingResponse": {
         "required": [
           "pageSlug",
@@ -13375,6 +13586,18 @@
             "additionalProperties": {
               "type": "string"
             }
+          }
+        }
+      },
+      "HostedPageResponse": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
           }
         }
       },
@@ -14600,6 +14823,42 @@
           }
         }
       },
+      "PlanUsageResponse": {
+        "required": [
+          "ownedCalendars",
+          "ownedGroups",
+          "eventsWithOverrides",
+          "eventsWithOverridesByCreator",
+          "membersPerGroup"
+        ],
+        "type": "object",
+        "properties": {
+          "ownedCalendars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ownedGroups": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "eventsWithOverrides": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "eventsWithOverridesByCreator": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatorUsageResponse"
+            }
+          },
+          "membersPerGroup": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupUsageResponse"
+            }
+          }
+        }
+      },
       "PreviewIcsSubscriptionRequest": {
         "required": [
           "url"
@@ -15596,6 +15855,46 @@
                 "$ref": "#/components/schemas/EventRecurrenceRequest"
               }
             ]
+          }
+        }
+      },
+      "SubscriptionResponse": {
+        "required": [
+          "plan",
+          "interval",
+          "status",
+          "seats",
+          "currentPeriodEnd",
+          "cancelAt"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string"
+          },
+          "interval": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currentPeriodEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "cancelAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -16686,6 +16985,9 @@
     },
     {
       "name": "Embed"
+    },
+    {
+      "name": "Billing"
     },
     {
       "name": "Feeds"
