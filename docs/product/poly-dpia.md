@@ -66,7 +66,7 @@ Not sub-processors, but recipients chosen by the user: calendar apps that subscr
 | Rights | Deletion by the user in the app (14 days to cancel); access and portability by a data export the user requests in the app |
 | Deletion in backups | By rotation, at most 6 months |
 
-**Limit that must be stated openly:** the operator and the hosting provider can technically read entries. End-to-end encryption of content (privacy level B) is planned, not built ([privacy-levels.md](../architecture/privacy-levels.md)).
+**Limit that must be stated openly:** the operator and the hosting provider can technically read entries. End-to-end encryption as an opt-in per calendar (privacy levels 1 to 3) is planned, not built; whoever does not turn it on stays readable ([privacy-levels.md](../architecture/privacy-levels.md)).
 
 ## 5. Risks
 
@@ -74,13 +74,13 @@ Likelihood and severity are proposals for the owner to correct.
 
 | # | Risk | Likelihood | Severity | What reduces it | Remaining risk |
 |---|---|---|---|---|---|
-| R1 | An outsider reads the database or a backup and people are outed | low | very high | Separation, encryption at rest, few sub-processors | [medium until level B is built] |
+| R1 | An outsider reads the database or a backup and people are outed | low | very high | Separation, encryption at rest, few sub-processors | [medium; lower only for calendars with end-to-end encryption, once built] |
 | R2 | A user shares an entry with the wrong person | medium | high | Per-event permissions, access explanation in the event, cover titles | [ ] |
 | R3 | Someone nearby sees the app, an email or a notification | medium | high | Emails without names (`BRAND_DISCREET_MESSAGES`), neutral name of the installed app (`PUBLIC_APP_NAME`), quick-hide | [ ] |
 | R4 | A former partner keeps access | medium | high | Removing members, signing out other browsers, replacing feed links, revoking app passwords and API tokens; content already seen or synced cannot be recalled | [ ] |
 | R5 | A calendar app's provider or a connected calendar server receives special-category data | high | medium | User's own choice, explained in the privacy policy; free/busy detail for others | [ ] |
 | R6 | Third parties are named without knowing it | high | medium | Terms ask for restraint [add wording]; contact address for requests by third parties [add] | [ ] |
-| R7 | The operator or an authority accesses entries | low | very high | Few people with access [name them], EU hosting | [medium until level B is built] |
+| R7 | The operator or an authority accesses entries | low | very high | Few people with access [name them], EU hosting | [medium; lower only for calendars with end-to-end encryption, once built] |
 | R8 | Consent is not free or not informed | low | medium | Separate checkbox, plain text, no extra purposes | [ ] |
 | R9 | Entries in shared calendars outlive the author's account | medium | medium | The author's name is removed; the user is told before deleting | [ ] |
 
@@ -107,4 +107,4 @@ If a high risk remains after the owner's review, the authority must be consulted
 | Sign-in with Google or Microsoft (built, off without client ids) | The provider learns that the person uses this service. Proposal: keep it off |
 | Google and Microsoft sync | Transfers of entries to these providers |
 | Event directory and adult add-on | New purposes, moderation, age verification; needs its own assessment |
-| Privacy level B | Lowers R1 and R7 |
+| Privacy levels 1 to 3 (opt-in) | Lower R1 and R7 for the calendars that use them |
