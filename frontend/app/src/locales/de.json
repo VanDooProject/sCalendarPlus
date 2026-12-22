@@ -1,7 +1,13 @@
 {
   "app": {
-    "name": "sCalenderPlus",
     "tagline": "Geteilte Kalender mit Berechtigungen pro Termin."
+  },
+  "legal": {
+    "label": "Rechtliches",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz",
+    "terms": "Nutzungsbedingungen",
+    "support": "Support"
   },
   "environment": "Umgebung: {name}",
   "common": {
@@ -45,7 +51,8 @@
     "groups": "Meine Gruppen",
     "noGroups": "Noch keine Gruppen.",
     "groupsError": "Gruppen konnten nicht geladen werden.",
-    "newCalendar": "Neuer Kalender"
+    "newCalendar": "Neuer Kalender",
+    "categories": "Kategorien"
   },
   "verifyBanner": {
     "text": "Bitte bestätige deine E-Mail-Adresse {email}, um andere einzuladen und Einladungen anzunehmen.",
@@ -66,6 +73,7 @@
     },
     "allDay": "Ganztägig",
     "busy": "Belegt",
+    "busyCover": "{title} (belegt)",
     "readOnly": "nur lesen",
     "sharedWithMe": "Mit mir geteilt",
     "emptyRange": "Keine Termine in diesem Zeitraum.",
@@ -102,10 +110,13 @@
       "createdByName": "Erstellt von {name}",
       "access": "Dein Zugriff",
       "description": "Beschreibung",
-      "recurring": "Wiederholt sich"
+      "recurring": "Wiederholt sich",
+      "categories": "Kategorien",
+      "coverTitle": "Wer nur belegte Zeiten sieht, sieht: {coverTitle}"
     },
     "settings": "Kalendereinstellungen",
-    "settingsOf": "Einstellungen von {name}"
+    "settingsOf": "Einstellungen von {name}",
+    "filteredBy": "Nur Termine in: {categories}"
   },
   "calendarSettings": {
     "title": "{name}: Einstellungen",
@@ -229,6 +240,22 @@
       "changed": "Jemand anderes hat diesen Kalender geändert. Die aktuelle Version wurde geladen; deine Eingaben bleiben erhalten, bitte prüfen und erneut speichern.",
       "forbidden": "Das darfst du in diesem Kalender nicht.",
       "grantExists": "Diese Person oder Gruppe hat bereits Zugriff. Ändere die Stufe stattdessen in der Liste."
+    },
+    "transfer": {
+      "title": "Übertragen",
+      "description": "Gib den Kalender an eine Gruppe, die du verwaltest, oder übernimm ihn von seiner Gruppe. Termine und Freigaben bleiben erhalten.",
+      "open": "Kalender übertragen",
+      "noTargets": "Du kannst Kalender an Gruppen übertragen, in denen du Admin oder Inhaber bist.",
+      "dialogTitle": "{name} übertragen",
+      "dialogDescription": "Der neue Eigentümer entscheidet über den Kalender, und er zählt zu dessen Tarif.",
+      "to": "Neuer Eigentümer",
+      "me": "Ich (persönlicher Kalender)",
+      "keepAccess": "Mitglieder von {group} behalten ihren Zugriff",
+      "keepAccessHint": "Abwählen, um ihnen den Zugriff zu entziehen, auch auf persönlich freigegebene Termine.",
+      "wouldFreeze": "Im Tarif des neuen Eigentümers ist kein Platz für einen weiteren Kalender. Der Kalender würde eingefroren: Alle können ihn weiter sehen, aber niemand kann Termine hinzufügen oder ändern, bis der Tarif erweitert oder ein anderer Kalender entfernt wird.",
+      "submit": "Übertragen",
+      "submitFreeze": "Übertragen und einfrieren",
+      "done": "Kalender {name} übertragen."
     }
   },
   "groups": {
@@ -417,7 +444,7 @@
     "loadError": "Die Einladung konnte nicht geladen werden."
   },
   "settings": {
-    "description": "Verwalte dein Profil und wie du dich anmeldest.",
+    "description": "Verwalte dein Profil, deine Anmeldung und deine Benachrichtigungen.",
     "profile": {
       "title": "Profil",
       "description": "Wie andere dich sehen und wie dir Datum und Uhrzeit angezeigt werden.",
@@ -459,12 +486,47 @@
       "recoveryLeft": "Keine Wiederherstellungscodes übrig | Ein Wiederherstellungscode übrig | {n} Wiederherstellungscodes übrig",
       "recoveryLow": "Deine Wiederherstellungscodes gehen zur Neige. Erstelle neue, damit du dich nicht aussperrst.",
       "recoveryCodes": "Wiederherstellungscodes",
-      "recoveryFileHeader": "sCalenderPlus-Wiederherstellungscodes. Jeder Code funktioniert einmal. Bewahre sie sicher auf.",
+      "recoveryFileHeader": "{app}-Wiederherstellungscodes. Jeder Code funktioniert einmal. Bewahre sie sicher auf.",
       "codesTitle": "Speichere deine Wiederherstellungscodes",
       "codesText": "Falls du dein Handy verlierst, kannst du dich mit jedem dieser Codes einmal anmelden. Sie werden nur jetzt angezeigt.",
       "codesSaved": "Ich habe die Codes gespeichert",
       "useCodeInstead": "Stattdessen einen Authenticator-Code verwenden",
       "usePasswordInstead": "Stattdessen das Passwort verwenden"
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "saved": "Benachrichtigungen gespeichert.",
+      "typesTitle": "Was Telegram sendet",
+      "typesDescription": "E-Mails sind davon nicht betroffen.",
+      "modeLabel": "Telegram: {type}",
+      "modes": {
+        "on": "An",
+        "silent": "Ohne Ton",
+        "off": "Aus"
+      },
+      "types": {
+        "group_invite": "Einladungen in Gruppen"
+      },
+      "telegram": {
+        "title": "Telegram",
+        "description": "Erhalte Benachrichtigungen zusätzlich zur E-Mail in einem Telegram-Chat.",
+        "link": "Telegram verknüpfen",
+        "qrLabel": "QR-Code, der den Bot in Telegram öffnet",
+        "steps": "Öffne den Bot in Telegram (oder scanne den Code mit dem Handy) und tippe auf Start.",
+        "open": "Chat mit dem Bot öffnen",
+        "openGroup": "Stattdessen eine Gruppe verwenden (alle Mitglieder sehen deine Benachrichtigungen)",
+        "manual": "Der Link öffnet Telegram nicht? Sende das an {bot}:",
+        "waiting": "Warte auf Telegram. Der Link gilt 15 Minuten.",
+        "expired": "Der Link ist abgelaufen. Erstelle einen neuen.",
+        "linkedTo": "Verknüpft mit {chat}",
+        "since": "Seit {date}",
+        "linkedToast": "Telegram ist verknüpft.",
+        "test": "Testnachricht senden",
+        "testToast": "Die Testnachricht ist unterwegs.",
+        "unlink": "Verknüpfung aufheben",
+        "unlinkedToast": "Die Verknüpfung mit Telegram ist aufgehoben.",
+        "unavailable": "Telegram ist auf dieser Instanz nicht eingerichtet. Der Betreiber kann einen Bot hinterlegen."
+      }
     }
   },
   "auth": {
@@ -524,13 +586,16 @@
     },
     "reset": {
       "title": "Neues Passwort wählen",
-      "description": "Mit dem neuen Passwort wirst du auf allen anderen Geräten abgemeldet.",
+      "description": "Mit dem neuen Passwort wirst du auf allen anderen Geräten abgemeldet, und die App-Passwörter deiner Kalender-Apps werden widerrufen.",
       "submit": "Neues Passwort speichern",
       "doneTitle": "Passwort geändert",
       "doneText": "Du kannst dich jetzt mit deinem neuen Passwort anmelden.",
       "toLogin": "Anmelden",
       "invalidText": "Der Link ist ungültig, abgelaufen oder wurde schon benutzt. Fordere einen neuen an.",
-      "requestNew": "Neuen Link anfordern"
+      "requestNew": "Neuen Link anfordern",
+      "rotateFeeds": "Auch meine Kalender-Feed-Links erneuern",
+      "rotateFeedsHint": "Gibt jedem Feed-Link eine neue geheime Adresse, falls jemand anderes einen hat. Die neuen Adressen holst du dir danach unter Einstellungen → Kalender-Feeds.",
+      "feedsRotated": "Deine Feed-Links haben neue Adressen bekommen. Hol sie dir nach dem Anmelden unter Einstellungen → Kalender-Feeds und aktualisiere deine Kalender-Apps."
     },
     "verify": {
       "title": "E-Mail-Adresse bestätigen",
@@ -552,7 +617,8 @@
     "email": "Gib eine gültige E-Mail-Adresse ein.",
     "passwordLength": "Verwende mindestens {min} Zeichen.",
     "passwordMismatch": "Die Passwörter stimmen nicht überein.",
-    "code": "Gib den 6-stelligen Code ein."
+    "code": "Gib den 6-stelligen Code ein.",
+    "maxLength": "Höchstens {max} Zeichen."
   },
   "errors": {
     "unexpected": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
@@ -560,7 +626,7 @@
     "checkFields": "Bitte prüfe die markierten Felder.",
     "rateLimitedRetry": "Zu viele Versuche. Bitte versuche es in {wait} erneut.",
     "apiUnavailableTitle": "Der Server ist nicht erreichbar",
-    "apiUnavailable": "sCalenderPlus ist vorübergehend nicht verfügbar. Bitte versuche es gleich noch einmal.",
+    "apiUnavailable": "{app} ist vorübergehend nicht verfügbar. Bitte versuche es gleich noch einmal.",
     "code": {
       "bad_request": "Die Anfrage konnte nicht verarbeitet werden.",
       "billing_owner_must_be_owner": "Die Rechnungsverantwortung muss bei einem Gruppeninhaber liegen.",
@@ -601,7 +667,12 @@
       "uid_conflict": "Ein Termin mit dieser Kennung existiert bereits.",
       "unauthenticated": "Bitte melde dich an, um fortzufahren.",
       "unsupported_media_type": "Dieser Dateityp wird nicht unterstützt.",
-      "validation_failed": "Bitte prüfe deine Eingaben."
+      "validation_failed": "Bitte prüfe deine Eingaben.",
+      "ics_invalid": "Die Datei ist keine gültige Kalenderdatei (.ics).",
+      "ics_too_complex": "Die Datei ist zu aufwendig zu verarbeiten. Teile sie in kleinere Dateien auf (zum Beispiel nach Jahren).",
+      "ics_too_many_events": "Die Datei enthält mehr als 5.000 Termine. Teile sie in kleinere Dateien auf.",
+      "transfer_would_freeze": "Im Tarif des neuen Eigentümers ist kein Platz für diesen Kalender; er würde eingefroren.",
+      "ics_fetch_failed": "Der Kalender konnte von dieser Adresse nicht geladen werden."
     }
   },
   "notFound": {
@@ -637,7 +708,11 @@
       "more": "Weitere Optionen",
       "timeZone": "Zeitzone",
       "timeZoneHint": "Der Termin behält die Uhrzeit dieser Zone.",
-      "endBeforeStart": "Das Ende muss nach dem Beginn liegen."
+      "endBeforeStart": "Das Ende muss nach dem Beginn liegen.",
+      "categories": "Kategorien",
+      "categoriesHint": "Mehrere mit Enter oder Komma trennen.",
+      "coverTitle": "Ersatztitel",
+      "coverTitleHint": "Optional. Wird allen statt „Belegt“ angezeigt, die nur sehen dürfen, dass du belegt bist."
     },
     "scope": {
       "label": "Änderung anwenden auf",
@@ -645,11 +720,16 @@
       "following": "Diesen und alle folgenden Termine",
       "all": "Alle Termine",
       "deleteThis": "Nur diesen Termin löschen",
-      "deleteAll": "Alle Termine der Serie löschen"
+      "deleteAll": "Alle Termine der Serie löschen",
+      "categoriesHint": "Kategorien gelten für die ganze Serie und können nicht für einen einzelnen Termin geändert werden.",
+      "ruleHint": "Eine neue Wiederholungsregel kann nicht für einen einzelnen Termin gelten.",
+      "countHint": "Die neue Serie hat {n} Termine, ab diesem gezählt.",
+      "deleteFollowing": "Diesen und alle folgenden Termine löschen"
     },
     "warnings": {
       "shifted": "{requested} gibt es an diesem Tag nicht (Zeitumstellung); der Termin wurde auf {resolved} gelegt.",
-      "ambiguous": "{requested} gibt es an diesem Tag zweimal (Zeitumstellung); die erste wurde verwendet."
+      "ambiguous": "{requested} gibt es an diesem Tag zweimal (Zeitumstellung); die erste wurde verwendet.",
+      "dropped": "Einzelne Änderungen oder Absagen an diesen Tagen wurden verworfen, weil sie nicht mehr zur Serie passen: {dates}."
     },
     "rule": {
       "daily": "Täglich",
@@ -663,7 +743,20 @@
         "yearly": "Alle {n} Jahre"
       },
       "count": "{rule}, {n}-mal",
-      "until": "{rule}, bis {date}"
+      "until": "{rule}, bis {date}",
+      "weekdays": "Jeden Werktag (Mo–Fr)",
+      "onDays": "{rule} am {days}",
+      "onDay": "{rule} am {day}.",
+      "onNth": "{rule} am {nth} {day}",
+      "onLastDay": "{rule} am letzten Tag",
+      "nth": {
+        "first": "ersten",
+        "second": "zweiten",
+        "third": "dritten",
+        "fourth": "vierten",
+        "last": "letzten"
+      },
+      "once": "{rule}, einmal"
     },
     "noWritableCalendar": "Du hast keinen Kalender, in dem du Termine anlegen kannst.",
     "move": {
@@ -676,6 +769,44 @@
       "open": "Verschieben",
       "blocked": "Diese eigenen Berechtigungen können nicht in diesen Kalender mitziehen. Entferne sie zuerst oder frag einen Verwalter des Zielkalenders.",
       "changed": "Der Termin wurde inzwischen geändert. Prüfe ihn und versuche es erneut."
+    },
+    "repeat": {
+      "label": "Wiederholen",
+      "none": "Keine Wiederholung",
+      "yearlyOn": "Jährlich am {date}",
+      "custom": "Benutzerdefiniert…",
+      "keep": "Aktuelle Regel: {rule}",
+      "rawHint": "Diese Regel stammt aus einer anderen App und bleibt unverändert. Wähle eine andere Option, um sie zu ersetzen.",
+      "interval": "Wiederholen alle",
+      "unit": "Einheit",
+      "units": {
+        "daily": "Tage",
+        "weekly": "Wochen",
+        "monthly": "Monate",
+        "yearly": "Jahre"
+      },
+      "weekdays": "Wiederholen am",
+      "weekdaysHint": "Der Wochentag des Startdatums ist immer dabei.",
+      "monthly": "Im Monat",
+      "monthlyModes": {
+        "day": "Am {day}.",
+        "nth": "Am {nth} {weekday}",
+        "last": "Am letzten {weekday}",
+        "lastDay": "Am letzten Tag"
+      },
+      "end": "Endet",
+      "ends": {
+        "never": "Nie",
+        "until": "An einem Datum",
+        "count": "Nach einer Anzahl"
+      },
+      "until": "Letzter Tag",
+      "count": "Anzahl der Termine",
+      "errors": {
+        "interval": "Gib eine ganze Zahl von 1 bis 1000 ein.",
+        "until": "Wähle ein Datum ab dem Beginn.",
+        "count": "Gib eine ganze Zahl von 1 bis 5000 ein."
+      }
     }
   },
   "permissions": {
@@ -746,7 +877,8 @@
       "result": "{name}: {level}",
       "resultMe": "Dein Zugriff: {level}",
       "hiddenAsTransparent": "{name}: Verborgen (der Termin ist als frei markiert, darum sehen ihn „Nur belegt“-Leser nicht)",
-      "decisive": "Entscheidet"
+      "decisive": "Entscheidet",
+      "busySees": "Sieht „{title}“ statt des Titels und keine Details."
     },
     "steps": {
       "share_link": "Zugriff über einen Freigabelink: {calendarLevel}.",
@@ -768,6 +900,555 @@
       "link_ceiling": "Ein Freigabelink gibt höchstens, was der Link erlaubt: {level}.",
       "result": "Ergebnis: {level}.",
       "unknown": "Schritt „{kind}“."
+    },
+    "busyPreview": "Wer „Nur belegt“ hat, sieht „{title}“ statt des Titels und keine Details."
+  },
+  "trial": {
+    "daysLeft": "Pro-Testphase: noch {n} Tag | Pro-Testphase: noch {n} Tage",
+    "until": "Dein Konto hat bis {date} die Limits des Pro-Plans, danach die des Free-Plans.",
+    "dismiss": "Hinweis zur Testphase ausblenden"
+  },
+  "paywall": {
+    "title": {
+      "owned_calendars": "Kalender-Limit erreicht",
+      "owned_groups": "Gruppen-Limit erreicht",
+      "members_per_group": "Diese Gruppe ist voll",
+      "events_with_overrides": "Limit für eigene Berechtigungen erreicht",
+      "overrides_per_event": "Zu viele eigene Berechtigungen für diesen Termin",
+      "ics_subscriptions": "Limit für abonnierte Kalender erreicht",
+      "unknown": "Limit des Tarifs erreicht",
+      "feature": "Nicht in diesem Tarif enthalten"
+    },
+    "label": {
+      "owned_calendars": "Kalender",
+      "owned_groups": "Gruppen in deinem Besitz",
+      "members_per_group": "Mitglieder dieser Gruppe",
+      "events_with_overrides": "Anstehende Termine mit eigenen Berechtigungen",
+      "overrides_per_event": "Einträge mit eigenen Berechtigungen für diesen Termin",
+      "ics_subscriptions": "Abonnierte Kalender",
+      "unknown": "Genutzt"
+    },
+    "used": "{used} von {max}",
+    "max": "Limit: {max}",
+    "plan": {
+      "free": "Das ist das Limit des Free-Tarifs.",
+      "trial": "Das ist das Limit von Pro, das während der Testphase bis {date} gilt.",
+      "pro": "Das ist das Limit des Pro-Tarifs.",
+      "team": "Das ist das Limit des Team-Tarifs.",
+      "selfhost": "Der Betreiber dieses Servers hat dieses Limit festgelegt.",
+      "unknown": "Das ist das Limit des aktuellen Tarifs."
+    },
+    "feature": "Diese Funktion ist nicht Teil des Tarifs {plan}.",
+    "featureUnknownPlan": "Diese Funktion ist nicht Teil des aktuellen Tarifs.",
+    "planNames": {
+      "free": "Free",
+      "pro": "Pro",
+      "team": "Team",
+      "selfhost": "Selbst gehostet"
+    },
+    "benefit": {
+      "owned_calendars": "Pro bietet Platz für viel mehr Kalender.",
+      "owned_groups": "Mehrere Gruppen? Mit Pro kannst du mehr davon besitzen.",
+      "members_per_group": "Deine Gruppe wächst. Pro bietet Platz für viel mehr Mitglieder pro Gruppe.",
+      "events_with_overrides": "Private und gesperrte Einträge sind die Stärke von Pro: unbegrenzt mit Pro.",
+      "overrides_per_event": "Pro erlaubt viel mehr Einträge mit eigenen Berechtigungen pro Termin.",
+      "ics_subscriptions": "Mit Pro können deine Kalender viel mehr andere Kalender abonnieren, stündlich aktualisiert.",
+      "unknown": "Pro hebt dieses Limit an.",
+      "feature": "Pro enthält sie.",
+      "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro."
+    },
+    "ownerOnly": "Dieses Limit kommt aus dem Tarif des Besitzers, daher kann nur der Besitzer upgraden.",
+    "comingSoon": "Upgrades kommen bald: In der Beta gibt es noch keinen Bezahlvorgang.",
+    "notNow": "Nicht jetzt",
+    "ok": "OK"
+  },
+  "icsImport": {
+    "cardTitle": "Termine importieren",
+    "cardDescription": "Übernimm deine Termine aus Google Kalender, Outlook oder Apple Kalender: exportiere sie als .ics-Datei und lade sie hier hoch. Du siehst vorher, was hinzugefügt wird.",
+    "open": ".ics-Datei importieren",
+    "frozen": "Solange der Kalender eingefroren ist, ist kein Import möglich.",
+    "title": "In {name} importieren",
+    "description": "Wiederkehrende Termine behalten ihre Regeln sowie geänderte und abgesagte Termine. Termine, die der Kalender schon hat, werden übersprungen – ein erneuter Import derselben Datei fügt nichts hinzu.",
+    "noFile": "Keine Datei ausgewählt",
+    "choose": "Datei auswählen",
+    "chooseAnother": "Andere Datei auswählen",
+    "hint": "Eine .ics-Datei mit bis zu 5 MB und 5.000 Terminen. In Google Kalender: Einstellungen → Importieren und exportieren → Exportieren. In Outlook: den Kalender als iCalendar-Datei speichern.",
+    "tooLarge": "Die Datei ist größer als 5 MB. Exportiere einen kürzeren Zeitraum oder teile den Kalender auf.",
+    "counts": {
+      "created": "Nichts Neues | 1 neuer Termin | {n} neue Termine",
+      "duplicates": "Keiner schon vorhanden | 1 schon vorhanden | {n} schon vorhanden",
+      "skipped": "Keiner übersprungen | 1 nicht importierbar | {n} nicht importierbar",
+      "series": "{series} mit {modified} und {cancelled}.",
+      "seriesCount": "Keine Terminserien | 1 Terminserie | {n} Terminserien"
+    },
+    "recurring": "Wiederkehrend",
+    "modified": "keinen geänderten Terminen | 1 geänderten Termin | {n} geänderten Terminen",
+    "cancelled": "keinen abgesagten Terminen | 1 abgesagten Termin | {n} abgesagten Terminen",
+    "listLabel": "Termine in der Datei",
+    "more": "und {n} weitere",
+    "nothing": "Es gibt nichts Neues zu importieren: alle Termine dieser Datei sind schon im Kalender oder nicht importierbar.",
+    "submit": "Importieren | 1 Termin importieren | {n} Termine importieren",
+    "done": "Nichts importiert | 1 Termin importiert | {n} Termine importiert",
+    "actions": {
+      "create": "Neu",
+      "duplicate": "Schon vorhanden",
+      "skip": "Übersprungen"
+    },
+    "reasons": {
+      "exists": "schon in diesem Kalender",
+      "duplicate_in_file": "kommt in der Datei doppelt vor",
+      "start_missing": "hat keinen Beginn",
+      "time_invalid": "die Zeit ist nicht lesbar",
+      "recurrence_not_supported": "diese Art der Wiederholung wird nicht unterstützt (z. B. stündlich)",
+      "recurrence_invalid": "die Wiederholungsregel ist ungültig",
+      "cancelled": "abgesagt"
+    },
+    "warnings": {
+      "time_zone_unknown": "1 Termin hat eine unbekannte Zeitzone: seine Zeiten gelten in der Zeitzone des Kalenders. | {n} Termine haben eine unbekannte Zeitzone: ihre Zeiten gelten in der Zeitzone des Kalenders.",
+      "floating_time": "1 Termin hat keine Zeitzone: seine Zeiten gelten in der Zeitzone des Kalenders. | {n} Termine haben keine Zeitzone: ihre Zeiten gelten in der Zeitzone des Kalenders.",
+      "title_missing": "1 Termin hat keinen Titel und wird als „(No title)“ importiert. | {n} Termine haben keinen Titel und werden als „(No title)“ importiert.",
+      "truncated": "1 Termin hat zu lange Texte; sie werden gekürzt. | {n} Termine haben zu lange Texte; sie werden gekürzt.",
+      "url_invalid": "1 Termin hat einen ungültigen Link, der weggelassen wird. | {n} Termine haben einen ungültigen Link, der weggelassen wird.",
+      "private_event": "1 Termin ist in der Datei als privat markiert. Alle, die diesen Kalender sehen, sehen ihn – schränke ihn nach dem Import bei Bedarf ein. | {n} Termine sind in der Datei als privat markiert. Alle, die diesen Kalender sehen, sehen sie – schränke sie nach dem Import bei Bedarf ein.",
+      "end_before_start": "1 Termin endet vor seinem Beginn; er bekommt keine Dauer. | {n} Termine enden vor ihrem Beginn; sie bekommen keine Dauer.",
+      "time_adjusted_dst": "1 Termin beginnt zu einer Uhrzeit, die es wegen der Zeitumstellung nicht gibt; er wird nach hinten verschoben. | {n} Termine beginnen zu einer Uhrzeit, die es wegen der Zeitumstellung nicht gibt; sie werden nach hinten verschoben.",
+      "uid_generated": "1 Termin hat keine verwendbare ID; er bekommt eine, sodass ein erneuter Import trotzdem nichts doppelt anlegt. | {n} Termine haben keine verwendbare ID; sie bekommen eine, sodass ein erneuter Import trotzdem nichts doppelt anlegt.",
+      "dates_capped": "1 Terminserie hat zu viele zusätzliche oder ausgenommene Termine; nur die ersten werden übernommen. | {n} Terminserien haben zu viele zusätzliche oder ausgenommene Termine; nur die ersten werden übernommen.",
+      "rdate_period_ignored": "1 Terminserie hat zusätzliche Termine als Zeiträume; sie werden weggelassen. | {n} Terminserien haben zusätzliche Termine als Zeiträume; sie werden weggelassen.",
+      "occurrence_not_found": "1 Terminserie hat Änderungen für Termine, die es in ihr nicht gibt; sie werden weggelassen. | {n} Terminserien haben Änderungen für Termine, die es in ihnen nicht gibt; sie werden weggelassen.",
+      "occurrence_ignored": "1 Termin hat Änderungen einzelner Termine, die nicht importiert werden können; sie werden weggelassen. | {n} Termine haben Änderungen einzelner Termine, die nicht importiert werden können; sie werden weggelassen.",
+      "orphan_occurrence": "1 geänderter Termin hat keine Terminserie in der Datei; er wird einzeln importiert. | {n} geänderte Termine haben keine Terminserie in der Datei; sie werden einzeln importiert.",
+      "unsupported_components": "Die Datei enthält auch Aufgaben oder Notizen; importiert werden nur Termine. | Die Datei enthält auch Aufgaben oder Notizen; importiert werden nur Termine."
+    }
+  },
+  "apiTokens": {
+    "title": "API-Tokens",
+    "description": "Lass Skripte und andere Tools die API in deinem Namen nutzen. Ein Token hat nie mehr Zugriff als du selbst.",
+    "create": "Neuer Token",
+    "createTitle": "Neuer API-Token",
+    "name": "Name",
+    "nameHint": "Wofür der Token ist, z. B. „Backup-Skript“.",
+    "expiry": "Läuft ab nach",
+    "expiryDays": "{n} Tagen",
+    "expiryNever": "Nie",
+    "access": "Zugriff",
+    "accessHint": "Gib dem Token nur, was er braucht.",
+    "accessRequired": "Wähle für mindestens einen Bereich Zugriff.",
+    "areas": {
+      "calendars": "Kalender und Freigaben",
+      "events": "Termine",
+      "groups": "Gruppen und Mitglieder",
+      "account": "Dein Profil"
+    },
+    "levels": {
+      "none": "Kein Zugriff",
+      "read": "Lesen",
+      "write": "Lesen und ändern"
+    },
+    "none": "Du hast keine API-Tokens.",
+    "createdOn": "Erstellt am {date}",
+    "expiresOn": "Läuft ab am {date}",
+    "noExpiry": "Läuft nicht ab",
+    "lastUsed": "Zuletzt verwendet am {date}",
+    "neverUsed": "Nie verwendet",
+    "disabled": "Deaktiviert: Dein Tarif erlaubt weniger Tokens. Widerrufe ältere oder wechsle den Tarif.",
+    "revoke": "Widerrufen",
+    "revokeOf": "{name} widerrufen",
+    "revokeTitle": "„{name}“ widerrufen?",
+    "revokeText": "Tools mit diesem Token verlieren sofort den Zugriff. Das kann nicht rückgängig gemacht werden.",
+    "revoked": "Token widerrufen.",
+    "secretTitle": "Kopiere deinen Token",
+    "secretText": "Der Token wird nur jetzt angezeigt. Bewahre ihn wie ein Passwort auf.",
+    "secretLabel": "API-Token",
+    "secretDone": "Ich habe ihn gespeichert"
+  },
+  "feeds": {
+    "title": "Kalender-Feeds",
+    "description": "Persönliche Links, die deine Kalender in Apple Kalender, Google Kalender, Outlook und anderen Apps zeigen – genau so, wie du sie in {app} sehen darfst. Behandle jeden Link wie ein Passwort.",
+    "help": "So abonnierst du in deiner Kalender-App",
+    "latency": "Widerrufst du einen Link oder gibst ihm eine neue Adresse, funktioniert die alte sofort nicht mehr; Kalender-Apps merken das bei ihrer nächsten Aktualisierung.",
+    "scope": {
+      "aggregate": "Alle meine Kalender",
+      "calendarNamed": "Kalender: {name}",
+      "calendarGone": "Ein Kalender, den du nicht mehr siehst",
+      "shared_with_me": "Mit mir geteilt"
+    },
+    "labelModes": {
+      "prefix_emoji": {
+        "label": "🔒 vor schreibgeschützten Terminen (empfohlen)",
+        "example": "Schreibgeschützt: „🔒 Vorstandssitzung“; Termine, die du bearbeiten kannst, bleiben unmarkiert."
+      },
+      "prefix_emoji_both": {
+        "label": "🔒 schreibgeschützt und ✏️ bearbeitbar",
+        "example": "„🔒 Vorstandssitzung“, „✏️ Training“."
+      },
+      "suffix_text": {
+        "label": "Ein Wort nach dem Titel",
+        "example": "„Vorstandssitzung [schreibgeschützt]“, „Training [bearbeitbar]“."
+      },
+      "description_only": {
+        "label": "Nur in der Beschreibung",
+        "example": "Titel bleiben unverändert; die Beschreibung sagt, ob du den Termin bearbeiten kannst."
+      },
+      "none": {
+        "label": "Keine Markierung",
+        "example": "Titel und Beschreibungen bleiben unverändert."
+      }
+    },
+    "list": {
+      "emptyTitle": "Noch keine Feed-Links",
+      "emptyText": "Erstelle einen Link für alle deine Kalender und füge ihn in deiner Kalender-App hinzu.",
+      "empty": "Keine Feed-Links.",
+      "lastUsed": "Zuletzt abgerufen {when}",
+      "neverUsed": "Noch nicht abgerufen",
+      "created": "erstellt {when}",
+      "pastDays": "Nur kommende Termine | Mit dem vergangenen Tag | Mit den vergangenen {n} Tagen"
+    },
+    "needsNew": {
+      "title": "Ein Feed-Link funktioniert nicht mehr | {n} Feed-Links funktionieren nicht mehr",
+      "text": "Beim Zurücksetzen deines Passworts haben sie neue geheime Adressen bekommen. Hol dir für jeden eine neue Adresse und aktualisiere das Abo in deiner Kalender-App.",
+      "badge": "Braucht eine neue Adresse",
+      "action": "Neue Adresse holen"
+    },
+    "create": {
+      "action": "Neuer Link",
+      "title": "Neuer Feed-Link",
+      "description": "Wähle, was der Link zeigt. Seine Adresse siehst du nur einmal.",
+      "scope": "Zeigt",
+      "scopes": {
+        "aggregate": "Alle meine Kalender (empfohlen)",
+        "calendar": "Einen Kalender",
+        "shared_with_me": "Nur mit mir geteilte Termine"
+      },
+      "scopeHints": {
+        "aggregate": "Jeder Kalender, den du siehst und nicht ausgeblendet hast, dazu mit dir geteilte Termine: ein Abo für alles.",
+        "calendar": "Die Termine eines Kalenders, so wie du sie siehst.",
+        "shared_with_me": "Termine, die Leute persönlich mit dir geteilt haben, aus Kalendern, die du sonst nicht siehst."
+      },
+      "calendar": "Kalender",
+      "calendarPlaceholder": "Kalender wählen",
+      "pickCalendar": "Wähle zuerst einen Kalender.",
+      "labelMode": "Termine danach markieren, was du darfst",
+      "name": "Name",
+      "nameHint": "Optional, z. B. das Gerät, auf dem du ihn nutzt.",
+      "pastDays": "Vergangene Termine",
+      "pastDaysOption": "Nur kommende | Auch der vergangene Tag | Auch die vergangenen {n} Tage",
+      "submit": "Link erstellen"
+    },
+    "reveal": {
+      "title": "Dein Feed-Link",
+      "newTitle": "Neue Adresse",
+      "once": "Kopiere die Adresse jetzt: Sie wird nur dieses eine Mal angezeigt. Wer sie hat, sieht, was der Link zeigt – halte sie also privat.",
+      "address": "Feed-Adresse",
+      "copyFailed": "Kopieren hat nicht geklappt: Markiere die Adresse und kopiere sie selbst.",
+      "openApp": "In Kalender-App öffnen",
+      "qrLabel": "QR-Code der Feed-Adresse",
+      "qrHint": "Mit der Handykamera scannen, um zu abonnieren.",
+      "done": "Fertig"
+    },
+    "rotate": {
+      "action": "Neue Adresse",
+      "actionFor": "Neue Adresse für {name}",
+      "title": "Neue Adresse für {name}?",
+      "text": "Die aktuelle Adresse funktioniert sofort nicht mehr. Aktualisiere das Abo in deinen Kalender-Apps mit der neuen."
+    },
+    "revoke": {
+      "action": "Widerrufen",
+      "actionFor": "{name} widerrufen",
+      "title": "{name} widerrufen?",
+      "text": "Die Adresse funktioniert sofort nicht mehr und Kalender-Apps bekommen keine Aktualisierungen mehr.",
+      "done": "{name} widerrufen."
+    },
+    "rotateAll": {
+      "title": "Neue Adressen für alle Links",
+      "description": "Falls ein Link in falsche Hände geraten sein könnte, ersetze alle Adressen auf einmal. Jede neue Adresse wird einmal angezeigt.",
+      "action": "Alle Adressen ersetzen",
+      "confirmTitle": "Alle Feed-Adressen ersetzen?",
+      "confirmText": "Alle aktuellen Adressen funktionieren sofort nicht mehr. Aktualisiere danach jedes Abo in deinen Kalender-Apps.",
+      "revealTitle": "Neue Adressen"
+    },
+    "subscribe": {
+      "action": "In Kalender-App abonnieren",
+      "title": "{name} abonnieren",
+      "text": "Hol dir eine persönliche Adresse für {name} und füge sie in deiner Kalender-App hinzu. Sie zeigt den Kalender genau so, wie du ihn hier siehst.",
+      "existing": "Du hast schon einen Link für diesen Kalender (zuletzt abgerufen: {when}). Seine Adresse wurde nur beim Erstellen angezeigt.",
+      "notYet": "noch nicht",
+      "existingBroken": "Dein Link für diesen Kalender funktioniert seit dem Zurücksetzen deines Passworts nicht mehr. Hol dir eine neue Adresse dafür.",
+      "existingChoices": "Gib diesem Link eine neue Adresse (die alte funktioniert dann nicht mehr) oder erstelle einen weiteren Link, z. B. für ein zweites Gerät.",
+      "another": "Weiteren Link erstellen",
+      "renew": "Neue Adresse",
+      "create": "Link erstellen",
+      "aggregateTip": "Tipp: Ein Link kann alle deine Kalender auf einmal zeigen.",
+      "allLinks": "Alle Feed-Links",
+      "cardTitle": "Kalender-Apps",
+      "cardDescription": "Sieh diesen Kalender in Apple Kalender, Google Kalender, Outlook oder einer anderen App."
+    },
+    "errors": {
+      "limit": "Du hast die maximale Zahl an Feed-Links erreicht. Widerrufe einen, den du nicht mehr brauchst."
+    }
+  },
+  "shareLinks": {
+    "title": "Freigabelinks",
+    "description": "Wer so einen Link hat, kann diesen Kalender in einer Kalender-App abonnieren – ohne Konto.",
+    "empty": "Keine Freigabelinks.",
+    "verifyFirst": "Bestätige deine E-Mail-Adresse, um Freigabelinks zu erstellen.",
+    "frozenHint": "Eingefroren: Freigabelinks können widerrufen, aber nicht erstellt werden.",
+    "levels": {
+      "free_busy": {
+        "label": "Nur belegte Zeiten",
+        "hint": "Zeigt, wann der Kalender belegt ist, ohne Titel oder Details."
+      },
+      "read": {
+        "label": "Termine mit Details",
+        "hint": "Zeigt Termine mit Titeln und Details, außer Terminen, deren eigene Berechtigungen sie vor Leuten mit dem Link verbergen."
+      }
+    },
+    "list": {
+      "expires": "läuft am {when} ab",
+      "expired": "am {when} abgelaufen",
+      "noExpiry": "läuft nie ab"
+    },
+    "create": {
+      "action": "Neuer Freigabelink",
+      "title": "Neuer Freigabelink",
+      "description": "Der Link funktioniert ohne Anmeldung. Seine Adresse siehst du nur einmal.",
+      "level": "Zeigt",
+      "label": "Bezeichnung",
+      "labelHint": "Optional, z. B. wo du ihn veröffentlichst.",
+      "expiry": "Läuft ab",
+      "never": "Nie",
+      "days": "Nach einem Tag | Nach {n} Tagen",
+      "submit": "Link erstellen",
+      "createdTitle": "Dein Freigabelink"
+    },
+    "revoke": {
+      "action": "Widerrufen",
+      "actionFor": "{name} widerrufen",
+      "title": "{name} widerrufen?",
+      "text": "Die Adresse funktioniert sofort nicht mehr.",
+      "done": "{name} widerrufen."
+    },
+    "errors": {
+      "limit": "Dieser Kalender hat die maximale Zahl an Freigabelinks. Widerrufe zuerst einen."
+    }
+  },
+  "eventLink": {
+    "title": "Termin",
+    "opening": "Termin wird geöffnet …",
+    "goneTitle": "Termin nicht verfügbar",
+    "goneText": "Vielleicht wurde er gelöscht oder du hast keinen Zugriff mehr darauf.",
+    "toCalendar": "Zum Kalender"
+  },
+  "help": {
+    "calendarApps": {
+      "title": "Kalender-Apps",
+      "intro": "Abonniere deine Kalender aus {app} in Apple Kalender, Google Kalender, Outlook oder Thunderbird.",
+      "before": {
+        "title": "Bevor du beginnst",
+        "link": "Jeder Feed-Link ist persönlich: Er zeigt genau, was du in {app} sehen darfst: Termine, die du nur als belegt siehst, bleiben belegt, ausgeblendete fehlen. Ein Link, der mit webcal:// beginnt, öffnet auf Geräten mit Kalender-App diese direkt.",
+        "private": "Behandle den Link wie ein Passwort: Wer ihn hat, sieht, was du siehst. Gerät er in falsche Hände, ersetze ihn durch einen neuen; der alte Link funktioniert dann nicht mehr.",
+        "readOnly": "Abonnierte Kalender sind schreibgeschützt. Ändere Termine in {app}; Kalender-Apps übernehmen das bei ihrer nächsten Aktualisierung."
+      },
+      "apple": {
+        "title": "Apple Kalender (Mac, iPhone, iPad)",
+        "mac": "Auf dem Mac: In Kalender Ablage → Neues Kalenderabonnement wählen, den Link einfügen und auf Abonnieren klicken. Als Ort iCloud wählen, damit er auch auf deinen anderen Apple-Geräten erscheint.",
+        "ios": "Auf iPhone oder iPad: einen webcal://-Link antippen oder Einstellungen → Kalender (iOS 18: Einstellungen → Apps → Kalender) → Kalenderaccounts → Account hinzufügen → Andere → Kalenderabo hinzufügen öffnen und den Link einfügen.",
+        "refresh": "Aktualisierung: so oft, wie du es einstellst (Mac: Automatisch aktualisieren in den Kalenderinformationen, alle 5 oder 15 Minuten passt; iPhone und iPad: Datenabgleich in den Einstellungen der Kalenderaccounts)."
+      },
+      "google": {
+        "title": "Google Kalender",
+        "web": "Öffne Google Kalender am Computer im Browser. Neben „Weitere Kalender“ auf + → Per URL klicken, den Link einfügen und auf Kalender hinzufügen klicken. Beginnt der Link mit webcal://, ersetze diesen Teil durch https://.",
+        "mobile": "In der Google-Kalender-App lassen sich keine Kalender per Link hinzufügen, im Web hinzugefügte erscheinen dort aber auch (unter Android in den Einstellungen der App für den Kalender Synchronisieren einschalten).",
+        "refresh": "Aktualisierung: Google entscheidet, meist alle paar Stunden, manchmal nur einmal am Tag. Weder du noch {app} können das ändern."
+      },
+      "outlook": {
+        "title": "Outlook",
+        "web": "Outlook im Web, Outlook.com und das neue Outlook für Windows: im Kalender Kalender hinzufügen → Aus dem Internet abonnieren wählen, den Link einfügen, einen Namen vergeben und auf Importieren klicken.",
+        "classic": "Klassisches Outlook für Windows: im Kalender Kalender hinzufügen → Aus dem Internet wählen, den Link einfügen und bestätigen.",
+        "mobile": "In Outlook im Web abonnierte Kalender erscheinen auch in Outlook für iPhone und Android.",
+        "refresh": "Aktualisierung: Outlook entscheidet, meist alle paar Stunden; bis eine Änderung erscheint, kann es bis zu einem Tag dauern."
+      },
+      "thunderbird": {
+        "title": "Thunderbird",
+        "steps": "Lege im Kalender einen neuen Kalender an, wähle Im Netzwerk, füge den Link als Adresse ein und schließe den Assistenten ab. Lass ihn schreibgeschützt.",
+        "refresh": "Aktualisierung: so oft, wie du es in den Kalendereigenschaften unter Kalender aktualisieren einstellst (alle 15 oder 30 Minuten reicht)."
+      },
+      "caveats": {
+        "title": "Gut zu wissen",
+        "delay": "Änderungen erreichen eine Kalender-App erst bei ihrer Aktualisierung; {app} selbst zeigt immer den aktuellen Stand.",
+        "recall": "Entziehst du jemandem den Zugriff, enden künftige Aktualisierungen, aber Kopien, die eine Kalender-App schon geladen hat, bleiben dort bis zu ihrer nächsten Aktualisierung. Niemand kann sie früher zurückholen.",
+        "busy": "Termine, bei denen du nur siehst, dass jemand belegt ist, erscheinen auch in Kalender-Apps als „Belegt“; ausgeblendete Termine erscheinen gar nicht.",
+        "rate": "Sehr häufig abgerufene Links werden gebremst; einmal alle 15 Minuten genügt."
+      },
+      "caldav": {
+        "title": "Synchronisation in beide Richtungen mit CalDAV",
+        "intro": "Um Termine auch in einer Kalender-App zu ändern, verbinde sie mit einem App-Passwort statt mit einem Feed-Link. Erstelle es unter Einstellungen → Kalender-Feeds; du bekommst Serveradresse, Benutzername und Passwort.",
+        "mac": "Auf dem Mac: Kalender → Einstellungen → Accounts → + → Anderer CalDAV-Account, Accounttyp Manuell.",
+        "ios": "Auf iPhone oder iPad: Einstellungen → Kalender (iOS 18: Einstellungen → Apps → Kalender) → Kalenderaccounts → Account hinzufügen → Andere → CalDAV-Account hinzufügen.",
+        "thunderbird": "Thunderbird: Neuen Kalender anlegen, Im Netzwerk wählen, Benutzername und Serveradresse eingeben und auf Kalender suchen klicken.",
+        "android": "Android unterstützt CalDAV nicht von Haus aus. Installiere eine App wie DAVx⁵, füge ein Konto mit Serveradresse und Benutzername hinzu und wähle die Kalender aus.",
+        "unsupported": "Google Kalender und Outlook lassen sich so nicht verbinden. Verwende dort einen Feed-Link.",
+        "limits": "Es gelten dieselben Berechtigungen wie in {app}: Ausgeblendete Termine erscheinen nicht, Frei/belegt-Termine stehen als „Belegt“ da, und Änderungen an Terminen, die du nicht bearbeiten darfst, werden abgelehnt. Einladungen, Farben und neue Kalender verwaltest du nur in {app}."
+      }
+    }
+  },
+  "attendees": {
+    "title": "Teilnehmende",
+    "yourAnswer": "Deine Antwort",
+    "answers": {
+      "accepted": "Ja",
+      "tentative": "Vielleicht",
+      "declined": "Nein"
+    },
+    "status": {
+      "needs_action": "Noch keine Antwort",
+      "accepted": "Zugesagt",
+      "tentative": "Vielleicht",
+      "declined": "Abgesagt"
+    },
+    "optionalMark": "(optional)",
+    "remove": "{name} entfernen",
+    "invite": "Einladen",
+    "person": "Person",
+    "personPlaceholder": "Person aus deinen Gruppen wählen",
+    "hint": "Die Einladung gilt für den ganzen Termin mit allen Wiederholungen. Wer ihn noch nicht sieht, darf ihn dadurch ansehen.",
+    "optional": "Teilnahme ist optional",
+    "errors": {
+      "cannotShare": "Diese Person sieht den Termin nicht, und du darfst ihn nicht freigeben. Frag jemanden, der den Kalender verwaltet."
+    }
+  },
+  "icsSubscriptions": {
+    "title": "Abonnierte Kalender",
+    "description": "Zeige hier die Termine eines anderen Kalenders an, zum Beispiel einen Spielplan oder deinen Arbeitskalender. Füge die Adresse ein, dann bleiben die Termine von selbst aktuell.",
+    "verifyFirst": "Bestätige deine E-Mail-Adresse, um Kalender zu abonnieren.",
+    "frozenHint": "Solange der Kalender eingefroren ist, pausieren Abonnements.",
+    "empty": "Dieser Kalender hat keinen anderen Kalender abonniert.",
+    "events": "Keine Termine | 1 Termin | {n} Termine",
+    "status": {
+      "waiting": "Erste Aktualisierung läuft",
+      "paused": "Pausiert",
+      "updated": "Aktualisiert: {when}",
+      "failed": "Letzte Aktualisierung fehlgeschlagen: {reason}"
+    },
+    "interval": {
+      "label": "Aktualisierung",
+      "minutes": "Jede Minute | Alle {n} Minuten",
+      "hours": "Jede Stunde | Alle {n} Stunden",
+      "days": "Jeden Tag | Alle {n} Tage"
+    },
+    "actions": {
+      "add": "Kalender abonnieren",
+      "sync": "Jetzt aktualisieren",
+      "syncFor": "{name} jetzt aktualisieren",
+      "edit": "Bearbeiten",
+      "editFor": "{name} bearbeiten",
+      "pause": "Pausieren",
+      "pauseFor": "{name} pausieren",
+      "resume": "Fortsetzen",
+      "resumeFor": "{name} fortsetzen",
+      "remove": "Entfernen",
+      "removeFor": "{name} entfernen"
+    },
+    "add": {
+      "title": "Kalender abonnieren",
+      "description": "Füge die Adresse des Kalenders ein (iCal-Link, endet mit .ics oder beginnt mit webcal://).",
+      "url": "Adresse des Kalenders",
+      "urlHint": "Behandle private Adressen wie ein Passwort. Hier wird danach nur der Servername angezeigt.",
+      "name": "Name",
+      "nameHint": "Optional. Nur in dieser Liste sichtbar.",
+      "check": "Adresse prüfen",
+      "submit": "Abonnieren",
+      "found": "Der Kalender kann geladen werden:",
+      "private": "1 Termin ist dort als privat markiert. Alle, die diesen Kalender sehen, sehen ihn. | {n} Termine sind dort als privat markiert. Alle, die diesen Kalender sehen, sehen sie.",
+      "done": "Abonniert. Die Termine erscheinen gleich."
+    },
+    "edit": {
+      "title": "{name} bearbeiten",
+      "done": "Gespeichert."
+    },
+    "editing": "Wenn du einen abonnierten Termin hier änderst oder löschst, lassen spätere Aktualisierungen ihn unverändert.",
+    "syncStarted": "{name} wird aktualisiert.",
+    "remove": {
+      "title": "{name} entfernen?",
+      "text": "Der Kalender aktualisiert diese Termine dann nicht mehr.",
+      "keep": "Termine behalten",
+      "keepHint": "Sonst werden sie gelöscht, außer hier geänderten Terminen.",
+      "done": "{name} wurde entfernt."
+    },
+    "errors": {
+      "limit": "Der Tarif erlaubt keine weiteren abonnierten Kalender. Entferne einen oder erweitere den Tarif der Person, der der Kalender gehört.",
+      "exists": "Dieser Kalender hat diese Adresse schon abonniert.",
+      "address": "Gib die https://- oder webcal://-Adresse eines Kalenders außerhalb dieser App ein, ohne Benutzername und Passwort.",
+      "notIcs": "Unter dieser Adresse gibt es keinen Kalender. Suche nach einem iCal- oder .ics-Link.",
+      "fetch": "Der Kalender konnte nicht geladen werden: {reason}"
+    },
+    "reasons": {
+      "unreachable": "Der Server ist nicht erreichbar.",
+      "timeout": "Der Server hat zu lange nicht geantwortet.",
+      "blocked_address": "Dieser Server ist nicht öffentlich im Internet.",
+      "redirect": "Die Adresse leitet an eine nicht nutzbare Stelle weiter.",
+      "access_denied": "Der Server verweigert den Zugriff. Der Kalender muss eventuell öffentlich oder per geheimem Link freigegeben werden.",
+      "not_found": "Unter dieser Adresse gibt es nichts mehr.",
+      "http_error": "Der Server hat einen Fehler gemeldet.",
+      "too_large": "Der Kalender ist größer als 5 MB.",
+      "not_ics": "Unter dieser Adresse gibt es keinen Kalender.",
+      "too_many_events": "Der Kalender hat mehr als 5.000 Termine.",
+      "too_complex": "Der Kalender ist zu aufwendig zu verarbeiten.",
+      "calendar_frozen": "Dieser Kalender ist eingefroren.",
+      "creator_lost_access": "Wer ihn hinzugefügt hat, kann diesen Kalender nicht mehr verwalten. Setze ihn fort, um ihn zu übernehmen.",
+      "unknown": "Unbekannter Grund."
+    }
+  },
+  "categories": {
+    "clear": "Filter entfernen",
+    "add": "Kategorie hinzufügen",
+    "remove": "{name} entfernen",
+    "changed": "Dein Filter wurde anderswo geändert. Wir haben den aktuellen Stand geladen; bitte versuche es erneut.",
+    "loadError": "Kategorien konnten nicht geladen werden."
+  },
+  "search": {
+    "open": "Termine suchen",
+    "title": "Termine suchen",
+    "label": "Suche",
+    "placeholder": "Titel, Beschreibung oder Ort",
+    "hint": "Gib mindestens zwei Zeichen ein.",
+    "results": "{n} Termin | {n} Termine",
+    "none": "Keine Termine für „{query}“ gefunden.",
+    "truncated": "Nur die ersten {n} Treffer werden angezeigt. Ergänze ein Wort, um die Suche einzugrenzen.",
+    "error": "Die Suche ist fehlgeschlagen."
+  },
+  "caldav": {
+    "title": "Synchronisation in beide Richtungen (CalDAV)",
+    "description": "Verbinde eine Kalender-App, die CalDAV unterstützt, zum Beispiel Apple Kalender, Thunderbird oder DAVx⁵ auf Android. Änderungen dort werden in {app} gespeichert, soweit du den Termin bearbeiten darfst.",
+    "server": "Serveradresse",
+    "user": "Benutzername",
+    "password": "App-Passwort",
+    "listTitle": "App-Passwörter",
+    "empty": "Noch keine App verbunden.",
+    "lastUsed": "Zuletzt verwendet {when}",
+    "neverUsed": "Noch nicht verwendet",
+    "created": "erstellt {when}",
+    "help": "So verbindest du deine Kalender-App",
+    "create": {
+      "action": "Neues App-Passwort",
+      "title": "Neues App-Passwort",
+      "description": "Verwende ein Passwort pro Gerät, dann kannst du jedes einzeln trennen.",
+      "name": "Gerät oder App",
+      "namePlaceholder": "z. B. iPhone",
+      "submit": "Passwort erstellen"
+    },
+    "reveal": {
+      "title": "{name} verbinden",
+      "text": "Gib diese drei Werte in deiner Kalender-App ein.",
+      "once": "Kopiere das Passwort jetzt: Es wird nur dieses eine Mal angezeigt. Es gilt nur für die Kalendersynchronisation, nicht für die Anmeldung bei {app}.",
+      "done": "Fertig"
+    },
+    "revoke": {
+      "action": "Widerrufen",
+      "actionFor": "{name} widerrufen",
+      "title": "{name} widerrufen?",
+      "text": "Die App kann nicht mehr synchronisieren. Bereits geladene Termine bleiben auf dem Gerät.",
+      "done": "{name} widerrufen."
     }
   },
   "booking": {

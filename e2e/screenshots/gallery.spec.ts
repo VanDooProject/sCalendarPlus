@@ -28,6 +28,8 @@ async function prepare(
   await page.clock.setFixedTime(now)
   await page.addInitScript(
     ({ theme, locale, signedOut, css }) => {
+      // The fixed clock covers Date but not a native Temporal: use the app's polyfill.
+      Reflect.deleteProperty(globalThis, 'Temporal')
       localStorage.setItem('scal.theme', theme)
       localStorage.setItem('scal.locale', locale)
       if (signedOut) localStorage.setItem('scal.mock.session', 'signed-out')
@@ -146,6 +148,19 @@ test('event edit dialog', async ({ page }) => {
   await expect(page.getByTestId('event-title')).toHaveValue('League match vs. SV Nord')
   await page.getByTestId('event-more').click()
   await shot(page, 'event-edit')
+})
+
+test('recurrence editor', async ({ page }) => {
+  await prepare(page)
+  await openWeek(page)
+  await event(page, 'Team practice').click()
+  await page.getByTestId('event-details-edit').click()
+  await pick(page, page.getByTestId('event-repeat'), 'Custom…')
+  await page.getByTestId('event-dialog').getByText('Thu', { exact: true }).click()
+  await page.getByTestId('event-repeat-interval').fill('2')
+  await page.getByTestId('event-repeat-count').fill('10')
+  await page.getByTestId('event-rule').scrollIntoViewIfNeeded()
+  await shot(page, 'event-recurrence')
 })
 
 test('event permissions editor', async ({ page }) => {
