@@ -850,7 +850,22 @@
       "disconnected": "Er kann nicht online abgesagt werden. Bitte wende dich an den Gastgeber."
     },
     "unavailable": "Der Kalender ist gerade nicht erreichbar, daher können keine freien Zeiten angezeigt werden. Bitte versuche es später noch einmal.",
-    "notBooked": "Der Kalender ist gerade nicht erreichbar. Es wurde nichts gebucht. Deine Angaben bleiben erhalten, bitte versuche es später noch einmal."
+    "notBooked": "Der Kalender ist gerade nicht erreichbar. Es wurde nichts gebucht. Deine Angaben bleiben erhalten, bitte versuche es später noch einmal.",
+    "privacy": {
+      "title": "Datenschutz",
+      "purpose": "Deine Angaben werden für diesen Termin verwendet.",
+      "controller": "Verantwortlich: {name}.",
+      "host": "Verantwortlich ist, wer diese Seite anbietet.",
+      "seenName": "Alle, die den Kalender des Gastgebers lesen können, sehen deinen Namen.",
+      "seenAnswers": "Alle, die den Kalender des Gastgebers lesen können, sehen deine Antworten.",
+      "seenBoth": "Alle, die den Kalender des Gastgebers lesen können, sehen deinen Namen und deine Antworten.",
+      "deleted": "Sie werden {count} Tag nach dem Termin gelöscht, bei aktuellen Kunden später. Du kannst den Gastgeber bitten, sie früher zu löschen. | Sie werden {count} Tage nach dem Termin gelöscht, bei aktuellen Kunden später. Du kannst den Gastgeber bitten, sie früher zu löschen.",
+      "ip": "Zum Schutz vor Spam wird deine IP-Adresse {count} Tag gespeichert. | Zum Schutz vor Spam wird deine IP-Adresse {count} Tage gespeichert.",
+      "policy": "Datenschutzerklärung",
+      "remote": "Dein Name und deine Antworten werden nur im Kalender des Gastgebers auf einem anderen Server gespeichert. Alle, die diesen Kalender lesen können, sehen sie, und der Gastgeber löscht sie dort.",
+      "deletedRemote": "Diese Website speichert nur die Zeit des Termins, bis {count} Tag danach. | Diese Website speichert nur die Zeit des Termins, bis {count} Tage danach."
+    },
+    "tooMany": "Von deiner Verbindung wurden heute zu viele Termine gebucht. Bitte versuche es morgen noch einmal oder wende dich an den Gastgeber."
   },
   "bookingPages": {
     "intro": "Öffentliche Seiten, auf denen andere Termine in deinen Kalendern buchen.",
@@ -880,7 +895,7 @@
       "calendar": "Kalender",
       "calendarHint": "Hier werden die Termine eingetragen. Seine Ereignisse blockieren Zeiten.",
       "name": "Titel",
-      "nameHint": "Auch der Titel des Ereignisses, gefolgt vom Namen des Gastes.",
+      "nameHint": "Auch der Titel des Ereignisses.",
       "slug": "Adresse",
       "slugHint": "Kleinbuchstaben, Ziffern und Bindestriche. Leer lassen, um sie aus dem Titel zu bilden.",
       "text": "Beschreibung",
@@ -1003,7 +1018,8 @@
       "maxBelowMin": "Das darf nicht kleiner als der Mindestwert sein.",
       "conditionGone": "Die Auswahl, von der dieses Feld abhing, gibt es nicht mehr. Wähle eine andere oder „Immer“.",
       "conditionOrder": "Dieses Feld muss nach der Auswahl kommen, von der es abhängt.",
-      "conditionOptions": "Wähle mindestens eine Antwort."
+      "conditionOptions": "Wähle mindestens eine Antwort.",
+      "url": "Gib eine vollständige Adresse ein, die mit https:// beginnt."
     },
     "share": {
       "link": "Link",
@@ -1033,7 +1049,7 @@
     },
     "danger": {
       "title": "Buchungsseite löschen",
-      "description": "Löscht die Seite und die Antworten der Gäste. Die Ereignisse bleiben im Kalender; die Links der Gäste funktionieren nicht mehr.",
+      "description": "Löscht die Seite und die Daten der Gäste. Die Ereignisse bleiben ohne Namen und Antworten im Kalender, die Links der Gäste funktionieren nicht mehr. Ereignisse in einem externen Kalender werden nicht geändert.",
       "delete": "Buchungsseite löschen",
       "deleted": "Buchungsseite gelöscht.",
       "confirmTitle": "Diese Buchungsseite löschen?"
@@ -1069,7 +1085,35 @@
       "cancelText": "Das Ereignis wird aus dem externen Kalender entfernt. Der Gast wird nicht informiert, weil die Adresse hier nicht gespeichert ist. Sieh vorher dort nach, wenn du Bescheid geben möchtest.",
       "cannotCancel": "Der externe Kalender ist nicht mehr verbunden. Sage den Termin dort ab.",
       "connectHint": "Termine können auch nur in einem Kalender auf einem anderen Server gespeichert werden. Füge ihn dort mit „{mode}“ hinzu.",
-      "connect": "Kalender verbinden"
+      "connect": "Kalender verbinden",
+      "daysHint": "Ab dem Termin gezählt: der Eintrag hier. Das Ereignis mit Name und Antworten bleibt im externen Kalender, bis du es dort löschst. Leer: Standard dieser Instanz.",
+      "removedOn": "Dieser Eintrag wird am {date} entfernt. Das Ereignis bleibt im externen Kalender.",
+      "deleteTitle": "Daten dieses Termins löschen?",
+      "deleteText": "Das Ereignis mit Name und Antworten wird aus dem externen Kalender gelöscht, ebenso dieser Eintrag. Der Link des Gastes funktioniert dann nicht mehr, und der Gast wird nicht informiert. Ist der Kalender nicht mehr verbunden, lösche das Ereignis dort selbst."
+    },
+    "privacy": {
+      "title": "Daten der Gäste",
+      "description": "Wie lange sie gespeichert werden und was Gäste vor dem Buchen darüber lesen.",
+      "days": "Löschen nach … Tagen",
+      "daysHint": "Ab dem Termin: Name, E-Mail-Adresse und Antworten. Nicht für Gäste, die du als aktuelle Kunden markierst. Leer: die Vorgabe dieser Instanz.",
+      "controller": "Verantwortlich für die Daten",
+      "controllerHint": "Dein Name oder deine Firma mit Anschrift oder E-Mail-Adresse. Gäste müssen erfahren, wer ihre Daten verarbeitet.",
+      "url": "Deine Datenschutzerklärung",
+      "urlHint": "Link für die Gäste. Optional.",
+      "name": "Namen des Gastes in den Titel des Ereignisses schreiben",
+      "nameHint": "Dann sehen ihn alle, die das Ereignis lesen können, auch in Kalender-Feeds und Freigabelinks. Sonst nur Personen, die den Kalender verwalten, in der Liste der Termine."
+    },
+    "guest": {
+      "customer": "Aktueller Kunde",
+      "deletedOn": "Daten werden am {date} gelöscht.",
+      "kept": "Daten bleiben, bis du diese Markierung entfernst.",
+      "delete": "Daten löschen",
+      "deleteOf": "Daten von {name} löschen",
+      "confirmTitle": "Daten von {name} löschen?",
+      "confirmText": "Name, E-Mail-Adresse und Antworten werden endgültig gelöscht, auch im Ereignis. Das Ereignis bleibt, der Link des Gastes funktioniert nicht mehr.",
+      "upcoming": "Dieser Termin hat noch nicht stattgefunden. Sage ihn zuerst ab, wenn er nicht stattfinden soll.",
+      "all": "Auch alle anderen Termine von {email} in diesem Kalender",
+      "deleted": "Daten gelöscht."
     }
   },
   "icsImport": {

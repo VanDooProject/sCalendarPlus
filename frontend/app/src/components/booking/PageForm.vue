@@ -382,6 +382,65 @@ const groups = ['time', 'buffer', 'limit'] as const
       </div>
     </SettingsCard>
 
+    <SettingsCard
+      :title="t('bookingPages.privacy.title')"
+      :description="t('bookingPages.privacy.description')"
+    >
+      <div class="flex flex-col gap-5">
+        <UiField
+          :label="t('bookingPages.privacy.days')"
+          :hint="
+            t(
+              draft.storage === storedHere
+                ? 'bookingPages.privacy.daysHint'
+                : 'bookingPages.storage.daysHint',
+            )
+          "
+          :errors="message('guestDataDays')"
+        >
+          <UiInput
+            v-model="draft.guestDataDays"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="90"
+            data-testid="booking-page-guestDataDays"
+          />
+        </UiField>
+        <UiField
+          :label="t('bookingPages.privacy.controller')"
+          :hint="t('bookingPages.privacy.controllerHint')"
+          :errors="message('controller')"
+        >
+          <UiInput
+            v-model="draft.controller"
+            maxlength="300"
+            autocomplete="off"
+            data-testid="booking-page-controller"
+          />
+        </UiField>
+        <UiField
+          :label="t('bookingPages.privacy.url')"
+          :hint="t('bookingPages.privacy.urlHint')"
+          :errors="message('privacyUrl')"
+        >
+          <UiInput
+            v-model="draft.privacyUrl"
+            type="url"
+            maxlength="500"
+            autocomplete="off"
+            data-testid="booking-page-privacyUrl"
+          />
+        </UiField>
+        <UiCheckbox
+          v-if="draft.storage === storedHere"
+          v-model="draft.nameInEvent"
+          :label="t('bookingPages.privacy.name')"
+          :description="t('bookingPages.privacy.nameHint')"
+          data-testid="booking-page-name-in-event"
+        />
+      </div>
+    </SettingsCard>
+
     <div class="flex flex-col gap-3">
       <FormAlert :message="formError" />
       <div class="flex justify-end gap-2">

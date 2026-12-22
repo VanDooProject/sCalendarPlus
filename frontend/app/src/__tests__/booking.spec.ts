@@ -412,6 +412,7 @@ describe('appointments only in a remote calendar', () => {
     remotePage()
     await mountApp('/book/first-call')
     await pickFirstTime()
+    expect(text('booking-privacy')).toContain('calendar on another server')
     await fillIn()
     mockBookings.remoteDown = true
     await submit('booking-form')
@@ -451,5 +452,63 @@ describe('appointments only in a remote calendar', () => {
     expect(text('booking-remote-note')).toContain('only in the remote calendar')
     await click('booking-cancel')
     expect(text('booking-cancel-dialog')).toContain('The guest is not told')
+    expect(queryTestId('booking-customer')).toBeNull()
+    await click('booking-delete')
+    expect(text('booking-delete-dialog')).toContain('deleted from the remote calendar')
+  })
+})
+
+describe('data of guests', () => {
+  it('tells guests before booking who keeps what and for how long', async () => {
+    resetMockAuth({ signedIn: false })
+    await mountApp('/book/first-call')
+    await pickFirstTime()
+    const notice = text('booking-privacy')
+    expect(notice).toContain('Responsible: FC Lions, office@fc-lions.example.')
+    expect(notice).toContain('deleted 90 days after the appointment')
+    expect(notice).toContain('your IP address is stored for 90 days')
+    expect(notice).not.toContain("host's calendar")
+    expect(byTestId('booking-privacy').querySelector('a')?.href).toBe(
+      'https://fc-lions.example/privacy',
+    )
+  })
+
+  it('changes period and notice, and refuses a link that is none', async () => {
+    await mountApp(`${pagePath}/settings`)
+    await type('booking-page-guestDataDays', '30')
+    await type('booking-page-privacyUrl', 'javascript:alert(1)')
+    await submit('booking-page-form')
+    expect(text('field-error')).toBe('Enter a full address starting with https://.')
+    await type('booking-page-privacyUrl', '')
+    await submit('booking-page-form')
+    expect(mockBookings.pages[0]!.page).toMatchObject({
+      guestDataDays: 30,
+      privacyUrl: null,
+      nameInEvent: false,
+    })
+  })
+
+  it('exempts current customers from deletion', async () => {
+    await mountApp(pagePath)
+    const item = `booking-${mockBooking.id}`
+    expect(text(item)).toContain('Data is deleted on May 31, 2099.')
+    byTestId('booking-customer').querySelector<HTMLElement>('[role="checkbox"]')!.click()
+    await until(() => text(item).includes('Data is kept until you remove this mark.'))
+    expect(mockBookings.bookings[0]!.booking.customer).toBe(true)
+  })
+
+  it('deletes everything of a guest after asking', async () => {
+    mockBookings.bookings.push({
+      booking: { ...mockBooking, id: crypto.randomUUID() },
+      pageId: mockBookingPage.id,
+      token: 'other',
+    })
+    await mountApp(pagePath)
+    await click('booking-delete')
+    expect(text('booking-delete-dialog')).toContain('has not taken place yet')
+    byTestId('booking-delete-all').querySelector<HTMLElement>('[role="checkbox"]')!.click()
+    await click('booking-delete-confirm')
+    await until(() => document.body.textContent!.includes('No appointments yet'))
+    expect(mockBookings.bookings).toHaveLength(0)
   })
 })

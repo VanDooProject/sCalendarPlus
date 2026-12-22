@@ -46,6 +46,11 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(EmailOptions.SectionName))
             .ValidateOnStart();
 
+        services.AddOptions<BookingPrivacyOptions>()
+            .Bind(configuration.GetSection(BookingPrivacyOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddSingleton<AccountEmails>();
         services.AddSingleton<EmailDomainPolicy>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
@@ -85,6 +90,8 @@ public static class DependencyInjection
         services.AddScoped<BookingPageService>();
         services.AddScoped<BookingService>();
         services.AddScoped<RemoteBookings>();
+        services.AddScoped<BookingEvents>();
+        services.AddScoped<BookingGuestData>();
         services.AddSingleton<BookingEmails>();
         services.AddOptions<FeedOptions>()
             .Bind(configuration.GetSection(FeedOptions.SectionName))
@@ -119,6 +126,7 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, RemoteBookingCleanupHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
         services.AddScoped<IJobHandler, CalDavSyncJobHandler>();
+        services.AddScoped<IJobHandler, BookingRetentionJobHandler>();
 
         return services;
     }

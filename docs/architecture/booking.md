@@ -50,7 +50,7 @@ The name is always asked. A page adds up to 40 fields in any order, each with a 
 
 Formats are checked, not existence: nothing is looked up at a postal service or in VIES.
 
-A booking stores the label and type with each answer, so later changes of the form don't alter old bookings. Answers are personal data: only managers see them, in the list of bookings. "Copy answers to the event" also writes them into the event's description, for everyone who may read the event. The event's title is always `{page title}: {name}`.
+A booking stores the label and type with each answer, so later changes of the form don't alter old bookings. Only managers see answers, in the list of bookings. "Copy answers to the event" also writes them into the event's description, for everyone who may read the event. The event's title is the page's title; "Write the guest's name into the event's title" (off by default) appends the name, which then shows up wherever the event does, feeds and share links included.
 
 ## 4. Appointments
 
@@ -58,7 +58,24 @@ An appointment is an ordinary event of the calendar plus a `bookings` row. The e
 
 **Emails** (`Email__Enabled`, off by default) are optional. With them on and an email field in the form, guests get a confirmation with the link and a mail when either side cancels. Without, the link on the confirmation page is the only one: guests see a cancellation or a new time only by opening it. Moving the event never sends a mail.
 
-## 5. Appointments only in a remote calendar
+## 5. Guests' data
+
+| Data | Kept until |
+|---|---|
+| Name, email, answers, language, time zone | `guestDataDays` after the appointment's end: 1–1095 per page, default `Booking__GuestDataDays` (90) |
+| The same of a current customer | `guestDataDays` after a manager removes the mark |
+| Network address (IPv4, or the /64 network of IPv6) | `Booking__IpDays` after booking (90; `0` = never stored), also for current customers |
+
+- The worker queues `booking.retention` every hour. It deletes the bookings that are due and takes the guest out of their events: the name out of the title, and the whole description if it holds the name or an answer. The event stays. An appointment moved to a later time counts from there.
+- **Current customer** is a mark on the booking. It applies to all bookings with the same email address in the calendar, and new ones take it over. Without an email address it applies to that booking only. Addresses are not verified.
+- A manager can delete a guest's data at any time, customer or not, for one booking or all with the same email address in the calendar. Deleting a page does the same for all its bookings.
+- The guest's link stops working once the booking is deleted.
+- The network address limits bookings to `Booking__MaxPerIpPerDay` (20) within 24 hours on all pages together (`429 rate_limited`). It is not shown to managers.
+- **Privacy notice**: above the button the form says who is responsible (`controller`), what the data is for, who sees it, how long it and the address are kept, and links the host's policy (`privacyUrl`). For remote-only pages (§6) it says that the entries are in the host's calendar on another server. Without `controller` it only says that the host is responsible, so hosts should fill it in.
+
+Not covered here: copies guests' data has already reached, such as calendar apps that loaded the event, sent mails and backups.
+
+## 6. Appointments only in a remote calendar
 
 A page can store its appointments in a calendar connected by CalDAV for live access instead of here (`remoteOnly`, `remoteCalendarId`). It is added in the settings under "Other calendar accounts" with "For booking pages only, not copied". Only whoever connected the calendar can choose it; the page stops offering times when that person no longer manages the page's calendar. Code: `RemoteBookings`.
 
@@ -66,14 +83,17 @@ A page can store its appointments in a calendar connected by CalDAV for live acc
 |---|---|---|
 | Event with name | here | there |
 | Email and answers | with the booking | in the event's description there, always |
-| Kept here | everything | time, buffers, language, token hash, address of the event |
+| Kept here | everything | time, buffers, language, token hash, address of the event, network address |
 | Busy times | this calendar and the additional ones | those, plus the remote calendar, read on every request |
 | Guest's page | current | current; if the remote calendar does not answer, as booked, with a note |
 | Mail on cancellation | yes | no, the address is not stored |
+| Deletion by age (§5) | booking, and the guest in the event | booking only; the event is the host's, who deletes it there |
+| Deletion on request (§5) | booking, and the guest in the event | booking and the whole event, with retries; not once disconnected |
+| Current customer (§5) | by email address | not offered: nothing here belongs to a person |
 
 With mail on, the confirmation is sent from the request's data, so name and address pass through the mail queue.
 
-**Booking**: the remote calendar cannot take part in our transaction. So (1) its busy times are read, (2) the time is reserved here under a lock on the link, (3) the event is written there, (4) the appointment is confirmed. If (3) fails, the reservation is removed and the guest gets `503 service_unavailable`: nothing is booked. The job `booking.remote_cleanup`, staged with the reservation, deletes an event that arrived although its answer was lost.
+**Booking**: the remote calendar cannot take part in our transaction. So (1) its busy times are read, (2) the time is reserved here under a lock on the link, (3) the event is written there, (4) the appointment is confirmed. If (3) fails, the reservation is removed, a job deletes an event that arrived after all, and the guest gets `503 service_unavailable`: nothing is booked. If the api stops in between, the job `booking.remote_cleanup`, staged with the reservation, does the same for a reservation that was never confirmed.
 
 **Unreachable, or an incomplete answer**: no times are offered and nothing is booked, because a taken time could not be told from a free one. Cancelling still works; the job deletes the event with retries for several days.
 
@@ -81,7 +101,7 @@ With mail on, the confirmation is sent from the request's data, so name and addr
 
 Limits: events other people add to the remote calendar between steps 1 and 3 are not noticed. Two accounts that connect the same remote calendar have separate links, so their pages do not lock each other out during these seconds.
 
-## 6. Embedding
+## 7. Embedding
 
 ```html
 <div data-scal-booking="first-visit" data-title="First visit" data-theme="light" data-lang="de"></div>
@@ -97,10 +117,10 @@ Security:
 - Messages to the website carry the height or "booked", no personal data.
 - Any website can embed any public page; there is no list of allowed domains.
 
-## 7. Abuse
+## 8. Abuse
 
-The public endpoints are rate limited per client IP: reading and cancelling 120/min, booking 20 per 10 minutes (`RateLimiting__BookingRead__*`, `RateLimiting__BookingCreate__*`). There is no captcha; `max per day` limits the damage of someone filling a calendar.
+The public endpoints are rate limited per client IP: reading and cancelling 120/min, booking 20 per 10 minutes (`RateLimiting__BookingRead__*`, `RateLimiting__BookingCreate__*`). One address can also book at most 20 appointments a day (§5). There is no captcha; `max per day` limits the damage of someone filling a calendar.
 
-## 8. Not included
+## 9. Not included
 
 Approval by the host before an appointment counts, payments, rescheduling by the guest (cancel and book again), several people per slot, choosing among several hosts, reminders.

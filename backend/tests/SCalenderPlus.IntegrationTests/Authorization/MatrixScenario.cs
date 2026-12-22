@@ -157,7 +157,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
 
         // Booking pages: "lions" (admin and owner manage the calendar) with one appointment per successful cancel,
         // and one page per successful delete.
-        await SeedBookingPageAsync("lions", "lions", Actors.GroupAdmin.Name, "kept", "cancelled-by-admin", "cancelled-by-owner", "cancelled-by-guest");
+        await SeedBookingPageAsync("lions", "lions", Actors.GroupAdmin.Name, "kept", "cancelled-by-admin", "cancelled-by-owner", "cancelled-by-guest", "deleted-by-admin", "deleted-by-owner");
         await SeedBookingPageAsync("lions-deleted-by-admin", "lions", Actors.GroupAdmin.Name);
         await SeedBookingPageAsync("lions-deleted-by-owner", "lions", Actors.GroupAdmin.Name);
 

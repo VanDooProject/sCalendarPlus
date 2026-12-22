@@ -21,7 +21,7 @@ public sealed record RemoteSnapshot(Guid LinkId, Instant FetchedAt, IReadOnlyLis
 public sealed record RemoteCalendarChoice(Guid LinkId, string Name, string Account, bool NeedsReconnect);
 
 /// <summary>
-/// Appointments that live only in a remote calendar (docs/architecture/booking.md §5): the event there holds name
+/// Appointments that live only in a remote calendar (docs/architecture/booking.md §6): the event there holds name
 /// and answers, the <see cref="Booking"/> here only time, buffers, language and the event's address. The row is
 /// written first, as a reservation; a cleanup job removes both when the event was never confirmed.
 /// </summary>
@@ -131,10 +131,28 @@ public sealed class RemoteBookings(IAppDbContext db, IRemoteCalendars remote, Ca
         }
         catch (Exception e) when (IsUnavailable(e))
         {
-            await db.Bookings.Where(b => b.Id == booking.Id).ExecuteDeleteAsync(CancellationToken.None).ConfigureAwait(false);
+            await ReleaseAsync(booking).ConfigureAwait(false);
             throw BookingErrors.RemoteUnavailable();
         }
     }
+
+    /// <summary>
+    /// Gives up a reservation: the time is free again, and a job deletes the event, which may still arrive. Not
+    /// cancellable, since the guest is told that nothing was booked.
+    /// </summary>
+    public Task ReleaseAsync(Booking booking) =>
+        db.InTransactionAsync(async ct =>
+        {
+            await db.Bookings.Where(b => b.Id == booking.Id && b.RemoteConfirmedAt == null).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+            if (booking.RemoteLinkId is null || await db.Bookings.AnyAsync(b => b.Id == booking.Id, ct).ConfigureAwait(false))
+            {
+                return false; // disconnected, or confirmed at the last moment
+            }
+
+            Delete(booking, _cleanupDelay);
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            return true;
+        }, CancellationToken.None);
 
     /// <summary>The appointment as the remote calendar has it now; as booked when that cannot be read.</summary>
     public async Task<BookingView> ViewAsync(Booking booking, BookingPage page, CancellationToken cancellationToken)
@@ -168,13 +186,13 @@ public sealed class RemoteBookings(IAppDbContext db, IRemoteCalendars remote, Ca
     }
 
     /// <summary>Stages the deletion of the event; it is repeated until the remote calendar confirms it.</summary>
-    public void Delete(Booking booking)
+    public void Delete(Booking booking, Duration delay = default)
     {
         ArgumentNullException.ThrowIfNull(booking);
         jobs.Enqueue(
             RemoteBookingCleanupHandler.JobType,
             new RemoteBookingCleanup(booking.RemoteLinkId!.Value, booking.RemoteHref!, booking.Id, OnlyIfUnconfirmed: false),
-            new EnqueueOptions(MaxAttempts: RemoteBookingCleanupHandler.MaxAttempts));
+            new EnqueueOptions(clock.Now() + delay, RemoteBookingCleanupHandler.MaxAttempts));
     }
 
     /// <summary>No answer, no access, or the link was removed while we were at it.</summary>
@@ -187,11 +205,11 @@ public sealed class RemoteBookings(IAppDbContext db, IRemoteCalendars remote, Ca
         uid.EndsWith(UidSuffix, StringComparison.Ordinal) && Guid.TryParse(uid.AsSpan(0, uid.Length - UidSuffix.Length), out var id) ? id : null;
 }
 
-/// <param name="OnlyIfUnconfirmed">True: remove event and booking unless the event was confirmed. False: the appointment was cancelled.</param>
+/// <param name="OnlyIfUnconfirmed">True: give up the reservation if it is still there and was never confirmed. False: delete the event.</param>
 public sealed record RemoteBookingCleanup(Guid LinkId, string Href, Guid BookingId, bool OnlyIfUnconfirmed);
 
 /// <summary>Deletes events of cancelled or never confirmed remote-only appointments, with retries while the server is down.</summary>
-public sealed class RemoteBookingCleanupHandler(IAppDbContext db, IRemoteCalendars remote) : JobHandler<RemoteBookingCleanup>
+public sealed class RemoteBookingCleanupHandler(IAppDbContext db, IRemoteCalendars remote, RemoteBookings bookings) : JobHandler<RemoteBookingCleanup>
 {
     public const string JobType = "booking.remote_cleanup";
 
@@ -203,16 +221,15 @@ public sealed class RemoteBookingCleanupHandler(IAppDbContext db, IRemoteCalenda
     protected override async Task HandleAsync(RemoteBookingCleanup payload, JobContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(payload);
-        var unconfirmed = db.Bookings.Where(b => b.Id == payload.BookingId && b.RemoteConfirmedAt == null);
         if (payload.OnlyIfUnconfirmed)
         {
-            if (await db.Bookings.AnyAsync(b => b.Id == payload.BookingId && b.RemoteConfirmedAt != null, cancellationToken).ConfigureAwait(false))
+            // A missing booking says nothing: it may have been confirmed and deleted by age since, and its event stays.
+            if (await db.Bookings.AsNoTracking().SingleOrDefaultAsync(b => b.Id == payload.BookingId && b.RemoteConfirmedAt == null, cancellationToken).ConfigureAwait(false) is { } reservation)
             {
-                return;
+                await bookings.ReleaseAsync(reservation).ConfigureAwait(false);
             }
 
-            // First, so that a late confirmation fails instead of pointing at an event that is about to go.
-            await unconfirmed.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            return;
         }
 
         if (await db.CalDavLinks.AnyAsync(l => l.Id == payload.LinkId, cancellationToken).ConfigureAwait(false))

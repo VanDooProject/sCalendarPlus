@@ -25,7 +25,7 @@ using CalDavClient = SCalenderPlus.IntegrationTests.CalDav.CalDavClient;
 namespace SCalenderPlus.IntegrationTests.Bookings;
 
 /// <summary>
-/// Appointments stored only in a remote calendar (docs/architecture/booking.md §5), against our own CalDAV server in
+/// Appointments stored only in a remote calendar (docs/architecture/booking.md §6), against our own CalDAV server in
 /// a second host. Olga's page is open 08:00–18:00 Berlin; <see cref="Day"/> is a week ahead.
 /// </summary>
 [Trait(PostgresFixture.Category, PostgresFixture.Docker)]
@@ -220,7 +220,8 @@ public sealed class RemoteBookingTests(PostgresFixture postgres) : IAsyncLifetim
         Assert.Empty(await _host.EmailsToAsync("guest@example.com"));
 
         // The request had arrived after all.
-        var cleanup = Assert.Single(await CleanupsAsync());
+        var cleanup = (await CleanupsAsync())[^1];
+        Assert.False(cleanup.OnlyIfUnconfirmed);
         await using (var scope = _host.Api.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<IRemoteCalendars>().CreateAsync(_link, new RemoteEvent($"{cleanup.BookingId}@booking", "Late", null, null, At("10:00"), At("11:00")), Ct);
@@ -245,6 +246,41 @@ public sealed class RemoteBookingTests(PostgresFixture postgres) : IAsyncLifetim
         Assert.Empty(await RemoteEventsAsync());
         Assert.Equal("cancelled", (string?)(await LookupAsync(token))["status"]);
         Assert.Single(await _host.EmailsToAsync("guest@example.com")); // the confirmation
+    }
+
+    [Fact]
+    public async Task Age_removes_the_booking_here_and_leaves_the_event_there()
+    {
+        var page = await CreatePageAsync();
+        await BookedAsync(page, "09:00");
+        using var shown = await _guest.GetAsync($"/api/v1/public/booking-pages/{page.Slug}", Ct);
+        Assert.True((bool)(await shown.JsonAsync())["privacy"]!["remoteOnly"]!);
+
+        _clock.Advance(Duration.FromDays(7 + 91));
+        await using (var scope = _host.Api.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<BookingGuestData>().CleanUpAsync(Ct);
+        }
+
+        await RunCleanupAsync();
+        Assert.Equal(0, await _host.QueryAsync(db => db.Bookings.CountAsync(Ct)));
+        Assert.Single(await RemoteEventsAsync());
+    }
+
+    [Fact]
+    public async Task Deleting_a_guests_data_deletes_the_event_there()
+    {
+        var page = await CreatePageAsync();
+        await BookedAsync(page, "09:00");
+        await BookedAsync(page, "11:00");
+        var id = (Guid)(await BookingsAsync(page))[0]!["id"]!;
+
+        using var deleted = await _olga.DeleteAsync($"/api/v1/booking-pages/{page.Id}/bookings/{id}?allOfGuest=true", Ct);
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        await RunCleanupAsync();
+
+        Assert.Single(await BookingsAsync(page)); // without an address here, the other one is not known to be the same guest's
+        Assert.Single(await RemoteEventsAsync());
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Calendars;
@@ -24,6 +25,7 @@ namespace SCalenderPlus.Application.Bookings;
 /// <param name="BusyCalendarIds">Additional calendars whose events block slots.</param>
 /// <param name="Language">Locale of the texts.</param>
 /// <param name="Translations">The page's texts in other locales.</param>
+/// <param name="GuestDataDays">Null: the instance's default.</param>
 /// <param name="RemoteOnly">Store appointments only in the remote calendar <paramref name="RemoteLinkId"/>.</param>
 public sealed record BookingPageSettings(
     string Title,
@@ -47,6 +49,10 @@ public sealed record BookingPageSettings(
     IReadOnlyList<Guid>? BusyCalendarIds = null,
     string Language = "en",
     IReadOnlyDictionary<string, BookingPageTexts>? Translations = null,
+    bool NameInEvent = false,
+    int? GuestDataDays = null,
+    string? Controller = null,
+    string? PrivacyUrl = null,
     bool RemoteOnly = false,
     Guid? RemoteLinkId = null);
 
@@ -57,7 +63,14 @@ public sealed record BookingPageView(BookingPage Page, IReadOnlyList<Guid> BusyC
 /// public, so every operation needs <c>manage</c> on it (<see cref="CalendarAction.ManageSharing"/>; level
 /// <c>none</c> → 404). Additional busy calendars must be visible (≥ <c>free_busy</c>) to whoever adds them.
 /// </summary>
-public sealed class BookingPageService(IAppDbContext db, CalendarAccessLoader calendars, IAuditLog audit, IClock clock)
+public sealed class BookingPageService(
+    IAppDbContext db,
+    CalendarAccessLoader calendars,
+    EventQueryService events,
+    BookingEvents bookingEvents,
+    IOptions<BookingPrivacyOptions> privacy,
+    IAuditLog audit,
+    IClock clock)
 {
     /// <summary>The pages of the calendars the actor manages, by creation.</summary>
     public async Task<IReadOnlyList<BookingPageView>> ListAsync(Guid actorId, Guid? calendarId, CancellationToken cancellationToken = default)
@@ -85,7 +98,7 @@ public sealed class BookingPageService(IAppDbContext db, CalendarAccessLoader ca
 
         var now = clock.Now();
         var page = new BookingPage { Id = Guid.CreateVersion7(), CalendarId = calendarId, CreatedBy = actorId, CreatedAt = now, UpdatedAt = now };
-        Apply(page, settings with { Slug = settings.Slug ?? SuggestSlug(settings.Title) });
+        Apply(page, settings with { Slug = settings.Slug ?? SuggestSlug(settings.Title), GuestDataDays = settings.GuestDataDays ?? privacy.Value.GuestDataDays });
         await ApplyStorageAsync(actorId, page, settings, cancellationToken).ConfigureAwait(false);
         var busy = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], [], cancellationToken).ConfigureAwait(false);
 
@@ -119,7 +132,7 @@ public sealed class BookingPageService(IAppDbContext db, CalendarAccessLoader ca
             RequireNotFrozen(calendar);
 
             var before = State(page, busy);
-            Apply(page, settings with { Slug = settings.Slug ?? page.Slug });
+            Apply(page, settings with { Slug = settings.Slug ?? page.Slug, GuestDataDays = settings.GuestDataDays ?? privacy.Value.GuestDataDays });
             await ApplyStorageAsync(actorId, page, settings, ct).ConfigureAwait(false);
             var updated = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], busy, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
@@ -132,11 +145,17 @@ public sealed class BookingPageService(IAppDbContext db, CalendarAccessLoader ca
         }, cancellationToken);
     }
 
-    /// <summary>Deletes the page with its bookings (the guests' answers); the events stay in the calendar.</summary>
+    /// <summary>Deletes the page with its bookings (the guests' answers); the events stay in the calendar, without the guests' data.</summary>
     public async Task DeleteAsync(Guid actorId, Guid pageId, Action<BookingPageView>? precondition = null, CancellationToken cancellationToken = default)
     {
         var (page, busy, calendar) = await LoadAsync(actorId, pageId, forUpdate: true, cancellationToken).ConfigureAwait(false);
         precondition?.Invoke(View(page, busy));
+        var bookings = await db.Bookings.AsNoTracking().Where(b => b.PageId == pageId && b.EventId != null).ToDictionaryAsync(b => b.EventId!.Value, cancellationToken).ConfigureAwait(false);
+        foreach (var ev in await events.WithExceptionsForLifecycleAsync(bookings.Keys, cancellationToken).ConfigureAwait(false))
+        {
+            bookingEvents.RemoveGuest(ev, bookings[ev.Id]);
+        }
+
         db.BookingPages.Remove(page);
         await RecordAsync(BookingAuditActions.PageDeleted, calendar, page.Id, State(page, busy), null, cancellationToken).ConfigureAwait(false);
         await SaveAsync(cancellationToken).ConfigureAwait(false);
@@ -257,6 +276,10 @@ public sealed class BookingPageService(IAppDbContext db, CalendarAccessLoader ca
         page.BufferBeforeMinutes,
         page.BufferAfterMinutes,
         page.DetailsInEvent,
+        page.NameInEvent,
+        page.GuestDataDays,
+        page.Controller,
+        page.PrivacyUrl,
         page.RemoteOnly,
         page.RemoteLinkId,
         Fields = page.Form.Fields.Select(f => $"{f.Key}:{BookingFieldTypes.Format(f.Type)}").ToList(),
@@ -315,6 +338,12 @@ public sealed class BookingPageService(IAppDbContext db, CalendarAccessLoader ca
         page.MaxPerDay = s.MaxPerDay is { } max ? InRange(max, 1, BookingPage.MaxBookingsPerDay, "maxPerDay") : null;
         page.AllDayEventsBlock = s.AllDayEventsBlock;
         page.DetailsInEvent = s.DetailsInEvent;
+        page.NameInEvent = s.NameInEvent;
+        page.GuestDataDays = InRange(s.GuestDataDays!.Value, BookingPage.MinGuestDataDays, BookingPage.MaxGuestDataDays, "guestDataDays");
+        page.Controller = EventService.Optional(s.Controller ?? string.Empty, BookingPage.ControllerMaxLength, "controller");
+        page.PrivacyUrl = EventService.Optional(s.PrivacyUrl ?? string.Empty, BookingPage.PrivacyUrlMaxLength, "privacyUrl") is not { } url ? null
+            : Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) ? url
+            : throw Validation.Failed("privacyUrl", "Use a full address starting with https://.");
         page.DefaultCountry = string.IsNullOrEmpty(s.DefaultCountry) ? null
             : PostalFormats.Countries.Contains(s.DefaultCountry) ? s.DefaultCountry
             : throw Validation.Failed("defaultCountry", "Use an ISO 3166-1 alpha-2 country code like AT.");

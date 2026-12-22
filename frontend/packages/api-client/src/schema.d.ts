@@ -1000,7 +1000,7 @@ export interface paths {
     post?: never
     /**
      * Delete a booking page with the guests' answers (manage, requires If-Match)
-     * @description The events stay in the calendar; the guests' appointment links stop working.
+     * @description The events stay in the calendar without the guests' names and answers; the guests' appointment links stop working.
      */
     delete: operations['DeleteBookingPage']
     options?: never
@@ -1043,6 +1043,46 @@ export interface paths {
      */
     post: operations['CancelBooking']
     delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/booking-pages/{id}/bookings/{bookingId}/customer': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Mark a guest as a current customer, or end that (manage)
+     * @description Data of current customers is not deleted by age; when it ends, the page's guestDataDays count from now. Applies to all bookings with the same email address in the calendar, and later ones take it over.
+     */
+    put: operations['SetBookingCustomer']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/booking-pages/{id}/bookings/{bookingId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Delete a guest's data at once (manage)
+     * @description Deletes the booking with name, email and answers and takes them out of the event, which stays; the guest's link stops working. allOfGuest=true: also the other bookings with the same email address in the calendar.
+     */
+    delete: operations['DeleteBooking']
     options?: never
     head?: never
     patch?: never
@@ -1099,7 +1139,7 @@ export interface paths {
     put?: never
     /**
      * Book a free time (no sign-in)
-     * @description Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. A remote-only page whose calendar does not answer: 503 service_unavailable, nothing is booked. The response has the link to view and cancel the appointment, also when no mail is sent.
+     * @description Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. Too many appointments from one network address within 24 hours: 429 rate_limited. A remote-only page whose calendar does not answer: 503 service_unavailable, nothing is booked. The response has the link to view and cancel the appointment, also when no mail is sent.
      */
     post: operations['CreateBooking']
     delete?: never
@@ -1579,6 +1619,11 @@ export interface components {
       maxPerDay: null | number
       allDayEventsBlock: boolean
       detailsInEvent: boolean
+      nameInEvent: boolean
+      /** Format: int32 */
+      guestDataDays: number
+      controller: null | string
+      privacyUrl: null | string
       defaultCountry: null | string
       busyCalendarIds: string[]
       remoteOnly: boolean
@@ -1596,6 +1641,17 @@ export interface components {
       title?: null | string
       description?: null | string
       location?: null | string
+    }
+    BookingPrivacyResponse: {
+      controller: null | string
+      policyUrl: null | string
+      /** Format: int32 */
+      guestDataDays: number
+      /** Format: int32 */
+      ipDays: number
+      nameInEvent: boolean
+      detailsInEvent: boolean
+      remoteOnly: boolean
     }
     BookingRemoteCalendarListResponse: {
       items: components['schemas']['BookingRemoteCalendarResponse'][]
@@ -1621,6 +1677,9 @@ export interface components {
       answers: components['schemas']['BookingAnswerResponse'][]
       status: string
       cancelledBy: null | string
+      customer: boolean
+      /** Format: date-time */
+      deleteAfter: null | string
       remoteOnly: boolean
       /** Format: date-time */
       createdAt: string
@@ -1754,6 +1813,11 @@ export interface components {
       maxPerDay?: null | number
       allDayEventsBlock?: null | boolean
       detailsInEvent?: null | boolean
+      nameInEvent?: null | boolean
+      /** Format: int32 */
+      guestDataDays?: null | number
+      controller?: null | string
+      privacyUrl?: null | string
       defaultCountry?: null | string
       busyCalendarIds?: null | string[]
       remoteOnly?: null | boolean
@@ -2378,6 +2442,7 @@ export interface components {
       firstDate: string
       lastDate: string
       defaultCountry: null | string
+      privacy: components['schemas']['BookingPrivacyResponse']
       fields: components['schemas']['BookingFieldEntry'][]
     }
     PutCalendarPrefsRequest: {
@@ -2454,6 +2519,11 @@ export interface components {
       maxPerDay?: null | number
       allDayEventsBlock?: null | boolean
       detailsInEvent?: null | boolean
+      nameInEvent?: null | boolean
+      /** Format: int32 */
+      guestDataDays?: null | number
+      controller?: null | string
+      privacyUrl?: null | string
       defaultCountry?: null | string
       busyCalendarIds?: null | string[]
       remoteOnly?: null | boolean
@@ -2462,6 +2532,9 @@ export interface components {
       weeklyHours?: null | components['schemas']['WeeklyHoursEntry'][]
       dateHours?: null | components['schemas']['DateHoursEntry'][]
       fields?: null | components['schemas']['BookingFieldEntry'][]
+    }
+    SetBookingCustomerRequest: {
+      customer: boolean
     }
     ShareLinkListResponse: {
       items: components['schemas']['ShareLinkResponse'][]
@@ -5026,6 +5099,72 @@ export interface operations {
         content: {
           'application/json': components['schemas']['BookingResponse']
         }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  SetBookingCustomer: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SetBookingCustomerRequest']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteBooking: {
+    parameters: {
+      query?: {
+        allOfGuest?: boolean
+      }
+      header?: never
+      path: {
+        id: string
+        bookingId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {

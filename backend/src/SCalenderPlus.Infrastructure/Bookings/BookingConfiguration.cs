@@ -29,6 +29,9 @@ internal sealed class BookingConfiguration :
         builder.Property(p => p.Language).HasMaxLength(BookingPage.LanguageMaxLength);
         builder.Property(p => p.Translations).HasColumnType("jsonb").HasConversion(t => BookingJson.Write(t), json => BookingJson.Read<IReadOnlyDictionary<string, BookingPageTexts>>(json));
         builder.Property(p => p.DefaultCountry).HasMaxLength(2);
+        builder.Property(p => p.GuestDataDays).HasDefaultValue(90).HasSentinel(0);
+        builder.Property(p => p.Controller).HasMaxLength(BookingPage.ControllerMaxLength);
+        builder.Property(p => p.PrivacyUrl).HasMaxLength(BookingPage.PrivacyUrlMaxLength);
         builder.Property(p => p.Hours).HasColumnType("jsonb").HasConversion(h => BookingJson.Write(h), json => BookingJson.ReadHours(json));
         builder.Property(p => p.Form).HasColumnType("jsonb").HasConversion(f => BookingJson.Write(f), json => BookingJson.Read<BookingForm>(json));
         builder.Property(p => p.Version).IsRowVersion();
@@ -62,7 +65,10 @@ internal sealed class BookingConfiguration :
         builder.Property(b => b.Answers).HasColumnType("jsonb").HasConversion(a => BookingJson.Write(a), json => BookingJson.Read<BookingAnswers>(json));
         builder.Property(b => b.CancelledBy).HasConversion<short?>();
         builder.Property(b => b.Version).IsRowVersion();
+        builder.Property(b => b.ClientIp).HasMaxLength(Booking.ClientIpMaxLength);
         builder.HasIndex(b => b.TokenHash).IsUnique();
+        builder.HasIndex(b => b.EndUtc).HasFilter("NOT customer");
+        builder.HasIndex(b => new { b.ClientIp, b.CreatedAt }).HasFilter("client_ip IS NOT NULL");
         builder.HasIndex(b => new { b.PageId, b.Id });
         builder.HasIndex(b => b.EventId).IsUnique();
         builder.Property(b => b.RemoteHref).HasMaxLength(CalDavConnection.UrlMaxLength + 100);

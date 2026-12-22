@@ -26,6 +26,10 @@ public sealed partial class BookingPage
     public const int MaxHorizonDays = 365;
     public const int MaxBookingsPerDay = 1000;
     public const int MaxBusyCalendars = 20;
+    public const int MinGuestDataDays = 1;
+    public const int MaxGuestDataDays = 1095;
+    public const int ControllerMaxLength = 300;
+    public const int PrivacyUrlMaxLength = 500;
 
     /// <summary>Abuse limit, not a plan limit.</summary>
     public const int MaxPagesPerCalendar = 50;
@@ -88,6 +92,18 @@ public sealed partial class BookingPage
     /// Off: only managers see them, in the list of bookings.
     /// </summary>
     public bool DetailsInEvent { get; set; }
+
+    /// <summary>Writes the guest's name into the event's title, for everyone who may read the event (feeds and share links too).</summary>
+    public bool NameInEvent { get; set; }
+
+    /// <summary>Days after the appointment until the guest's data is deleted (not for current customers).</summary>
+    public int GuestDataDays { get; set; } = 90;
+
+    /// <summary>Privacy notice: who is responsible for the guests' data, with contact details.</summary>
+    public string? Controller { get; set; }
+
+    /// <summary>Privacy notice: the host's own privacy policy (http or https).</summary>
+    public string? PrivacyUrl { get; set; }
 
     /// <summary>ISO 3166-1 alpha-2: country of phone numbers without prefix and preselected in addresses.</summary>
     public string? DefaultCountry { get; set; }
@@ -162,6 +178,7 @@ public sealed class Booking
     public const int NameMaxLength = 200;
     public const int EmailMaxLength = 254;
     public const int LocaleMaxLength = 10;
+    public const int ClientIpMaxLength = 50;
 
     public Guid Id { get; set; }
 
@@ -197,6 +214,15 @@ public sealed class Booking
     public string? Email { get; set; }
 
     public BookingAnswers Answers { get; set; } = BookingAnswers.Empty;
+
+    /// <summary>The guest is a current customer of the host: nothing is deleted by age.</summary>
+    public bool Customer { get; set; }
+
+    /// <summary>When the host ended <see cref="Customer"/>; the days until deletion count from here.</summary>
+    public Instant? CustomerEndedAt { get; set; }
+
+    /// <summary>The guest's network address against spam (IPv6: its /64 network); deleted after some days.</summary>
+    public string? ClientIp { get; set; }
 
     /// <summary><c>en</c> or <c>de</c>.</summary>
     public string Locale { get; set; } = "en";

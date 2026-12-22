@@ -18,6 +18,9 @@ x-backend-env: &backend-env
   # Mail is off unless EMAIL_ENABLED=true (then the worker requires working SMTP_* or Mailpit).
   Email__Enabled: ${EMAIL_ENABLED:-false}
   Outbound__AllowPrivateNetworks: ${ALLOW_PRIVATE_NETWORKS:-false}
+  Booking__GuestDataDays: ${BOOKING_GUEST_DATA_DAYS:-90}
+  Booking__IpDays: ${BOOKING_IP_DAYS:-90}
+  Booking__MaxPerIpPerDay: ${BOOKING_MAX_PER_IP_PER_DAY:-20}
   Logging__Console__FormatterName: json
 
 x-hardening: &hardening
