@@ -64,6 +64,7 @@ internal sealed record ChangeOutcome(IReadOnlyList<TimeAdjustment> Adjustments, 
 public sealed class EventService(
     IAppDbContext db,
     CalendarAccessLoader calendars,
+    AccessFence fence,
     EventQueryService queries,
     EventWriter writer,
     IAuditLog audit,
@@ -78,36 +79,37 @@ public sealed class EventService(
     public async Task<EventResult> CreateAsync(Guid actorId, NewEvent request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var calendar = await calendars.RequireAsync(actorId, request.CalendarId, CalendarAction.CreateEvent, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (calendar.Calendar.FrozenAt is not null)
+        var (ev, times, calendar) = await db.InTransactionAsync(async ct =>
         {
-            throw CalendarErrors.Frozen();
-        }
+            await fence.ForWriteAsync(actorId, request.CalendarId, ct).ConfigureAwait(false);
+            var calendar = await calendars.RequireAsync(actorId, request.CalendarId, CalendarAction.CreateEvent, cancellationToken: ct).ConfigureAwait(false);
+            if (calendar.Calendar.FrozenAt is not null)
+            {
+                throw CalendarErrors.Frozen();
+            }
 
-        var times = ParseTimes(request.Start, request.End, calendar.Calendar.DefaultTimeZone);
-        var now = clock.Now();
-        var ev = new Event
-        {
-            Id = Guid.CreateVersion7(),
-            CalendarId = calendar.Calendar.Id,
-            CreatorUserId = actorId,
-            Title = ValidTitle(request.Details.Title),
-            Status = request.Details.Status ?? EventStatus.Confirmed,
-            Transparency = request.Details.Transparency ?? EventTransparency.Opaque,
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
-        ev.Uid = request.Uid is null ? Event.NativeUid(ev.Id) : ValidUid(request.Uid);
-        ApplyOptionalDetails(ev, request.Details);
-        ev.SetTimes(times);
-        if (request.Recurrence is not null)
-        {
-            EventRecurrences.Apply(ev, request.Recurrence);
-            ev.RefreshSeriesBounds();
-        }
+            var times = ParseTimes(request.Start, request.End, calendar.Calendar.DefaultTimeZone);
+            var now = clock.Now();
+            var ev = new Event
+            {
+                Id = Guid.CreateVersion7(),
+                CalendarId = calendar.Calendar.Id,
+                CreatorUserId = actorId,
+                Title = ValidTitle(request.Details.Title),
+                Status = request.Details.Status ?? EventStatus.Confirmed,
+                Transparency = request.Details.Transparency ?? EventTransparency.Opaque,
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+            ev.Uid = request.Uid is null ? Event.NativeUid(ev.Id) : ValidUid(request.Uid);
+            ApplyOptionalDetails(ev, request.Details);
+            ev.SetTimes(times);
+            if (request.Recurrence is not null)
+            {
+                EventRecurrences.Apply(ev, request.Recurrence);
+                ev.RefreshSeriesBounds();
+            }
 
-        await db.InTransactionAsync(async ct =>
-        {
             if (request.Uid is not null)
             {
                 // Serializes UID checks per calendar until the commit (the partial unique index is the backstop).
@@ -121,7 +123,7 @@ public sealed class EventService(
             writer.Add(ev);
             audit.Record(EventAuditActions.Created, EventAuditActions.ResourceType, ev.Id.ToString(), null, EventAudit.State(ev), await SubjectAsync(calendar.Calendar, ct).ConfigureAwait(false));
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
-            return true;
+            return (ev, times, calendar);
         }, cancellationToken).ConfigureAwait(false);
 
         var view = await queries.ViewAsync(actorId, ev, calendar.Calendar, calendar.Acl, cancellationToken).ConfigureAwait(false);
@@ -140,49 +142,64 @@ public sealed class EventService(
     public async Task<EventResult> UpdateAsync(Guid actorId, Guid eventId, EventChanges changes, Action<EventView>? precondition = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(changes);
-        var view = await RequireAsync(actorId, eventId, EventAction.Edit, precondition, cancellationToken).ConfigureAwait(false);
-        var ev = view.Event;
-        var before = EventAudit.State(ev);
-        var outcome = Apply(ev, changes, view.Calendar.DefaultTimeZone);
-        var after = EventAudit.State(ev);
-        if (after == before)
+        return await db.InTransactionAsync(async ct =>
         {
-            return new EventResult(view, outcome.Adjustments);
-        }
+            var view = await RequireAsync(actorId, eventId, EventAction.Edit, precondition, ct).ConfigureAwait(false);
+            var ev = view.Event;
+            var before = EventAudit.State(ev);
+            var outcome = Apply(ev, changes, view.Calendar.DefaultTimeZone);
+            var after = EventAudit.State(ev);
+            if (after == before)
+            {
+                return new EventResult(view, outcome.Adjustments);
+            }
 
-        if (before.Times != after.Times || before.Status != after.Status || before.Recurrence != after.Recurrence)
-        {
-            ev.Sequence++; // RFC 5545: significant revision
-        }
+            if (before.Times != after.Times || before.Status != after.Status || before.Recurrence != after.Recurrence)
+            {
+                ev.Sequence++; // RFC 5545: significant revision
+            }
 
-        ev.UpdatedAt = clock.Now();
-        writer.Changed(ev);
-        audit.Record(EventAuditActions.Updated, EventAuditActions.ResourceType, ev.Id.ToString(), before, after, await SubjectAsync(view.Calendar, cancellationToken).ConfigureAwait(false));
-        await SaveAsync(cancellationToken).ConfigureAwait(false);
-        return new EventResult(
-            await queries.ViewAsync(actorId, ev, view.Calendar, view.Acl, cancellationToken).ConfigureAwait(false),
-            outcome.Adjustments,
-            outcome.DroppedExceptions);
+            ev.UpdatedAt = clock.Now();
+            writer.Changed(ev);
+            audit.Record(EventAuditActions.Updated, EventAuditActions.ResourceType, ev.Id.ToString(), before, after, await SubjectAsync(view.Calendar, ct).ConfigureAwait(false));
+            await SaveAsync(ct).ConfigureAwait(false);
+            return new EventResult(
+                await queries.ViewAsync(actorId, ev, view.Calendar, view.Acl, ct).ConfigureAwait(false),
+                outcome.Adjustments,
+                outcome.DroppedExceptions);
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Soft-deletes the event (≥ <c>edit</c>, also in frozen calendars): it disappears for everyone, the sync log records a delete.</summary>
     public async Task DeleteAsync(Guid actorId, Guid eventId, Action<EventView>? precondition = null, CancellationToken cancellationToken = default)
     {
-        var view = await RequireAsync(actorId, eventId, EventAction.Delete, precondition, cancellationToken).ConfigureAwait(false);
-        var ev = view.Event;
-        ev.DeletedAt = ev.UpdatedAt = clock.Now();
-        writer.Changed(ev);
-        audit.Record(EventAuditActions.Deleted, EventAuditActions.ResourceType, ev.Id.ToString(), EventAudit.State(ev), null, await SubjectAsync(view.Calendar, cancellationToken).ConfigureAwait(false));
-        await SaveAsync(cancellationToken).ConfigureAwait(false);
+        await db.InTransactionAsync(async ct =>
+        {
+            var view = await RequireAsync(actorId, eventId, EventAction.Delete, precondition, ct).ConfigureAwait(false);
+            var ev = view.Event;
+            ev.DeletedAt = ev.UpdatedAt = clock.Now();
+            writer.Changed(ev);
+            audit.Record(EventAuditActions.Deleted, EventAuditActions.ResourceType, ev.Id.ToString(), EventAudit.State(ev), null, await SubjectAsync(view.Calendar, ct).ConfigureAwait(false));
+            await SaveAsync(ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Loads the event for update and checks <paramref name="action"/> (404/403), the precondition (428/412) and the
-    /// freeze (409; deleting is allowed in frozen calendars so owners can clean up, plans.md "Downgrades").
+    /// freeze (409; deleting is allowed in frozen calendars so owners can clean up, plans.md "Downgrades"). Call it in
+    /// the transaction that saves the change: it holds off changes of the actor's access until then (<see cref="AccessFence"/>).
     /// </summary>
     internal async Task<EventView> RequireAsync(Guid actorId, Guid eventId, EventAction action, Action<EventView>? precondition, CancellationToken cancellationToken)
     {
+        var calendarId = await queries.CalendarOfAsync(eventId, cancellationToken).ConfigureAwait(false);
+        await fence.ForWriteAsync(actorId, calendarId, cancellationToken).ConfigureAwait(false);
         var view = await queries.GetAsync(actorId, eventId, forUpdate: true, cancellationToken).ConfigureAwait(false);
+        if (view.Event.CalendarId != calendarId)
+        {
+            throw EventErrors.Changed(); // moved while waiting: the locked calendar is no longer the one that decides
+        }
+
         if (AccessPolicy.Check(view.Level, action) != AccessCheck.Allowed)
         {
             throw EventErrors.InsufficientLevel(AccessPolicy.RequiredLevel(action), view.Level);

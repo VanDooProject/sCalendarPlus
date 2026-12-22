@@ -22,6 +22,8 @@ public static class AccountAuditActions
     public const string RecoveryCodesRegenerated = "user.recovery_codes_regenerated";
     public const string RecoveryCodeRedeemed = "user.recovery_code_redeemed";
     public const string ProfileUpdated = "user.profile_updated";
+    public const string TelegramLinked = "user.telegram_linked";
+    public const string TelegramUnlinked = "user.telegram_unlinked";
 
     /// <summary>Deletion requested (after: <c>requestedAt</c>, <c>purgeAt</c>); the grace period runs.</summary>
     public const string DeletionRequested = "user.deletion_requested";
