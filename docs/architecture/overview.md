@@ -161,7 +161,7 @@ Daily jobs are registered as `RecurringJob` (type and UTC time); the worker's `R
 | Job | Trigger | Notes |
 |---|---|---|
 | `import.run` | cron per import source | See llm-import.md. |
-| `ics.sync` | cron per ICS subscription | Conditional GET. |
+| `ics.sync` | interval per ICS subscription, queued by the worker's minute tick | Conditional GET. |
 | `reminder.dispatch` | every minute: due reminders | Email + web push. |
 | `email.send` | enqueued (`IEmailOutbox`) | Retries with backoff (8 attempts); invalid/rejected recipient → dead letter. |
 | `telegram.send` | enqueued (`IUserNotifier`) | Retries with backoff (8 attempts); chat gone → unlinked; rejected message → dead letter. |

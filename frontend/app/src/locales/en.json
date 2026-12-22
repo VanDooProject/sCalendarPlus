@@ -236,6 +236,22 @@
       "changed": "Someone else changed this calendar. The current version was loaded; your edits are kept, please check and save again.",
       "forbidden": "You are not allowed to do that in this calendar.",
       "grantExists": "This person or group already has access. Change their level in the list instead."
+    },
+    "transfer": {
+      "title": "Transfer",
+      "description": "Give the calendar to a group you manage, or take it over from its group. Events and sharing stay.",
+      "open": "Transfer calendar",
+      "noTargets": "You can transfer calendars to groups where you are an admin or owner.",
+      "dialogTitle": "Transfer {name}",
+      "dialogDescription": "The new owner decides about the calendar, and it counts against their plan.",
+      "to": "New owner",
+      "me": "Me (personal calendar)",
+      "keepAccess": "Members of {group} keep their access",
+      "keepAccessHint": "Untick to remove their access, including events shared with them personally.",
+      "wouldFreeze": "The new owner's plan has no room for another calendar. The calendar would be frozen: everyone can still see it, but nobody can add or change events until the plan is upgraded or another calendar is removed.",
+      "submit": "Transfer",
+      "submitFreeze": "Transfer and freeze",
+      "done": "Calendar {name} transferred."
     }
   },
   "groups": {
@@ -650,7 +666,9 @@
       "validation_failed": "Please check your input.",
       "ics_invalid": "The file is not a valid calendar (.ics) file.",
       "ics_too_complex": "The file takes too long to process. Split it into smaller files (for example by year).",
-      "ics_too_many_events": "The file has more than 5,000 events. Split it into smaller files."
+      "ics_too_many_events": "The file has more than 5,000 events. Split it into smaller files.",
+      "transfer_would_freeze": "The new owner's plan has no room for this calendar; it would be frozen.",
+      "ics_fetch_failed": "The calendar could not be loaded from this address."
     }
   },
   "notFound": {
@@ -890,6 +908,7 @@
       "members_per_group": "This group is full",
       "events_with_overrides": "Limit for custom permissions reached",
       "overrides_per_event": "Too many custom permissions on this event",
+      "ics_subscriptions": "Limit for subscribed calendars reached",
       "unknown": "Plan limit reached",
       "feature": "Not included in this plan"
     },
@@ -899,6 +918,7 @@
       "members_per_group": "Members of this group",
       "events_with_overrides": "Upcoming events with custom permissions",
       "overrides_per_event": "Custom permission entries on this event",
+      "ics_subscriptions": "Subscribed calendars",
       "unknown": "Used"
     },
     "used": "{used} of {max}",
@@ -925,6 +945,7 @@
       "members_per_group": "Your group is growing. Pro has room for many more members per group.",
       "events_with_overrides": "Private and locked entries are Pro's superpower: unlimited with Pro.",
       "overrides_per_event": "Pro allows many more custom permission entries per event.",
+      "ics_subscriptions": "Pro lets your calendars follow many more external calendars, and updates them every hour.",
       "unknown": "Pro raises this limit.",
       "feature": "Pro includes it.",
       "trial": "After the trial ends on {date}, the Free plan's limits apply unless you upgrade to Pro."
@@ -1236,6 +1257,88 @@
     "optional": "Attendance is optional",
     "errors": {
       "cannotShare": "This person can't see the event, and you may not share it. Ask someone who manages the calendar."
+    }
+  },
+  "icsSubscriptions": {
+    "title": "Subscribed calendars",
+    "description": "Show the events of another calendar here, for example a team schedule or your work calendar. Paste its address and the events stay up to date on their own.",
+    "verifyFirst": "Confirm your email address to subscribe to calendars.",
+    "frozenHint": "Subscriptions are paused while the calendar is frozen.",
+    "empty": "This calendar does not subscribe to any other calendar.",
+    "events": "No events | 1 event | {n} events",
+    "status": {
+      "waiting": "First update is running",
+      "paused": "Paused",
+      "updated": "Updated {when}",
+      "failed": "Last update failed: {reason}"
+    },
+    "interval": {
+      "label": "Update",
+      "minutes": "Every minute | Every {n} minutes",
+      "hours": "Every hour | Every {n} hours",
+      "days": "Every day | Every {n} days"
+    },
+    "actions": {
+      "add": "Subscribe to calendar",
+      "sync": "Update now",
+      "syncFor": "Update {name} now",
+      "edit": "Edit",
+      "editFor": "Edit {name}",
+      "pause": "Pause",
+      "pauseFor": "Pause {name}",
+      "resume": "Resume",
+      "resumeFor": "Resume {name}",
+      "remove": "Remove",
+      "removeFor": "Remove {name}"
+    },
+    "add": {
+      "title": "Subscribe to calendar",
+      "description": "Paste the calendar's address (iCal link, ends with .ics or starts with webcal://).",
+      "url": "Calendar address",
+      "urlHint": "Treat private addresses like a password. Only the server name is shown here afterwards.",
+      "name": "Name",
+      "nameHint": "Optional. Shown in this list only.",
+      "check": "Check address",
+      "submit": "Subscribe",
+      "found": "The calendar can be loaded:",
+      "private": "1 event is marked private there. Everyone who can see this calendar will see it. | {n} events are marked private there. Everyone who can see this calendar will see them.",
+      "done": "Subscribed. The events appear in a moment."
+    },
+    "edit": {
+      "title": "Edit {name}",
+      "done": "Saved."
+    },
+    "editing": "If you change or delete a subscribed event here, later updates leave it alone.",
+    "syncStarted": "Updating {name}.",
+    "remove": {
+      "title": "Remove {name}?",
+      "text": "The calendar stops updating these events.",
+      "keep": "Keep the events",
+      "keepHint": "Otherwise they are deleted, except events that were changed here.",
+      "done": "{name} was removed."
+    },
+    "errors": {
+      "limit": "The plan doesn't allow more subscribed calendars. Remove one or upgrade the plan of the calendar's owner.",
+      "exists": "This calendar already subscribes to that address.",
+      "address": "Enter the https:// or webcal:// address of a calendar from outside this app, without user name and password.",
+      "notIcs": "There is no calendar at this address. Look for an iCal or .ics link.",
+      "fetch": "The calendar could not be loaded: {reason}"
+    },
+    "reasons": {
+      "unreachable": "the server can't be reached.",
+      "timeout": "the server took too long to answer.",
+      "blocked_address": "this server is not on the public internet.",
+      "redirect": "the address redirects to a place that can't be used.",
+      "access_denied": "the server refuses access. The calendar may have to be shared publicly or by secret link.",
+      "not_found": "there is nothing at this address any more.",
+      "http_error": "the server reported an error.",
+      "too_large": "the calendar is larger than 5 MB.",
+      "not_ics": "there is no calendar at this address.",
+      "too_many_events": "the calendar has more than 5,000 events.",
+      "too_complex": "the calendar takes too long to process.",
+      "calendar_frozen": "this calendar is frozen.",
+      "creator_lost_access": "whoever added it can no longer manage this calendar. Resume it to take over.",
+      "unknown": "unknown reason."
     }
   }
 }
