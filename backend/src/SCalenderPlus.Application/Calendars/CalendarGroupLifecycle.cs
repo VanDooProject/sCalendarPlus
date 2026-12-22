@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Events;
+using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Permissions;
 
@@ -52,6 +53,15 @@ public sealed class CalendarGroupLifecycle(IAppDbContext db, AclVersions aclVers
             db.CalendarGrants.RemoveRange(grants);
         }
 
+        var approvers = await db.ImportApprovers
+            .Where(a => a.PrincipalType == PrincipalType.Group && a.PrincipalId == groupId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var approver in approvers)
+        {
+            audit.Record(ImportAuditActions.ApproverRemovedWithGroup, ImportAuditActions.ResourceType, approver.SourceId.ToString(), approver.Principal.ToString(), null);
+        }
+
+        db.ImportApprovers.RemoveRange(approvers);
         await shares.RemoveGroupOverridesAsync(groupId, cancellationToken).ConfigureAwait(false);
     }
 }

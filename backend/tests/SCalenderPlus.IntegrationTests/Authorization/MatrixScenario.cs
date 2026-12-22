@@ -5,12 +5,16 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using NodaTime.Text;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Core.Calendars;
+using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Permissions;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.IntegrationTests.Infrastructure;
 using ApiProgram = SCalenderPlus.Api.Program;
@@ -144,6 +148,43 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         {
             await SeedEventAsync(name, "lions", Actors.GroupAdmin.Name, new EventRecurrenceInput("FREQ=WEEKLY;COUNT=10"));
         }
+
+        // Imports from web pages: "lions" with one waiting entry, approved by the viewer besides the managers.
+        await SeedWebImportAsync("lions");
+        await SeedWebImportAsync("lions-doomed");
+    }
+
+    /// <summary>An import of the calendar "lions" with an entry that waits for approval; resources <c>web-import:{name}</c> and <c>approval:{name}</c>.</summary>
+    private async Task SeedWebImportAsync(string name)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var viewer = Principal.User(Guid.Parse(Get("user:" + Actors.GroupViewer.Name)));
+        var view = await scope.ServiceProvider.GetRequiredService<ImportSourceService>().CreateAsync(
+            Guid.Parse(Get("user:" + Actors.GroupOwner.Name)),
+            Guid.Parse(Get("calendar:lions")),
+            new ImportSourceInput(Name: name, Url: "https://club.example/events", Approvers: [new ApproverInput(viewer, Notify: false)]),
+            termsAccepted: true);
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        var now = SystemClock.Instance.GetCurrentInstant();
+        var day = LocalDatePattern.Iso.Format(now.InUtc().Date.PlusDays(30));
+        var content = new ImportedEvent("Cup", false, day + "T18:00:00", day + "T20:00:00", "Europe/Berlin", null, null, null, EventStatus.Confirmed);
+        var candidate = new ImportCandidate
+        {
+            Id = Guid.CreateVersion7(),
+            SourceId = view.Source.Id,
+            Key = "cup",
+            Proposed = content,
+            Original = content,
+            Fields = ImportFields.All,
+            Confidence = 1,
+            EndsAt = content.ToTimes()!.EndUtc,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.ImportCandidates.Add(candidate);
+        await db.SaveChangesAsync();
+        Set("web-import:" + name, view.Source.Id.ToString());
+        Set("approval:" + name, candidate.Id.ToString());
     }
 
     /// <summary>A timed event (a series with <paramref name="recurrence"/>) created by <paramref name="actor"/> through the use case; resource <c>event:{name}</c>.</summary>

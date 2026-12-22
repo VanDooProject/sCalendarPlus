@@ -9,6 +9,7 @@ using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
+using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Application.Jobs;
 
 namespace SCalenderPlus.Application;
@@ -68,6 +69,15 @@ public static class DependencyInjection
         services.AddScoped<EventShareRevocation>();
         services.AddScoped<IGroupMembershipObserver>(sp => sp.GetRequiredService<EventShareRevocation>());
 
+        services.AddOptions<ImportOptions>()
+            .Bind(configuration.GetSection(ImportOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<ImportSourceService>();
+        services.AddScoped<ImportReviewService>();
+        services.AddScoped<ImportPublisher>();
+        services.AddScoped<ImportApprovers>();
+
         return services;
     }
 
@@ -79,6 +89,7 @@ public static class DependencyInjection
     public static IServiceCollection AddJobHandlers(this IServiceCollection services)
     {
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
+        services.AddScoped<IJobHandler, ImportRunJobHandler>();
 
         return services;
     }

@@ -5,6 +5,7 @@ using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -39,6 +40,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<EventOverrideEntry> EventOverrides => Set<EventOverrideEntry>();
 
     public DbSet<EventExceptionEntry> EventExceptions => Set<EventExceptionEntry>();
+
+    public DbSet<WebImportSource> WebImportSources => Set<WebImportSource>();
+
+    public DbSet<ImportApprover> ImportApprovers => Set<ImportApprover>();
+
+    public DbSet<ImportRun> ImportRuns => Set<ImportRun>();
+
+    public DbSet<ImportItem> ImportItems => Set<ImportItem>();
+
+    public DbSet<ImportCandidate> ImportCandidates => Set<ImportCandidate>();
 
     public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {

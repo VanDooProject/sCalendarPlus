@@ -8,12 +8,14 @@ using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
+using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Infrastructure.Auditing;
 using SCalenderPlus.Infrastructure.Email;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.Infrastructure.Persistence;
 using SCalenderPlus.Infrastructure.Security;
+using SCalenderPlus.Infrastructure.WebImport;
 
 namespace SCalenderPlus.Infrastructure;
 
@@ -68,6 +70,28 @@ public static class DependencyInjection
             // Email:Enabled=false: no SMTP settings needed; jobs queued while email was on are dropped.
             services.AddSingleton<IEmailSender, DiscardingEmailSender>();
         }
+
+        return services.AddWebImport(configuration);
+    }
+
+    /// <summary>What import runs need: the page fetcher and the language model (<c>Llm__*</c>).</summary>
+    private static IServiceCollection AddWebImport(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<LlmOptions>()
+            .Bind(configuration.GetSection(LlmOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<IWebPageFetcher, WebPageFetcher>();
+        services.AddSingleton<ILlmExtractor>(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<LlmOptions>>();
+            return options.Value.Provider switch
+            {
+                LlmProvider.Anthropic => new AnthropicExtractor(options),
+                LlmProvider.OpenAiCompatible => new OpenAiCompatibleExtractor(options),
+                _ => new UnconfiguredExtractor(),
+            };
+        });
 
         return services;
     }

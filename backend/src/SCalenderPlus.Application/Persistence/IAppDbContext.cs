@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Core.WebImport;
 
 namespace SCalenderPlus.Application.Persistence;
 
@@ -42,6 +43,19 @@ public interface IAppDbContext
 
     /// <summary>Event permission overrides (<c>event_overrides</c>), changed only by the override use cases and the membership lifecycle.</summary>
     DbSet<EventOverrideEntry> EventOverrides { get; }
+
+    /// <summary>Web pages events are imported from (<c>web_import_sources</c>).</summary>
+    DbSet<WebImportSource> WebImportSources { get; }
+
+    DbSet<ImportApprover> ImportApprovers { get; }
+
+    DbSet<ImportRun> ImportRuns { get; }
+
+    /// <summary>Which event came from which entry of a source (<c>web_import_items</c>).</summary>
+    DbSet<ImportItem> ImportItems { get; }
+
+    /// <summary>Imported entries waiting for (or decided by) an approver (<c>web_import_candidates</c>).</summary>
+    DbSet<ImportCandidate> ImportCandidates { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
