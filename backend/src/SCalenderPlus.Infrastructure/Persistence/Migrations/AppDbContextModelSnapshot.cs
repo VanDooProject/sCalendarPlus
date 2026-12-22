@@ -582,6 +582,77 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     b.ToTable("booking_page_busy_calendars", (string)null);
                 });
 
+            modelBuilder.Entity("SCalenderPlus.Core.Bookings.BookingFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("BookingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("booking_id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Instant?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("FieldKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("field_key");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id");
+
+                    b.Property<string>("ProtectedKey")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("protected_key");
+
+                    b.Property<int>("Size")
+                        .HasColumnType("integer")
+                        .HasColumnName("size");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_booking_files");
+
+                    b.HasIndex("BookingId")
+                        .HasDatabaseName("ix_booking_files_booking_id");
+
+                    b.HasIndex("PageId")
+                        .HasDatabaseName("ix_booking_files_page_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_booking_files_token_hash");
+
+                    b.ToTable("booking_files", (string)null);
+                });
+
             modelBuilder.Entity("SCalenderPlus.Core.Bookings.BookingPage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3710,6 +3781,21 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_booking_page_busy_calendars_booking_pages_page_id");
+                });
+
+            modelBuilder.Entity("SCalenderPlus.Core.Bookings.BookingFile", b =>
+                {
+                    b.HasOne("SCalenderPlus.Core.Bookings.Booking", null)
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_booking_files_bookings_booking_id");
+
+                    b.HasOne("SCalenderPlus.Core.Bookings.BookingPage", null)
+                        .WithMany()
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_booking_files_booking_pages_page_id");
                 });
 
             modelBuilder.Entity("SCalenderPlus.Core.Bookings.BookingPage", b =>

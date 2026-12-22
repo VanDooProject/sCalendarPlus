@@ -6,7 +6,7 @@ namespace SCalenderPlus.Core.Tests;
 /// <summary>Issue #52: what counts against plan limits (docs/product/plans.md).</summary>
 public sealed class PlanLimitsTests
 {
-    private static readonly PlanLimitValues _free = new(3, 1, 15, 10, 3) { IcsSubscriptions = 1, Webhooks = 0, EmbeddedCalendars = 1, BookingFormFields = 3, BookingFormFlows = 0, RemoteBookingPages = 0 };
+    private static readonly PlanLimitValues _free = new(3, 1, 15, 10, 3) { IcsSubscriptions = 1, Webhooks = 0, EmbeddedCalendars = 1, BookingFormFields = 3, BookingFormFlows = 0, BookingFormFiles = 0, RemoteBookingPages = 0 };
     private static readonly Instant _now = Instant.FromUtc(2026, 10, 3, 12, 0);
 
     [Theory]
@@ -20,6 +20,7 @@ public sealed class PlanLimitsTests
     [InlineData(PlanLimit.EmbeddedCalendars, "embedded_calendars", 1)]
     [InlineData(PlanLimit.BookingFormFields, "booking_form_fields", 3)]
     [InlineData(PlanLimit.BookingFormFlows, "booking_form_flows", 0)]
+    [InlineData(PlanLimit.BookingFormFiles, "booking_form_files", 0)]
     [InlineData(PlanLimit.RemoteBookingPages, "remote_booking_pages", 0)]
     public void Limits_have_stable_keys(PlanLimit limit, string key, int free)
     {

@@ -1310,7 +1310,8 @@
       "booking_form_flows": "Fields that depend on an answer aren't included",
       "remote_booking_pages": "Remote-only booking pages aren't included",
       "unknown": "Plan limit reached",
-      "feature": "Not included in this plan"
+      "feature": "Not included in this plan",
+      "booking_form_files": "Files in forms aren't included"
     },
     "label": {
       "owned_calendars": "Calendars",
@@ -1324,7 +1325,8 @@
       "booking_form_fields": "Form fields besides the name",
       "booking_form_flows": "Fields that depend on an answer",
       "remote_booking_pages": "Booking pages stored only in a remote calendar",
-      "unknown": "Used"
+      "unknown": "Used",
+      "booking_form_files": "File fields"
     },
     "used": "{used} of {max}",
     "max": "Limit: {max}",
@@ -1358,7 +1360,8 @@
       "remote_booking_pages": "With Pro, appointments can be stored only in your own remote calendar.",
       "unknown": "Pro raises this limit.",
       "feature": "Pro includes it.",
-      "trial": "After the trial ends on {date}, the Free plan's limits apply unless you upgrade to Pro."
+      "trial": "After the trial ends on {date}, the Free plan's limits apply unless you upgrade to Pro.",
+      "booking_form_files": "With Pro, guests can attach files."
     },
     "editorsHint": "People who only read don't count: invite them as viewers, or lower what members may do in the calendar.",
     "ownerOnly": "This limit comes from the owner's plan, so only the owner can upgrade it.",
@@ -2575,7 +2578,10 @@
       "vatId": "This is not a valid VAT ID.",
       "nameOrCompany": "Enter a name or a company.",
       "consent": "Please tick this box to continue.",
-      "invalid": "Please check this entry."
+      "invalid": "Please check this entry.",
+      "pattern": "This does not have the expected format.",
+      "uploading": "Wait until the upload has finished.",
+      "uploadAgain": "The upload is no longer available. Remove the file and upload it again."
     },
     "appointment": {
       "title": "Your appointment",
@@ -2604,12 +2610,24 @@
       "ip": "To prevent spam, your IP address is stored for {count} day. | To prevent spam, your IP address is stored for {count} days.",
       "policy": "Privacy policy",
       "remote": "Your name and answers are stored only in the host's calendar on another server. Everyone who can read that calendar sees them, and the host deletes them there.",
-      "deletedRemote": "This website keeps only the time of the appointment, until {count} day after it. | This website keeps only the time of the appointment, until {count} days after it."
+      "deletedRemote": "This website keeps only the time of the appointment, until {count} day after it. | This website keeps only the time of the appointment, until {count} days after it.",
+      "files": "Uploaded files are deleted {count} day after the appointment. | Uploaded files are deleted {count} days after the appointment."
     },
     "tooMany": "Too many appointments were booked from your connection today. Please try again tomorrow or contact the host.",
     "unavailable": "The calendar cannot be reached at the moment, so no free times can be shown. Please try again later.",
     "notBooked": "The calendar cannot be reached at the moment. Nothing was booked. Your answers are kept, please try again later.",
-    "poweredBy": "Powered by {name}"
+    "poweredBy": "Powered by {name}",
+    "files": {
+      "choose": "Choose files",
+      "hint": "PDF or image, up to {count} file of {size}. | PDF or image, up to {count} files of {size} each.",
+      "uploading": "Uploading…",
+      "remove": "Remove {name}",
+      "tooMany": "Only {count} file is possible. | Only {count} files are possible.",
+      "tooLarge": "{name} is larger than {size}.",
+      "wrongType": "{name} is not a PDF, JPEG, PNG or WebP file.",
+      "failed": "{name} could not be uploaded. Please try again.",
+      "busy": "Too many uploads at the moment. Please try again later."
+    }
   },
   "websiteCode": {
     "builder": "Your website is made with",
@@ -2764,7 +2782,9 @@
         "date": "Date",
         "url": "Web address",
         "select": "Choice",
-        "checkbox": "Checkbox"
+        "checkbox": "Checkbox",
+        "vat_id": "VAT ID",
+        "file": "Files"
       },
       "optionNumber": "Option {number}",
       "addOption": "Add option",
@@ -2792,7 +2812,12 @@
       "wrong": "Needs attention",
       "unnamed": "{type} without label",
       "unfoldAll": "Expand all",
-      "foldAll": "Collapse all"
+      "foldAll": "Collapse all",
+      "pattern": "Pattern (regular expression)",
+      "patternHint": "The whole answer must match, e.g. [A-Z][0-9]+ for A123.",
+      "patternMessage": "Message if it doesn't match",
+      "fileHint": "Guests upload PDF, JPEG, PNG or WebP files. They are not scanned for viruses.",
+      "fileOff": "This page cannot take files: the instance has no file storage, or appointments are stored only in a remote calendar. Guests are not asked this field."
     },
     "errors": {
       "required": "This field is required.",
@@ -2807,7 +2832,8 @@
       "conditionGone": "The choice this depended on no longer exists. Pick another one or “Always”.",
       "conditionOrder": "This field must come after the choice it depends on.",
       "conditionOptions": "Pick at least one answer.",
-      "url": "Enter a full address starting with https://."
+      "url": "Enter a full address starting with https://.",
+      "pattern": "Use a valid regular expression without look-around and back references."
     },
     "share": {
       "link": "Link",
@@ -2830,7 +2856,8 @@
       "no": "No",
       "cancelText": "The event is removed from the calendar. The guest is told by email if this instance sends mail and they gave an address; otherwise please tell them yourself.",
       "done": "Appointment cancelled.",
-      "more": "Show more"
+      "more": "Show more",
+      "fileDeleted": "deleted"
     },
     "danger": {
       "title": "Delete booking page",
@@ -2897,12 +2924,14 @@
       "daysHint": "Counted from the appointment: its entry here. The event with name and answers stays in the remote calendar until you delete it there. Empty: the default of this instance.",
       "removedOn": "This entry is removed on {date}. The event stays in the remote calendar.",
       "deleteTitle": "Delete this appointment's data?",
-      "deleteText": "The event with name and answers is deleted from the remote calendar, and so is this entry. The guest's link stops working, and the guest is not told. If that calendar is no longer connected, delete the event there yourself."
+      "deleteText": "The event with name and answers is deleted from the remote calendar, and so is this entry. The guest's link stops working, and the guest is not told. If that calendar is no longer connected, delete the event there yourself.",
+      "noFiles": "The form has fields for files, which only work with appointments stored here. Remove them first."
     },
     "limits": {
       "fields": "This plan allows {max} fields besides the name. Remove or hide some, or upgrade the plan of the calendar's owner.",
       "flows": "This plan allows {max} fields that appear only after a certain answer. Always show them, or upgrade the plan of the calendar's owner.",
-      "remote": "This plan allows {max} booking pages that store appointments only in a remote calendar. Store them here, or upgrade the plan of the calendar's owner."
+      "remote": "This plan allows {max} booking pages that store appointments only in a remote calendar. Store them here, or upgrade the plan of the calendar's owner.",
+      "files": "This plan allows {max} fields for files. Remove or hide some, or upgrade the plan of the calendar's owner."
     }
   },
   "webhooks": {

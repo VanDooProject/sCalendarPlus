@@ -32,7 +32,8 @@ The name is always asked. A page adds up to 40 fields in any order, each with a 
 
 | Type | Check | Stored as |
 |---|---|---|
-| `text`, `textarea` | minimum/maximum length | text |
+| `text` | minimum/maximum length; regular expression for the whole answer, with the host's own message | text |
+| `textarea` | minimum/maximum length | text |
 | `email` | address with a domain that has a dot | text |
 | `phone` | valid number (libphonenumber); without prefix in the page's default country | E.164 |
 | `address` | street, city, ISO country; postal code by the country's format where it is known | parts and formatted text |
@@ -40,13 +41,19 @@ The name is always asked. A page adds up to 40 fields in any order, each with a 
 | `number` | minimum/maximum | text |
 | `date`, `url` | ISO date, http(s) link | text |
 | `select` | one of the options, answered by its key | label in the page's main language |
+| `vat_id` | VAT id by the country's format | without spaces, uppercase |
 | `checkbox` | "required" means it must be ticked (consent) | `true`/`false` |
+| `file` | PDF, JPEG, PNG or WebP by content, `Booking__Files__MaxMegabytes` (5) each, `Booking__Files__MaxCount` (3) per field | file names; content in the file storage |
 
 **Flows**: a field can depend on a `select` further up (`showIf`: the select's key and one or more of its option keys). It is asked, checked and stored only when that select was asked and answered with one of these options, so flows can be nested. Conditions refer to keys, so renaming or translating an option changes no flow. The api ignores answers to fields of other flows and refuses conditions on anything but a select further up. There are no conditions on other field types and no "and" of several selects except by nesting.
 
 **Hidden fields** stay in the page's settings but are never sent to guests; neither are fields that depend on them.
 
 **Form builder** (`/booking/{id}/form`): fields fold to one line, move by dragging, arrow keys on the handle or the menu, and can be hidden. The preview uses the guest form's own component with the unsaved draft in the language being edited; "Check answers" runs the browser's checks only.
+
+**Patterns** run in the api without backtracking (`BookingField.TryPattern`): linear time, but no look-around and back references. The browser checks them first with its own engine, where `\w` and `\d` are ASCII only.
+
+**Files** need a file storage (`Storage__S3__*`, any S3-compatible service); without one the type is not offered. The browser uploads each file to the api while the form is filled in and gets a token, which the booking sends as the answer. The api encrypts the content (AES-256-GCM, one key per file, itself protected by the data protection keys in the database) before it goes to the storage, so the storage provider cannot read it, and files are lost with the database. Only managers can download files, through the api and always as a download. Files are **not scanned for viruses**; the form builder says so. Code: `BookingFiles`.
 
 Formats are checked, not existence: nothing is looked up at a postal service or in VIES.
 
@@ -64,6 +71,8 @@ An appointment is an ordinary event of the calendar plus a `bookings` row. The e
 |---|---|
 | Name, email, answers, language, time zone | `guestDataDays` after the appointment's end: 1–1095 per page, default `Booking__GuestDataDays` (90) |
 | The same of a current customer | `guestDataDays` after a manager removes the mark |
+| Uploaded files | `Booking__Files__Days` (14) after the appointment's end, or earlier with the guest's data; also for current customers |
+| Uploaded files never booked with | 2 hours |
 | Network address (IPv4, or the /64 network of IPv6) | `Booking__IpDays` after booking (90; `0` = never stored), also for current customers |
 
 - The worker queues `booking.retention` every hour. It deletes the bookings that are due and takes the guest out of their events: the name out of the title, and the whole description if it holds the name or an answer. The event's older versions (`event_revisions`) are deleted, so a restore can't bring the guest back. The event stays. An appointment moved to a later time counts from there.
@@ -98,6 +107,8 @@ With mail on, the confirmation is sent from the request's data, so name and addr
 **Unreachable, or an incomplete answer**: no times are offered and nothing is booked, because a taken time could not be told from a free one. Cancelling still works; the job deletes the event with retries for several days.
 
 **Disconnected** (the link was removed; the settings ask first and name the number of affected pages): the page stays remote-only and offers nothing until a manager chooses another place, so guests' data never silently ends up here. Guests with an earlier appointment are asked to contact the host. Changing the place affects new appointments only; earlier ones keep blocking their time as booked.
+
+**Files** are not possible on remote-only pages: a page can't have both.
 
 Limits: events other people add to the remote calendar between steps 1 and 3 are not noticed. Two accounts that connect the same remote calendar have separate links, so their pages do not lock each other out during these seconds.
 
@@ -134,7 +145,7 @@ Security:
 
 ## 8. Abuse
 
-The public endpoints are rate limited per client IP: reading and cancelling 120/min, booking 20 per 10 minutes (`RateLimiting__BookingRead__*`, `RateLimiting__BookingCreate__*`). One address can also book at most 20 appointments a day (§5). There is no captcha; `max per day` limits the damage of someone filling a calendar.
+The public endpoints are rate limited per client IP: reading and cancelling 120/min, booking 20 and uploading files 30 per 10 minutes (`RateLimiting__BookingRead__*`, `RateLimiting__BookingCreate__*`, `RateLimiting__BookingUpload__*`). A page holds at most `Booking__Files__MaxPendingPerPage` (100) uploaded files that nobody has booked with yet. One address can also book at most 20 appointments a day (§5). There is no captcha; `max per day` limits the damage of someone filling a calendar.
 
 ## 9. Brands
 
@@ -153,7 +164,7 @@ Not included: a domain of the customer's own.
 
 ## 10. Plans
 
-The plan of the calendar's owner allows a number of visible fields besides the name (`booking_form_fields`, Free 3), of fields with `showIf` (`booking_form_flows`, Free 0) and of remote-only pages (`remote_booking_pages`, Free 0). Saving a page that gains more answers `402 plan_limit_reached`. What a page has already stays after a downgrade. Rule: `PlanLimits.CheckBookingPage`.
+The plan of the calendar's owner allows a number of visible fields besides the name (`booking_form_fields`, Free 3), of fields with `showIf` (`booking_form_flows`, Free 0), of file fields (`booking_form_files`, Free 0) and of remote-only pages (`remote_booking_pages`, Free 0). Saving a page that gains more answers `402 plan_limit_reached`. What a page has already stays after a downgrade. Rule: `PlanLimits.CheckBookingPage`.
 
 ## 11. Not included
 

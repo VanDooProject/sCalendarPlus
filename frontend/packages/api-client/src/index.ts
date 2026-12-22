@@ -158,6 +158,9 @@ export type AccountDeletionResponse = components['schemas']['AccountDeletionResp
 /** A group I own alone (with other members) or a calendar of mine shared with others: blocks deleting the account. */
 export type AccountDeletionBlocker = components['schemas']['AccountDeletionBlocker']
 
+/** What fields for files take. */
+export type BookingFileLimitsResponse = components['schemas']['BookingFileLimitsResponse']
+
 /** Report of `POST /api/v1/calendars/{id}/ics-upload` (preview with `dryRun=true`, or the import). */
 export type IcsUploadResponse = components['schemas']['IcsUploadResponse']
 

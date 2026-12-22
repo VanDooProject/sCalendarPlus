@@ -1,5 +1,7 @@
+import type { InjectionKey, Ref } from 'vue'
 import type { BookingFieldEntry, BookingPageResponse } from '@scalenderplus/api-client'
 import type { Locale } from '@/i18n'
+import { toPattern } from './bookingAnswers'
 import { number, pageLanguage, rangeError, type FormPart, type PageError } from './bookingPage'
 import {
   emptyTexts,
@@ -24,8 +26,13 @@ export const fieldTypes = [
   'url',
   'select',
   'checkbox',
+  'vat_id',
+  'file',
 ] as const
 export type FieldType = (typeof fieldTypes)[number]
+
+/** Whether the page can take files; without it their type is not offered. */
+export const canTakeFiles = Symbol('canTakeFiles') as InjectionKey<Ref<boolean>>
 
 export interface OptionDraft {
   id: number
@@ -52,6 +59,9 @@ export interface FieldDraft {
   help: Texts
   minLength: string
   maxLength: string
+  /** Regular expression for the whole answer; text only. */
+  pattern: string
+  patternMessage: Texts
   min: string
   max: string
   options: OptionDraft[]
@@ -99,6 +109,8 @@ export function newField(
     help: emptyTexts(),
     minLength: '',
     maxLength: '',
+    pattern: '',
+    patternMessage: emptyTexts(),
     min: '',
     max: '',
     options: type === 'select' ? [newOption(), newOption()] : [],
@@ -120,6 +132,10 @@ export function formFromResponse(page: BookingPageResponse): FormDraft {
     help: makeTexts((l) => (l === language ? f.help : f.translations?.[l]?.help) ?? ''),
     minLength: text(f.minLength),
     maxLength: text(f.maxLength),
+    pattern: f.pattern ?? '',
+    patternMessage: makeTexts(
+      (l) => (l === language ? f.patternMessage : f.translations?.[l]?.patternMessage) ?? '',
+    ),
     min: text(f.min),
     max: text(f.max),
     options: (f.options ?? []).map((o) => ({
@@ -143,6 +159,9 @@ export function formFromResponse(page: BookingPageResponse): FormDraft {
 }
 
 /** Which extra settings a field type has. */
+/** The expression in use, if any. */
+const patternOf = (field: FieldDraft) => (field.type === 'text' && field.pattern.trim()) || null
+
 export const hasLength = (type: string) => type === 'text' || type === 'textarea'
 
 /** Options with a text; empty rows are dropped when saving. */
@@ -195,8 +214,11 @@ export function formRequest(form: FormDraft, language: Locale): FormPart {
     help: mainText(f.help, language) || null,
     translations: translationsOf(language, (l) => {
       const [label, help] = [f.label[l].trim() || null, f.help[l].trim() || null]
-      return label || help ? { label, help } : null
+      const patternMessage = (patternOf(f) && f.patternMessage[l].trim()) || null
+      return label || help || patternMessage ? { label, help, patternMessage } : null
     }),
+    pattern: patternOf(f),
+    patternMessage: (patternOf(f) && mainText(f.patternMessage, language)) || null,
     minLength: hasLength(f.type) ? number(f.minLength) : null,
     maxLength: hasLength(f.type) ? number(f.maxLength) : null,
     min: f.type === 'number' ? number(f.min) : null,
@@ -235,6 +257,8 @@ export function previewFields(
     required: f.required,
     hidden: f.hidden,
     help: textIn(f.help, locale, language) || null,
+    pattern: patternOf(f),
+    patternMessage: (patternOf(f) && textIn(f.patternMessage, locale, language)) || null,
     minLength: hasLength(f.type) ? number(f.minLength) : null,
     maxLength: hasLength(f.type) ? number(f.maxLength) : null,
     min: f.type === 'number' ? number(f.min) : null,
@@ -283,6 +307,7 @@ export const moveForm = (form: FormDraft, from: Locale, to: Locale): FormDraft =
     ...f,
     label: moveText(f.label, from, to),
     help: moveText(f.help, from, to),
+    patternMessage: moveText(f.patternMessage, from, to),
     options: f.options.map((o) => ({ ...o, label: moveText(o.label, from, to) })),
   })),
 })
@@ -292,6 +317,7 @@ export const formTexts = (form: FormDraft): Texts[] =>
   form.fields.flatMap((f) => [
     f.label,
     f.help,
+    ...(patternOf(f) ? [f.patternMessage] : []),
     ...(f.type === 'select' ? f.options.map((o) => o.label) : []),
   ])
 
@@ -311,6 +337,8 @@ export function validateForm(form: FormDraft, language: Locale): Record<string, 
       if (f.minLength && f.maxLength && +f.maxLength < +f.minLength)
         set('maxLength', { key: 'maxBelowMin' })
     }
+    const pattern = patternOf(f)
+    if (pattern && !toPattern(pattern)) set('pattern', { key: 'pattern' })
     if (f.type === 'number') {
       const [min, max] = [number(f.min), number(f.max)]
       if (Number.isNaN(min)) set('min', { key: 'required' })

@@ -20,7 +20,7 @@ internal sealed class BookingPagesExportSection(BookingPageService pages, Bookin
     {
         var userId = user.UserId!.Value;
         var result = new List<object>();
-        foreach (var (page, busyCalendarIds) in (await pages.ListAsync(userId, null, cancellationToken).ConfigureAwait(false)).Where(v => v.Page.CreatedBy == userId))
+        foreach (var (page, busyCalendarIds, _) in (await pages.ListAsync(userId, null, cancellationToken).ConfigureAwait(false)).Where(v => v.Page.CreatedBy == userId))
         {
             result.Add(new
             {
@@ -102,7 +102,7 @@ internal sealed class BookingPagesExportSection(BookingPageService pages, Bookin
                     b.Name,
                     b.Email,
                     b.Customer,
-                    Answers = b.Answers.Items.Select(a => new { a.Key, Type = BookingFieldTypes.Format(a.Type), a.Label, a.Text, a.Address }),
+                    Answers = b.Answers.Items.Select(a => new { a.Key, Type = BookingFieldTypes.Format(a.Type), a.Label, a.Text, a.Address, Files = a.Files?.Select(f => new { f.Name, f.Size }) }),
                     Status = view.Cancelled ? "cancelled" : "confirmed",
                     CancelledBy = b.CancelledBy?.ToString().ToLowerInvariant(),
                     CreatedAt = b.CreatedAt.ToDateTimeOffset(),

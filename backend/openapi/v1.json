@@ -6186,6 +6186,72 @@
         ]
       }
     },
+    "/api/v1/booking-pages/{id}/bookings/{bookingId}/files/{fileId}": {
+      "get": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Download a file a guest uploaded (manage)",
+        "description": "Deleted by age, or unknown: 404 not_found. The file storage does not answer: 503 service_unavailable. Files are not scanned for malware.",
+        "operationId": "DownloadBookingFile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/public/booking-pages/{slug}": {
       "get": {
         "tags": [
@@ -6319,6 +6385,80 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CreatedBookingResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details with a stable `code`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/booking-pages/{slug}/files": {
+      "post": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Upload a file for a form field before booking (no sign-in)",
+        "description": "PDF, JPEG, PNG or WebP, told by the content. The answer to the field is a list of the returned tokens; one that is not used within two hours is deleted. Unknown field, too large or another type: 400 validation_failed with errors.field or errors.file. Too many: 429 rate_limited. The file storage does not answer: 503 service_unavailable.",
+        "operationId": "UploadBookingFile",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "field",
+                  "file"
+                ],
+                "type": "object",
+                "allOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "$ref": "#/components/schemas/IFormFile"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedBookingFileResponse"
                 }
               }
             }
@@ -11934,13 +12074,39 @@
           }
         }
       },
+      "BookingAnswerFileResponse": {
+        "required": [
+          "id",
+          "name",
+          "size",
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "available": {
+            "type": "boolean"
+          }
+        }
+      },
       "BookingAnswerResponse": {
         "required": [
           "key",
           "type",
           "label",
           "text",
-          "address"
+          "address",
+          "files"
         ],
         "type": "object",
         "properties": {
@@ -11965,6 +12131,15 @@
                 "$ref": "#/components/schemas/BookingAddressResponse"
               }
             ]
+          },
+          "files": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/BookingAnswerFileResponse"
+            }
           }
         }
       },
@@ -12072,6 +12247,18 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/BookingFieldTextsEntry"
             }
+          },
+          "pattern": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "patternMessage": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -12089,6 +12276,41 @@
               "null",
               "string"
             ]
+          },
+          "patternMessage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "BookingFileLimitsResponse": {
+        "required": [
+          "maxCount",
+          "maxBytes",
+          "types",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "maxCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxBytes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -12184,6 +12406,7 @@
           "busyCalendarIds",
           "remoteOnly",
           "remoteCalendarId",
+          "files",
           "weeklyHours",
           "dateHours",
           "fields",
@@ -12327,6 +12550,16 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "files": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BookingFileLimitsResponse"
+              }
+            ]
           },
           "weeklyHours": {
             "type": "array",
@@ -17590,6 +17823,7 @@
           "lastDate",
           "defaultCountry",
           "privacy",
+          "files",
           "fields",
           "brand",
           "poweredBy"
@@ -17644,6 +17878,16 @@
           },
           "privacy": {
             "$ref": "#/components/schemas/BookingPrivacyResponse"
+          },
+          "files": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BookingFileLimitsResponse"
+              }
+            ]
           },
           "fields": {
             "type": "array",
@@ -18538,6 +18782,10 @@
           }
         }
       },
+      "Stream": {
+        "type": "string",
+        "format": "binary"
+      },
       "SubscriptionResponse": {
         "required": [
           "plan",
@@ -19314,6 +19562,26 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "UploadedBookingFileResponse": {
+        "required": [
+          "token",
+          "name",
+          "size"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

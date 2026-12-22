@@ -74,7 +74,10 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `RateLimiting__InviteCreate__*`, `RateLimiting__InviteAccept__*` | api | | `50`, `01:00:00` and `10`, `00:01:00` — per signed-in user: invites created, invite acceptances |
 | `RateLimiting__InvitePreview__PermitLimit`, `RateLimiting__InvitePreview__Window` | api | | `30`, `00:01:00` — per client IP: invite previews (invite page before sign-in) |
 | `RateLimiting__BookingRead__*`, `RateLimiting__BookingCreate__*` | api | | `120`, `00:01:00` and `20`, `00:10:00` — per client IP: reading public booking pages, booking |
+| `RateLimiting__BookingUpload__*` | api | | `30`, `00:10:00` — per client IP: files uploaded in booking forms |
 | `Booking__GuestDataDays`, `Booking__IpDays`, `Booking__MaxPerIpPerDay` | api, worker | | `90`, `90`, `20` — booking guests: days after the appointment until their data is deleted (default of new pages, 1–1095), days their IP address is kept (`0` = never stored), bookings per IP address and day. Compose: `BOOKING_GUEST_DATA_DAYS`, `BOOKING_IP_DAYS`, `BOOKING_MAX_PER_IP_PER_DAY` |
+| `Storage__S3__Endpoint`, `__Bucket`, `__AccessKey`, `__SecretKey`, `__Region`, `__Prefix` | api, worker | | empty = no file storage and no file fields in booking forms. S3-compatible bucket, see §5; region `us-east-1`, prefix `scalenderplus/`. Compose: `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION` |
+| `Booking__Files__MaxMegabytes`, `__MaxCount`, `__Days` | api, worker | | `5` (≤ 25), `3`, `14` — files in booking forms: size, number per field, days after the appointment until they are deleted. Compose: `BOOKING_FILES_MAX_MEGABYTES`, `BOOKING_FILES_MAX_COUNT`, `BOOKING_FILES_DAYS` |
 | `RateLimiting__AbuseReport__PermitLimit`, `RateLimiting__AbuseReport__Window` | api | | `10`, `01:00:00` — per client IP: reports about share links |
 | `Features__sign_up`, `Features__share_links`, `Features__ics_import` | api | | unset: admins switch these features in the console; `true` or `false` fixes them |
 | `Abuse__NotifyEmail` (compose: `ABUSE_NOTIFY_EMAIL`) | api | | unset — gets an email when a share link is reported, one per link until its reports are resolved (needs email on the instance) |
@@ -164,7 +167,9 @@ Keep the pair: with a new one, everyone has to turn notifications on again. The 
 
 ## 5. Volumes
 
-- **None for app containers** (stateless). Data protection keys live in Postgres; uploads (later: attachments) go to S3-compatible storage (`Storage__S3__*`), not local volumes.
+- **None for app containers** (stateless). Data protection keys live in Postgres; files uploaded in booking forms (later: attachments) go to S3-compatible storage (`Storage__S3__*`), not local volumes.
+- File storage at Hetzner: Console → *Object Storage* → create a **private** bucket (not the one for the backups), then *Security → S3 credentials* → generate keys. Set `S3_ENDPOINT=https://fsn1.your-objectstorage.com` (the bucket's location), `S3_REGION=fsn1`, `S3_BUCKET`, `S3_ACCESS_KEY` and `S3_SECRET_KEY`. Other S3-compatible services work the same way. No versioning or object lock on the bucket, or deleted files stay. Backblaze B2 keeps old versions by default: set the bucket's lifecycle to *Keep only the last version*, and choose the region *EU Central* when creating the account (it can't be changed later). The browser never talks to the bucket, so it needs no CORS rules.
+- Files are encrypted with keys from the database and are in no database backup. After a restore, files deleted since then are shown as no longer available.
 - Postgres data volume managed by Coolify.
 - Caddy: no volume needed (TLS terminated by Traefik).
 

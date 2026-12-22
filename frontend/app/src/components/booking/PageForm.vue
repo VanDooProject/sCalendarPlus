@@ -47,14 +47,24 @@ const apiNames: Record<string, string> = {
   minNoticeMinutes: 'noticeHours',
   remoteCalendarId: 'storage',
 }
+/** The only thing the settings can break in the form: files need appointments that are stored here. */
+const noFiles = /^fields\[\d+\]\.type$/
 const { draft, dirty, form, pending, formError, message, reset, submit } = useDraftForm({
   initial: () => props.initial,
   validate: validatePage,
   save: (value) => props.save(value),
   control: (member) =>
-    /[[\]]|^(fields|dateHours|translations)/.test(member) ? null : (apiNames[member] ?? member),
+    noFiles.test(member)
+      ? 'storage'
+      : /[[\]]|^(fields|dateHours|translations)/.test(member)
+        ? null
+        : (apiNames[member] ?? member),
   apiMessage: (member, texts) =>
-    member === 'slug' ? t('bookingPages.errors.slugTaken') : texts.join(' '),
+    member === 'slug'
+      ? t('bookingPages.errors.slugTaken')
+      : noFiles.test(member)
+        ? t('bookingPages.storage.noFiles')
+        : texts.join(' '),
   // Only the texts in the page's language are required.
   onErrors: () => (active.value = draft.value.language),
 })

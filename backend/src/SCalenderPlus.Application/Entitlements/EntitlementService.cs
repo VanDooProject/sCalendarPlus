@@ -245,6 +245,7 @@ public static class EntitlementErrors
         PlanLimit.Editors => $"The plan allows {exceeded.Max} people who can add or edit events. People who only read don't count.",
         PlanLimit.BookingFormFields => $"This calendar's plan allows {exceeded.Max} fields in a booking form.",
         PlanLimit.BookingFormFlows => $"This calendar's plan allows {exceeded.Max} booking form fields that depend on an answer.",
+        PlanLimit.BookingFormFiles => $"This calendar's plan allows {exceeded.Max} booking form fields for files.",
         PlanLimit.RemoteBookingPages => $"This calendar's plan allows {exceeded.Max} booking pages that store appointments only in a remote calendar.",
         _ => $"This calendar's plan allows {exceeded.Max} permission entries per event.",
     };

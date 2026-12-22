@@ -174,6 +174,7 @@
       "embeddedCalendars": "Calendars on your website",
       "bookingFormFields": "Fields of a booking form besides the name",
       "bookingFormFlows": "Booking form fields that depend on an answer",
+      "bookingFormFiles": "File uploads in booking forms",
       "remoteBookingPages": "Appointments only in your calendar at another provider",
       "importSources": "Import sources (websites)",
       "importInterval": "Import schedule",

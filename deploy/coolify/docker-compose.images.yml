@@ -29,6 +29,8 @@
 #                    invites by link only) | true (real delivery via SMTP_*)
 #   SMTP_HOST, SMTP_FROM, SMTP_PORT (587), SMTP_SECURITY (Auto), SMTP_USER, SMTP_PASSWORD
 #                    only with EMAIL_ENABLED=true (SMTP_HOST and SMTP_FROM then required by the worker)
+#   S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY, S3_REGION (us-east-1)
+#                    optional file storage; without it booking forms have no file fields
 #   BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY, BACKUP_S3_SECRET_KEY, BACKUP_AGE_RECIPIENTS
 #                    encrypted backups (production): bucket and public age key(s), separated by spaces
 #   BACKUP_S3_REGION, BACKUP_S3_PREFIX (scalenderplus), BACKUP_INTERVAL_HOURS (6), BACKUP_KEEP_DAYS (180)
@@ -52,6 +54,15 @@ x-backend-env: &backend-env
   Booking__GuestDataDays: ${BOOKING_GUEST_DATA_DAYS:-90}
   Booking__IpDays: ${BOOKING_IP_DAYS:-90}
   Booking__MaxPerIpPerDay: ${BOOKING_MAX_PER_IP_PER_DAY:-20}
+  Booking__Files__MaxMegabytes: ${BOOKING_FILES_MAX_MEGABYTES:-5}
+  Booking__Files__MaxCount: ${BOOKING_FILES_MAX_COUNT:-3}
+  Booking__Files__Days: ${BOOKING_FILES_DAYS:-14}
+  # File storage (S3-compatible) for files in booking forms; no bucket = no file fields.
+  Storage__S3__Endpoint: ${S3_ENDPOINT:-}
+  Storage__S3__Region: ${S3_REGION:-us-east-1}
+  Storage__S3__Bucket: ${S3_BUCKET:-}
+  Storage__S3__AccessKey: ${S3_ACCESS_KEY:-}
+  Storage__S3__SecretKey: ${S3_SECRET_KEY:-}
   # Encrypts the key ring in the database (docs/deployment/coolify.md §4); empty: stored in clear text.
   DataProtection__Certificate: ${DATA_PROTECTION_CERTIFICATE:-}
   DataProtection__PreviousCertificates: ${DATA_PROTECTION_PREVIOUS_CERTIFICATES:-}

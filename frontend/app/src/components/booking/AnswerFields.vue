@@ -10,8 +10,10 @@ import {
   type AddressValue,
   type AnswerErrors,
   type AnswerValues,
+  type UploadedFile,
 } from '@/lib/bookingAnswers'
 import AddressFields from './AddressFields.vue'
+import FileField from './FileField.vue'
 
 /** The guest's name and the fields of the chosen flow; for guests and in the form builder's preview. */
 const props = defineProps<{
@@ -29,7 +31,7 @@ const asked = computed(() => askedFields(props.fields, values.value))
 
 const message = (path: string) => {
   const error = errors.value[path]
-  return error ? t(`booking.errors.${error.key}`, error.params ?? {}) : null
+  return error ? (error.text ?? t(`booking.errors.${error.key}`, error.params ?? {})) : null
 }
 const messages = (path: string) => {
   const text = message(path)
@@ -63,12 +65,17 @@ const inputs: Record<string, Record<string, string>> = {
   url: { type: 'url', autocomplete: 'url', placeholder: 'https://' },
   date: { type: 'date' },
   number: { inputmode: 'decimal' },
+  vat_id: { maxlength: '30', autocapitalize: 'characters' },
 }
 const attributes = (field: BookingFieldEntry) =>
   inputs[field.type] ?? { maxlength: String(field.maxLength ?? 500) }
 const hint = (field: BookingFieldEntry) =>
   field.help ??
-  (field.type === 'phone' && !props.defaultCountry ? t('booking.phoneHint') : undefined)
+  (field.type === 'phone' && !props.defaultCountry
+    ? t('booking.phoneHint')
+    : field.type === 'vat_id'
+      ? t('booking.address.vatIdHint')
+      : undefined)
 
 /** Billing addresses offer to copy the first other address that is filled in. */
 const copySource = computed(() =>
@@ -110,6 +117,15 @@ const copySource = computed(() =>
         :error="messages(`answers.${field.key}`).join(' ') || undefined"
         :data-testid="`${testid}-${field.key}`"
         @update:model-value="set(field, $event === true)"
+      />
+      <FileField
+        v-else-if="field.type === 'file'"
+        :model-value="values[field.key] as UploadedFile[]"
+        :field="field"
+        :label="label(field)"
+        :errors="messages(`answers.${field.key}`)"
+        :testid="`${testid}-${field.key}`"
+        @update:model-value="set(field, $event)"
       />
       <UiField
         v-else

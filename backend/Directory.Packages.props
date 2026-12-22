@@ -7,6 +7,7 @@
   <ItemGroup Label="Runtime">
     <PackageVersion Include="AngleSharp" Version="1.11.3" />
     <PackageVersion Include="Anthropic" Version="13.24.0" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.2" />
     <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
     <PackageVersion Include="libphonenumber-csharp" Version="9.0.45" />
     <PackageVersion Include="MailKit" Version="5.2.0" />

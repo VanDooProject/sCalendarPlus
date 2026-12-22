@@ -24,6 +24,7 @@ public sealed class BookingGuestData(
     BookingPageService pages,
     BookingEvents bookingEvents,
     RemoteBookings remote,
+    BookingFiles files,
     EventQueryService events,
     IErasureLog erasures,
     IOptions<BookingPrivacyOptions> options,
@@ -72,6 +73,11 @@ public sealed class BookingGuestData(
             var booking = await FindAsync(pageId, bookingId, ct).ConfigureAwait(false);
             var removed = allOfGuest ? await SameGuestAsync(page.CalendarId, booking, ct).ConfigureAwait(false) : [booking];
             await RemoveAsync(removed, ct).ConfigureAwait(false);
+            if (removed.Any(b => b.Answers.Items.Any(a => a.Files is { Count: > 0 })))
+            {
+                files.CleanUpSoon();
+            }
+
             foreach (var each in removed.Where(b => b is { IsRemote: true, RemoteLinkId: not null, CancelledAt: null }))
             {
                 remote.Delete(each);
@@ -121,6 +127,9 @@ public sealed class BookingGuestData(
                 cancellationToken.ThrowIfCancellationRequested();
             }
         }
+
+        // Last: an unreachable storage must not keep the rest.
+        await files.CleanUpAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<int> RemoveDueAsync(int days, Instant cutoff, CancellationToken cancellationToken)

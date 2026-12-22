@@ -25,6 +25,14 @@ public static class BookingErrors
     /// <summary><c>429 rate_limited</c>: <see cref="BookingPrivacyOptions.MaxPerIpPerDay"/>.</summary>
     public static AppException TooManyBookings() => new(ErrorCodes.RateLimited, "Too many appointments were booked from this connection today. Try again tomorrow or contact the host.");
 
+    /// <summary><c>429 rate_limited</c>: <see cref="BookingFileOptions.MaxPendingPerPage"/>.</summary>
+    public static AppException TooManyFiles() => new(ErrorCodes.RateLimited, "Too many files are being uploaded to this page. Try again later.");
+
+    public static AppException FileNotFound() => new(ErrorCodes.NotFound, "File not found.");
+
+    /// <summary><c>503</c>: the file storage gives no answer.</summary>
+    public static AppException FilesUnavailable() => new(ErrorCodes.ServiceUnavailable, "Files cannot be stored or read at the moment. Try again later.");
+
     public static AppException TooManyPages() =>
         new(ErrorCodes.Conflict, $"A calendar can have at most {Core.Bookings.BookingPage.MaxPagesPerCalendar} booking pages.");
 

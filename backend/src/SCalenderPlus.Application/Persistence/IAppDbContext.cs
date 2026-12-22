@@ -72,6 +72,9 @@ public interface IAppDbContext
     /// <summary>Appointments with the guests' answers (<c>bookings</c>).</summary>
     DbSet<Booking> Bookings { get; }
 
+    /// <summary>Files guests uploaded (<c>booking_files</c>); the content is in the object storage.</summary>
+    DbSet<BookingFile> BookingFiles { get; }
+
     DbSet<Organization> Organizations { get; }
 
     DbSet<OrganizationMember> OrganizationMembers { get; }

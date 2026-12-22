@@ -83,6 +83,6 @@ public interface IEntitlementService
     /// <summary>Before one more calendar of <paramref name="subject"/> gets a website link, <paramref name="embeddedCalendars"/> have one now: <see cref="PlanLimit.EmbeddedCalendars"/>.</summary>
     Task EnsureCanEmbedCalendarAsync(PlanSubject subject, int embeddedCalendars, CancellationToken cancellationToken = default);
 
-    /// <summary>Before a booking page of a calendar of <paramref name="subject"/> is created or changed: <see cref="PlanLimit.BookingFormFields"/>, <see cref="PlanLimit.BookingFormFlows"/> and <see cref="PlanLimit.RemoteBookingPages"/>.</summary>
+    /// <summary>Before a booking page of a calendar of <paramref name="subject"/> is created or changed: <see cref="PlanLimit.BookingFormFields"/>, <see cref="PlanLimit.BookingFormFlows"/>, <see cref="PlanLimit.BookingFormFiles"/> and <see cref="PlanLimit.RemoteBookingPages"/>.</summary>
     Task EnsureCanSaveBookingPageAsync(PlanSubject subject, BookingPageUsage usage, CancellationToken cancellationToken = default);
 }

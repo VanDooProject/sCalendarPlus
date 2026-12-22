@@ -14,6 +14,7 @@ export const limitRows: readonly LimitKey[] = [
   'embeddedCalendars',
   'bookingFormFields',
   'bookingFormFlows',
+  'bookingFormFiles',
   'remoteBookingPages',
   'importSources',
   'importInterval',

@@ -207,6 +207,7 @@ export interface PageError {
     | 'conditionOrder'
     | 'conditionOptions'
     | 'url'
+    | 'pattern'
   params?: Record<string, number>
 }
 

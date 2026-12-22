@@ -61,7 +61,8 @@ public sealed record BookingPageSettings(
     Guid? RemoteLinkId = null,
     Guid? BrandId = null);
 
-public sealed record BookingPageView(BookingPage Page, IReadOnlyList<Guid> BusyCalendarIds);
+/// <param name="Files">What fields for files take; null when the instance has no file storage.</param>
+public sealed record BookingPageView(BookingPage Page, IReadOnlyList<Guid> BusyCalendarIds, BookingFileOptions? Files);
 
 /// <summary>
 /// Booking pages of a calendar (docs/architecture/booking.md). Like share links they open the calendar to the
@@ -75,6 +76,7 @@ public sealed class BookingPageService(
     EventQueryService events,
     BookingEvents bookingEvents,
     IOptions<BookingPrivacyOptions> privacy,
+    BookingFiles files,
     IEntitlementService entitlements,
     IAuditLog audit,
     IErasureLog erasures,
@@ -118,6 +120,7 @@ public sealed class BookingPageService(
                 throw BookingErrors.TooManyPages();
             }
 
+            RequireFiles(page, BookingForm.Empty);
             await RequirePlanAsync(calendar, page, BookingForm.Empty, remoteBefore: false, ct).ConfigureAwait(false);
             await RequireSlugFreeAsync(page, ct).ConfigureAwait(false);
             await ApplyBrandAsync(page, settings.BrandId, calendar, ct).ConfigureAwait(false);
@@ -144,6 +147,7 @@ public sealed class BookingPageService(
             var (formBefore, remoteBefore) = (page.Form, page.RemoteOnly);
             Apply(page, settings with { Slug = settings.Slug ?? page.Slug, GuestDataDays = settings.GuestDataDays ?? privacy.Value.GuestDataDays });
             await ApplyStorageAsync(actorId, page, settings, ct).ConfigureAwait(false);
+            RequireFiles(page, formBefore);
             await RequirePlanAsync(calendar, page, formBefore, remoteBefore, ct).ConfigureAwait(false);
             await ApplyBrandAsync(page, settings.BrandId, calendar, ct).ConfigureAwait(false);
             var updated = await BusyCalendarsAsync(actorId, page, settings.BusyCalendarIds ?? [], busy, ct).ConfigureAwait(false);
@@ -167,6 +171,11 @@ public sealed class BookingPageService(
             foreach (var ev in await events.WithExceptionsForLifecycleAsync(bookings.Keys, ct).ConfigureAwait(false))
             {
                 await bookingEvents.RemoveGuestAsync(ev, bookings[ev.Id], ct).ConfigureAwait(false);
+            }
+
+            if (await db.BookingFiles.AnyAsync(f => f.PageId == pageId, ct).ConfigureAwait(false))
+            {
+                files.CleanUpSoon();
             }
 
             foreach (var bookingId in await db.Bookings.Where(b => b.PageId == pageId).Select(b => b.Id).ToListAsync(ct).ConfigureAwait(false))
@@ -245,7 +254,7 @@ public sealed class BookingPageService(
         return (page, await rows.Where(b => b.PageId == pageId).ToListAsync(cancellationToken).ConfigureAwait(false), calendar);
     }
 
-    private static BookingPageView View(BookingPage page, IEnumerable<BookingBusyCalendar> busy) => new(page, [.. busy.Select(b => b.CalendarId).Order()]);
+    private BookingPageView View(BookingPage page, IEnumerable<BookingBusyCalendar> busy) => new(page, [.. busy.Select(b => b.CalendarId).Order()], files.Enabled ? files.Limits : null);
 
     private static void RequireNotFrozen(Calendar calendar)
     {
@@ -279,6 +288,26 @@ public sealed class BookingPageService(
         return [.. kept, .. added.Select(id => new BookingBusyCalendar { PageId = page.Id, CalendarId = id, AddedBy = actorId })];
     }
 
+    private static bool IsFile(BookingField field) => field.Type == BookingFieldType.File;
+
+    /// <summary>File fields need a storage (existing ones can stay without) and appointments that are stored here.</summary>
+    private void RequireFiles(BookingPage page, BookingForm before)
+    {
+        for (var i = 0; i < page.Form.Fields.Count; i++)
+        {
+            var field = page.Form.Fields[i];
+            if (IsFile(field) && page.RemoteOnly)
+            {
+                throw Validation.Failed($"fields[{i}].type", "Pages that store appointments only in a remote calendar cannot take files.");
+            }
+
+            if (IsFile(field) && !files.Enabled && !before.Fields.Any(f => IsFile(f) && f.Key == field.Key))
+            {
+                throw Validation.Failed($"fields[{i}].type", "This instance has no file storage.");
+            }
+        }
+    }
+
     /// <summary>The plan of the calendar's owner: complex forms and remote-only pages are paid (docs/product/plans.md).</summary>
     private async Task RequirePlanAsync(Calendar calendar, BookingPage page, BookingForm formBefore, bool remoteBefore, CancellationToken cancellationToken)
     {
@@ -295,7 +324,7 @@ public sealed class BookingPageService(
         var (before, now) = (formBefore.Visible().Fields, page.Form.Visible().Fields);
         await entitlements.EnsureCanSaveBookingPageAsync(
             subject,
-            new BookingPageUsage(before.Count, now.Count, before.Count(f => f.ShowIf is not null), now.Count(f => f.ShowIf is not null), remoteBefore, page.RemoteOnly, others),
+            new BookingPageUsage(before.Count, now.Count, before.Count(f => f.ShowIf is not null), now.Count(f => f.ShowIf is not null), remoteBefore, page.RemoteOnly, others, before.Count(IsFile), now.Count(IsFile)),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -551,7 +580,8 @@ public sealed class BookingPageService(
         {
             Translations = Translated(f.Translations, language, $"{path}.translations", new BookingFieldTexts(), (texts, at) => new BookingFieldTexts(
                 EventService.Optional(texts.Label ?? string.Empty, BookingField.LabelMaxLength, $"{at}.label"),
-                EventService.Optional(texts.Help ?? string.Empty, BookingField.HelpMaxLength, $"{at}.help"))),
+                EventService.Optional(texts.Help ?? string.Empty, BookingField.HelpMaxLength, $"{at}.help"),
+                f.Type == BookingFieldType.Text && f.Pattern is not null ? EventService.Optional(texts.PatternMessage ?? string.Empty, BookingField.PatternMessageMaxLength, $"{at}.patternMessage") : null)),
         };
         switch (f.Type)
         {
@@ -567,7 +597,15 @@ public sealed class BookingPageService(
                     throw Validation.Failed($"{path}.maxLength", $"Use 1 to {limit}, not less than the minimum.");
                 }
 
-                return valid with { MinLength = f.MinLength, MaxLength = f.MaxLength };
+                valid = valid with { MinLength = f.MinLength, MaxLength = f.MaxLength };
+                if (f.Type != BookingFieldType.Text || string.IsNullOrEmpty(f.Pattern))
+                {
+                    return valid;
+                }
+
+                return f.Pattern.Length <= BookingField.PatternMaxLength && !f.Pattern.Any(char.IsControl) && BookingField.TryPattern(f.Pattern) is not null
+                    ? valid with { Pattern = f.Pattern, PatternMessage = EventService.Optional(f.PatternMessage ?? string.Empty, BookingField.PatternMessageMaxLength, $"{path}.patternMessage") }
+                    : throw Validation.Failed($"{path}.pattern", $"Use a regular expression of up to {BookingField.PatternMaxLength} characters without look-around and back references.");
             case BookingFieldType.Number:
                 return f.Max < f.Min
                     ? throw Validation.Failed($"{path}.max", "The maximum must not be less than the minimum.")

@@ -35,14 +35,14 @@ public sealed record BookingConditionEntry(string Field, IReadOnlyList<string> O
 public sealed record BookingOptionEntry(string Key, string Label, IReadOnlyDictionary<string, string>? Translations = null);
 
 /// <summary>Texts of a field in another language; left out = as in the page's language.</summary>
-public sealed record BookingFieldTextsEntry(string? Label = null, string? Help = null);
+public sealed record BookingFieldTextsEntry(string? Label = null, string? Help = null, string? PatternMessage = null);
 
 /// <summary>Texts of a page in another language; left out = as in the page's language.</summary>
 public sealed record BookingPageTextsEntry(string? Title = null, string? Description = null, string? Location = null);
 
 /// <summary>A form field. The guest's name is always asked and not part of the fields.</summary>
 /// <param name="Key">Unique name of the answer: lowercase letters, digits, underscores.</param>
-/// <param name="Type"><c>text</c>, <c>textarea</c>, <c>email</c>, <c>phone</c>, <c>address</c>, <c>billing_address</c>, <c>number</c>, <c>date</c>, <c>url</c>, <c>select</c> or <c>checkbox</c>.</param>
+/// <param name="Type"><c>text</c>, <c>textarea</c>, <c>email</c>, <c>phone</c>, <c>address</c>, <c>billing_address</c>, <c>number</c>, <c>date</c>, <c>url</c>, <c>select</c>, <c>checkbox</c>, <c>vat_id</c> or <c>file</c>.</param>
 /// <param name="Required">Must be answered (checkbox: must be ticked).</param>
 /// <param name="MinLength">text, textarea.</param>
 /// <param name="MaxLength">text (≤ 500), textarea (≤ 5000).</param>
@@ -51,7 +51,9 @@ public sealed record BookingPageTextsEntry(string? Title = null, string? Descrip
 /// <param name="Options">select: the choices.</param>
 /// <param name="Hidden">Kept, but not asked; guests don't get hidden fields.</param>
 /// <param name="ShowIf">Ask the field only after certain answers to an earlier select; default always.</param>
-/// <param name="Translations">Label and help by language (<c>en</c>, <c>de</c>).</param>
+/// <param name="Translations">Label, help and pattern message by language (<c>en</c>, <c>de</c>).</param>
+/// <param name="Pattern">text: regular expression the whole answer has to match (≤ 200), without look-around and back references.</param>
+/// <param name="PatternMessage">text: what guests read when the answer does not match.</param>
 public sealed record BookingFieldEntry(
     string Key,
     string Type,
@@ -65,7 +67,9 @@ public sealed record BookingFieldEntry(
     IReadOnlyList<BookingOptionEntry>? Options = null,
     bool Hidden = false,
     BookingConditionEntry? ShowIf = null,
-    IReadOnlyDictionary<string, BookingFieldTextsEntry>? Translations = null)
+    IReadOnlyDictionary<string, BookingFieldTextsEntry>? Translations = null,
+    string? Pattern = null,
+    string? PatternMessage = null)
 {
     public static BookingFieldEntry From(BookingField f)
     {
@@ -74,7 +78,9 @@ public sealed record BookingFieldEntry(
             f.Options is null ? null : [.. f.Options.Select(o => new BookingOptionEntry(o.Key, o.Label, o.Translations))],
             f.Hidden,
             f.ShowIf is { } c ? new BookingConditionEntry(c.Field, c.Options) : null,
-            f.Translations?.ToDictionary(t => t.Key, t => new BookingFieldTextsEntry(t.Value.Label, t.Value.Help)));
+            f.Translations?.ToDictionary(t => t.Key, t => new BookingFieldTextsEntry(t.Value.Label, t.Value.Help, t.Value.PatternMessage)),
+            f.Pattern,
+            f.PatternMessage);
     }
 }
 
@@ -89,6 +95,7 @@ public sealed record BookingFieldEntry(
 /// <param name="BrandId">The brand guests see while the plan of the calendar's owner includes own branding.</param>
 /// <param name="RemoteOnly">Appointments are stored only in the remote calendar.</param>
 /// <param name="RemoteCalendarId">Null although remoteOnly: the calendar was disconnected and nothing can be booked.</param>
+/// <param name="Files">What fields of type <c>file</c> take; null: the instance has no file storage, none can be added and guests are not asked existing ones.</param>
 public sealed record BookingPageResponse(
     Guid Id,
     Guid CalendarId,
@@ -121,6 +128,7 @@ public sealed record BookingPageResponse(
     IReadOnlyList<Guid> BusyCalendarIds,
     bool RemoteOnly,
     Guid? RemoteCalendarId,
+    BookingFileLimitsResponse? Files,
     IReadOnlyList<WeeklyHoursEntry> WeeklyHours,
     IReadOnlyList<DateHoursEntry> DateHours,
     IReadOnlyList<BookingFieldEntry> Fields,
@@ -164,6 +172,7 @@ public sealed record BookingPageResponse(
             view.BusyCalendarIds,
             p.RemoteOnly,
             p.RemoteLinkId,
+            view.Files is { } files ? BookingFileLimitsResponse.From(files) : null,
             [.. p.Hours.Weekly.OrderBy(d => d.Key).SelectMany(d => d.Value.Select(r => new WeeklyHoursEntry(BookingInput.DayName(d.Key), MinuteRange.Format(r.Start), MinuteRange.Format(r.End))))],
             [.. p.Hours.Dates.Select(d => new DateHoursEntry(LocalDatePattern.Iso.Format(d.Date), [.. d.Ranges.Select(r => new HoursRange(MinuteRange.Format(r.Start), MinuteRange.Format(r.End)))]))],
             [.. p.Form.Fields.Select(BookingFieldEntry.From)],
@@ -319,10 +328,29 @@ public sealed class CreateBookingPageRequest : SaveBookingPageRequest
 /// <param name="RemoteOnly">Name and answers are only in the host's calendar on another server, where the host deletes them; <paramref name="GuestDataDays"/> counts for the rest.</param>
 public sealed record BookingPrivacyResponse(string? Controller, string? PolicyUrl, int GuestDataDays, int IpDays, bool NameInEvent, bool DetailsInEvent, bool RemoteOnly);
 
+/// <summary>What fields of type <c>file</c> take.</summary>
+/// <param name="MaxCount">Files per field.</param>
+/// <param name="MaxBytes">Size of one file.</param>
+/// <param name="Types">Content types.</param>
+/// <param name="Days">Days after the appointment until the files are deleted.</param>
+public sealed record BookingFileLimitsResponse(int MaxCount, int MaxBytes, IReadOnlyList<string> Types, int Days)
+{
+    public static BookingFileLimitsResponse From(BookingFileOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return new(options.MaxCount, options.MaxBytes, BookingFileTypes.All, options.Days);
+    }
+}
+
+/// <param name="Token">The answer to the field: <c>[token, …]</c>. Usable once, for two hours.</param>
+/// <param name="Name">The file name as stored.</param>
+public sealed record UploadedBookingFileResponse(string Token, string Name, int Size);
+
 /// <summary>A booking page as guests see it.</summary>
 /// <param name="Language">Language of the texts; <paramref name="Translations"/> and the fields' have the others.</param>
 /// <param name="FirstDate">First day that can have free times (in <paramref name="TimeZone"/>).</param>
 /// <param name="LastDate">Last day that can be booked.</param>
+/// <param name="Files">Null when the form has no fields for files.</param>
 /// <param name="Brand">Show this instead of the product's name and logo; null: the product's.</param>
 /// <param name="PoweredBy">Name the product on the page.</param>
 public sealed record PublicBookingPageResponse(
@@ -338,14 +366,17 @@ public sealed record PublicBookingPageResponse(
     string LastDate,
     string? DefaultCountry,
     BookingPrivacyResponse Privacy,
+    BookingFileLimitsResponse? Files,
     IReadOnlyList<BookingFieldEntry> Fields,
     PublicBrandResponse? Brand,
     bool PoweredBy)
 {
-    public static PublicBookingPageResponse From(BookingPage page, PageLook look, int ipDays, Instant now)
+    public static PublicBookingPageResponse From(BookingPage page, BookingFiles files, PageLook look, int ipDays, Instant now)
     {
         ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(look);
+        var fields = files.Usable(page.Form).Visible().Fields;
         var zone = DateTimeZoneProviders.Tzdb[page.TimeZone];
         return new(
             page.Slug,
@@ -360,7 +391,8 @@ public sealed record PublicBookingPageResponse(
             LocalDatePattern.Iso.Format(now.InZone(zone).Date.PlusDays(page.MaxDaysAhead)),
             page.DefaultCountry,
             new BookingPrivacyResponse(page.Controller, page.PrivacyUrl, page.GuestDataDays, ipDays, page.RemoteOnly || page.NameInEvent, page.RemoteOnly || page.DetailsInEvent, page.RemoteOnly),
-            [.. page.Form.Visible().Fields.Select(BookingFieldEntry.From)],
+            fields.Any(f => f.Type == BookingFieldType.File) ? BookingFileLimitsResponse.From(files.Limits) : null,
+            [.. fields.Select(BookingFieldEntry.From)],
             PublicBrandResponse.From(look.Brand),
             look.PoweredBy);
     }
@@ -383,7 +415,7 @@ public sealed class CreateBookingRequest
     /// <summary>
     /// Answers by field key: a string (number: also a JSON number; date: <c>yyyy-MM-dd</c>), checkbox <c>true</c>/<c>false</c>,
     /// addresses <c>{ street, line2?, postalCode, city, region?, country }</c>, billing addresses also
-    /// <c>{ name, company?, vatId? }</c>.
+    /// <c>{ name, company?, vatId? }</c>, files a list of the tokens of <c>POST …/files</c>.
     /// </summary>
     public IReadOnlyDictionary<string, JsonElement>? Answers { get; init; }
 
@@ -459,7 +491,10 @@ public sealed record BookingAddressResponse(string Street, string? Line2, string
 
 /// <summary>An answer with label and type of the field at booking time.</summary>
 /// <param name="Text">Phone in E.164, date <c>yyyy-MM-dd</c>, checkbox <c>true</c>/<c>false</c>, addresses as lines.</param>
-public sealed record BookingAnswerResponse(string Key, string Type, string Label, string Text, BookingAddressResponse? Address);
+public sealed record BookingAnswerResponse(string Key, string Type, string Label, string Text, BookingAddressResponse? Address, IReadOnlyList<BookingAnswerFileResponse>? Files);
+
+/// <param name="Available">Can be downloaded; false once it was deleted by age.</param>
+public sealed record BookingAnswerFileResponse(Guid Id, string Name, int Size, bool Available);
 
 /// <summary>An appointment as managers of the calendar see it.</summary>
 /// <param name="EventId">The event in the calendar; null once it is gone for good.</param>
@@ -499,7 +534,8 @@ public sealed record BookingResponse(
                 BookingFieldTypes.Format(a.Type),
                 a.Label,
                 a.Text,
-                a.Address is { } x ? new BookingAddressResponse(x.Street, x.Line2, x.PostalCode, x.City, x.Region, x.Country, x.Name, x.Company, x.VatId) : null))],
+                a.Address is { } x ? new BookingAddressResponse(x.Street, x.Line2, x.PostalCode, x.City, x.Region, x.Country, x.Name, x.Company, x.VatId) : null,
+                a.Files is null ? null : [.. a.Files.Select(f => new BookingAnswerFileResponse(f.Id, f.Name, f.Size, view.Files?.Contains(f.Id) ?? false))]))],
             BookingInput.Status(view),
             b.CancelledBy?.ToString().ToLowerInvariant(),
             b.Customer,
@@ -543,7 +579,9 @@ internal static class BookingInput
                 f.Options is null ? null : [.. f.Options.Select(o => new BookingOption(o?.Key ?? string.Empty, o?.Label ?? string.Empty, o?.Translations))],
                 f.Hidden,
                 f.ShowIf is { } c ? new BookingCondition(c.Field, c.Options) : null,
-                f.Translations?.ToDictionary(t => t.Key, t => new BookingFieldTexts(t.Value?.Label, t.Value?.Help)))
+                f.Translations?.ToDictionary(t => t.Key, t => new BookingFieldTexts(t.Value?.Label, t.Value?.Help, t.Value?.PatternMessage)),
+                f.Pattern,
+                f.PatternMessage)
             : throw Validation.Failed($"fields[{i}].type", $"Use one of: {string.Join(", ", BookingFieldTypes.Names)}."))]);
 
     private static readonly Dictionary<string, IsoDayOfWeek> _days =

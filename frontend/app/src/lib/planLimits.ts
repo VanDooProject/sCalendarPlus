@@ -30,6 +30,7 @@ export const knownLimitKeys = [
   'editors',
   'booking_form_fields',
   'booking_form_flows',
+  'booking_form_files',
   'remote_booking_pages',
 ] as const
 export type KnownLimitKey = (typeof knownLimitKeys)[number]

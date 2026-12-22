@@ -12,11 +12,12 @@ using SCalenderPlus.Core.Events;
 
 namespace SCalenderPlus.Infrastructure.Bookings;
 
-/// <summary><c>booking_pages</c>, <c>booking_page_busy_calendars</c> and <c>bookings</c> (docs/architecture/data-model.md).</summary>
+/// <summary><c>booking_pages</c>, <c>booking_page_busy_calendars</c>, <c>bookings</c> and <c>booking_files</c> (docs/architecture/data-model.md).</summary>
 internal sealed class BookingConfiguration :
     IEntityTypeConfiguration<BookingPage>,
     IEntityTypeConfiguration<BookingBusyCalendar>,
-    IEntityTypeConfiguration<Booking>
+    IEntityTypeConfiguration<Booking>,
+    IEntityTypeConfiguration<BookingFile>
 {
     public void Configure(EntityTypeBuilder<BookingPage> builder)
     {
@@ -81,6 +82,24 @@ internal sealed class BookingConfiguration :
 
         // A moved event can go with its new calendar; the booking then counts as cancelled.
         builder.HasOne<Event>().WithMany().HasForeignKey(b => b.EventId).OnDelete(DeleteBehavior.SetNull);
+    }
+
+    public void Configure(EntityTypeBuilder<BookingFile> builder)
+    {
+        builder.ToTable("booking_files");
+        builder.Property(f => f.Id).ValueGeneratedNever();
+        builder.Property(f => f.FieldKey).HasMaxLength(BookingField.KeyMaxLength);
+        builder.Property(f => f.Name).HasMaxLength(BookingFile.NameMaxLength);
+        builder.Property(f => f.ContentType).HasMaxLength(100);
+        builder.Property(f => f.ProtectedKey).HasMaxLength(1000);
+        builder.Ignore(f => f.StorageKey);
+        builder.HasIndex(f => f.TokenHash).IsUnique();
+        builder.HasIndex(f => f.PageId);
+        builder.HasIndex(f => f.BookingId);
+
+        // Not cascade: the row has to outlive them until the object is deleted too.
+        builder.HasOne<BookingPage>().WithMany().HasForeignKey(f => f.PageId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Booking>().WithMany().HasForeignKey(f => f.BookingId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 

@@ -21,6 +21,7 @@ namespace SCalenderPlus.Api.Bookings;
 internal static class BookingEndpoints
 {
     public const string Tag = "Booking";
+    private const int UploadLimit = (BookingFileOptions.MegabytesLimit + 1) * 1024 * 1024;
     private const string ETagSource = "GET /api/v1/booking-pages/{id}";
 
     public static RouteGroupBuilder MapBookingEndpoints(this RouteGroupBuilder v1)
@@ -57,6 +58,11 @@ internal static class BookingEndpoints
             .WithSummary("Delete a guest's data at once (manage)")
             .WithDescription("Deletes the booking with name, email and answers and takes them out of the event, which stays; the guest's link stops working. allOfGuest=true: also the other bookings with the same email address in the calendar.");
 
+        pages.MapGet("/{id:guid}/bookings/{bookingId:guid}/files/{fileId:guid}", FileAsync).WithName("DownloadBookingFile")
+            .WithSummary("Download a file a guest uploaded (manage)")
+            .WithDescription("Deleted by age, or unknown: 404 not_found. The file storage does not answer: 503 service_unavailable. Files are not scanned for malware.")
+            .Produces<Stream>(StatusCodes.Status200OK, "application/octet-stream");
+
         var open = v1.MapGroup("/public").WithTags(Tag).AllowAnonymous();
         open.MapGet("/booking-pages/{slug}", PublicPageAsync).WithName("GetPublicBookingPage").RequireRateLimiting(RateLimitingSetup.BookingRead)
             .WithSummary("A booking page for guests (no sign-in)")
@@ -67,6 +73,12 @@ internal static class BookingEndpoints
         open.MapPost("/booking-pages/{slug}/bookings", BookAsync).WithName("CreateBooking").RequireRateLimiting(RateLimitingSetup.BookingCreate)
             .WithSummary("Book a free time (no sign-in)")
             .WithDescription("Invalid answers: 400 validation_failed with errors by name and answers.{key} (addresses: answers.{key}.{part}). The time is not (or no longer) free: 409 conflict. Too many appointments from one network address within 24 hours: 429 rate_limited. A remote-only page whose calendar does not answer: 503 service_unavailable, nothing is booked. The response has the link to view and cancel the appointment, also when no mail is sent.");
+        open.MapPost("/booking-pages/{slug}/files", UploadAsync).WithName("UploadBookingFile").RequireRateLimiting(RateLimitingSetup.BookingUpload)
+            .DisableAntiforgery() // like every request: the CSRF header
+            .WithMetadata(new RequestSizeLimitAttribute(UploadLimit))
+            .WithFormOptions(bufferBodyLengthLimit: UploadLimit, memoryBufferThreshold: UploadLimit, multipartBodyLengthLimit: UploadLimit) // never written to disk
+            .WithSummary("Upload a file for a form field before booking (no sign-in)")
+            .WithDescription("PDF, JPEG, PNG or WebP, told by the content. The answer to the field is a list of the returned tokens; one that is not used within two hours is deleted. Unknown field, too large or another type: 400 validation_failed with errors.field or errors.file. Too many: 429 rate_limited. The file storage does not answer: 503 service_unavailable.");
         open.MapPost("/bookings/lookup", LookupAsync).WithName("LookupBooking").RequireRateLimiting(RateLimitingSetup.BookingRead)
             .WithSummary("The appointment of a link's token (no sign-in)")
             .WithDescription("The token goes in the body (never the URL: access logs). Unknown: 400 token_invalid.");
@@ -154,10 +166,10 @@ internal static class BookingEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<Ok<PublicBookingPageResponse>> PublicPageAsync(string slug, BookingService bookings, PageBranding branding, IOptions<BookingPrivacyOptions> privacy, IClock clock, CancellationToken cancellationToken)
+    private static async Task<Ok<PublicBookingPageResponse>> PublicPageAsync(string slug, BookingService bookings, BookingFiles files, PageBranding branding, IOptions<BookingPrivacyOptions> privacy, IClock clock, CancellationToken cancellationToken)
     {
         var page = await bookings.PublicPageAsync(slug, cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok(PublicBookingPageResponse.From(page, await branding.OfAsync(page, cancellationToken).ConfigureAwait(false), privacy.Value.IpDays, clock.GetCurrentInstant()));
+        return TypedResults.Ok(PublicBookingPageResponse.From(page, files, await branding.OfAsync(page, cancellationToken).ConfigureAwait(false), privacy.Value.IpDays, clock.GetCurrentInstant()));
     }
 
     private static async Task<Ok<BookingSlotsResponse>> SlotsAsync(string slug, [FromQuery] string? from, [FromQuery] string? to, BookingService bookings, CancellationToken cancellationToken)
@@ -175,6 +187,24 @@ internal static class BookingEndpoints
         return TypedResults.Created(
             (string?)null,
             new CreatedBookingResponse(await GuestAsync(created.View, branding, clock, cancellationToken).ConfigureAwait(false), created.Token, created.Link.AbsoluteUri, email.Value.Enabled && created.View.Booking.Email is not null));
+    }
+
+    private static async Task<Ok<UploadedBookingFileResponse>> UploadAsync(string slug, [FromForm] string field, IFormFile file, BookingService bookings, CancellationToken cancellationToken)
+    {
+        using var content = new MemoryStream();
+        await file.CopyToAsync(content, cancellationToken).ConfigureAwait(false);
+        var uploaded = await bookings.UploadAsync(slug, field, file.FileName, content.ToArray(), cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new UploadedBookingFileResponse(uploaded.Token, uploaded.Name, uploaded.Size));
+    }
+
+    /// <summary>Always as an attachment, so nothing a guest uploaded is shown on our own origin.</summary>
+    private static async Task<FileContentHttpResult> FileAsync(Guid id, Guid bookingId, Guid fileId, ClaimsPrincipal principal, BookingService bookings, HttpResponse response, CancellationToken cancellationToken)
+    {
+        var file = await bookings.FileAsync(principal.UserId(), id, bookingId, fileId, cancellationToken).ConfigureAwait(false);
+        response.Headers.CacheControl = "no-store";
+        response.Headers.XContentTypeOptions = "nosniff";
+        response.Headers.ContentSecurityPolicy = "sandbox; default-src 'none'";
+        return TypedResults.File(file.Content, file.ContentType, file.Name);
     }
 
     private static async Task<Ok<GuestBookingResponse>> LookupAsync(BookingTokenRequest request, BookingService bookings, PageBranding branding, IClock clock, CancellationToken cancellationToken) =>

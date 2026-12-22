@@ -18,6 +18,7 @@
     "editors",
     "bookingFormFields",
     "bookingFormFlows",
+    "bookingFormFiles",
     "remoteBookingPages"
   ],
   "plans": [
@@ -43,6 +44,7 @@
         "webhooks": 0,
         "bookingFormFields": 3,
         "bookingFormFlows": 0,
+        "bookingFormFiles": 0,
         "remoteBookingPages": 0,
         "autoPublish": false,
         "support": "community"
@@ -70,6 +72,7 @@
         "webhooks": 5,
         "bookingFormFields": null,
         "bookingFormFlows": null,
+        "bookingFormFiles": null,
         "remoteBookingPages": null,
         "autoPublish": true,
         "support": "email"
@@ -97,6 +100,7 @@
         "webhooks": 50,
         "bookingFormFields": null,
         "bookingFormFlows": null,
+        "bookingFormFiles": null,
         "remoteBookingPages": null,
         "autoPublish": true,
         "support": "priority"

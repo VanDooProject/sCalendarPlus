@@ -16,7 +16,14 @@ export interface AddressValue {
   country: string
 }
 
-export type AnswerValue = string | boolean | AddressValue
+/** A file of the guest; without a token it is still being uploaded. */
+export interface UploadedFile {
+  token: string
+  name: string
+  size: number
+}
+
+export type AnswerValue = string | boolean | AddressValue | UploadedFile[]
 export type AnswerValues = Record<string, AnswerValue>
 
 /** Message key below `booking.errors` with its parameters. */
@@ -37,8 +44,13 @@ export interface AnswerError {
     | 'vatId'
     | 'nameOrCompany'
     | 'consent'
+    | 'pattern'
+    | 'uploading'
+    | 'uploadAgain'
     | 'invalid'
   params?: Record<string, string | number>
+  /** The host's own message, shown instead. */
+  text?: string
 }
 
 /** By path as in the api's problem: `name`, `answers.{key}`, `answers.{key}.{part}`. */
@@ -67,7 +79,13 @@ export function emptyAnswers(
   return Object.fromEntries(
     fields.map((f) => [
       f.key,
-      isAddress(f.type) ? emptyAddress(country) : f.type === 'checkbox' ? false : '',
+      isAddress(f.type)
+        ? emptyAddress(country)
+        : f.type === 'checkbox'
+          ? false
+          : f.type === 'file'
+            ? []
+            : '',
     ]),
   )
 }
@@ -93,6 +111,21 @@ export function askedFields(
 /** Whether anything but the (preselected) country was filled in. */
 export const addressTouched = (a: AddressValue) =>
   Object.entries(a).some(([key, value]) => key !== 'country' && value.trim() !== '')
+
+/** A host's expression for whole answers; null when the browser cannot use it. */
+export function toPattern(pattern: string): RegExp | null {
+  try {
+    void new RegExp(pattern, 'u')
+    return new RegExp(`^(?:${pattern})$`, 'u')
+  } catch {
+    return null
+  }
+}
+
+const patternError = (field: BookingFieldEntry): AnswerError => ({
+  key: 'pattern',
+  ...(field.patternMessage ? { text: field.patternMessage } : {}),
+})
 
 function textError(
   field: BookingFieldEntry,
@@ -122,7 +155,10 @@ function textError(
         return { key: 'minLength', params: { min: field.minLength } }
       if (field.maxLength != null && value.length > field.maxLength)
         return { key: 'maxLength', params: { max: field.maxLength } }
-      return null
+      // One the browser does not understand is left to the api.
+      return field.pattern && toPattern(field.pattern)?.test(value) === false
+        ? patternError(field)
+        : null
     default:
       return null
   }
@@ -143,7 +179,10 @@ export function validateAnswers(
   for (const field of askedFields(fields, values)) {
     const path = `answers.${field.key}`
     const value = values[field.key]
-    if (typeof value === 'object') {
+    if (Array.isArray(value)) {
+      if (value.some((f) => !f.token)) errors[path] = { key: 'uploading' }
+      else if (field.required && value.length === 0) errors[path] = { key: 'required' }
+    } else if (typeof value === 'object') {
       if (!field.required && !addressTouched(value)) continue
       for (const part of ['street', 'city', 'country'] as const) {
         if (value[part].trim() === '') errors[`${path}.${part}`] = { key: 'required' }
@@ -173,7 +212,9 @@ export function answersBody(
   const body: Record<string, unknown> = {}
   for (const field of askedFields(fields, values)) {
     const value = values[field.key]
-    if (typeof value === 'object') {
+    if (Array.isArray(value)) {
+      if (value.length > 0) body[field.key] = value.map((f) => f.token)
+    } else if (typeof value === 'object') {
       if (!addressTouched(value)) continue
       const parts = Object.entries(value).filter(
         ([part, text]) =>
@@ -209,6 +250,10 @@ export function apiAnswerErrors(
     else if (['email', 'phone', 'url', 'date', 'number'].includes(field.type))
       result[path] = { key: field.type as 'email' }
     else if (field.type === 'checkbox') result[path] = { key: 'consent' }
+    else if (field.type === 'file') result[path] = { key: 'uploadAgain' }
+    else if (field.type === 'vat_id') result[path] = { key: 'vatId' }
+    // Lengths were checked before sending.
+    else if (field.type === 'text' && field.pattern) result[path] = patternError(field)
     else result[path] = { key: 'invalid' }
   }
   return result

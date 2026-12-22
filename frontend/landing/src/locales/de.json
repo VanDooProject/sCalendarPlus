@@ -174,6 +174,7 @@
       "embeddedCalendars": "Kalender auf der eigenen Website",
       "bookingFormFields": "Felder eines Buchungsformulars neben dem Namen",
       "bookingFormFlows": "Formularfelder, die von einer Antwort abhängen",
+      "bookingFormFiles": "Datei-Uploads in Buchungsformularen",
       "remoteBookingPages": "Termine nur in deinem Kalender bei einem anderen Anbieter",
       "importSources": "Importquellen (Webseiten)",
       "importInterval": "Import-Rhythmus",

@@ -1310,7 +1310,8 @@
       "booking_form_flows": "Felder nach bestimmten Antworten sind nicht enthalten",
       "remote_booking_pages": "Rein externe Buchungsseiten sind nicht enthalten",
       "unknown": "Limit des Tarifs erreicht",
-      "feature": "Nicht in diesem Tarif enthalten"
+      "feature": "Nicht in diesem Tarif enthalten",
+      "booking_form_files": "Dateien in Formularen sind nicht enthalten"
     },
     "label": {
       "owned_calendars": "Kalender",
@@ -1324,7 +1325,8 @@
       "booking_form_fields": "Formularfelder neben dem Namen",
       "booking_form_flows": "Felder nach bestimmten Antworten",
       "remote_booking_pages": "Buchungsseiten nur im externen Kalender",
-      "unknown": "Genutzt"
+      "unknown": "Genutzt",
+      "booking_form_files": "Dateifelder"
     },
     "used": "{used} von {max}",
     "max": "Limit: {max}",
@@ -1358,7 +1360,8 @@
       "remote_booking_pages": "Mit Pro kannst du Termine nur in deinem externen Kalender speichern.",
       "unknown": "Pro hebt dieses Limit an.",
       "feature": "Pro enthält sie.",
-      "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro."
+      "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro.",
+      "booking_form_files": "Mit Pro können Gäste Dateien anhängen."
     },
     "editorsHint": "Wer nur liest, zählt nicht: Lade solche Personen als Betrachter ein oder verringere die Rechte der Mitglieder im Kalender.",
     "ownerOnly": "Dieses Limit kommt aus dem Tarif des Besitzers, daher kann nur der Besitzer upgraden.",
@@ -2575,7 +2578,10 @@
       "vatId": "Das ist keine gültige USt-IdNr.",
       "nameOrCompany": "Gib einen Namen oder eine Firma ein.",
       "consent": "Bitte setze hier ein Häkchen, um fortzufahren.",
-      "invalid": "Bitte prüfe diese Angabe."
+      "invalid": "Bitte prüfe diese Angabe.",
+      "pattern": "Das hat nicht das erwartete Format.",
+      "uploading": "Warte, bis der Upload fertig ist.",
+      "uploadAgain": "Der Upload ist nicht mehr verfügbar. Entferne die Datei und lade sie erneut hoch."
     },
     "appointment": {
       "title": "Dein Termin",
@@ -2604,12 +2610,24 @@
       "ip": "Zum Schutz vor Spam wird deine IP-Adresse {count} Tag gespeichert. | Zum Schutz vor Spam wird deine IP-Adresse {count} Tage gespeichert.",
       "policy": "Datenschutzerklärung",
       "remote": "Dein Name und deine Antworten werden nur im Kalender des Gastgebers auf einem anderen Server gespeichert. Alle, die diesen Kalender lesen können, sehen sie, und der Gastgeber löscht sie dort.",
-      "deletedRemote": "Diese Website speichert nur die Zeit des Termins, bis {count} Tag danach. | Diese Website speichert nur die Zeit des Termins, bis {count} Tage danach."
+      "deletedRemote": "Diese Website speichert nur die Zeit des Termins, bis {count} Tag danach. | Diese Website speichert nur die Zeit des Termins, bis {count} Tage danach.",
+      "files": "Hochgeladene Dateien werden {count} Tag nach dem Termin gelöscht. | Hochgeladene Dateien werden {count} Tage nach dem Termin gelöscht."
     },
     "tooMany": "Von deiner Verbindung wurden heute zu viele Termine gebucht. Bitte versuche es morgen noch einmal oder wende dich an den Gastgeber.",
     "unavailable": "Der Kalender ist gerade nicht erreichbar, daher können keine freien Zeiten angezeigt werden. Bitte versuche es später noch einmal.",
     "notBooked": "Der Kalender ist gerade nicht erreichbar. Es wurde nichts gebucht. Deine Angaben bleiben erhalten, bitte versuche es später noch einmal.",
-    "poweredBy": "Bereitgestellt mit {name}"
+    "poweredBy": "Bereitgestellt mit {name}",
+    "files": {
+      "choose": "Dateien auswählen",
+      "hint": "PDF oder Bild, bis zu {count} Datei mit {size}. | PDF oder Bild, bis zu {count} Dateien mit je {size}.",
+      "uploading": "Wird hochgeladen …",
+      "remove": "{name} entfernen",
+      "tooMany": "Nur {count} Datei ist möglich. | Nur {count} Dateien sind möglich.",
+      "tooLarge": "{name} ist größer als {size}.",
+      "wrongType": "{name} ist keine PDF-, JPEG-, PNG- oder WebP-Datei.",
+      "failed": "{name} konnte nicht hochgeladen werden. Bitte versuche es erneut.",
+      "busy": "Gerade gibt es zu viele Uploads. Bitte versuche es später erneut."
+    }
   },
   "websiteCode": {
     "builder": "Deine Website ist erstellt mit",
@@ -2764,7 +2782,9 @@
         "date": "Datum",
         "url": "Webadresse",
         "select": "Auswahl",
-        "checkbox": "Kontrollkästchen"
+        "checkbox": "Kontrollkästchen",
+        "vat_id": "USt-IdNr. (UID)",
+        "file": "Dateien"
       },
       "optionNumber": "Option {number}",
       "addOption": "Option hinzufügen",
@@ -2792,7 +2812,12 @@
       "wrong": "Bitte prüfen",
       "unnamed": "{type} ohne Beschriftung",
       "unfoldAll": "Alle aufklappen",
-      "foldAll": "Alle zuklappen"
+      "foldAll": "Alle zuklappen",
+      "pattern": "Muster (regulärer Ausdruck)",
+      "patternHint": "Die ganze Antwort muss passen, z. B. [A-Z][0-9]+ für A123.",
+      "patternMessage": "Meldung, wenn es nicht passt",
+      "fileHint": "Gäste laden PDF-, JPEG-, PNG- oder WebP-Dateien hoch. Sie werden nicht auf Viren geprüft.",
+      "fileOff": "Diese Seite kann keine Dateien annehmen: Die Instanz hat keinen Dateispeicher, oder Termine werden nur in einem externen Kalender gespeichert. Gäste werden dieses Feld nicht gefragt."
     },
     "errors": {
       "required": "Dieses Feld ist erforderlich.",
@@ -2807,7 +2832,8 @@
       "conditionGone": "Die Auswahl, von der dieses Feld abhing, gibt es nicht mehr. Wähle eine andere oder „Immer“.",
       "conditionOrder": "Dieses Feld muss nach der Auswahl kommen, von der es abhängt.",
       "conditionOptions": "Wähle mindestens eine Antwort.",
-      "url": "Gib eine vollständige Adresse ein, die mit https:// beginnt."
+      "url": "Gib eine vollständige Adresse ein, die mit https:// beginnt.",
+      "pattern": "Verwende einen gültigen regulären Ausdruck ohne Lookaround und Rückverweise."
     },
     "share": {
       "link": "Link",
@@ -2830,7 +2856,8 @@
       "no": "Nein",
       "cancelText": "Das Ereignis wird aus dem Kalender entfernt. Der Gast wird per E-Mail informiert, wenn diese Instanz E-Mails verschickt und eine Adresse angegeben wurde; sonst gib bitte selbst Bescheid.",
       "done": "Termin abgesagt.",
-      "more": "Mehr anzeigen"
+      "more": "Mehr anzeigen",
+      "fileDeleted": "gelöscht"
     },
     "danger": {
       "title": "Buchungsseite löschen",
@@ -2897,12 +2924,14 @@
       "daysHint": "Ab dem Termin gezählt: der Eintrag hier. Das Ereignis mit Name und Antworten bleibt im externen Kalender, bis du es dort löschst. Leer: Standard dieser Instanz.",
       "removedOn": "Dieser Eintrag wird am {date} entfernt. Das Ereignis bleibt im externen Kalender.",
       "deleteTitle": "Daten dieses Termins löschen?",
-      "deleteText": "Das Ereignis mit Name und Antworten wird aus dem externen Kalender gelöscht, ebenso dieser Eintrag. Der Link des Gastes funktioniert dann nicht mehr, und der Gast wird nicht informiert. Ist der Kalender nicht mehr verbunden, lösche das Ereignis dort selbst."
+      "deleteText": "Das Ereignis mit Name und Antworten wird aus dem externen Kalender gelöscht, ebenso dieser Eintrag. Der Link des Gastes funktioniert dann nicht mehr, und der Gast wird nicht informiert. Ist der Kalender nicht mehr verbunden, lösche das Ereignis dort selbst.",
+      "noFiles": "Das Formular hat Felder für Dateien. Sie funktionieren nur mit hier gespeicherten Terminen. Entferne sie zuerst."
     },
     "limits": {
       "fields": "Dieser Tarif erlaubt {max} Felder neben dem Namen. Entferne oder verstecke welche oder erweitere den Tarif des Kalendereigentümers.",
       "flows": "Dieser Tarif erlaubt {max} Felder, die nur nach bestimmten Antworten erscheinen. Zeige sie immer an oder erweitere den Tarif des Kalendereigentümers.",
-      "remote": "Dieser Tarif erlaubt {max} Buchungsseiten, die Termine nur in einem externen Kalender speichern. Speichere sie hier oder erweitere den Tarif des Kalendereigentümers."
+      "remote": "Dieser Tarif erlaubt {max} Buchungsseiten, die Termine nur in einem externen Kalender speichern. Speichere sie hier oder erweitere den Tarif des Kalendereigentümers.",
+      "files": "Dieser Tarif erlaubt {max} Felder für Dateien. Entferne oder verstecke welche oder erweitere den Tarif des Kalendereigentümers."
     }
   },
   "webhooks": {
