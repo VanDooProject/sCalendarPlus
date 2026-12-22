@@ -153,5 +153,15 @@
       "group": "You are its only owner | Only owner, 1 other member: make someone else an owner first | Only owner, {n} other members: make someone else an owner first",
       "calendar": "Your calendar, not shared | Your calendar, shared with 1 person or constellation: stop sharing it or delete it | Your calendar, shared with {n} people or constellations: stop sharing it or delete it"
     }
+  },
+  "settings": {
+    "notifications": {
+      "types": {
+        "group_invite": "Constellation invitations"
+      },
+      "telegram": {
+        "openGroup": "Use a shared chat instead (all its members see your notifications)"
+      }
+    }
   }
 }

@@ -545,7 +545,7 @@
     "loadError": "The invitation could not be loaded."
   },
   "settings": {
-    "description": "Manage your profile and how you sign in.",
+    "description": "Manage your profile, how you sign in and how you are notified.",
     "profile": {
       "title": "Profile",
       "description": "How others see you and how dates and times are shown to you.",
@@ -593,6 +593,41 @@
       "codesSaved": "I saved my codes",
       "useCodeInstead": "Use an authenticator code instead",
       "usePasswordInstead": "Use your password instead"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "saved": "Notifications saved.",
+      "typesTitle": "What Telegram sends",
+      "typesDescription": "Emails are not affected.",
+      "modeLabel": "Telegram: {type}",
+      "modes": {
+        "on": "On",
+        "silent": "Without sound",
+        "off": "Off"
+      },
+      "types": {
+        "group_invite": "Group invitations"
+      },
+      "telegram": {
+        "title": "Telegram",
+        "description": "Get notifications in a Telegram chat, in addition to email.",
+        "link": "Link Telegram",
+        "qrLabel": "QR code that opens the bot in Telegram",
+        "steps": "Open the bot in Telegram (or scan the code with your phone) and press Start.",
+        "open": "Open chat with the bot",
+        "openGroup": "Use a group instead (all its members see your notifications)",
+        "manual": "The link doesn't open Telegram? Send this to {bot}:",
+        "waiting": "Waiting for Telegram. The link is valid for 15 minutes.",
+        "expired": "The link has expired. Create a new one.",
+        "linkedTo": "Linked to {chat}",
+        "since": "Since {date}",
+        "linkedToast": "Telegram is linked.",
+        "test": "Send test message",
+        "testToast": "Test message is on its way.",
+        "unlink": "Unlink",
+        "unlinkedToast": "Telegram is unlinked.",
+        "unavailable": "Telegram is not set up on this instance. The operator can add a bot."
+      }
     }
   },
   "auth": {
@@ -779,11 +814,15 @@
       "following": "This and following events",
       "all": "All events",
       "deleteThis": "Delete this event only",
-      "deleteAll": "Delete all events of the series"
+      "deleteAll": "Delete all events of the series",
+      "ruleHint": "A new repeat rule can't apply to a single event.",
+      "countHint": "The new series has {n} events, counted from this one.",
+      "deleteFollowing": "Delete this and following events"
     },
     "warnings": {
       "shifted": "{requested} does not exist on that day (clocks change); the event was saved at {resolved}.",
-      "ambiguous": "{requested} occurs twice on that day (clocks change); the first one was used."
+      "ambiguous": "{requested} occurs twice on that day (clocks change); the first one was used.",
+      "dropped": "Individual changes or cancellations on these dates were discarded because they no longer fit the series: {dates}."
     },
     "rule": {
       "daily": "Daily",
@@ -797,7 +836,20 @@
         "yearly": "Every {n} years"
       },
       "count": "{rule}, {n} times",
-      "until": "{rule}, until {date}"
+      "until": "{rule}, until {date}",
+      "weekdays": "Every weekday (Mon–Fri)",
+      "onDays": "{rule} on {days}",
+      "onDay": "{rule} on day {day}",
+      "onNth": "{rule} on the {nth} {day}",
+      "onLastDay": "{rule} on the last day",
+      "nth": {
+        "first": "first",
+        "second": "second",
+        "third": "third",
+        "fourth": "fourth",
+        "last": "last"
+      },
+      "once": "{rule}, once"
     },
     "noWritableCalendar": "You have no calendar you can add events to.",
     "move": {
@@ -810,6 +862,44 @@
       "open": "Move",
       "blocked": "These custom permissions can't move into that calendar. Remove them first, or ask a manager of the target calendar.",
       "changed": "The event changed in the meantime. Check it and try again."
+    },
+    "repeat": {
+      "label": "Repeat",
+      "none": "Does not repeat",
+      "yearlyOn": "Yearly on {date}",
+      "custom": "Custom…",
+      "keep": "Current rule: {rule}",
+      "rawHint": "This rule was made in another app and is kept as it is. Pick another option to replace it.",
+      "interval": "Repeat every",
+      "unit": "Unit",
+      "units": {
+        "daily": "days",
+        "weekly": "weeks",
+        "monthly": "months",
+        "yearly": "years"
+      },
+      "weekdays": "Repeat on",
+      "weekdaysHint": "The weekday of the start date is always included.",
+      "monthly": "In the month",
+      "monthlyModes": {
+        "day": "On day {day}",
+        "nth": "On the {nth} {weekday}",
+        "last": "On the last {weekday}",
+        "lastDay": "On the last day"
+      },
+      "end": "Ends",
+      "ends": {
+        "never": "Never",
+        "until": "On a date",
+        "count": "After a number of times"
+      },
+      "until": "Last day",
+      "count": "Number of times",
+      "errors": {
+        "interval": "Enter a whole number from 1 to 1000.",
+        "until": "Choose a date on or after the start.",
+        "count": "Enter a whole number from 1 to 5000."
+      }
     }
   },
   "permissions": {

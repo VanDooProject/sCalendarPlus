@@ -153,6 +153,8 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
             Assert.True(invite.StatusCode == HttpStatusCode.Created, await invite.Content.ReadAsStringAsync(Ct)); // her address in Olga's audit trail
         }
 
+        await _host.ExecuteSqlAsync($"INSERT INTO telegram_links (user_id, chat_id, chat_name, linked_at, silent_types, off_types, updated_at) VALUES ({_miaId}, 4711, '@mia_tg', now(), '{{}}', '{{}}', now())");
+
         var scheduled = await RequestDeletionAsync(_mia);
         var requestedAt = Instant.FromDateTimeOffset((DateTimeOffset)scheduled["scheduled"]!["requestedAt"]!);
         await _host.AddMemberAsync(later, _vicId, GroupRole.Member); // joined during the grace period: hand-over
@@ -166,6 +168,7 @@ public sealed class AccountDeletionTests(PostgresFixture postgres) : IAsyncLifet
         Assert.False(await _host.QueryAsync(db => db.Calendars.AnyAsync(c => c.Id == mine || c.Id == soloCalendar, Ct)));
         Assert.False(await _host.QueryAsync(db => db.Groups.AnyAsync(g => g.Id == solo, Ct)));
         Assert.False(await _host.QueryAsync(db => db.GroupMembers.AnyAsync(m => m.UserId == _miaId, Ct)));
+        Assert.False(await _host.QueryAsync(db => db.TelegramLinks.AnyAsync(l => l.UserId == _miaId, Ct)));
 
         // Shared calendars survive; her grants and overrides are gone, others' stay.
         Assert.True(await _host.QueryAsync(db => db.Calendars.AnyAsync(c => c.Id == _club || c.Id == _olgas, Ct)));

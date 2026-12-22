@@ -25,8 +25,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 COPY frontend/ ./
 ARG EDITION
 # The leak check runs on exactly the assets this image ships (docs/product/editions.md §2.2).
+# Vite lists the packages of the JavaScript and font assets; Tailwind's base styles end up in the CSS only.
 RUN VITE_EDITION="$EDITION" pnpm --filter app build \
-    && pnpm --filter app check:edition-leak --edition "$EDITION"
+    && pnpm --filter app check:edition-leak --edition "$EDITION" \
+    && { printf '\n## tailwindcss (MIT)\n\n'; cat app/node_modules/tailwindcss/LICENSE; } >> app/dist/third-party-licenses.md
 
 FROM caddy:2-alpine AS runtime-base
 
@@ -63,6 +65,7 @@ LABEL org.opencontainers.image.title="${SCAL_WEB_IMAGE}" \
       org.opencontainers.image.revision="${REVISION}" \
       org.vandooproject.scalenderplus.edition="${EDITION}"
 COPY --from=build /src/frontend/app/dist/ /srv/
+COPY deploy/licenses/Apache-2.0.txt /usr/share/licenses/caddy/LICENSE
 
 ENV WEB_PORT=8080 \
     API_UPSTREAM=api:8080 \
