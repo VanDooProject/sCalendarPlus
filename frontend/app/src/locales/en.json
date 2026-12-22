@@ -409,7 +409,8 @@
       "revokeText": "The link or email invitation stops working right away.",
       "revoked": "Invitation revoked.",
       "noPermission": "Only admins and owners can invite people and see pending invitations.",
-      "verifyFirst": "Confirm your email address to invite people."
+      "verifyFirst": "Confirm your email address to invite people.",
+      "linkQr": "QR code of the invite link"
     },
     "settings": {
       "title": "Group details",
@@ -857,7 +858,7 @@
       "categories": "Categories",
       "categoriesHint": "Separate several with Enter or a comma.",
       "coverTitle": "Cover title",
-      "coverTitleHint": "Optional. Shown instead of “Busy” to people who may only see that you're busy."
+      "coverTitleHint": "Optional. Shown instead of “Busy” to people who may only see that you're busy, and in busy-only calendar feeds."
     },
     "scope": {
       "label": "Apply the change to",
@@ -1509,7 +1510,7 @@
     "levels": {
       "free_busy": {
         "label": "Busy times only",
-        "hint": "Shows when the calendar is busy, no titles or details."
+        "hint": "Shows when the calendar is busy (with cover titles where set), no titles or details."
       },
       "read": {
         "label": "Events with details",
@@ -1590,7 +1591,7 @@
         "title": "Good to know",
         "delay": "Changes reach a calendar app only when it refreshes; {app} itself always shows the current state.",
         "recall": "Removing someone's access stops future updates, but copies a calendar app has already downloaded stay there until its next refresh. Nobody can recall them sooner.",
-        "busy": "Busy-only events appear as “Busy” in calendar apps too; hidden events don't appear at all.",
+        "busy": "Busy-only events appear as “Busy” (or with their cover title) in calendar apps too; hidden events don't appear at all.",
         "rate": "Links that are refreshed very often are slowed down; once every 15 minutes is enough."
       },
       "caldav": {
@@ -1976,5 +1977,45 @@
     "updateAvailable": "A new version is available.",
     "reload": "Reload",
     "later": "Later"
+  },
+  "onboarding": {
+    "title": "Get started",
+    "description": "Three steps to share your calendar, about two minutes.",
+    "progress": "{done} of {total} done",
+    "progressLabel": "Setup progress",
+    "stepDone": "Done",
+    "stepOpen": "To do",
+    "optional": "Optional",
+    "hide": "Hide checklist",
+    "hidden": "Checklist hidden. You can reopen it from your account menu.",
+    "reopen": "Getting started",
+    "finishedTitle": "You're all set",
+    "finishedText": "Your calendar is ready, people are invited and your calendar app shows it all.",
+    "close": "Close checklist",
+    "steps": {
+      "calendar": {
+        "title": "Create your first calendar",
+        "text": "A personal calendar for your events. You can add more at any time.",
+        "action": "Create calendar"
+      },
+      "group": {
+        "title": "Invite your group",
+        "text": "Create a group and share an invite link or its QR code with the people you plan with.",
+        "create": "Create group",
+        "invite": "Create invite link",
+        "verifyFirst": "Confirm your email address first: invitations need a confirmed address."
+      },
+      "feed": {
+        "title": "Subscribe in your calendar app",
+        "text": "One personal link shows all your calendars in Apple Calendar, Google Calendar, Outlook or Thunderbird.",
+        "action": "Get feed link"
+      },
+      "event": {
+        "title": "Try per-event permissions",
+        "text": "Add an event with a cover title: people who only see when you are busy see it instead of “Busy”. Who sees what is set per event under Permissions.",
+        "action": "Add event",
+        "needsCalendar": "Create a calendar first."
+      }
+    }
   }
 }

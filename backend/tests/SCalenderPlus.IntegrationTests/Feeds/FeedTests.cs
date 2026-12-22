@@ -65,6 +65,7 @@ public sealed class FeedTests(PostgresFixture postgres) : IAsyncLifetime
         {
             calendarId = _club,
             title = "Therapy",
+            coverTitle = "Appointment",
             description = "Room 4",
             location = "Dr. Smith",
             start = new { dateTime = FeedApi.Soon(3, 10), timeZone = "Europe/Berlin" },
@@ -96,8 +97,8 @@ public sealed class FeedTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Contains($"https://app.example.test/e/{training}/edit", miaTraining, StringComparison.Ordinal);
         Assert.Single(FeedApi.Events(mia, "Busy")); // board meeting: everyone → free_busy restricts contributors too
 
-        // Eve (free_busy): busy blocks only — never title, description or location; no free time.
-        Assert.Equal(4, FeedApi.Events(eve, "Busy").Count);
+        // Eve (free_busy): busy blocks only — the cover title, never title, description or location; no free time.
+        Assert.Single(FeedApi.Events(eve, "Appointment"));
         foreach (var secret in new[] { "Therapy", "Room 4", "Dr. Smith", "Training", "Board meeting", "Optional run", "X-SCALENDERPLUS", "app.example.test" })
         {
             Assert.DoesNotContain(secret, eve, StringComparison.Ordinal);

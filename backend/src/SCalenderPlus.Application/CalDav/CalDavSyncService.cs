@@ -631,7 +631,7 @@ public sealed class CalDavSyncService(
                 FeedLabelMode.None,
                 NativeUids: true,
                 AccessProperties: false,
-                FeedTexts.ProductName,
+                ProductName: string.Empty, // only in the footer of access properties
                 new Uri(app.Value.PublicBaseUrl.TrimEnd('/') + "/", UriKind.Absolute),
                 clock.Now(),
                 [new FeedItem(ev, EventLevel.Manage)]),
