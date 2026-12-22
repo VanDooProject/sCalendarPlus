@@ -18,6 +18,10 @@ export interface PlanLimits {
   membersPerGroup: number | null
   eventsWithOverrides: number | null
   overridesPerEvent: number | null
+  /** External `.ics` calendars that calendars of the plan are subscribed to. */
+  icsSubscriptions: number | null
+  /** Shortest interval at which those update. */
+  minIcsSyncMinutes: number
   importSources: number | null
   importInterval: ImportInterval
   llmRunsPerMonth: number | null

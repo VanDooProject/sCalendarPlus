@@ -168,7 +168,9 @@
       "membersPerGroup": "Members per group",
       "eventsWithOverrides": "Upcoming entries with their own permissions",
       "overridesPerEvent": "Permission rules per entry",
-      "importSources": "Import sources (websites, calendar files)",
+      "icsSubscriptions": "Subscribed external calendars",
+      "minIcsSyncMinutes": "Their updates",
+      "importSources": "Import sources (websites)",
       "importInterval": "Import schedule",
       "llmRunsPerMonth": "Website imports per month",
       "autoPublish": "Publish imports without review",
@@ -181,6 +183,7 @@
     "interval": { "weekly": "Weekly", "daily": "Daily", "hourly": "Hourly" },
     "days": "{count} day | {count} days",
     "years": "{count} year | {count} years",
+    "minutes": "Every minute | Every {count} minutes",
     "supportLevel": {
       "community": "Community",
       "email": "Email, 2 business days",

@@ -23,6 +23,9 @@ describe('pricing table', () => {
     ['historyDays', 7, { kind: 'days', value: 7 }],
     ['historyDays', 1095, { kind: 'years', value: 3 }],
     ['importInterval', 'daily', { kind: 'message', key: 'pricing.interval.daily' }],
+    ['minIcsSyncMinutes', 1440, { kind: 'message', key: 'pricing.interval.daily' }],
+    ['minIcsSyncMinutes', 60, { kind: 'message', key: 'pricing.interval.hourly' }],
+    ['minIcsSyncMinutes', 15, { kind: 'minutes', value: 15 }],
     ['support', 'email', { kind: 'message', key: 'pricing.supportLevel.email' }],
   ] as const)('shows %s = %o as %o', (key, value, expected) => {
     expect(cell(key, value as never)).toEqual(expected)

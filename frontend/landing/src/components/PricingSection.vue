@@ -37,6 +37,8 @@ function text(value: Cell): string {
       return t('pricing.days', { count: value.value })
     case 'years':
       return t('pricing.years', { count: value.value })
+    case 'minutes':
+      return t('pricing.minutes', { count: value.value })
     case 'message':
       return t(value.key)
   }

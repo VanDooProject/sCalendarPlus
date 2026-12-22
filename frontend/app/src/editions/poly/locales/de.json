@@ -28,6 +28,10 @@
     },
     "errors": {
       "grantExists": "Diese Person oder Konstellation hat bereits Zugriff. Ändere die Stufe stattdessen in der Liste."
+    },
+    "transfer": {
+      "description": "Gib den Kalender an eine Konstellation, die du verwaltest, oder übernimm ihn von seiner Konstellation. Termine und Freigaben bleiben erhalten.",
+      "noTargets": "Du kannst Kalender an Konstellationen übertragen, in denen du Admin oder Inhaber bist."
     }
   },
   "groups": {

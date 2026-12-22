@@ -8,6 +8,8 @@ export const limitRows: readonly LimitKey[] = [
   'membersPerGroup',
   'eventsWithOverrides',
   'overridesPerEvent',
+  'icsSubscriptions',
+  'minIcsSyncMinutes',
   'importSources',
   'importInterval',
   'llmRunsPerMonth',
@@ -26,6 +28,7 @@ export type Cell =
   | { kind: 'notIncluded' }
   | { kind: 'days'; value: number }
   | { kind: 'years'; value: number }
+  | { kind: 'minutes'; value: number }
   | { kind: 'message'; key: string }
 
 export function cell<K extends LimitKey>(key: K, value: PlanLimits[K]): Cell {
@@ -37,6 +40,11 @@ export function cell<K extends LimitKey>(key: K, value: PlanLimits[K]): Cell {
   if (value === 0) return { kind: 'notIncluded' }
   if (key === 'historyDays') {
     return value % 365 === 0 ? { kind: 'years', value: value / 365 } : { kind: 'days', value }
+  }
+  if (key === 'minIcsSyncMinutes') {
+    if (value === 24 * 60) return { kind: 'message', key: 'pricing.interval.daily' }
+    if (value === 60) return { kind: 'message', key: 'pricing.interval.hourly' }
+    return { kind: 'minutes', value }
   }
   return { kind: 'number', value }
 }

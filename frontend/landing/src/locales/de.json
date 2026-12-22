@@ -168,7 +168,9 @@
       "membersPerGroup": "Mitglieder pro Gruppe",
       "eventsWithOverrides": "Anstehende Termine mit eigenen Berechtigungen",
       "overridesPerEvent": "Berechtigungsregeln pro Termin",
-      "importSources": "Importquellen (Webseiten, Kalenderdateien)",
+      "icsSubscriptions": "Abonnierte externe Kalender",
+      "minIcsSyncMinutes": "Deren Aktualisierung",
+      "importSources": "Importquellen (Webseiten)",
       "importInterval": "Import-Rhythmus",
       "llmRunsPerMonth": "Webseiten-Importe pro Monat",
       "autoPublish": "Importe ohne Prüfung veröffentlichen",
@@ -181,6 +183,7 @@
     "interval": { "weekly": "Wöchentlich", "daily": "Täglich", "hourly": "Stündlich" },
     "days": "{count} Tag | {count} Tage",
     "years": "{count} Jahr | {count} Jahre",
+    "minutes": "Jede Minute | Alle {count} Minuten",
     "supportLevel": {
       "community": "Community",
       "email": "E-Mail, 2 Werktage",

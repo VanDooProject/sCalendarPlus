@@ -15,14 +15,25 @@ const optionsFile = fileURLToPath(
   ),
 )
 const source = readFileSync(optionsFile, 'utf8')
+const plansSource = readFileSync(
+  fileURLToPath(
+    new URL('../../../../../backend/src/SCalenderPlus.Core/Entitlements/Plans.cs', import.meta.url),
+  ),
+  'utf8',
+)
 
 const camel = (name: string) => name.charAt(0).toLowerCase() + name.slice(1)
+
+/** The default of the one limit that is never unlimited (`PlanLimitValues.DefaultMinIcsSyncMinutes`). */
+const defaultMinSyncMinutes = Number(
+  /public const int DefaultMinIcsSyncMinutes = (\d+);/.exec(plansSource)?.[1],
+)
 
 /** `public int? OwnedCalendars { get; set; }` of `PlanLimitOptions`, in declaration order. */
 function limitProperties(): string[] {
   const body = /public sealed class PlanLimitOptions\s*\{([\s\S]*?)\n\}/.exec(source)?.[1]
   if (body === undefined) throw new Error('PlanLimitOptions not found in EntitlementOptions.cs')
-  return [...body.matchAll(/public int\? (\w+) \{ get; set; \}/g)].map((m) => camel(m[1]!))
+  return [...body.matchAll(/public int\?? (\w+) \{ get; set; \}/g)].map((m) => camel(m[1]!))
 }
 
 /** `public PlanLimitOptions Free { get; set; } = new() { OwnedCalendars = 3, … };` per plan. */
@@ -33,9 +44,9 @@ function planDefaults(): Map<string, Map<string, number>> {
     const values = new Map<string, number>()
     for (const assignment of (initializer ?? '').split(',')) {
       if (assignment.trim() === '') continue
-      const match = /^\s*(\w+)\s*=\s*(\d+)\s*$/.exec(assignment)
+      const match = /^\s*(\w+)\s*=\s*(\d+)(?:\s*\*\s*(\d+))?\s*$/.exec(assignment)
       if (match === null) throw new Error(`Unexpected initializer of ${plan}: "${assignment}"`)
-      values.set(camel(match[1]!), Number(match[2]))
+      values.set(camel(match[1]!), Number(match[2]) * Number(match[3] ?? 1))
     }
     plans.set(camel(plan!), values)
   }
@@ -50,13 +61,15 @@ describe('plans.json matches the backend defaults (PlansOptions)', () => {
   })
 
   it('has the backend default of every enforced limit (missing = unlimited)', () => {
+    expect(defaultMinSyncMinutes).toBeGreaterThan(0)
+    const missing = (key: string) => (key === 'minIcsSyncMinutes' ? defaultMinSyncMinutes : null)
     const defaults = planDefaults()
     expect([...defaults.keys()].sort()).toEqual(['free', 'pro', 'selfHost', 'team'])
     for (const plan of catalogue.plans) {
       const backend = defaults.get(plan.id)
       expect(backend, plan.id).toBeDefined()
       for (const key of catalogue.backendLimits) {
-        expect(plan.limits[key], `${plan.id}.${key}`).toBe(backend!.get(key) ?? null)
+        expect(plan.limits[key], `${plan.id}.${key}`).toBe(backend!.get(key) ?? missing(key))
       }
       for (const key of backend!.keys()) {
         expect(catalogue.backendLimits, `${plan.id}: ${key} is set in C#`).toContain(key)

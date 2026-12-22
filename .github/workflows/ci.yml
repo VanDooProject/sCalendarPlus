@@ -55,6 +55,7 @@ jobs:
               - 'backend/openapi/**'
               # plans.json is checked against the backend's plan defaults (frontend/packages/plans).
               - 'backend/src/SCalenderPlus.Application/Entitlements/EntitlementOptions.cs'
+              - 'backend/src/SCalenderPlus.Core/Entitlements/Plans.cs'
               - 'backend/tests/SCalenderPlus.Application.Tests/Feeds/Golden/**' # parsed by ical.js
               - '.github/workflows/ci.yml'
             openapi:
