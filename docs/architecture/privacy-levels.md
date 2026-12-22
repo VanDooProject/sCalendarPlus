@@ -93,6 +93,7 @@ At level 3 every member gets the calendar key; the rest of this section applies 
 - **Algorithms:** AES-256-GCM for content, HPKE (RFC 9180) for wrapping; WebCrypto and audited libraries only, no custom crypto.
 - **Format:** versioned and padded. Ciphertext is bound to the calendar and a content id, not to the event id, because the server copies it when a series is split.
 - The audit log and event history of encrypted calendars contain ciphertext only.
+- The offline agenda ([overview.md](overview.md)) keeps encrypted fields only as ciphertext in the browser and shows them after unlocking.
 - Clients validate URLs and formatting after decryption, because the server can't.
 
 ### 4.1 Delivery of the client code
