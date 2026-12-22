@@ -143,8 +143,8 @@ Later in this track:
 
 ## M7 — Landing page and launch readiness
 
-- [ ] **feat(landing): marketing site with vite-ssg** — Landing Dockerfile + Coolify resource, hero (per-event permissions), feature sections, pricing table from `plans.json`, FAQ, de/en, SEO meta, OG images. *AC:* Lighthouse ≥ 95 all categories.
-- [ ] **feat(landing): legal pages and bot page** — Full terms, DPA download, importer bot page. *AC:* linked from footer of app and landing.
+- [x] **feat(landing): marketing site with vite-ssg** — Landing Dockerfile + Coolify resource, hero (per-event permissions), feature sections, pricing table from `plans.json`, FAQ, de/en, SEO meta, OG images. *AC:* Lighthouse ≥ 95 all categories.
+- [x] **feat(landing): legal pages and bot page** — Full terms, DPA download, importer bot page. *AC:* linked from footer of app and landing.
 - [ ] **feat(api): GDPR export** — Async export zip (JSON + ICS). *AC:* export contains all own events and memberships, no events of others below `read`.
 - [x] **feat(api): calendar transfer between user and group** — `POST /calendars/{id}/transfer` with plan check and warning. *AC:* transfer to Free owner over limit → frozen per downgrade rules.
 - [ ] **feat(web): onboarding flow** — First calendar, invite group, subscribe feed checklist. *AC:* new user completes in < 2 min in usability test.
@@ -192,7 +192,7 @@ Later in this track:
 
 1. **Name**: decided 2026-12-22: sCalendarPlus (corrected from "sCalenderPlus"). Namespaces, project folders and image names still have the old spelling and follow separately. Stored and protocol identifiers keep it: the Data Protection application name, the UID domain `@scalenderplus`, `PRODID`, `X-SCALENDERPLUS-*`, the CalDAV sync token prefix `urn:scalenderplus:sync:`, the problem `type` URIs, the Telegram webhook secret label and the compose project name (it names the database volume).
 2. **License / self-host**: decided 2026-12-22: proprietary, all rights reserved (`LICENSE`); self-hosting later with a paid license. Still open: its price and terms.
-3. **Pricing**: confirm Pro €12/month and Team €8/seat with free read-only people; non-profit discount yes/no.
+3. **Pricing**: decided 2026-12-22 for the landing page: Pro €12/month, Team €8/seat/month. Still open: a non-profit discount.
 4. **Free override limit**: 10 active events with overrides — generous enough to hook, strict enough to convert? A family using "private" entries may hit it within weeks (Fiona persona). Validate in beta.
 5. **Primary market/language**: DACH + EN at launch as assumed?
 6. **LLM provider & data processing**: Anthropic as default sub-processor (EU data processing terms needed), and should the SaaS offer EU-only model hosting?
