@@ -285,6 +285,30 @@ internal sealed class IcsSubscriptionsExportSection(IAppDbContext db) : IDataExp
     }
 }
 
+/// <summary><c>webImports</c>: imports from web pages the user set up. The entries come from public pages, not from the user.</summary>
+internal sealed class WebImportsExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "webImports";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken)
+    {
+        var rows = await db.WebImportSources.AsNoTracking().Where(s => s.CreatedBy == user.UserId)
+            .OrderBy(s => s.CreatedAt).ThenBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(s => new
+        {
+            s.Id,
+            s.CalendarId,
+            s.Name,
+            s.Url,
+            s.Hints,
+            s.IntervalHours,
+            s.IsPaused,
+            TermsAcceptedAt = s.TermsAcceptedAt.ToDateTimeOffset(),
+            CreatedAt = s.CreatedAt.ToDateTimeOffset(),
+        });
+    }
+}
+
 /// <summary><c>categoryFilter</c>: the user's category filter.</summary>
 internal sealed class EventFilterExportSection(IAppDbContext db) : IDataExportSection
 {

@@ -11,7 +11,7 @@ users ─┬─< group_members >─ groups ─?─ organizations
        │                       ▼
        ├────────────────── calendars ──< calendar_grants
        │                       │──< share_links
-       │                       │──< import_sources ──< import_runs ──< import_candidates
+       │                       │──< web_import_sources ──< web_import_runs, web_import_items, web_import_candidates, web_import_approvers
        │                       ▼
        └── creator ──────── events ──< event_overrides
                                │──< event_exceptions (recurrence instances)
@@ -267,9 +267,11 @@ Tokens are 32 random bytes (base64url) and stored only as SHA-256 hashes; lookup
   - `caldav_connections`: `id, user_id (cascade), name, server_url, username, protected_password (Data Protection), needs_reconnect, created_at, updated_at`.
   - `caldav_links`: `id, connection_id (cascade), url, name, mode (0 two_way | 1 pull_only | 2 live_only), calendar_id (cascade) null, send_restricted, c_tag, last_listed_at, sent_seq, next_run_at, last_run_at, last_success_at, last_error, consecutive_failures, pending_deletions, created_at, updated_at, xmin`. Unique `(connection_id, url)` and `calendar_id`; `ck_caldav_links_live_only`: `calendar_id` is null exactly for `live_only`.
   - `caldav_linked_events`: `id, link_id (cascade), href, event_id (set null), e_tag, base, sent_from_here, skipped`. Unique `(link_id, href)` and `(link_id, event_id)`.
-- `import_sources`: `id, calendar_id, created_by, kind (html_llm|ics|jsonld_auto), url, schedule_cron, time_zone, hints text, mode (review|auto), auto_threshold, enabled, last_content_hash, http_etag, http_last_modified, next_run_at, consecutive_failures, tos_attested_at`.
-- `import_runs`: `id, source_id, started_at, finished_at, status, path (ics|jsonld|llm|skipped_unchanged), tokens_in, tokens_out, cost_micros, stats jsonb, error`.
-- `import_candidates`: `id, run_id, source_id, import_key, payload jsonb, confidence, match_event_id null, action (create|update|cancel|duplicate?), review_state (pending|accepted|rejected|auto), reviewed_by, reviewed_at`.
+- `web_import_sources`: `id, calendar_id, created_by (no FK), name, url, interval_hours, time_zone, hints, approval (always|when_unsure), paused_reason, next_run_at, schedule_id, last_content_hash, http_etag, http_last_modified, consecutive_failures, terms_accepted_at`.
+- `web_import_approvers`: `id, source_id, principal_type (user|group), principal_id (no FK), min_role, notify`. No rows = the calendar's managers.
+- `web_import_runs`: `id, source_id null (kept after deletion: quota), billing_owner_id, started_at, finished_at, status (succeeded|unchanged|failed), path (structured|llm|none), error, found, pending, published, skipped, incomplete, model, prompt_version, tokens_in, tokens_out`.
+- `web_import_items`: `id, source_id, key, event_id, applied jsonb, missed_runs` — which event an entry of the page became, and the page's version last applied to it (local edits are the difference).
+- `web_import_candidates`: `id, source_id, run_id, key, action (create|update|cancel), proposed jsonb, original jsonb, fields, confidence, event_id, duplicate_of_event_id, state (pending|accepted|rejected|published|obsolete), reviewed_by, reviewed_at, ends_at`.
 
 ## 7. Billing and entitlements
 
@@ -331,9 +333,10 @@ The worker's daily job `retention.trim` (02:30 UTC, `Infrastructure/Retention/Re
 |---|---|---|
 | `audit_events.user_agent` | cleared; the entry stays | `AuditUserAgentDays` (90) |
 | `audit_events.ip` | not written any more; old values are cleared on the next run, whatever their age. The column is dropped in a later release | – |
-| `audit_events.before`, `after` of events and accounts | cleared; who, what and when stay. Permission changes (`event.overrides.*`) and entries of groups and calendars keep their snapshot, without the key `email` | `AuditContentDays` (90) |
+| `audit_events.before`, `after` of events, accounts and decisions about imported entries (`web_import.entry.*`) | cleared; who, what and when stay. Permission changes (`event.overrides.*`) and entries of groups and calendars keep their snapshot, without the key `email` | `AuditContentDays` (90) |
 | `events` with `deleted_at` | deleted with exceptions and overrides (cascade); their `calendar_changes` rows stay. Events imported by a subscription stay until it is removed, or its next sync would import them again | `DeletedEventDays` (90) |
 | `group_invites` | deleted after `revoked_at` or `expires_at` | `InviteDays` (30) |
+| `web_import_candidates`, `web_import_items` | no period: texts from public web pages, deleted with the import. Rejected entries are kept so that later runs do not propose them again | – |
 | `jobs` with `dead_at` (e.g. undeliverable email) | deleted with payload | `FailedJobDays` (14) |
 | `user_sessions` | deleted 14 days after the last request, when the cookie has expired too | – |
 | `notifications` | deleted after 90 days, by the worker every 6 hours (`NotificationTrimService`) | – (fixed) |

@@ -5,7 +5,11 @@ namespace SCalenderPlus.Application.Entitlements;
 
 /// <summary>The plan of a billing subject and its limits.</summary>
 /// <param name="TrialEndsAt">End of the reverse trial while it runs (the plan is then <see cref="Plan.Pro"/>); null otherwise.</param>
-public sealed record PlanEntitlements(Plan Plan, PlanLimitValues Limits, Instant? TrialEndsAt = null);
+public sealed record PlanEntitlements(Plan Plan, PlanLimitValues Limits, Instant? TrialEndsAt = null)
+{
+    /// <summary>The plan whose web page import limits apply: a trial keeps those of <see cref="Plan.Free"/> (plans.md principle 1).</summary>
+    public Plan ImportPlan => TrialEndsAt is null ? Plan : Plan.Free;
+}
 
 /// <summary>
 /// Whose plan a limit is evaluated for (plans.md principle 2): the billing owner, and — for a group's resources

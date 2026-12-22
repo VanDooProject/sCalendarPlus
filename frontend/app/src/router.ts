@@ -55,6 +55,12 @@ export function createAppRouter({ history = createWebHistory(), queryClient }: A
             meta: { title: 'calendar.settings' },
           },
           {
+            path: 'approvals',
+            name: 'approvals',
+            component: () => import('./views/approvals/ApprovalsView.vue'),
+            meta: { title: 'approvals.title' },
+          },
+          {
             path: 'groups',
             name: 'groups',
             component: () => import('./views/groups/GroupsView.vue'),

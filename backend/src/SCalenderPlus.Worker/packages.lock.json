@@ -12,6 +12,11 @@
         "resolved": "10.0.16",
         "contentHash": "dsNCStcFi8YYnW3XYCdhNaMtba5AGmSbTFM0VYxz6rzWGVffxkGn7o2QdMBIGdhv3foexwbWhXRkgkXP5btdVg=="
       },
+      "Microsoft.Extensions.AI.Abstractions": {
+        "type": "Transitive",
+        "resolved": "10.5.1",
+        "contentHash": "nB0l3IlsVbNeUxsE7nZNb9GY8rP1OSeqpj0pseORPejt474HNKEauTWTLdSJPkSvPlRMxowZNMo6nyp7APAiSg=="
+      },
       "MimeKit.Core": {
         "type": "Transitive",
         "resolved": "5.1.1",
@@ -63,9 +68,10 @@
       "scalenderplus.application": {
         "type": "Project",
         "dependencies": {
+          "AngleSharp": "[1.11.3, )",
           "Microsoft.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
-          "SCalenderPlus.Core": "[0.1.0, )",
+          "SCalenderPlus.Core": "[0.0.0, )",
           "libphonenumber-csharp": "[9.0.45, )"
         }
       },
@@ -78,6 +84,7 @@
       "scalenderplus.infrastructure": {
         "type": "Project",
         "dependencies": {
+          "Anthropic": "[13.24.0, )",
           "EFCore.NamingConventions": "[10.0.1, )",
           "MailKit": "[5.1.1, )",
           "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore": "[10.0.16, )",
@@ -89,7 +96,22 @@
           "OpenTelemetry.Extensions.Hosting": "[1.22.0, )",
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.22.0, )",
           "OpenTelemetry.Instrumentation.Http": "[1.22.0, )",
-          "SCalenderPlus.Application": "[0.1.0, )"
+          "SCalenderPlus.Application": "[0.0.0, )"
+        }
+      },
+      "AngleSharp": {
+        "type": "CentralTransitive",
+        "requested": "[1.11.3, )",
+        "resolved": "1.11.3",
+        "contentHash": "VTXXf7DLTrve51pM1oXc6FyzDc+vR5mQdbQnbDV5KWiO/QzwbdwSrCSdm6TajLH4eSvIb9ss86i/tbBEH9aZcw=="
+      },
+      "Anthropic": {
+        "type": "CentralTransitive",
+        "requested": "[13.24.0, )",
+        "resolved": "13.24.0",
+        "contentHash": "vcfzilBXjGd5WtvYywosX3X/DlJO5kMsyEzxjhCZQKOtuoQKBu+sVLVsP/hYD8XFwyo3RUikXnaVNzJWB1YTlA==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "10.5.1"
         }
       },
       "EFCore.NamingConventions": {

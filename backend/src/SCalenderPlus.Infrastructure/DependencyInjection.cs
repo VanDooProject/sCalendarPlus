@@ -15,6 +15,7 @@ using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Application.Webhooks;
+using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Infrastructure.Administration;
 using SCalenderPlus.Infrastructure.Auditing;
 using SCalenderPlus.Infrastructure.Email;
@@ -27,6 +28,7 @@ using SCalenderPlus.Infrastructure.Retention;
 using SCalenderPlus.Infrastructure.Security;
 using SCalenderPlus.Infrastructure.Telegram;
 using SCalenderPlus.Infrastructure.Webhooks;
+using SCalenderPlus.Infrastructure.WebImport;
 
 namespace SCalenderPlus.Infrastructure;
 
@@ -116,6 +118,27 @@ public static class DependencyInjection
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<TelegramWebhookRegistration>();
+        return services.AddWebImport(configuration);
+    }
+
+    /// <summary>What import runs need: the page fetcher and the language model (<c>Llm__*</c>).</summary>
+    private static IServiceCollection AddWebImport(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<LlmOptions>()
+            .Bind(configuration.GetSection(LlmOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<IWebPageFetcher, WebPageFetcher>();
+        services.AddSingleton<ILlmExtractor>(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<LlmOptions>>();
+            return options.Value.Provider switch
+            {
+                LlmProvider.Anthropic => new AnthropicExtractor(options),
+                LlmProvider.OpenAiCompatible => new OpenAiCompatibleExtractor(options),
+                _ => new UnconfiguredExtractor(),
+            };
+        });
 
         return services;
     }

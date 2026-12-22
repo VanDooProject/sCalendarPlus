@@ -6,7 +6,7 @@ A poly-only module ([editions.md](editions.md)): **curated public community even
 
 | Source | Path into the directory |
 |---|---|
-| LLM import from organiser websites | Reuses the import pipeline ([llm-import.md](../architecture/llm-import.md)) with the platform as source owner; every candidate goes through the **review queue** ([llm-import.md §7](../architecture/llm-import.md#7-review-queue-vs-auto-publish)), never auto-published. |
+| LLM import from organiser websites | Reuses the import pipeline ([llm-import.md](../architecture/llm-import.md)) with the platform as source owner; every candidate goes through the **review queue** ([llm-import.md §6](../architecture/llm-import.md#6-approval)), never auto-published. |
 | Organiser submissions | Verified organisers create events directly in calendars they own; unverified users submit into the moderation queue. |
 | ICS subscription | Organisers with an existing calendar connect it (same dedupe rules). |
 

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
+using NodaTime.Text;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Administration;
 using SCalenderPlus.Application.Bookings;
@@ -19,15 +20,18 @@ using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Webhooks;
+using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Core.Administration;
 using SCalenderPlus.Core.Bookings;
 using SCalenderPlus.Core.CalDav;
 using SCalenderPlus.Core.Calendars;
+using SCalenderPlus.Core.Events;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Permissions;
 using SCalenderPlus.Core.Users;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Persistence;
 using SCalenderPlus.IntegrationTests.Infrastructure;
@@ -181,6 +185,10 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
             await SeedEventAsync(name, "lions", Actors.GroupAdmin.Name, new EventRecurrenceInput("FREQ=WEEKLY;COUNT=10"));
         }
 
+        // Imports from web pages: "lions" with one waiting entry, approved by the viewer besides the managers.
+        await SeedWebImportAsync("lions");
+        await SeedWebImportAsync("lions-doomed");
+
         // Booking pages: "lions" (admin and owner manage the calendar) with one appointment per successful cancel,
         // and one page per successful delete.
         await SeedBookingPageAsync("lions", "lions", Actors.GroupAdmin.Name, "kept", "cancelled-by-admin", "cancelled-by-owner", "cancelled-by-guest", "deleted-by-admin", "deleted-by-owner");
@@ -225,6 +233,39 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         }
 
         await SeedShareLinkAsync("lions-website", "lions", embed: true);
+    }
+
+    /// <summary>An import of the calendar "lions" with an entry that waits for approval; resources <c>web-import:{name}</c> and <c>approval:{name}</c>.</summary>
+    private async Task SeedWebImportAsync(string name)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var viewer = Principal.User(Guid.Parse(Get("user:" + Actors.GroupViewer.Name)));
+        var view = await scope.ServiceProvider.GetRequiredService<ImportSourceService>().CreateAsync(
+            Guid.Parse(Get("user:" + Actors.GroupOwner.Name)),
+            Guid.Parse(Get("calendar:lions")),
+            new ImportSourceInput(Name: name, Url: "https://club.example/events", Approvers: [new ApproverInput(viewer, Notify: false)]),
+            termsAccepted: true);
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        var now = SystemClock.Instance.GetCurrentInstant();
+        var day = LocalDatePattern.Iso.Format(now.InUtc().Date.PlusDays(30));
+        var content = new ImportedEvent("Cup", false, day + "T18:00:00", day + "T20:00:00", "Europe/Berlin", null, null, null, EventStatus.Confirmed);
+        var candidate = new ImportCandidate
+        {
+            Id = Guid.CreateVersion7(),
+            SourceId = view.Source.Id,
+            Key = "cup",
+            Proposed = content,
+            Original = content,
+            Fields = ImportFields.All,
+            Confidence = 1,
+            EndsAt = content.ToTimes()!.EndUtc,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.ImportCandidates.Add(candidate);
+        await db.SaveChangesAsync();
+        Set("web-import:" + name, view.Source.Id.ToString());
+        Set("approval:" + name, candidate.Id.ToString());
     }
 
     /// <summary>
@@ -322,7 +363,6 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         Set("share-link:" + name, issued.Link.Id.ToString());
         Set("share-secret:" + name, issued.Secret);
     }
-
 
     /// <summary>A webhook of the group member on the calendar: resource <c>webhook:{name}</c>.</summary>
     private async Task SeedWebhookAsync(string name, string calendar)

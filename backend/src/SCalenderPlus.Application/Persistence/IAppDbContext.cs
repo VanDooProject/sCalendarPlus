@@ -9,6 +9,7 @@ using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Users;
 using SCalenderPlus.Core.Webhooks;
+using SCalenderPlus.Core.WebImport;
 
 namespace SCalenderPlus.Application.Persistence;
 
@@ -92,6 +93,19 @@ public interface IAppDbContext
 
     /// <summary>Linked Telegram chats and per-type settings (<c>telegram_links</c>).</summary>
     DbSet<TelegramLink> TelegramLinks { get; }
+
+    /// <summary>Web pages events are imported from (<c>web_import_sources</c>).</summary>
+    DbSet<WebImportSource> WebImportSources { get; }
+
+    DbSet<ImportApprover> ImportApprovers { get; }
+
+    DbSet<ImportRun> ImportRuns { get; }
+
+    /// <summary>Which event came from which entry of a source (<c>web_import_items</c>).</summary>
+    DbSet<ImportItem> ImportItems { get; }
+
+    /// <summary>Imported entries waiting for (or decided by) an approver (<c>web_import_candidates</c>).</summary>
+    DbSet<ImportCandidate> ImportCandidates { get; }
 
     /// <summary>Browsers with notifications turned on (<c>push_subscriptions</c>).</summary>
     DbSet<PushSubscription> PushSubscriptions { get; }

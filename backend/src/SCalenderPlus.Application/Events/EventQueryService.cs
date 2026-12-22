@@ -161,6 +161,39 @@ public sealed partial class EventQueryService(
     }
 
     /// <summary>
+    /// The events of <paramref name="eventIds"/> whose details the actor may read (≥ <c>read</c>), untracked, in one
+    /// batch; the others are left out.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, Event>> ReadableAsync(Guid actorId, IReadOnlyCollection<Guid> eventIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(eventIds);
+        if (eventIds.Count == 0)
+        {
+            return new Dictionary<Guid, Event>();
+        }
+
+        var ids = eventIds.ToList();
+        var rows = await db.Events.AsNoTracking().Where(e => ids.Contains(e.Id) && e.DeletedAt == null).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var calendarIds = rows.Select(e => e.CalendarId).Distinct().ToList();
+        var acls = await calendars.AclsAsync(await db.Calendars.AsNoTracking().Where(c => calendarIds.Contains(c.Id)).ToListAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        var eventOverrides = await OverridesAsync(rows, cancellationToken).ConfigureAwait(false);
+        var principal = await calendars.PrincipalAsync(actorId, cancellationToken).ConfigureAwait(false);
+        return rows
+            .Where(e => acls.TryGetValue(e.CalendarId, out var acl) && PermissionEngine.ResolveLevel(principal, acl, e.ToAcl(eventOverrides.GetValueOrDefault(e.Id))) >= EventLevel.Read)
+            .ToDictionary(e => e.Id);
+    }
+
+    /// <summary>
+    /// Id, title and times of the calendar's live single events overlapping the window, for the duplicate check of
+    /// imports: a system use case without an actor that must not pass titles on.
+    /// </summary>
+    internal async Task<IReadOnlyList<Event>> ForDuplicateCheckAsync(Guid calendarId, Instant from, Instant to, CancellationToken cancellationToken) =>
+        await db.Events.AsNoTracking()
+            .Where(e => e.CalendarId == calendarId && e.DeletedAt == null && e.Rrule == null && e.StartUtc < to && e.EndUtc >= from)
+            .OrderBy(e => e.StartUtc).Take(MaxWindowEvents)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    /// <summary>
     /// Live events by id as <paramref name="principal"/> sees them, for the change feed; events they don't see are
     /// missing. <paramref name="calendarIds"/> limits them to events that are in these calendars now.
     /// </summary>

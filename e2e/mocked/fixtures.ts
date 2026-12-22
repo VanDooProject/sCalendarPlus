@@ -72,6 +72,17 @@ export const booking = {
 } as const
 
 /**
+ * Web page imports of the MSW mocks (frontend/packages/api-client/src/mocks/webImports.ts):
+ * "League fixtures" of "FC Lions – Club" with three entries that wait for approval.
+ */
+export const webImports = {
+  fixtures: '0192f2c4-0000-7000-8000-000000000701',
+} as const
+export const approvals = {
+  created: '0192f2c4-0000-7000-8000-000000000721',
+} as const
+
+/**
  * Feed links and share links of the stateful MSW feed mocks
  * (frontend/packages/api-client/src/mocks/feeds.ts): the aggregate link "iPhone", a calendar link
  * of "FC Lions – Club" that a password reset broke (`needsNewLink`) and the share link "Club

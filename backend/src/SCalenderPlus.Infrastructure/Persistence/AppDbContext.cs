@@ -12,6 +12,7 @@ using SCalenderPlus.Core.Groups;
 using SCalenderPlus.Core.Notifications;
 using SCalenderPlus.Core.Users;
 using SCalenderPlus.Core.Webhooks;
+using SCalenderPlus.Core.WebImport;
 using SCalenderPlus.Infrastructure.Identity;
 
 namespace SCalenderPlus.Infrastructure.Persistence;
@@ -77,6 +78,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<IcsSubscription> IcsSubscriptions => Set<IcsSubscription>();
 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
+
+    public DbSet<WebImportSource> WebImportSources => Set<WebImportSource>();
+
+    public DbSet<ImportApprover> ImportApprovers => Set<ImportApprover>();
+
+    public DbSet<ImportRun> ImportRuns => Set<ImportRun>();
+
+    public DbSet<ImportItem> ImportItems => Set<ImportItem>();
+
+    public DbSet<ImportCandidate> ImportCandidates => Set<ImportCandidate>();
 
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
 

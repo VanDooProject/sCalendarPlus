@@ -22,6 +22,7 @@ using SCalenderPlus.Application.Reminders;
 using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Application.Telegram;
 using SCalenderPlus.Application.Webhooks;
+using SCalenderPlus.Application.WebImport;
 
 namespace SCalenderPlus.Application;
 
@@ -150,6 +151,15 @@ public static class DependencyInjection
         services.AddScoped<WebhookDispatcher>();
         services.AddScoped<IGroupMembershipObserver>(sp => sp.GetRequiredService<EventShareRevocation>());
 
+        services.AddOptions<ImportOptions>()
+            .Bind(configuration.GetSection(ImportOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<ImportSourceService>();
+        services.AddScoped<ImportReviewService>();
+        services.AddScoped<ImportPublisher>();
+        services.AddScoped<ImportApprovers>();
+
         services.AddScoped<BookingPageService>();
         services.AddScoped<BookingService>();
         services.AddScoped<RemoteBookings>();
@@ -198,6 +208,7 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, AccountPurgeJobHandler>();
         services.AddScoped<IJobHandler, IcsSyncJobHandler>();
         services.AddScoped<IJobHandler, SendTelegramJobHandler>();
+        services.AddScoped<IJobHandler, ImportRunJobHandler>();
         services.AddScoped<IJobHandler, SendPushJobHandler>();
         services.AddScoped<IJobHandler, ProcessRemindersJobHandler>();
         services.AddScoped<IJobHandler, BuildDigestJobHandler>();
@@ -222,6 +233,7 @@ public static class DependencyInjection
         services.AddScoped<IDataExportSection, IcsSubscriptionsExportSection>();
         services.AddScoped<IDataExportSection, WebhooksExportSection>();
         services.AddScoped<IDataExportSection, EventFilterExportSection>();
+        services.AddScoped<IDataExportSection, WebImportsExportSection>();
         services.AddScoped<IDataExportSection, BookingPagesExportSection>();
         services.AddScoped<IJobHandler, WebhookFanOutJobHandler>();
         services.AddScoped<IJobHandler, WebhookDeliverJobHandler>();

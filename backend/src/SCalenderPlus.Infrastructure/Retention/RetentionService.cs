@@ -5,6 +5,7 @@ using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Jobs;
+using SCalenderPlus.Application.WebImport;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Persistence;
 
@@ -46,7 +47,7 @@ public sealed partial class RetentionService(AppDbContext db, IOptions<Retention
         $"UPDATE audit_events SET user_agent = NULL WHERE id IN (SELECT id FROM audit_events WHERE at < {before} AND user_agent IS NOT NULL LIMIT {BatchSize})";
 
     /// <summary>
-    /// Snapshots of events (title, description, location, …) and accounts (email, name). Permission changes of events
+    /// Snapshots of events (title, description, location, …), decisions about imported ones (title) and accounts (email, name). Permission changes of events
     /// stay: they hold ids and levels only. New kinds of event entries are cleared unless they are added here.
     /// </summary>
     private static FormattableString ClearAuditEventContents(Instant before) =>
@@ -56,7 +57,8 @@ public sealed partial class RetentionService(AppDbContext db, IOptions<Retention
             SELECT id FROM audit_events
             WHERE at < {before} AND (before IS NOT NULL OR after IS NOT NULL)
               AND (resource_type = {AccountAuditActions.ResourceType}
-                OR (resource_type = {EventAuditActions.ResourceType} AND NOT starts_with(action, 'event.overrides.')))
+                OR (resource_type = {EventAuditActions.ResourceType} AND NOT starts_with(action, 'event.overrides.'))
+                OR starts_with(action, {ImportAuditActions.EntryPrefix}))
             LIMIT {BatchSize})
         """;
 

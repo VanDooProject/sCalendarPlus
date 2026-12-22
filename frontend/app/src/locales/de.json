@@ -28,6 +28,8 @@
     "language": "Sprache",
     "languageLabel": "Sprache: {current}",
     "userMenu": "Kontomenü von {name}",
+    "approvals": "Freigaben",
+    "approvalsWaiting": "{n} Eintrag wartet | {n} Einträge warten",
     "booking": "Terminbuchung"
   },
   "theme": {
@@ -618,6 +620,7 @@
       },
       "types": {
         "group_invite": "Einladungen in Gruppen",
+        "import_approval": "Importierte Einträge, die auf Freigabe warten",
         "event_reminder": "Erinnerungen an Termine",
         "event_invite": "Einladungen zu Terminen",
         "event_change": "Änderungen an Terminen, zu denen du eingeladen bist",
@@ -1248,6 +1251,7 @@
       "events_with_overrides": "Limit für eigene Berechtigungen erreicht",
       "overrides_per_event": "Zu viele eigene Berechtigungen für diesen Termin",
       "ics_subscriptions": "Limit für abonnierte Kalender erreicht",
+      "web_imports": "Limit für Webseiten-Importe erreicht",
       "unknown": "Limit des Tarifs erreicht",
       "feature": "Nicht in diesem Tarif enthalten"
     },
@@ -1258,6 +1262,7 @@
       "events_with_overrides": "Anstehende Termine mit eigenen Berechtigungen",
       "overrides_per_event": "Einträge mit eigenen Berechtigungen für diesen Termin",
       "ics_subscriptions": "Abonnierte Kalender",
+      "web_imports": "Webseiten-Importe",
       "unknown": "Genutzt"
     },
     "used": "{used} von {max}",
@@ -1285,6 +1290,7 @@
       "events_with_overrides": "Private und gesperrte Einträge sind die Stärke von Pro: unbegrenzt mit Pro.",
       "overrides_per_event": "Pro erlaubt viel mehr Einträge mit eigenen Berechtigungen pro Termin.",
       "ics_subscriptions": "Mit Pro können deine Kalender viel mehr andere Kalender abonnieren, stündlich aktualisiert.",
+      "web_imports": "Mit Pro können deine Kalender mehr Webseiten folgen, und sie werden täglich geprüft.",
       "unknown": "Pro hebt dieses Limit an.",
       "feature": "Pro enthält sie.",
       "trial": "Nach dem Ende der Testphase am {date} gelten die Limits des Free-Tarifs, außer du wechselst zu Pro."
@@ -1888,6 +1894,138 @@
       "text": "Die App kann nicht mehr synchronisieren. Bereits geladene Termine bleiben auf dem Gerät.",
       "done": "{name} widerrufen."
     }
+  },
+  "imports": {
+    "title": "Import von Webseiten",
+    "description": "Liest regelmäßig Termine von einer öffentlichen Webseite. Neue und geänderte Einträge warten auf Freigabe.",
+    "empty": "Noch wird keine Webseite importiert.",
+    "add": "Seite importieren",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "run": "Jetzt ausführen",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "running": "Läuft gleich…",
+    "neverRun": "Noch nicht gelaufen",
+    "lastSucceeded": "Letzter Lauf {at}: {found} Einträge gefunden",
+    "lastUnchanged": "Letzter Lauf {at}: Seite unverändert",
+    "lastFailed": "Letzter Lauf {at} fehlgeschlagen",
+    "incomplete": "Die Seite hat mehr Einträge, als gelesen werden konnten.",
+    "pending": "{n} Eintrag wartet auf Freigabe | {n} Einträge warten auf Freigabe",
+    "approvedBy": "Freigabe durch {names} oder Verwaltende des Kalenders",
+    "approvedByManagers": "Freigabe durch die Verwaltenden des Kalenders",
+    "paused": {
+      "user": "Pausiert",
+      "too_many_failures": "Pausiert nach fünf fehlgeschlagenen Läufen in Folge",
+      "creator_lost_access": "Pausiert: Wer den Import eingerichtet hat, darf diesen Kalender nicht mehr verwalten"
+    },
+    "runStarted": "Der Import läuft gleich.",
+    "pausedNow": "Import pausiert.",
+    "resumed": "Import fortgesetzt.",
+    "deleted": "Import gelöscht.",
+    "saved": "Import gespeichert.",
+    "added": "Import angelegt. Der erste Lauf startet gleich.",
+    "deleteTitle": "Import „{name}“ löschen?",
+    "deleteHint": "Einträge, die auf Freigabe warten, werden verworfen. Termine, die schon im Kalender stehen, bleiben.",
+    "interval": {
+      "hourly": "Jede Stunde",
+      "daily": "Jeden Tag",
+      "weekly": "Jede Woche",
+      "hours": "Alle {n} Stunden",
+      "days": "Alle {n} Tage"
+    },
+    "form": {
+      "addTitle": "Webseite importieren",
+      "editTitle": "Import bearbeiten",
+      "description": "Hat die Seite keine maschinenlesbaren Termine, liest sie ein Sprachmodell.",
+      "url": "Webseite",
+      "urlHint": "Eine öffentliche Seite mit Terminen. Kalenderdateien (.ics) bitte abonnieren statt importieren.",
+      "name": "Name",
+      "nameHint": "Leer: der Name der Website.",
+      "hints": "Welche Termine?",
+      "hintsHint": "In eigenen Worten, z. B. „nur Heimspiele“. Leer: alle.",
+      "interval": "Wie oft",
+      "timeZone": "Zeitzone der Seite",
+      "approval": "Freigabe",
+      "approvalAlways": "Jeder Eintrag braucht eine Freigabe",
+      "approvalWhenUnsure": "Nur unklare Einträge brauchen eine Freigabe",
+      "approvalAlwaysHint": "Nichts erscheint im Kalender, bevor es jemand freigibt.",
+      "approvalWhenUnsureHint": "Klare Einträge erscheinen sofort. Unklare, mögliche Duplikate und Termine, die von der Seite verschwinden, brauchen weiter eine Freigabe.",
+      "terms": "Ich darf diese Seite importieren",
+      "termsHint": "Die Nutzungsbedingungen der Website erlauben es, und ich beachte das Urheberrecht."
+    },
+    "approvers": {
+      "title": "Wer gibt frei",
+      "hint": "Personen und Gruppen, die diesen Kalender sehen. Eine Freigabe reicht. Verwaltende des Kalenders können immer freigeben; ohne Auswahl hier werden sie benachrichtigt.",
+      "add": "Person oder Gruppe hinzufügen",
+      "remove": "{name} entfernen",
+      "roleOf": "Mitglieder von {name}, die freigeben dürfen",
+      "notify": "Über neue Einträge benachrichtigen",
+      "gone": "Nicht mehr verfügbar"
+    },
+    "runErrors": {
+      "address_not_allowed": "Diese Adresse kann nicht importiert werden.",
+      "blocked_by_robots": "Die Website erlaubt kein automatisches Lesen (robots.txt).",
+      "unreachable": "Die Website war nicht erreichbar.",
+      "http_error": "Die Website hat die Anfrage abgelehnt oder mit einem Fehler geantwortet.",
+      "too_large": "Die Seite ist zu groß.",
+      "unsupported_content": "Die Adresse ist keine Webseite.",
+      "is_calendar_file": "Die Adresse ist eine Kalenderdatei. Bitte abonnieren statt importieren.",
+      "no_content": "Die Seite hat keinen lesbaren Text. Vielleicht funktioniert sie nur mit JavaScript.",
+      "llm_not_configured": "Die Seite hat keine maschinenlesbaren Termine, und auf dieser Instanz ist kein Sprachmodell eingerichtet.",
+      "llm_failed": "Das Sprachmodell hat keine brauchbare Antwort gegeben.",
+      "quota_exceeded": "Die Läufe des Tarifs für diesen Monat sind aufgebraucht.",
+      "internal": "Beim Lesen der Seite ist etwas schiefgegangen."
+    }
+  },
+  "approvals": {
+    "title": "Freigaben",
+    "description": "Importierte Einträge, die auf deine Entscheidung warten.",
+    "emptyTitle": "Nichts freizugeben",
+    "empty": "Neue Einträge deiner Importe erscheinen hier.",
+    "filtered": "Nur Einträge eines Imports. {name}",
+    "showAll": "Alle zeigen",
+    "selectAll": "Alle auswählen",
+    "acceptSelected": "Auswahl freigeben",
+    "rejectSelected": "Auswahl ablehnen",
+    "accept": "Freigeben",
+    "reject": "Ablehnen",
+    "edit": "Bearbeiten",
+    "acceptName": "{title} freigeben",
+    "rejectName": "{title} ablehnen",
+    "editName": "{title} bearbeiten",
+    "action": {
+      "create": "Neu",
+      "update": "Änderung",
+      "cancel": "Absage"
+    },
+    "field": {
+      "title": "Titel",
+      "times": "Zeit",
+      "location": "Ort",
+      "description": "Beschreibung",
+      "url": "Link",
+      "status": "Status"
+    },
+    "status": {
+      "confirmed": "Bestätigt",
+      "tentative": "Vorläufig",
+      "cancelled": "Abgesagt"
+    },
+    "none": "(leer)",
+    "cancelHint": "Die Seite führt diesen Termin nicht mehr. Mit der Freigabe wird er als abgesagt markiert.",
+    "duplicate": "Steht vielleicht schon im Kalender: „{title}“.",
+    "unsure": "Der Import war sich bei diesem Eintrag nicht sicher. Vergleiche ihn mit der Seite.",
+    "from": "Für {calendar}, von",
+    "editedMark": "bearbeitet",
+    "done": {
+      "accept": "{n} Eintrag freigegeben. | {n} Einträge freigegeben.",
+      "reject": "{n} Eintrag abgelehnt. | {n} Einträge abgelehnt."
+    },
+    "failed": "{n} Eintrag konnte nicht entschieden werden. Vielleicht wurde er geändert oder schon entschieden. | {n} Einträge konnten nicht entschieden werden. Vielleicht wurden sie geändert oder schon entschieden.",
+    "editTitle": "Eintrag korrigieren",
+    "editHint": "Das kommt in den Kalender, wenn der Eintrag freigegeben wird.",
+    "edited": "Eintrag geändert."
   },
   "caldavAccounts": {
     "title": "Andere Kalenderkonten",

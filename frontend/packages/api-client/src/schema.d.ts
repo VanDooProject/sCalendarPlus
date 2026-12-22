@@ -2368,6 +2368,165 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/calendars/{id}/web-imports': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The web pages imported into a calendar (manage)
+     * @description Ordered by creation. Below manage: 403; no level: 404.
+     */
+    get: operations['ListWebImports']
+    put?: never
+    /**
+     * Import events from a web page (manage)
+     * @description Runs right away and then at the interval. Found entries wait at GET /approvals. Approvers must be able to read the calendar (else 400). Over the plan's number of imports: 402 plan_limit_reached; interval or approval mode not in the plan: 402 as well. Frozen calendars: 409 calendar_frozen.
+     */
+    post: operations['CreateWebImport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/web-imports/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Delete an import with its waiting entries (manage; requires If-Match)
+     * @description Events that were already imported stay in the calendar.
+     */
+    delete: operations['DeleteWebImport']
+    options?: never
+    head?: never
+    /** Change, pause or resume an import (manage; requires If-Match) */
+    patch: operations['UpdateWebImport']
+    trace?: never
+  }
+  '/api/v1/web-imports/{id}/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run an import now (manage)
+     * @description At most once per minute: a second call is the same run. Paused imports: 409.
+     */
+    post: operations['RunWebImport']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/web-imports/{id}/runs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** The last 20 runs of an import, newest first (manage) */
+    get: operations['ListWebImportRuns']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/approvals': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Imported entries that wait for my approval (cursor-paginated)
+     * @description Entries of all calendars I manage and of imports that name me or one of my groups as approver. sourceId: only of this import.
+     */
+    get: operations['ListApprovals']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/approvals/count': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** How many entries wait for my approval */
+    get: operations['CountApprovals']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/approvals/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Correct an entry before accepting it (approvers; requires If-Match)
+     * @description Not an approver: 404. Already decided: 409.
+     */
+    patch: operations['UpdateApproval']
+    trace?: never
+  }
+  '/api/v1/approvals/decisions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Accept or reject entries (approvers)
+     * @description Each entry is decided on its own; one that cannot be decided (any more) has an error in the result and does not hold up the others.
+     */
+    post: operations['DecideApprovals']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/app-passwords': {
     parameters: {
       query?: never
@@ -2721,6 +2880,63 @@ export interface components {
       lastUsedAt: null | string
       /** Format: date-time */
       createdAt: string
+    }
+    ApprovalContentResponse: {
+      title: string
+      start: components['schemas']['EventTimeResponse']
+      end: components['schemas']['EventTimeResponse']
+      allDay: boolean
+      location: null | string
+      description: null | string
+      url: null | string
+      status: string
+    }
+    ApprovalCountResponse: {
+      /** Format: int32 */
+      count: number
+    }
+    ApprovalDecisionResponse: {
+      /** Format: uuid */
+      id: string
+      error: null | string
+    }
+    ApprovalDecisionsResponse: {
+      results: components['schemas']['ApprovalDecisionResponse'][]
+    }
+    ApprovalDuplicateResponse: {
+      /** Format: uuid */
+      id: string
+      title: string
+      start: components['schemas']['EventTimeResponse']
+    }
+    ApprovalListResponse: {
+      items: components['schemas']['ApprovalResponse'][]
+      nextCursor: null | string
+    }
+    ApprovalReferenceResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+    }
+    ApprovalResponse: {
+      /** Format: uuid */
+      id: string
+      action: string
+      calendar: components['schemas']['ApprovalReferenceResponse']
+      source: components['schemas']['ApprovalReferenceResponse']
+      sourceUrl: string
+      proposed: components['schemas']['ApprovalContentResponse']
+      current?: null | components['schemas']['ApprovalContentResponse']
+      changedFields?: null | string[]
+      edited: boolean
+      /** Format: double */
+      confidence: number
+      /** Format: uuid */
+      eventId?: null | string
+      duplicateOf?: null | components['schemas']['ApprovalDuplicateResponse']
+      /** Format: date-time */
+      createdAt: string
+      etag: string
     }
     AttendeeResponse: {
       /** Format: uuid */
@@ -3195,6 +3411,17 @@ export interface components {
       calendarIds: string[]
       events: string[]
     }
+    CreateWebImportRequest: {
+      url: string
+      name?: null | string
+      /** Format: int32 */
+      intervalHours?: null | number
+      timeZone?: null | string
+      hints?: null | string
+      approval?: null | string
+      approvers?: null | components['schemas']['ImportApproverRequest'][]
+      termsAccepted: boolean
+    }
     DataExportResponse: {
       status: string
       /** Format: date-time */
@@ -3209,6 +3436,10 @@ export interface components {
     DateHoursEntry: {
       date: string
       ranges: components['schemas']['HoursRange'][]
+    }
+    DecideApprovalsRequest: {
+      ids: string[]
+      decision: string
     }
     EmbeddedCalendarResponse: {
       name: string
@@ -3683,6 +3914,38 @@ export interface components {
       /** Format: int32 */
       count: number
     }
+    ImportApproverRequest: {
+      principal: components['schemas']['GrantPrincipalRequest']
+      notify?: boolean
+    }
+    ImportApproverResponse: {
+      principal: components['schemas']['GrantPrincipalResponse']
+      name: string
+      notify: boolean
+    }
+    ImportRunListResponse: {
+      items: components['schemas']['ImportRunResponse'][]
+    }
+    ImportRunResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: date-time */
+      startedAt: string
+      /** Format: date-time */
+      finishedAt: string
+      status: string
+      error: null | string
+      method: string
+      /** Format: int32 */
+      found: number
+      /** Format: int32 */
+      pending: number
+      /** Format: int32 */
+      published: number
+      /** Format: int32 */
+      skipped: number
+      incomplete: boolean
+    }
     InviteAttendeesRequest: {
       userIds: null | string[]
       optional?: boolean
@@ -4148,6 +4411,14 @@ export interface components {
       /** Format: int32 */
       recoveryCodesLeft: number
     }
+    UpdateApprovalRequest: {
+      title?: null | string
+      start?: null | components['schemas']['EventTimeRequest']
+      end?: null | components['schemas']['EventTimeRequest']
+      location?: null | string
+      description?: null | string
+      url?: null | string
+    }
     UpdateCalDavConnectionRequest: {
       name?: null | string
       password?: null | string
@@ -4227,6 +4498,17 @@ export interface components {
       events?: null | string[]
       enabled?: null | boolean
     }
+    UpdateWebImportRequest: {
+      url?: null | string
+      name?: null | string
+      /** Format: int32 */
+      intervalHours?: null | number
+      timeZone?: null | string
+      hints?: null | string
+      approval?: null | string
+      approvers?: null | components['schemas']['ImportApproverRequest'][]
+      paused?: null | boolean
+    }
     WebhookDeliveryListResponse: {
       items: components['schemas']['WebhookDeliveryResponse'][]
     }
@@ -4270,6 +4552,34 @@ export interface components {
       nextAttemptAt: null | string
       /** Format: date-time */
       createdAt: string
+    }
+    WebImportListResponse: {
+      items: components['schemas']['WebImportResponse'][]
+    }
+    WebImportResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      calendarId: string
+      name: string
+      url: string
+      /** Format: int32 */
+      intervalHours: number
+      timeZone: string
+      hints: null | string
+      approval: string
+      approvers: components['schemas']['ImportApproverResponse'][]
+      pausedReason: null | string
+      /** Format: date-time */
+      nextRunAt: null | string
+      lastRun: null | components['schemas']['ImportRunResponse']
+      /** Format: int32 */
+      pendingCount: number
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+      etag: string
     }
     WeeklyHoursEntry: {
       day: string
@@ -9304,6 +9614,334 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListWebImports: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebImportListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CreateWebImport: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateWebImportRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebImportResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DeleteWebImport: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateWebImport: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['UpdateWebImportRequest']
+        'application/json': components['schemas']['UpdateWebImportRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WebImportResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  RunWebImport: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListWebImportRuns: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportRunListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  ListApprovals: {
+    parameters: {
+      query?: {
+        sourceId?: string
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApprovalListResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  CountApprovals: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApprovalCountResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  UpdateApproval: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['UpdateApprovalRequest']
+        'application/json': components['schemas']['UpdateApprovalRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApprovalResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  DecideApprovals: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DecideApprovalsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApprovalDecisionsResponse']
+        }
       }
       /** @description Error (RFC 9457 problem details with a stable `code`). */
       default: {
