@@ -110,6 +110,8 @@ Limits: events other people add to the remote calendar between steps 1 and 3 are
 
 `embed.js` defines the element, which shows an iframe with `/embed/book/{slug}` that follows the height of its content. It starts whenever it is added to a page, also after the script has run. `title` (name of the iframe for screen readers), `theme` (`light`, `dark`) and `lang` (`en`, `de`) are optional. After a booking the element fires the bubbling event `scal:booked`. `<div data-scal-booking="first-visit" data-title="…" data-theme="…" data-lang="…"></div>` works too, but only if it is on the page when the script starts.
 
+The iframe has `color-scheme: normal`: on a website with `color-scheme: dark` it would otherwise get an opaque background, also behind a transparent booking page.
+
 Without scripts, the plain `<iframe>` shown in the app has a fixed height. The website's own CSP must allow the app's origin (`script-src`, `frame-src`).
 
 **Website builders**: the Share tab has steps for each. The requirements come from the builders' help pages; neither has been tried on a real site yet.

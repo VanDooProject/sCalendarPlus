@@ -15,7 +15,14 @@ import {
   validateForm,
   type FormDraft,
 } from '@/lib/bookingForm'
-import { embedSnippet, fromResponse, newPage, toRequest, validatePage } from '@/lib/bookingPage'
+import {
+  embedSnippet,
+  iframeSnippet,
+  fromResponse,
+  newPage,
+  toRequest,
+  validatePage,
+} from '@/lib/bookingPage'
 import { localizePage } from '@/lib/bookingTexts'
 import { addMonths, appointmentIcs, monthRange, monthWeeks, slotsByDate } from '@/lib/bookingSlots'
 
@@ -163,6 +170,10 @@ describe('settings of a booking page', () => {
       'weekly.monday': 'hours',
       'dates.1': 'duplicateDate',
     })
+  })
+
+  it('keeps the iframe see-through on dark websites', () => {
+    expect(iframeSnippet(mockBookingPage)).toContain('color-scheme:normal')
   })
 
   it('escapes the title in the embed code', () => {

@@ -277,4 +277,4 @@ export const wixElement = (page: BookingPageResponse) => ({
 })
 
 export const iframeSnippet = (page: BookingPageResponse) =>
-  `<iframe src="${page.embedUrl}" title="${escapeAttribute(page.title)}" style="width:100%;height:900px;border:0"></iframe>`
+  `<iframe src="${page.embedUrl}" title="${escapeAttribute(page.title)}" style="width:100%;height:900px;border:0;color-scheme:normal"></iframe>`

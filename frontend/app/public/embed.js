@@ -55,6 +55,8 @@
     frame.style.width = '100%'
     frame.style.height = '700px'
     frame.style.border = '0'
+    // On a dark website the iframe would inherit `dark` and paint a box behind a transparent page.
+    frame.style.colorScheme = 'normal'
     function onMessage(event) {
       if (event.source !== frame.contentWindow || event.origin !== origin || !event.data) return
       if (event.data.type === 'scal:height' && event.data.height > 0) {
