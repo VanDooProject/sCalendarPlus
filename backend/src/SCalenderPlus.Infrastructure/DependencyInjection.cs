@@ -6,11 +6,13 @@ using NodaTime;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Email;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Infrastructure.Auditing;
 using SCalenderPlus.Infrastructure.Email;
+using SCalenderPlus.Infrastructure.Erasures;
 using SCalenderPlus.Infrastructure.Identity;
 using SCalenderPlus.Infrastructure.Jobs;
 using SCalenderPlus.Infrastructure.Persistence;
@@ -31,6 +33,8 @@ public static class DependencyInjection
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddScoped<IAccountStore, AccountStore>();
+        services.AddScoped<IErasureLog, ErasureLog>();
+        services.AddSingleton<ErasureReplay>();
         services.TryAddScoped<IActorContext, SystemActorContext>(); // the api registers the HTTP request's actor
 
         return services;

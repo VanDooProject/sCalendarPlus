@@ -1,0 +1,125 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using NodaTime;
+using SCalenderPlus.Core.Groups;
+using SCalenderPlus.Infrastructure.Erasures;
+using SCalenderPlus.Infrastructure.Retention;
+using SCalenderPlus.IntegrationTests.Auth;
+using SCalenderPlus.IntegrationTests.Calendars;
+using SCalenderPlus.IntegrationTests.Events;
+using SCalenderPlus.IntegrationTests.Groups;
+using SCalenderPlus.IntegrationTests.Infrastructure;
+
+namespace SCalenderPlus.IntegrationTests.Retention;
+
+/// <summary>Final deletions are recorded by id and repeated when a restored backup brings the subject back.</summary>
+[Trait(PostgresFixture.Category, PostgresFixture.Docker)]
+public sealed class ErasureTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private ApiTestHost _host = null!;
+    private HttpClient _mia = null!;
+    private Guid _miaId;
+    private string _miaEmail = null!;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        _host = await ApiTestHost.StartAsync(postgres);
+        _miaEmail = ApiTestHost.UniqueEmail();
+        _miaId = await _host.CreateUserAsync(_miaEmail);
+        _mia = await _host.SignedInClientAsync(_miaEmail);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _mia.Dispose();
+        await _host.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Deleting_a_calendar_a_group_or_an_old_deleted_event_is_recorded()
+    {
+        var kept = await _mia.CreateCalendarAsync("Kept");
+        var calendar = await _mia.CreateCalendarAsync("Gone");
+        var group = await _mia.CreateGroupAsync();
+        var oldEvent = await _mia.CreateEventIdAsync(EventApi.Timed(kept));
+        await _host.ExecuteSqlAsync($"UPDATE events SET deleted_at = now() - interval '91 days' WHERE id = {oldEvent}");
+        await _host.ExecuteSqlAsync($"INSERT INTO erasures (kind, subject_id, erased_at) VALUES ('event', {Guid.CreateVersion7()}, now() - interval '211 days')");
+
+        using (var response = await _mia.SendJsonAsync(HttpMethod.Delete, $"/api/v1/calendars/{calendar}", ifMatch: "*"))
+        {
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(Ct));
+        }
+
+        using (var response = await _mia.SendJsonAsync(HttpMethod.Delete, $"/api/v1/groups/{group}", ifMatch: "*"))
+        {
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(Ct));
+        }
+
+        var result = await _host.QueryAsync(db =>
+            new RetentionService(db, Options.Create(new RetentionOptions()), SystemClock.Instance, NullLogger<RetentionService>.Instance).RunAsync(Ct));
+
+        Assert.Equal(1, result.DeletedEvents);
+        Assert.Equal(1, result.Erasures); // the record older than 210 days
+        var recorded = await _host.QueryAsync(db => db.Set<Erasure>().AsNoTracking().Select(e => e.Kind + " " + e.SubjectId).ToListAsync(Ct));
+        Assert.Equal(new[] { $"calendar {calendar}", $"event {oldEvent}", $"group {group}" }.Order(StringComparer.Ordinal), recorded.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_migrate_command_repeats_deletions_of_subjects_that_are_back()
+    {
+        // Mia's account, a calendar and a group of Vic, and one of Vic's events were deleted after the backup.
+        var mias = await _mia.CreateCalendarAsync("Mia's");
+        await _mia.CreateEventIdAsync(EventApi.Timed(mias, "Dentist"));
+        var vicEmail = ApiTestHost.UniqueEmail("vic");
+        var vicId = await _host.CreateUserAsync(vicEmail);
+        using var vic = await _host.SignedInClientAsync(vicEmail);
+        var kept = await vic.CreateCalendarAsync("Kept");
+        var keptEvent = await vic.CreateEventIdAsync(EventApi.Timed(kept));
+        var goneEvent = await vic.CreateEventIdAsync(EventApi.Timed(kept));
+        var goneGroup = await vic.CreateGroupAsync("Gone");
+        var goneCalendar = await vic.CreateCalendarAsync("Gone", goneGroup);
+        var lions = await vic.CreateGroupAsync();
+        await _host.AddMemberAsync(lions, _miaId, GroupRole.Member);
+        foreach (var (kind, id) in new[] { ("account", _miaId), ("calendar", goneCalendar), ("group", goneGroup), ("event", goneEvent) })
+        {
+            await _host.ExecuteSqlAsync($"INSERT INTO erasures (kind, subject_id, erased_at) VALUES ({kind}, {id}, now())");
+        }
+
+        var emails = (await _host.EmailsToAsync(_miaEmail)).Count;
+        Assert.True(await _host.QueryAsync(db => ErasureReplay.IsNeededAsync(db, Ct)));
+        var environment = new Dictionary<string, string?>
+        {
+            ["ConnectionStrings__Default"] = _host.Api.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"),
+            ["App__PublicBaseUrl"] = "https://app.example.test",
+        };
+        var run = await BackendProcess.RunAsync(BackendProcess.Api, ["migrate"], environment, TimeSpan.FromSeconds(90));
+
+        Assert.True(run.ExitCode == 0, run.Output);
+        Assert.Contains("1 accounts, 1 groups, 1 calendars, 1 events", run.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain(_miaEmail, run.Output, StringComparison.OrdinalIgnoreCase);
+        Assert.False(await _host.QueryAsync(db => ErasureReplay.IsNeededAsync(db, Ct)));
+        Assert.Equal([vicId], await _host.QueryAsync(db => db.Users.Select(u => u.Id).ToListAsync(Ct)));
+        Assert.Equal([kept], await _host.QueryAsync(db => db.Calendars.Select(c => c.Id).ToListAsync(Ct)));
+        Assert.Equal([lions], await _host.QueryAsync(db => db.Groups.Select(g => g.Id).ToListAsync(Ct)));
+        Assert.Null(await _host.StoredEventAsync(goneEvent));
+        Assert.NotNull(await _host.StoredEventAsync(keptEvent));
+        Assert.Equal(emails, (await _host.EmailsToAsync(_miaEmail)).Count); // no second goodbye
+
+        var again = await BackendProcess.RunAsync(BackendProcess.Api, ["reapply-erasures"], environment, TimeSpan.FromSeconds(90));
+        Assert.True(again.ExitCode == 0, again.Output);
+        Assert.Contains("0 accounts, 0 groups, 0 calendars, 0 events", again.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_command_fails_without_a_database()
+    {
+        var run = await BackendProcess.RunAsync(BackendProcess.Api, ["reapply-erasures"], new Dictionary<string, string?>(), TimeSpan.FromSeconds(90));
+
+        Assert.NotEqual(0, run.ExitCode);
+    }
+}

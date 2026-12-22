@@ -3,6 +3,7 @@ using NodaTime;
 using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Entitlements;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Errors;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Groups;
@@ -71,6 +72,7 @@ public sealed class CalendarService(
     EventShareRevocation shares,
     IAuditLog audit,
     IEntitlementService entitlements,
+    IErasureLog erasures,
     IClock clock)
 {
     public async Task<CalendarView> CreateAsync(Guid actorId, NewCalendar request, CancellationToken cancellationToken = default)
@@ -269,7 +271,23 @@ public sealed class CalendarService(
             await BillingSubjectAsync(calendar, cancellationToken).ConfigureAwait(false));
         db.CalendarGrants.RemoveRange(grants);
         db.Calendars.Remove(calendar);
+        await erasures.RecordAsync(ErasureKinds.Calendar, calendar.Id, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Deletes a calendar that was deleted before and came back with a restored backup. False when it does not exist.</summary>
+    public Task<bool> EraseAsync(Guid calendarId, CancellationToken cancellationToken = default) =>
+        db.InTransactionAsync(async ct =>
+        {
+            var calendar = await db.Calendars.SingleOrDefaultAsync(c => c.Id == calendarId, ct).ConfigureAwait(false);
+            if (calendar is null)
+            {
+                return false;
+            }
+
+            await RemoveAsync(calendar, await db.CalendarGrants.Where(g => g.CalendarId == calendarId).ToListAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+            await SaveAsync(ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
 
     /// <summary>Calendars whose plan subject is <paramref name="billingOwnerId"/>: their own and those of groups they bill.</summary>
     private Task<int> CountOwnedAsync(Guid billingOwnerId, CancellationToken cancellationToken) =>

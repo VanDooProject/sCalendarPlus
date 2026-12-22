@@ -77,7 +77,7 @@ Coolify does **not** use this file but [`deploy/coolify/docker-compose.yml`](../
 | `Smtp__Host`, `Smtp__From` | worker | ✓ | `smtp.example.com`, `noreply@example.com`. The api only queues emails (`email.send` jobs) and needs no SMTP settings |
 | `Smtp__Port`, `Smtp__Security`, `Smtp__User`, `Smtp__Password`, `Smtp__FromName`, `Smtp__Timeout` | worker | | `587`, `Auto` (implicit TLS on 465, STARTTLS when offered; also `StartTls`, `SslOnConnect`, `None`), auth only when `User` is set, sender name = `Brand__ProductName` when unset, `00:00:30` |
 | `Jobs__Concurrency`, `Jobs__PollInterval`, `Jobs__LeaseDuration`, `Jobs__LeaseRenewalInterval`, `Jobs__BaseRetryDelay`, `Jobs__MaxRetryDelay` | worker | | `4`, `00:00:01`, `00:05:00`, `00:00:30`, `00:00:30`, `01:00:00` (job queue tuning; defaults suit production) |
-| `Retention__AuditUserAgentDays`, `Retention__AuditContentDays`, `Retention__DeletedEventDays`, `Retention__InviteDays`, `Retention__FailedJobDays` | worker | | `90`, `90`, `90`, `30`, `14` — days until the daily cleanup removes the data (data-model.md §11); `0` = keep. Compose: `RETENTION_AUDIT_USER_AGENT_DAYS`, … |
+| `Retention__AuditUserAgentDays`, `Retention__AuditContentDays`, `Retention__DeletedEventDays`, `Retention__InviteDays`, `Retention__FailedJobDays`, `Retention__ErasureDays` | worker | | `90`, `90`, `90`, `30`, `14`, `210` — days until the daily cleanup removes the data (data-model.md §11); `0` = keep. Compose: `RETENTION_AUDIT_USER_AGENT_DAYS`, … |
 | `Billing__Provider` | api, worker | | `stripe` (SaaS; until billing lands every account is on plan Free) / `none` (self-host, default: plan `selfhost`) |
 | `Billing__Stripe__SecretKey`, `__WebhookSecret`, `__Prices__ProMonthly` … | api, worker | if stripe | |
 | `Llm__Provider` | worker, api (dry run) | | `anthropic` / `openai_compatible` / `none` (default) |
@@ -133,6 +133,7 @@ Health responses contain no secrets: only the overall status and each check's na
 - Additionally WAL archiving / PITR (e.g. via `pgBackRest` sidecar) once paying customers exist (target RPO 15 min, RTO 2 h).
 - **Restore drill before public beta (M4)**, then quarterly: restore latest backup into staging, run smoke e2e suite; documented in `docs/deployment/runbook.md` (minimal version in M4, full runbook M8).
 - GDPR: deleted accounts disappear from backups by rotation (≤ 6 months); documented in privacy policy.
+- After a restore, deletions made since the backup are repeated from the table `erasures` by `migrate` (data-model.md §11). `Retention__ErasureDays` must be longer than the oldest backup is kept (6 months → 210).
 
 ## 9. Operations
 

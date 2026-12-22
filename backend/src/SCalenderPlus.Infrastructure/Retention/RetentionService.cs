@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using SCalenderPlus.Application.Accounts;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Jobs;
 using SCalenderPlus.Infrastructure.Persistence;
@@ -10,7 +11,7 @@ using SCalenderPlus.Infrastructure.Persistence;
 namespace SCalenderPlus.Infrastructure.Retention;
 
 /// <summary>What one run removed or reduced (rows).</summary>
-public sealed record RetentionResult(int AuditAddresses, int AuditUserAgents, int AuditContents, int DeletedEvents, int Invites, int FailedJobs);
+public sealed record RetentionResult(int AuditAddresses, int AuditUserAgents, int AuditContents, int DeletedEvents, int Invites, int FailedJobs, int Erasures);
 
 /// <summary>
 /// Removes data whose period in <see cref="RetentionOptions"/> is over (docs/architecture/data-model.md §11). Every
@@ -31,8 +32,9 @@ public sealed partial class RetentionService(AppDbContext db, IOptions<Retention
                 + await RunAsync(periods.AuditContentDays, ClearAuditInviteAddresses, cancellationToken).ConfigureAwait(false),
             await RunAsync(periods.DeletedEventDays, DeleteEvents, cancellationToken).ConfigureAwait(false),
             await RunAsync(periods.InviteDays, DeleteInvites, cancellationToken).ConfigureAwait(false),
-            await RunAsync(periods.FailedJobDays, DeleteFailedJobs, cancellationToken).ConfigureAwait(false));
-        LogDone(logger, result.AuditAddresses, result.AuditUserAgents, result.AuditContents, result.DeletedEvents, result.Invites, result.FailedJobs);
+            await RunAsync(periods.FailedJobDays, DeleteFailedJobs, cancellationToken).ConfigureAwait(false),
+            await RunAsync(periods.ErasureDays, DeleteErasures, cancellationToken).ConfigureAwait(false));
+        LogDone(logger, result.AuditAddresses, result.AuditUserAgents, result.AuditContents, result.DeletedEvents, result.Invites, result.FailedJobs, result.Erasures);
         return result;
     }
 
@@ -69,8 +71,16 @@ public sealed partial class RetentionService(AppDbContext db, IOptions<Retention
         """;
 
     /// <summary>Exceptions and overrides go with the event (cascade); its <c>calendar_changes</c> rows stay for sync clients.</summary>
-    private static FormattableString DeleteEvents(Instant before) =>
-        $"DELETE FROM events WHERE id IN (SELECT id FROM events WHERE deleted_at < {before} LIMIT {BatchSize})";
+    private FormattableString DeleteEvents(Instant before) =>
+        $"""
+        WITH gone AS (
+            DELETE FROM events WHERE id IN (SELECT id FROM events WHERE deleted_at < {before} LIMIT {BatchSize}) RETURNING id)
+        INSERT INTO erasures (kind, subject_id, erased_at) SELECT {ErasureKinds.Event}, id, {clock.GetCurrentInstant()} FROM gone
+        ON CONFLICT (kind, subject_id) DO UPDATE SET erased_at = excluded.erased_at
+        """;
+
+    private static FormattableString DeleteErasures(Instant before) =>
+        $"DELETE FROM erasures WHERE (kind, subject_id) IN (SELECT kind, subject_id FROM erasures WHERE erased_at < {before} LIMIT {BatchSize})";
 
     /// <summary>Used-up invites have no date of their own: they go by their expiry (at most 30 days after creation).</summary>
     private static FormattableString DeleteInvites(Instant before) =>
@@ -98,8 +108,8 @@ public sealed partial class RetentionService(AppDbContext db, IOptions<Retention
 
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "Retention: {AuditAddresses} audit addresses, {AuditUserAgents} user agents and {AuditContents} audit contents cleared; {DeletedEvents} events, {Invites} invites and {FailedJobs} failed jobs deleted")]
-    private static partial void LogDone(ILogger logger, int auditAddresses, int auditUserAgents, int auditContents, int deletedEvents, int invites, int failedJobs);
+        Message = "Retention: {AuditAddresses} audit addresses, {AuditUserAgents} user agents and {AuditContents} audit contents cleared; {DeletedEvents} events, {Invites} invites, {FailedJobs} failed jobs and {Erasures} erasure records deleted")]
+    private static partial void LogDone(ILogger logger, int auditAddresses, int auditUserAgents, int auditContents, int deletedEvents, int invites, int failedJobs, int erasures);
 }
 
 /// <summary>The daily run (<see cref="RecurringJob"/>); without payload.</summary>

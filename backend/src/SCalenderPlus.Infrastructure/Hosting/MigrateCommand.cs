@@ -2,13 +2,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SCalenderPlus.Infrastructure.Erasures;
 using SCalenderPlus.Infrastructure.Persistence;
 
 namespace SCalenderPlus.Infrastructure.Hosting;
 
 /// <summary>
 /// <c>migrate</c>: one-shot command (the compose <c>migrate</c> service) that applies EF Core migrations under
-/// an advisory lock and exits 0 on success (also when already up to date), 1 on failure.
+/// an advisory lock and exits 0 on success (also when already up to date), 1 on failure. After a restored backup it also
+/// repeats recorded deletions (<see cref="ReapplyErasuresCommand"/>), before api and worker start.
 /// </summary>
 public static partial class MigrateCommand
 {
@@ -38,7 +40,9 @@ public static partial class MigrateCommand
 
             await using var scope = host.Services.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<DatabaseMigrator>().MigrateAsync(shutdown.Token).ConfigureAwait(false);
-            return HostRunner.Success;
+            return await ErasureReplay.IsNeededAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), shutdown.Token).ConfigureAwait(false)
+                ? await ReapplyErasuresCommand.RunAsync(args, shutdown.Token).ConfigureAwait(false)
+                : HostRunner.Success;
         }
         catch (Exception ex) when (HostRunner.IsConfigurationError(ex))
         {

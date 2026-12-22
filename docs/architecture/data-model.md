@@ -277,7 +277,14 @@ The worker's daily job `retention.trim` (02:30 UTC, `Infrastructure/Retention/Re
 | `events` with `deleted_at` | deleted with exceptions and overrides (cascade); their `calendar_changes` rows stay | `DeletedEventDays` (90) |
 | `group_invites` | deleted after `revoked_at` or `expires_at` | `InviteDays` (30) |
 | `jobs` with `dead_at` (e.g. undeliverable email) | deleted with payload | `FailedJobDays` (14) |
+| `erasures` | deleted; must be longer than the oldest backup | `ErasureDays` (210, for 6 months of backups) |
 
 **IP addresses** of users' actions are not stored, neither in the database nor in the logs; rate limiting keeps them in memory only. A feature that needs them for a purpose of its own (e.g. against spam from anonymous visitors) stores them with its own data and its own period.
 
 Events are never deleted because of their age. Each statement handles 1,000 rows and commits on its own, so an interrupted run continues with the next one. A new table with personal data needs a rule here or a reason why it has none; a new kind of `event.*` or `user.*` audit entry is cleared by default.
+
+### `erasures` (repeating deletions after a restore)
+
+`kind (account|group|calendar|event), subject_id uuid, erased_at` — PK `(kind, subject_id)`, index `(erased_at)`. Ids only, no names or addresses. Written in the transaction of every final deletion: accounts by the purge, groups and calendars when they are deleted, events by `retention.trim` (an event deleted by its user is only marked until then). Events that go with their calendar get no row of their own.
+
+A restored backup can bring deleted subjects back. The restore copies the newer `erasures` rows into the restored database; `migrate`, which runs before api and worker start, then repeats those deletions with the code of the original deletion (`ErasureReplay`; no second goodbye email). The same step alone: api command `reapply-erasures` (repeatable, logs counts only, exit code 1 on failure). A failure fails the deployment.

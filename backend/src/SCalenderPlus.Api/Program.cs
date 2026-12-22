@@ -28,6 +28,8 @@ public sealed class Program
                 return await HealthcheckCommand.RunAsync(healthcheckArgs, DefaultHttpPort).ConfigureAwait(false);
             case [MigrateCommand.Name, .. var migrateArgs]:
                 return await MigrateCommand.RunAsync(migrateArgs).ConfigureAwait(false);
+            case [ReapplyErasuresCommand.Name, .. var erasureArgs]:
+                return await ReapplyErasuresCommand.RunAsync(erasureArgs).ConfigureAwait(false);
         }
 
         var builder = WebApplication.CreateBuilder(args);

@@ -4,6 +4,7 @@ using SCalenderPlus.Application.Auditing;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Common;
 using SCalenderPlus.Application.Entitlements;
+using SCalenderPlus.Application.Erasures;
 using SCalenderPlus.Application.Persistence;
 using SCalenderPlus.Application.Users;
 using SCalenderPlus.Core.Groups;
@@ -30,6 +31,7 @@ public sealed class GroupService(
     IEntitlementService entitlements,
     IEnumerable<IGroupMembershipObserver> observers,
     CalendarGroupLifecycle calendars,
+    IErasureLog erasures,
     IClock clock)
 {
     public async Task<GroupView> CreateAsync(Guid actorId, string name, string? description, CancellationToken cancellationToken = default)
@@ -156,7 +158,23 @@ public sealed class GroupService(
             group.OwnerUserId);
         db.GroupMembers.RemoveRange(members);
         db.Groups.Remove(group);
+        await erasures.RecordAsync(ErasureKinds.Group, group.Id, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Deletes a group that was deleted before and came back with a restored backup. False when it does not exist.</summary>
+    public Task<bool> EraseAsync(Guid groupId, CancellationToken cancellationToken = default) =>
+        db.InTransactionAsync(async ct =>
+        {
+            var group = await db.Groups.SingleOrDefaultAsync(g => g.Id == groupId, ct).ConfigureAwait(false);
+            if (group is null)
+            {
+                return false;
+            }
+
+            await RemoveAsync(group, ct).ConfigureAwait(false);
+            await SaveAsync(ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
 
     private async Task<(Group Group, GroupRole Role)> LoadForAsync(Guid actorId, Guid groupId, GroupAction action, Action<GroupView>? precondition, CancellationToken cancellationToken)
     {
