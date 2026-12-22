@@ -4,7 +4,7 @@
 #   docker build -f deploy/docker/backup.Dockerfile -t scalenderplus-backup .
 # `from` in lower case on purpose: see worker.Dockerfile (checked by deploy/coolify/test-build.sh).
 
-from postgres:17-alpine as runtime
+from postgres:19-alpine as runtime
 ARG VERSION=0.0.0-dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="scalenderplus-backup" \
