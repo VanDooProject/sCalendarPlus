@@ -10,6 +10,7 @@ using SCalenderPlus.Application.Events;
 using SCalenderPlus.Application.Feeds;
 using SCalenderPlus.Application.Groups;
 using SCalenderPlus.Application.Persistence;
+using SCalenderPlus.Application.Subscriptions;
 using SCalenderPlus.Core.Calendars;
 using SCalenderPlus.Core.Feeds;
 using SCalenderPlus.Core.Groups;
@@ -159,6 +160,11 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         {
             await SeedShareLinkAsync(name, "lions");
         }
+
+        foreach (var name in new[] { "lions", "lions-removed-by-admin", "lions-removed-by-owner" })
+        {
+            await SeedIcsSubscriptionAsync(name, "lions");
+        }
     }
 
     /// <summary>An aggregate feed link of <paramref name="actor"/>: resources <c>feed-token:{name}</c> and <c>feed-secret:{name}</c>.</summary>
@@ -181,6 +187,15 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
         Set("share-secret:" + name, issued.Secret);
     }
 
+
+    /// <summary>A subscription of the calendar, added by the group admin: resource <c>ics-subscription:{name}</c>.</summary>
+    private async Task SeedIcsSubscriptionAsync(string name, string calendar)
+    {
+        await using var scope = Api.Services.CreateAsyncScope();
+        var view = await scope.ServiceProvider.GetRequiredService<IcsSubscriptionService>()
+            .CreateAsync(Guid.Parse(Get("user:" + Actors.GroupAdmin.Name)), Guid.Parse(Get("calendar:" + calendar)), $"https://example.test/{name}.ics", name, null);
+        Set("ics-subscription:" + name, view.Subscription.Id.ToString());
+    }
 
     /// <summary>A timed event (a series with <paramref name="recurrence"/>) created by <paramref name="actor"/> through the use case; resource <c>event:{name}</c>.</summary>
     private async Task SeedEventAsync(string name, string calendar, string actor, EventRecurrenceInput? recurrence = null)
