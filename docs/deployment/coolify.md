@@ -139,13 +139,15 @@ Health responses contain no secrets: only the overall status and each check's na
 
 ## 10. Self-hosting outside Coolify
 
+Self-hosting by others needs a paid license, which is planned but not offered yet (see [plans.md](../product/plans.md#self-host-stance)).
+
 `deploy/docker-compose.yml` + a bundled `postgres` service profile (`--profile with-db`) and `deploy/.env.example` (copy to `deploy/.env`) let anyone run `docker compose -f deploy/docker-compose.yml --profile with-db up -d` behind any reverse proxy (forward to `127.0.0.1:8080`). Billing defaults to `none`, LLM to `none`.
 
 ## 11. Staging on Coolify (step by step)
 
 Written against Coolify **v4.3.23** (single server with Traefik v3.6 and Docker Compose v5; resources from GitHub through a Coolify GitHub App). Pipeline: a push to `main` → `ci` green → [`images.yml`](../../.github/workflows/images.yml) publishes `ghcr.io/vandooproject/scalenderplus-{api,worker,web}:main-<sha>` and `:main` (multi-arch) → job `deploy-staging` runs [`.github/scripts/coolify-deploy.sh`](../../.github/scripts/coolify-deploy.sh): pin `IMAGE_TAG=main-<sha>` on the Coolify resource (API, needs a token with `write`), trigger the deploy webhook (`POST /api/v1/deploy?uuid=…`), follow the Coolify deployment until `finished` (needs `read`), then poll `https://<STAGING_URL>/health/ready` until it returns 200. Missing secrets/variables skip the corresponding part with a notice instead of failing.
 
-1. **Images reachable.** After the first `images.yml` run, make the GHCR packages `scalenderplus-api`, `scalenderplus-worker` and `scalenderplus-web` public (GitHub → Packages → package settings → *Change visibility*). Private alternative: on the Coolify server run `docker login ghcr.io` with a token that has `read:packages`.
+1. **Images reachable.** After the first `images.yml` run, check that the GHCR packages `scalenderplus-api`, `scalenderplus-worker` and `scalenderplus-web` are private (GitHub → Packages → package settings; the software is proprietary, see [`LICENSE`](../../LICENSE)) and run `docker login ghcr.io` on the Coolify server with a token that has `read:packages`.
 2. **Project and environment.** Coolify → *Projects* → *+ Add* `scalenderplus`; it gets the environment `production`; add an environment `staging` (production is configured the same way in M4).
 3. **Database.** In `staging`: *+ New* → *Databases* → **PostgreSQL** (image `postgres:17-alpine`, same major as CI and the bundled database). Set user `scal`, database `scal` and a generated password; leave *Make it publicly available* off; *Start*. The *Postgres URL (internal)* has the form `postgres://scal:<password>@<database-uuid>:5432/scal`. Npgsql does not accept URLs, so translate it into a connection string for step 6: `Host=<database-uuid>;Port=5432;Database=scal;Username=scal;Password=<password>;Maximum Pool Size=50`.
 4. **Backups.** Coolify → *S3 Storages* → add an S3-compatible bucket at a different provider/region (see §8), *Validate connection*. Database → *Backups* → *+ Add* scheduled backup: frequency `0 */6 * * *` for production (staging: daily, e.g. `0 3 * * *`), enable *Save to S3*, set retention (production: §8; staging: 7 days). Run *Backup now* once and test a restore (§8 restore drill).
