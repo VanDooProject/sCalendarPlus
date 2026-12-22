@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Copy, ExternalLink, KeyRound } from '@lucide/vue'
-import { UiAlert, UiButton, UiField, UiInput } from '@scalenderplus/ui'
+import { UiAlert, UiButton, UiField, UiInput } from '@scalendarplus/ui'
 import QrCode from '@/components/QrCode.vue'
 import TextLink from '@/components/TextLink.vue'
 import type { FeedAddress } from '@/composables/feeds'

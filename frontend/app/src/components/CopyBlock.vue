@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { Copy } from '@lucide/vue'
-import { UiButton, useToast } from '@scalenderplus/ui'
+import { UiButton, useToast } from '@scalendarplus/ui'
 
 /** A text to copy: a link, a value or code. */
 const props = defineProps<{

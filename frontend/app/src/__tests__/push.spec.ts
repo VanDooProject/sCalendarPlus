@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { http, mockNotifications, resetMockNotifications } from '@scalenderplus/api-client/mocks'
+import { http, mockNotifications, resetMockNotifications } from '@scalendarplus/api-client/mocks'
 import { byTestId, click, mountApp, queryTestId, resetDom, settle } from './app'
 import { useMockApi } from './msw'
 

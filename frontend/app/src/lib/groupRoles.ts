@@ -1,4 +1,4 @@
-import type { GroupRole } from '@scalenderplus/api-client'
+import type { GroupRole } from '@scalendarplus/api-client'
 
 /**
  * Group role rules of permissions.md §6.1 (`Core/Groups/MembershipPolicy` on the server), used only

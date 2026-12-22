@@ -40,20 +40,20 @@
 ```text
 /
 ├── backend/
-│   ├── SCalenderPlus.slnx             # XML solution format (.NET 10 default)
+│   ├── SCalendarPlus.slnx             # XML solution format (.NET 10 default)
 │   ├── Directory.Build.props          # nullable, warnings-as-errors, analyzers, LangVersion, lock files
 │   ├── Directory.Packages.props       # central package versions
 │   ├── src/
-│   │   ├── SCalenderPlus.Core/         # domain model + permission engine + recurrence + entitlement rules (no EF, no ASP.NET)
-│   │   ├── SCalenderPlus.Application/  # use cases (commands/queries), validation, ports (interfaces)
-│   │   ├── SCalenderPlus.Infrastructure/ # EF Core DbContext + migrations, Ical.Net, LLM, email, Stripe, fetcher
-│   │   ├── SCalenderPlus.Api/          # ASP.NET Core host: endpoints, auth, OpenAPI, iCal/CalDAV handlers
-│   │   └── SCalenderPlus.Worker/       # Generic host: job runner, schedulers
+│   │   ├── SCalendarPlus.Core/         # domain model + permission engine + recurrence + entitlement rules (no EF, no ASP.NET)
+│   │   ├── SCalendarPlus.Application/  # use cases (commands/queries), validation, ports (interfaces)
+│   │   ├── SCalendarPlus.Infrastructure/ # EF Core DbContext + migrations, Ical.Net, LLM, email, Stripe, fetcher
+│   │   ├── SCalendarPlus.Api/          # ASP.NET Core host: endpoints, auth, OpenAPI, iCal/CalDAV handlers
+│   │   └── SCalendarPlus.Worker/       # Generic host: job runner, schedulers
 │   └── tests/
-│       ├── SCalenderPlus.Core.Tests/           # pure unit + property tests
-│       ├── SCalenderPlus.Application.Tests/    # use cases with fakes
-│       ├── SCalenderPlus.IntegrationTests/     # API + Postgres (Testcontainers), iCal golden files
-│       └── SCalenderPlus.ArchitectureTests/    # NetArchTest layering rules (references every src project)
+│       ├── SCalendarPlus.Core.Tests/           # pure unit + property tests
+│       ├── SCalendarPlus.Application.Tests/    # use cases with fakes
+│       ├── SCalendarPlus.IntegrationTests/     # API + Postgres (Testcontainers), iCal golden files
+│       └── SCalendarPlus.ArchitectureTests/    # NetArchTest layering rules (references every src project)
 ├── frontend/
 │   ├── package.json                   # pnpm workspace root
 │   ├── packages/
@@ -80,7 +80,7 @@
 - `Application` depends on `Core`. Use cases are plain classes (`CreateEventHandler`) invoked directly by endpoints — **no MediatR** (indirection without benefit; MediatR is also commercially licensed now). Application **may use `AppDbContext` directly** via an `IAppDbContext` interface — no generic repository layer over EF.
 - `Infrastructure` implements ports (`ILlmExtractor`, `IEmailSender`, `IBillingProvider`, `IWebFetcher`, `IClock`).
 - `Api` and `Worker` are composition roots only.
-- Architecture rules enforced by NetArchTest-based tests in `SCalenderPlus.ArchitectureTests` (a separate project because it must reference every layer, including the hosts). "Composition root only" means: nothing references Api/Worker, Api and Worker do not reference each other, and neither touches EF Core or Npgsql directly (data access goes through Application/Infrastructure).
+- Architecture rules enforced by NetArchTest-based tests in `SCalendarPlus.ArchitectureTests` (a separate project because it must reference every layer, including the hosts). "Composition root only" means: nothing references Api/Worker, Api and Worker do not reference each other, and neither touches EF Core or Npgsql directly (data access goes through Application/Infrastructure).
 
 ## 3. Backend key libraries
 
@@ -155,7 +155,7 @@
 - **Pages and locales** ([`src/lib/routes.ts`](../../frontend/landing/src/lib/routes.ts)): home (hero about per-event permissions with a "seen as …" demo, features, pricing, FAQ), `legal/{imprint,privacy,terms,dpa}` and `bot`; English at the root (`/`, `/bot`), German under `/de` (`/de`, `/de/bot`); every page links its translations (`hreflang`, `x-default` = English) and has a canonical URL, description and Open Graph tags with a per-locale OG image (1200×630, committed PNGs rendered by `scripts/render-assets.mjs`, no product name in them). `robots.txt` and `sitemap.xml` (with alternates) are generated at build time; a prerendered `404.html` (noindex) is served for unknown paths.
 - **Messages**: plain JSON per locale (`src/locales`), looked up by a tiny helper (`src/lib/messages.ts`; no vue-i18n, nothing switches locale at runtime); a missing key fails the prerender.
 - **Editions**: like the app ([editions.md §2](../product/editions.md#2-build-time-edition-separation)): `VITE_EDITION`, `src/editions/<edition>` behind the `@edition` alias, a locale overlay per edition, the edition's favicon, OG images and hue, plan overrides and whether it markets the importer. The leak check runs on the landing build too.
-- **Pricing**: generated from [`@scalenderplus/plans`](../../frontend/packages/plans/plans.json) (plans.md), with the edition's overrides; no number is written in a page.
+- **Pricing**: generated from [`@scalendarplus/plans`](../../frontend/packages/plans/plans.json) (plans.md), with the edition's overrides; no number is written in a page.
 - **Design**: Tailwind v4 with the shared `ui` tokens (`tokens.css`), self-hosted Inter, light/dark from the system preference (`public/theme-init.js`). No inline scripts or styles (strict CSP); `scripts/check-dist.mjs` fails the build otherwise and checks every page's SEO tags.
 - **Site settings are build-time** (`src/lib/siteConfig.ts`: `VITE_SITE_URL`, `VITE_APP_URL`, `VITE_BRAND_NAME`, `VITE_BRAND_HUE`, `VITE_SUPPORT_EMAIL`, `VITE_{IMPRINT,PRIVACY,TERMS,DPA}_URL`, `VITE_BOT_USER_AGENT`): the canonical URLs, sitemap and OG tags need absolute URLs in the static HTML, so a white-label deployment builds its own landing image ([coolify.md §13](../deployment/coolify.md#13-landing-page)).
 

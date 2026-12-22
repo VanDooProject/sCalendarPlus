@@ -10,7 +10,7 @@ import {
   UiField,
   UiSelect,
   UiSpinner,
-} from '@scalenderplus/ui'
+} from '@scalendarplus/ui'
 import { useBrand } from '@/config'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'

@@ -3,7 +3,7 @@ import {
   mockCalendar,
   mockFrozenCalendar,
   mockReadOnlyCalendar,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import { byTestId, click, mountApp, queryTestId, resetDom, settle, until } from './app'
 import { useMockApi } from './msw'
 

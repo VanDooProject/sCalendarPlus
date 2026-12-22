@@ -1,4 +1,4 @@
-import type { PlanOverrides } from '@scalenderplus/plans'
+import type { PlanOverrides } from '@scalendarplus/plans'
 import type en from '@/locales/en.json'
 
 /**

@@ -14,7 +14,7 @@ import {
   ComboboxViewport,
 } from 'reka-ui'
 import { Check, ChevronsUpDown, Search } from '@lucide/vue'
-import { useFieldControl } from '@scalenderplus/ui'
+import { useFieldControl } from '@scalendarplus/ui'
 import { availableTimeZones, filterTimeZones, timeZoneOffset } from '@/lib/timeZones'
 
 /** Searchable IANA time zone picker (combobox). */

@@ -13,8 +13,8 @@ import {
   UiInput,
   UiSelect,
   useToast,
-} from '@scalenderplus/ui'
-import type { CalendarResponse } from '@scalenderplus/api-client'
+} from '@scalendarplus/ui'
+import type { CalendarResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import EmptyState from '@/components/EmptyState.vue'
 import FormAlert from '@/components/FormAlert.vue'

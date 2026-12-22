@@ -1,4 +1,4 @@
-import type { components } from '@scalenderplus/api-client'
+import type { components } from '@scalendarplus/api-client'
 import { calendarLevels, type CalendarLevel } from './calendarLevels'
 import { levelLabel, principalLabel } from './eventPermissions'
 import { describeRule } from './recurrenceText'

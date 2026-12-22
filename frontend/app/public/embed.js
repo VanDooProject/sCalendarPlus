@@ -1,5 +1,5 @@
 /*
- * Embeds sCalenderPlus booking pages and calendars in any website (docs/architecture/booking.md, embed.md):
+ * Embeds sCalendarPlus booking pages and calendars in any website (docs/architecture/booking.md, embed.md):
  *
  *   <scal-booking page="my-page" theme="light" lang="de"></scal-booking>
  *   <scal-calendar calendar="secret of a share link" view="agenda"></scal-calendar>

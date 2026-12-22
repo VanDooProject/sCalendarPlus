@@ -1,4 +1,4 @@
-import type { ErrorCode } from '@scalenderplus/api-client'
+import type { ErrorCode } from '@scalendarplus/api-client'
 import type { ComposerTranslation } from 'vue-i18n'
 import { ApiError, NetworkError } from './apiError'
 

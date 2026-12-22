@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Monitor, Smartphone } from '@lucide/vue'
-import { UiButton, UiSpinner } from '@scalenderplus/ui'
+import { UiButton, UiSpinner } from '@scalendarplus/ui'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import { useDeviceName } from '@/composables/device'

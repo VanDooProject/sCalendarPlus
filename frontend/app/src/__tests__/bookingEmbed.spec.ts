@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { mockBookingPage, mockBookings } from '@scalenderplus/api-client/mocks'
+import { mockBookingPage, mockBookings } from '@scalendarplus/api-client/mocks'
 import source from '../../public/embed.js?raw'
 import { byTestId, mountApp, queryTestId, resetDom, settle } from './app'
 import { useMockApi } from './msw'

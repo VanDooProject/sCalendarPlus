@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
-import { UiButton, UiCheckbox, UiDialog, useToast } from '@scalenderplus/ui'
+import { UiButton, UiCheckbox, UiDialog, useToast } from '@scalendarplus/ui'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import { calendarsQueryKey } from '@/composables/calendars'

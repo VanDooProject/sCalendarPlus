@@ -10,10 +10,10 @@ Admins are set on the server, never in the app. The person signs up first and tu
 # Coolify: over SSH or in Servers → <server> → Terminal. <uuid> is the part after /application/ in the address of the
 # application in Coolify (…/application/<uuid>).
 docker exec "$(docker ps --quiet --filter label=com.docker.compose.service=api --filter name=<uuid>)" \
-  dotnet SCalenderPlus.Api.dll admin grant olga@example.com
+  dotnet SCalendarPlus.Api.dll admin grant olga@example.com
 
 # deploy/docker-compose.yml
-docker compose exec api dotnet SCalenderPlus.Api.dll admin grant olga@example.com
+docker compose exec api dotnet SCalendarPlus.Api.dll admin grant olga@example.com
 ```
 
 Coolify's terminal of the `api` container itself doesn't work, because the image has no shell. The console is at `/admin`; reload the page if it was open. `admin revoke` takes the role away at once.

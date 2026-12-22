@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { mockApiTokens, resetMockAuth } from '@scalenderplus/api-client/mocks'
+import { mockApiTokens, resetMockAuth } from '@scalendarplus/api-client/mocks'
 import { byTestId, click, mountApp, queryTestId, resetDom, submit, type, until } from './app'
 import { useMockApi } from './msw'
 

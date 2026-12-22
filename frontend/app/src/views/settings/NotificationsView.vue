@@ -11,8 +11,8 @@ import {
   UiSelect,
   UiSpinner,
   useToast,
-} from '@scalenderplus/ui'
-import type { UpdateNotificationSettingsRequest } from '@scalenderplus/api-client'
+} from '@scalendarplus/ui'
+import type { UpdateNotificationSettingsRequest } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import QrCode from '@/components/QrCode.vue'

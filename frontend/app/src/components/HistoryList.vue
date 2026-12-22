@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { UiButton } from '@scalenderplus/ui'
+import { UiButton } from '@scalendarplus/ui'
 import FormAlert from '@/components/FormAlert.vue'
 import { useHistory, type HistoryResource } from '@/composables/history'
 import { errorMessage } from '@/lib/errorMessages'

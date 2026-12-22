@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UiButton, UiDialog, UiField, UiInput, UiSelect } from '@scalenderplus/ui'
+import { UiButton, UiDialog, UiField, UiInput, UiSelect } from '@scalendarplus/ui'
 import FormAlert from '@/components/FormAlert.vue'
 import FeedAddressReveal from '@/components/feeds/FeedAddressReveal.vue'
 import { useCalendars } from '@/composables/calendars'

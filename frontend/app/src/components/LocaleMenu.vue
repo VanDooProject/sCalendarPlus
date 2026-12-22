@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Languages } from '@lucide/vue'
-import { UiButton, UiMenu, UiMenuRadioGroup } from '@scalenderplus/ui'
+import { UiButton, UiMenu, UiMenuRadioGroup } from '@scalendarplus/ui'
 import { useLocaleSwitch } from '@/composables/locale'
 import { supportedLocales } from '@/i18n'
 

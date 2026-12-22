@@ -1,4 +1,4 @@
-import type { PublicBookingPageResponse } from '@scalenderplus/api-client'
+import type { PublicBookingPageResponse } from '@scalendarplus/api-client'
 import { supportedLocales, type Locale } from '@/i18n'
 
 /**

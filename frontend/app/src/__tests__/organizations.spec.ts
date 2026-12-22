@@ -9,7 +9,7 @@ import {
   mockOrganizations,
   mockProblem,
   mockUser,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import { planOwnerOf } from '@/composables/paywall'
 import { leaveTo } from '@/lib/leave'
 import { canRemoveMember, rolesToGive } from '@/lib/organizations'

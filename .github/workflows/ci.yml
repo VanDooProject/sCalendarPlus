@@ -54,9 +54,9 @@ jobs:
               - 'frontend/**'
               - 'backend/openapi/**'
               # plans.json is checked against the backend's plan defaults (frontend/packages/plans).
-              - 'backend/src/SCalenderPlus.Application/Entitlements/EntitlementOptions.cs'
-              - 'backend/src/SCalenderPlus.Core/Entitlements/Plans.cs'
-              - 'backend/tests/SCalenderPlus.Application.Tests/Feeds/Golden/**' # parsed by ical.js
+              - 'backend/src/SCalendarPlus.Application/Entitlements/EntitlementOptions.cs'
+              - 'backend/src/SCalendarPlus.Core/Entitlements/Plans.cs'
+              - 'backend/tests/SCalendarPlus.Application.Tests/Feeds/Golden/**' # parsed by ical.js
               - '.github/workflows/ci.yml'
             openapi:
               - 'backend/openapi/**'
@@ -127,10 +127,10 @@ jobs:
           cache-dependency-path: backend/**/packages.lock.json
       # CI=true (set by GitHub) turns on RestoreLockedMode in Directory.Build.props; --locked-mode makes it explicit.
       - name: Restore
-        run: dotnet restore backend/SCalenderPlus.slnx --locked-mode
+        run: dotnet restore backend/SCalendarPlus.slnx --locked-mode
       # The build also exports the OpenAPI document (docs/architecture/api.md §5).
       - name: Build
-        run: dotnet build backend/SCalenderPlus.slnx --no-restore --configuration Release
+        run: dotnet build backend/SCalendarPlus.slnx --no-restore --configuration Release
       - name: Check OpenAPI document is committed and up to date
         run: |
           if [ -n "$(git status --porcelain -- backend/openapi)" ]; then
@@ -140,7 +140,7 @@ jobs:
             exit 1
           fi
       - name: Verify formatting
-        run: dotnet format backend/SCalenderPlus.slnx --verify-no-changes --no-restore
+        run: dotnet format backend/SCalendarPlus.slnx --verify-no-changes --no-restore
       # All test projects except the integration tests, which run in backend-integration.
       - name: Test
         run: |
@@ -171,9 +171,9 @@ jobs:
           cache: true
           cache-dependency-path: backend/**/packages.lock.json
       - name: Restore
-        run: dotnet restore backend/SCalenderPlus.slnx --locked-mode
+        run: dotnet restore backend/SCalendarPlus.slnx --locked-mode
       - name: Build
-        run: dotnet build backend/tests/SCalenderPlus.IntegrationTests --no-restore --configuration Release
+        run: dotnet build backend/tests/SCalendarPlus.IntegrationTests --no-restore --configuration Release
       - name: Test
         run: backend/scripts/integration-tests.sh ${{ matrix.part }} --no-build --configuration Release
 
@@ -199,10 +199,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Check typed API client is up to date with the OpenAPI document
         run: |
-          pnpm --filter @scalenderplus/api-client generate
+          pnpm --filter @scalendarplus/api-client generate
           if [ -n "$(git status --porcelain -- packages/api-client)" ]; then
             git --no-pager diff -- packages/api-client
-            echo "::error file=frontend/packages/api-client/src/schema.d.ts::API client is stale: run 'pnpm -C frontend --filter @scalenderplus/api-client generate' and commit the result"
+            echo "::error file=frontend/packages/api-client/src/schema.d.ts::API client is stale: run 'pnpm -C frontend --filter @scalendarplus/api-client generate' and commit the result"
             exit 1
           fi
       - run: pnpm lint

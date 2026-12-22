@@ -8,7 +8,7 @@ import {
   mockSpammer,
   mockSuspendedUser,
   resetMockAuth,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import { byTestId, click, mountApp, queryTestId, resetDom, submit, type, until } from './app'
 import { useMockApi } from './msw'
 

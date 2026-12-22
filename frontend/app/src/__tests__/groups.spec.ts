@@ -4,7 +4,7 @@ import {
   mockGroups,
   mockMemberGroup,
   mockMembers,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import {
   byTestId,
   click,

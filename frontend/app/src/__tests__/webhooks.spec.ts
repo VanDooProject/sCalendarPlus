@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { mockWebhooks, resetMockAuth } from '@scalenderplus/api-client/mocks'
+import { mockWebhooks, resetMockAuth } from '@scalendarplus/api-client/mocks'
 import {
   byTestId,
   click,

@@ -9,7 +9,7 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 ## M0 — Scaffolding and CI
 
 - [ ] **chore: initialize monorepo layout** — Create `backend/`, `frontend/`, `e2e/`, `deploy/`, `.editorconfig`, `.gitignore`, `LICENSE` (per open question 2), root README linking docs, PR template, `CODEOWNERS` (permission engine path). *AC:* layout matches architecture/overview.md §2.
-- [ ] **build(api): create .NET 10 solution and projects** — `SCalenderPlus.{Core,Application,Infrastructure,Api,Worker}` + test projects, `Directory.Build.props` (nullable, warnings as errors), central package management, typed options with `ValidateOnStart`. *AC:* `dotnet build` and `dotnet test` pass with one sample test each; missing required option → process exits non-zero.
+- [ ] **build(api): create .NET 10 solution and projects** — `SCalendarPlus.{Core,Application,Infrastructure,Api,Worker}` + test projects, `Directory.Build.props` (nullable, warnings as errors), central package management, typed options with `ValidateOnStart`. *AC:* `dotnet build` and `dotnet test` pass with one sample test each; missing required option → process exits non-zero.
 - [ ] **test(core): add architecture rule tests** — NetArchTest rules: Core has no EF/ASP.NET refs; Api/Worker are only composition roots. *AC:* violating reference fails tests.
 - [ ] **build(web): scaffold Vue 3 + Vite + TS app with pnpm workspace** — `frontend/app`, `packages/api-client`, `packages/ui`; Tailwind v4, ESLint flat config, Prettier, Vitest; runtime `/config.json` loading. *AC:* `pnpm lint typecheck test build` pass.
 - [ ] **ci: GitHub Actions CI pipeline (backend + frontend)** — Jobs per workflow.md §5 for what exists so far, path filters, `ci-ok` aggregator; later items extend it. *AC:* PR shows single required check; caches effective (second run faster).
@@ -200,7 +200,7 @@ State and gaps: [llm-import.md §9](architecture/llm-import.md#9-not-implemented
 
 ## Open questions for the owner
 
-1. **Name**: decided 2026-12-22: sCalendarPlus (corrected from "sCalenderPlus"). Namespaces, project folders and image names still have the old spelling and follow separately. Stored and protocol identifiers keep it: the Data Protection application name, the UID domain `@scalenderplus`, `PRODID`, `X-SCALENDERPLUS-*`, the CalDAV sync token prefix `urn:scalenderplus:sync:`, the problem `type` URIs, the Telegram webhook secret label and the compose project name (it names the database volume).
+1. **Name**: decided 2026-12-22: sCalendarPlus (corrected from "sCalenderPlus"). Image names still have the old spelling and follow separately. Stored and protocol identifiers keep it: the Data Protection application name and two purposes (webhook secrets, external login confirmation), the UID domain `@scalenderplus`, `PRODID`, `X-SCALENDERPLUS-*`, the CalDAV sync token prefix `urn:scalenderplus:sync:`, the problem `type` URIs, the Telegram webhook secret label and the compose project name (it names the database volume).
 2. **License / self-host**: decided 2026-12-22: proprietary, all rights reserved (`LICENSE`); self-hosting later with a paid license. Still open: its price and terms.
 3. **Pricing**: decided 2026-12-22 for the landing page: Pro €12/month, Team €8/seat/month. Still open: a non-profit discount.
 4. **Free override limit**: 10 active events with overrides — generous enough to hook, strict enough to convert? A family using "private" entries may hit it within weeks (Fiona persona). Validate in beta.

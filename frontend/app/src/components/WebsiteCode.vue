@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ExternalLink } from '@lucide/vue'
-import { UiField, UiNativeSelect } from '@scalenderplus/ui'
+import { UiField, UiNativeSelect } from '@scalendarplus/ui'
 import CopyBlock from '@/components/CopyBlock.vue'
 
 /** Steps and code to put a booking page or a calendar into the owner's website, per website builder. */

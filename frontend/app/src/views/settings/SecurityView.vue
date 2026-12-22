@@ -11,8 +11,8 @@ import {
   UiSpinner,
   UiInput,
   useToast,
-} from '@scalenderplus/ui'
-import type { TwoFactorStatus } from '@scalenderplus/api-client'
+} from '@scalendarplus/ui'
+import type { TwoFactorStatus } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import PasswordInput from '@/components/PasswordInput.vue'

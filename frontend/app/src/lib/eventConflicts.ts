@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill'
-import type { CalendarResponse, EventResponse } from '@scalenderplus/api-client'
+import type { CalendarResponse, EventResponse } from '@scalendarplus/api-client'
 import { endBeforeStart, type EventFormValues } from './eventForm'
 
 /** The time of the form as instants, or null while it is incomplete or its end is not after its start. */

@@ -2,8 +2,8 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Upload } from '@lucide/vue'
-import { UiButton } from '@scalenderplus/ui'
-import type { CalendarResponse } from '@scalenderplus/api-client'
+import { UiButton } from '@scalendarplus/ui'
+import type { CalendarResponse } from '@scalendarplus/api-client'
 import SettingsCard from '@/components/SettingsCard.vue'
 import IcsImportDialog from './IcsImportDialog.vue'
 

@@ -22,7 +22,7 @@ import {
   UiMenuItem,
   UiMenuSeparator,
   UiNativeSelect,
-} from '@scalenderplus/ui'
+} from '@scalendarplus/ui'
 import type { Locale } from '@/i18n'
 import {
   canTakeFiles,

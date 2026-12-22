@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import type { EventResponse } from '@scalenderplus/api-client'
-import { mockBusyEvent, mockCalendars, mockEvent } from '@scalenderplus/api-client/mocks'
+import type { EventResponse } from '@scalendarplus/api-client'
+import { mockBusyEvent, mockCalendars, mockEvent } from '@scalendarplus/api-client/mocks'
 import { matchesCategories } from '@/lib/calendarView'
 import {
   categoriesChanged,

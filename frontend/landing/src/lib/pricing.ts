@@ -1,4 +1,4 @@
-import type { LimitKey, Plan, PlanCatalogue, PlanLimits } from '@scalenderplus/plans'
+import type { LimitKey, Plan, PlanCatalogue, PlanLimits } from '@scalendarplus/plans'
 import type { Locale } from './routes'
 
 /** Rows of the comparison table, in order (labels: `pricing.limits.<key>`). */

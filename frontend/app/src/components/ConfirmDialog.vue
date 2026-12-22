@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UiButton, UiDialog } from '@scalenderplus/ui'
+import { UiButton, UiDialog } from '@scalendarplus/ui'
 import FormAlert from '@/components/FormAlert.vue'
 
 /** Asks before `action` runs; stays open with the message when it fails. */

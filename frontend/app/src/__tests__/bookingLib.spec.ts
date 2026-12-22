@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { mockBookingPage } from '@scalenderplus/api-client/mocks'
-import type { BookingFieldEntry } from '@scalenderplus/api-client'
+import { mockBookingPage } from '@scalendarplus/api-client/mocks'
+import type { BookingFieldEntry } from '@scalendarplus/api-client'
 import { answersBody, apiAnswerErrors, emptyAnswers, validateAnswers } from '@/lib/bookingAnswers'
 import {
   conditionError,
@@ -169,7 +169,7 @@ describe('free times', () => {
     })
     expect(ics).toContain('DTSTART:20261102T080000Z\r\n')
     expect(ics).toContain('SUMMARY:Call\\; with\\, comma\r\n')
-    expect(ics.toLowerCase()).not.toContain('scalender')
+    expect(ics.toLowerCase()).not.toContain('scalendar')
     for (const line of ics.split('\r\n'))
       expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75)
   })

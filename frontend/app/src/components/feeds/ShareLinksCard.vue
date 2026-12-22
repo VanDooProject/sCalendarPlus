@@ -12,7 +12,7 @@ import {
   UiInput,
   UiSelect,
   useToast,
-} from '@scalenderplus/ui'
+} from '@scalendarplus/ui'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'

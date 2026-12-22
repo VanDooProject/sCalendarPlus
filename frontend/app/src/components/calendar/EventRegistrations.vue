@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
-import type { EventResponse } from '@scalenderplus/api-client'
+import type { EventResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import TextLink from '@/components/TextLink.vue'
 import { bookingKeys } from '@/composables/booking'

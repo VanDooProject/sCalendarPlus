@@ -2,7 +2,7 @@
 import { computed, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Eye, Pencil } from '@lucide/vue'
-import { UiButton, UiCheckbox, UiField, UiNativeSelect } from '@scalenderplus/ui'
+import { UiButton, UiCheckbox, UiField, UiNativeSelect } from '@scalendarplus/ui'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import FieldsEditor from '@/components/booking/FieldsEditor.vue'

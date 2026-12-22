@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CloudOff, MapPin } from '@lucide/vue'
-import { UiButton } from '@scalenderplus/ui'
+import { UiButton } from '@scalendarplus/ui'
 import { offlineAgendaDays, type OfflineAgenda, type OfflineEvent } from '@/lib/offlineAgenda'
 import { clockOptions } from '@/lib/timeFormat'
 

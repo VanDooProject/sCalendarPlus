@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, PartyPopper, X } from '@lucide/vue'
-import { UiButton, useToast } from '@scalenderplus/ui'
+import { UiButton, useToast } from '@scalendarplus/ui'
 import TextLink from '@/components/TextLink.vue'
 import CreateCalendarDialog from '@/components/calendar/CreateCalendarDialog.vue'
 import CreateFeedDialog from '@/components/feeds/CreateFeedDialog.vue'

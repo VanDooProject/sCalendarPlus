@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
-import type { NotificationSettingsResponse } from '@scalenderplus/api-client'
+import type { NotificationSettingsResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { call } from '@/lib/apiError'
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mockDataExport } from '@scalenderplus/api-client/mocks'
+import { mockDataExport } from '@scalendarplus/api-client/mocks'
 import { byTestId, click, mountApp, queryTestId, resetDom, until } from './app'
 import { useMockApi } from './msw'
 

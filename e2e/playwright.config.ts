@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 /**
  * Three projects (docs/development/workflow.md §6):
  * - `mocked`: the app on the Vite dev server in mock mode (`pnpm --filter app dev:mock`), MSW answers
- *   API requests with the shared handlers from @scalenderplus/api-client. Started by `webServer`.
+ *   API requests with the shared handlers from @scalendarplus/api-client. Started by `webServer`.
  * - `fullstack`: the docker compose stack (deploy/docker-compose.yml), already running at
  *   E2E_FULLSTACK_BASE_URL (default http://localhost:8080).
  * - `landing`: the prerendered marketing site (`pnpm --filter landing build`, then `vite preview`).

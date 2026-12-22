@@ -12,8 +12,8 @@ import {
   UiInput,
   UiSelect,
   useToast,
-} from '@scalenderplus/ui'
-import type { MemberResponse } from '@scalenderplus/api-client'
+} from '@scalendarplus/ui'
+import type { MemberResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import HistoryList from '@/components/HistoryList.vue'

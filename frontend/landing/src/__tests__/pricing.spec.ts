@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalogue } from '@scalenderplus/plans'
+import { catalogue } from '@scalendarplus/plans'
 import { cell, formatPrice, importerRows, limitRows, visibleRows } from '@/lib/pricing'
 
 describe('pricing table', () => {

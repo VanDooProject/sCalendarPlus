@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onScopeDispose, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UiButton, UiCheckbox, UiField, UiInput } from '@scalenderplus/ui'
+import { UiButton, UiCheckbox, UiField, UiInput } from '@scalendarplus/ui'
 import AdminList from '@/components/admin/AdminList.vue'
 import UserDialog from '@/components/admin/UserDialog.vue'
 import SettingsCard from '@/components/SettingsCard.vue'

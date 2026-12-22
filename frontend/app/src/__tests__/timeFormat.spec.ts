@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { mockAuth, resetMockAuth } from '@scalenderplus/api-client/mocks'
+import { mockAuth, resetMockAuth } from '@scalendarplus/api-client/mocks'
 import { clockOptions, formatWallTime, parseWallTime } from '@/lib/timeFormat'
 import { byTestId, click, mountApp, resetDom, settle, submit, until } from './app'
 import { useMockApi } from './msw'

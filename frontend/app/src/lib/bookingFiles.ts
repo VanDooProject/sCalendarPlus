@@ -1,5 +1,5 @@
 import type { InjectionKey } from 'vue'
-import type { BookingFileLimitsResponse } from '@scalenderplus/api-client'
+import type { BookingFileLimitsResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { call } from './apiError'
 import type { UploadedFile } from './bookingAnswers'

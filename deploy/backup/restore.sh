@@ -84,7 +84,7 @@ load_erasures() { # <file> <database>
 if [ -n "$only_erasures" ]; then
   has_erasures "$DB_NAME" || fail "$DB_NAME has no table erasures: deploy the current release first"
   load_erasures "$only_erasures" "$DB_NAME"
-  echo "Loaded $(wc -l < "$only_erasures") deletions. Now run: docker exec <api-container> dotnet SCalenderPlus.Api.dll reapply-erasures"
+  echo "Loaded $(wc -l < "$only_erasures") deletions. Now run: docker exec <api-container> dotnet SCalendarPlus.Api.dll reapply-erasures"
   exit 0
 fi
 

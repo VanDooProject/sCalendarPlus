@@ -1,4 +1,4 @@
-import type { BookingFieldEntry } from '@scalenderplus/api-client'
+import type { BookingFieldEntry } from '@scalendarplus/api-client'
 
 /**
  * The guest's side of a booking form: values of the controls, checks before sending and the errors of

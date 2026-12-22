@@ -1,5 +1,5 @@
 import { inject, provide, type ComputedRef, type InjectionKey } from 'vue'
-import type { GroupResponse, GroupRole } from '@scalenderplus/api-client'
+import type { GroupResponse, GroupRole } from '@scalendarplus/api-client'
 import { asRole } from '@/lib/groupRoles'
 
 /** The group of the `/groups/:groupId` pages, provided by their layout (`GroupView`). */

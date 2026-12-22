@@ -58,7 +58,7 @@ All errors are `application/problem+json`:
 
 Implementation:
 
-- **Catalogue**: `SCalenderPlus.Application.Errors.ErrorCodes` holds every code (constants); `SCalenderPlus.Api.Problems.ProblemCatalogue` gives each exactly one status and title (a test enforces the 1:1 mapping). A new code is added to both, never renamed or reused.
+- **Catalogue**: `SCalendarPlus.Application.Errors.ErrorCodes` holds every code (constants); `SCalendarPlus.Api.Problems.ProblemCatalogue` gives each exactly one status and title (a test enforces the 1:1 mapping). A new code is added to both, never renamed or reused.
 - **Producing errors**: use cases throw `AppException(code, detail, extensions)`; handlers may return `ApiProblems.Create(code, detail, extensions)`. Both yield the status/title from the catalogue and keep extra members (`limit`, `required`, …).
 - **Everything else** goes through `AddProblemDetails` + `UseExceptionHandler` + `UseStatusCodePages` (`Api/Problems/ProblemDetailsSetup.cs`): framework status codes (unknown route, wrong method, binding failures, bare `StatusCode` results) get the default code of their status; validation problems (`HttpValidationProblemDetails`, built-in minimal API validation via `AddValidation`) get `validation_failed`; unhandled exceptions become `internal_error` without exception details. Every problem gets `type` = `https://scalenderplus.app/problems/<code-with-dashes>`, `instance` = request path and `traceId`.
 - Exceptions: the system endpoints `/health/*` keep their own JSON body (also for 503), so probes stay simple.
@@ -540,7 +540,7 @@ Accounts on external CalDAV servers and the calendars linked from them (`Applica
 
 ```text
 backend/openapi/v1.json
-   └─ pnpm -C frontend --filter @scalenderplus/api-client generate
+   └─ pnpm -C frontend --filter @scalendarplus/api-client generate
         ├─ openapi-typescript → src/schema.d.ts (types only, then prettier)
         └─ src/client.ts       → createApiClient(): createClient<paths>() from openapi-fetch (hand-written)
                                   + middleware: X-Requested-With (done); auth refresh (native) later
@@ -550,7 +550,7 @@ backend/openapi/v1.json
 - Usage: `const { data, error } = await api.GET('/api/v1/events', { params: { query: { from, to } } })` — paths, params and responses fully typed; renames break the TS build.
 - Errors: the app wraps calls in `call()` (`frontend/app/src/lib/apiError.ts`), which turns problem responses into `ApiError` (with `code`, field `errors`, `Retry-After`) and missing responses into `NetworkError`; messages come from i18n per `code` (overview.md §4.1).
 - Vue integration: thin composables per resource (`useEvents(range)`, `useUpdateEvent()`) wrapping TanStack Query with query keys and invalidation rules; optimistic updates for drag & drop with rollback on `412`.
-- **MSW mock handlers** live next to the client (`src/mocks/handlers.ts`, export `@scalenderplus/api-client/mocks`) and are typed against the same `paths` via `openapi-msw`, so mocks break when the contract changes. Used by: dev mock mode (`pnpm --filter app dev:mock`, i.e. `vite --mode mock` with the `msw/vite` plugin serving the worker script), Vitest component tests, Playwright mocked e2e.
+- **MSW mock handlers** live next to the client (`src/mocks/handlers.ts`, export `@scalendarplus/api-client/mocks`) and are typed against the same `paths` via `openapi-msw`, so mocks break when the contract changes. Used by: dev mock mode (`pnpm --filter app dev:mock`, i.e. `vite --mode mock` with the `msw/vite` plugin serving the worker script), Vitest component tests, Playwright mocked e2e.
 - The generated schema is regenerated in CI and diff-checked (like `v1.json`).
 - Future native apps generate their clients from the same document (Swift OpenAPI Generator / Kotlin openapi-generator).
 

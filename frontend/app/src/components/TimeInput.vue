@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UiInput } from '@scalenderplus/ui'
+import { UiInput } from '@scalendarplus/ui'
 import { useClock } from '@/composables/timeFormat'
 import { formatWallTime, parseWallTime } from '@/lib/timeFormat'
 

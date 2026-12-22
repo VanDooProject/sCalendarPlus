@@ -1,6 +1,6 @@
 import { computed, shallowRef, type Ref } from 'vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
-import type { EventResponse } from '@scalenderplus/api-client'
+import type { EventResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { call } from '@/lib/apiError'
 

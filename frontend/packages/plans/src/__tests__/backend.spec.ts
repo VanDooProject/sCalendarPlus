@@ -10,14 +10,14 @@ import { catalogue, withOverrides, type LimitKey, type PlanId } from '../index'
  */
 const optionsFile = fileURLToPath(
   new URL(
-    '../../../../../backend/src/SCalenderPlus.Application/Entitlements/EntitlementOptions.cs',
+    '../../../../../backend/src/SCalendarPlus.Application/Entitlements/EntitlementOptions.cs',
     import.meta.url,
   ),
 )
 const source = readFileSync(optionsFile, 'utf8')
 const plansSource = readFileSync(
   fileURLToPath(
-    new URL('../../../../../backend/src/SCalenderPlus.Core/Entitlements/Plans.cs', import.meta.url),
+    new URL('../../../../../backend/src/SCalendarPlus.Core/Entitlements/Plans.cs', import.meta.url),
   ),
   'utf8',
 )

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { UiButton } from '@scalenderplus/ui'
+import { UiButton } from '@scalendarplus/ui'
 import ProviderLogo from '@/components/auth/ProviderLogo.vue'
 import { externalLoginUrl, providerName } from '@/composables/externalLogin'
 

@@ -14,8 +14,8 @@ import {
   ShieldCheck,
   UserRound,
 } from '@lucide/vue'
-import type { EventResponse } from '@scalenderplus/api-client'
-import { UiButton, UiDialog } from '@scalenderplus/ui'
+import type { EventResponse } from '@scalendarplus/api-client'
+import { UiButton, UiDialog } from '@scalendarplus/ui'
 import HistoryList from '@/components/HistoryList.vue'
 import EventAccessExplain from '@/components/calendar/EventAccessExplain.vue'
 import EventAttendees from '@/components/calendar/EventAttendees.vue'

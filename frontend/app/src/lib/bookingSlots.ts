@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill'
-import type { BookingSlotResponse } from '@scalenderplus/api-client'
+import type { BookingSlotResponse } from '@scalendarplus/api-client'
 
 /** Free times by the guest's local date (`yyyy-MM-dd`), each day in order. */
 export function slotsByDate(slots: readonly BookingSlotResponse[], timeZone: string) {

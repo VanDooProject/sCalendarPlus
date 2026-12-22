@@ -1,6 +1,6 @@
 import { computed, reactive, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { useQueries, useQuery } from '@tanstack/vue-query'
-import type { EventResponse } from '@scalenderplus/api-client'
+import type { EventResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import { call } from '@/lib/apiError'
 import { levelAtLeast } from '@/lib/calendarLevels'

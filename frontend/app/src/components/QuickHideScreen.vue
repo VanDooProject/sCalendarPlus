@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UiButton } from '@scalenderplus/ui'
+import { UiButton } from '@scalendarplus/ui'
 import { useQuickHide } from '@/composables/quickHide'
 
 /** The neutral screen of quick-hide: a clock without the product's name, logo or any account data. */

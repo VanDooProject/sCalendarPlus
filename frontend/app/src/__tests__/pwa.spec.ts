@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { resetMockAuth } from '@scalenderplus/api-client/mocks'
+import { resetMockAuth } from '@scalendarplus/api-client/mocks'
 import caddyfile from '../../../../deploy/caddy/web.Caddyfile?raw'
 import manifestTemplate from '../../../../deploy/caddy/manifest.webmanifest.tmpl?raw'
 import { applyBrand, defaultBrand } from '@/config'

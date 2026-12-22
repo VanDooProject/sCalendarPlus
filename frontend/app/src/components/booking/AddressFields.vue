@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
-import { UiButton, UiField, UiInput, UiNativeSelect } from '@scalenderplus/ui'
+import { UiButton, UiField, UiInput, UiNativeSelect } from '@scalendarplus/ui'
 import { useGuestI18n } from '@/composables/guestI18n'
 import { emptyAddress, type AddressValue } from '@/lib/bookingAnswers'
 import { countryOptions } from '@/lib/countries'

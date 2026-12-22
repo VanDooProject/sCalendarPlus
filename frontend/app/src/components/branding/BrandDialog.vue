@@ -10,7 +10,7 @@ import {
   UiInput,
   UiNativeSelect,
   useToast,
-} from '@scalenderplus/ui'
+} from '@scalendarplus/ui'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import BrandPreview from '@/components/branding/BrandPreview.vue'

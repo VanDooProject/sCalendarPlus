@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UiButton, UiCheckbox, UiDialog, UiField, UiSelect, useToast } from '@scalenderplus/ui'
-import type { GroupRole, MemberResponse } from '@scalenderplus/api-client'
+import { UiButton, UiCheckbox, UiDialog, UiField, UiSelect, useToast } from '@scalendarplus/ui'
+import type { GroupRole, MemberResponse } from '@scalendarplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import { useCurrentGroup } from '@/composables/currentGroup'

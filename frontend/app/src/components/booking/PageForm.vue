@@ -11,7 +11,7 @@ import {
   UiNativeSelect,
   UiSelect,
   UiTextarea,
-} from '@scalenderplus/ui'
+} from '@scalendarplus/ui'
 import FormAlert from '@/components/FormAlert.vue'
 import SettingsCard from '@/components/SettingsCard.vue'
 import TextLink from '@/components/TextLink.vue'

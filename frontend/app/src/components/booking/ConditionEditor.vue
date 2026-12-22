@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UiCheckbox, UiField, UiNativeSelect } from '@scalenderplus/ui'
+import { UiCheckbox, UiField, UiNativeSelect } from '@scalendarplus/ui'
 import type { Locale } from '@/i18n'
 import { usedOptions, type ConditionDraft, type FieldDraft } from '@/lib/bookingForm'
 import { mainText } from '@/lib/bookingTexts'

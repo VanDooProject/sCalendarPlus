@@ -2,7 +2,7 @@
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from '@lucide/vue'
-import { UiInput } from '@scalenderplus/ui'
+import { UiInput } from '@scalendarplus/ui'
 import { useEventCategories } from '@/composables/eventFilter'
 
 /**

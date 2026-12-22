@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill'
-import type { EventResponse } from '@scalenderplus/api-client'
+import type { EventResponse } from '@scalendarplus/api-client'
 import { sharedColor } from './calendarColors'
 
 /** The views of the calendar page (`?view=`). */

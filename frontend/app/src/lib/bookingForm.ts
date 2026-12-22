@@ -1,5 +1,5 @@
 import type { InjectionKey, Ref } from 'vue'
-import type { BookingFieldEntry, BookingPageResponse } from '@scalenderplus/api-client'
+import type { BookingFieldEntry, BookingPageResponse } from '@scalendarplus/api-client'
 import type { Locale } from '@/i18n'
 import { toPattern } from './bookingAnswers'
 import { number, pageLanguage, rangeError, type FormPart, type PageError } from './bookingPage'

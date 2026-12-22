@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ExternalLink, TriangleAlert } from '@lucide/vue'
-import { UiAlert, UiButton } from '@scalenderplus/ui'
+import { UiAlert, UiButton } from '@scalendarplus/ui'
 import SettingsCard from '@/components/SettingsCard.vue'
 import { activeSubscription, type Billing } from '@/composables/billing'
 import type { Entitlements } from '@/composables/entitlements'

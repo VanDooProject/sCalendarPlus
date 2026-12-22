@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs the Core tests with code coverage of the permission engine (SCalenderPlus.Core.Permissions) and fails
+"""Runs the Core tests with code coverage of the permission engine (SCalendarPlus.Core.Permissions) and fails
 unless every branch and line of it is covered (docs/architecture/permissions.md §8, docs/development/workflow.md).
 
 Usage: python3 backend/scripts/engine-coverage.py [--no-build] [--configuration Release]
@@ -11,7 +11,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PROJECT = ROOT / "tests" / "SCalenderPlus.Core.Tests"
+PROJECT = ROOT / "tests" / "SCalendarPlus.Core.Tests"
 SETTINGS = PROJECT / "permission-engine.coverage.xml"
 REPORT = "permission-engine.cobertura.xml"
 

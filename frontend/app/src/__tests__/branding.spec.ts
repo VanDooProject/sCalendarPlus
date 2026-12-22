@@ -10,7 +10,7 @@ import {
   mockOrganization,
   mockOrganizationBrand,
   resetMockAuth,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import { defaultBrand, defaultConfig } from '@/config'
 import { paletteOf } from '@/lib/brandColor'
 import { leaveTo } from '@/lib/leave'

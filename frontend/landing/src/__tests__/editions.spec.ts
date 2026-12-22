@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { catalogue, withOverrides } from '@scalenderplus/plans'
+import { catalogue, withOverrides } from '@scalendarplus/plans'
 import { edition as selected } from '@edition'
 import type { EditionDefinition } from '@/editions/types'
 import { checkBuild } from '../../../app/scripts/check-edition-leak.mjs'

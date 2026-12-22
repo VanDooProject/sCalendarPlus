@@ -1,4 +1,4 @@
-import type { BookingPageResponse, SaveBookingPageRequest } from '@scalenderplus/api-client'
+import type { BookingPageResponse, SaveBookingPageRequest } from '@scalendarplus/api-client'
 import type { Locale } from '@/i18n'
 import {
   emptyTexts,

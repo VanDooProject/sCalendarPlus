@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Repeat } from '@lucide/vue'
-import { UiField, UiInput, UiSelect } from '@scalenderplus/ui'
+import { UiField, UiInput, UiSelect } from '@scalendarplus/ui'
 import {
   alignTo,
   applyPreset,

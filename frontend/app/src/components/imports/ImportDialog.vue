@@ -11,12 +11,12 @@ import {
   UiInput,
   UiSelect,
   useToast,
-} from '@scalenderplus/ui'
+} from '@scalendarplus/ui'
 import type {
   CalendarResponse,
   ImportApproverResponse,
   WebImportResponse,
-} from '@scalenderplus/api-client'
+} from '@scalendarplus/api-client'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import TimeZonePicker from '@/components/TimeZonePicker.vue'

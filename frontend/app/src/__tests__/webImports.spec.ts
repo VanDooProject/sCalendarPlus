@@ -6,7 +6,7 @@ import {
   mockReadOnlyCalendar,
   mockWebImport,
   mockWebImports,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 import { intervalText, runErrorText, whenText } from '@/lib/importText'
 import {
   byTestId,

@@ -5,8 +5,8 @@ import type {
   BookingSlotResponse,
   CreatedBookingResponse,
   PublicBookingPageResponse,
-} from '@scalenderplus/api-client'
-import { UiButton } from '@scalenderplus/ui'
+} from '@scalendarplus/api-client'
+import { UiButton } from '@scalendarplus/ui'
 import { api } from '@/api'
 import FormAlert from '@/components/FormAlert.vue'
 import { ApiError, call } from '@/lib/apiError'

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useQueryClient } from '@tanstack/vue-query'
 import { CalendarClock, Trash2 } from '@lucide/vue'
-import type { BookingAnswerResponse, BookingResponse } from '@scalenderplus/api-client'
+import type { BookingAnswerResponse, BookingResponse } from '@scalendarplus/api-client'
 import {
   UiAlert,
   UiButton,
@@ -14,7 +14,7 @@ import {
   UiNativeSelect,
   UiTextarea,
   useToast,
-} from '@scalenderplus/ui'
+} from '@scalendarplus/ui'
 import { api } from '@/api'
 import EmptyState from '@/components/EmptyState.vue'
 import FormAlert from '@/components/FormAlert.vue'

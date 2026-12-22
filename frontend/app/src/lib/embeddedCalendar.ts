@@ -1,4 +1,4 @@
-import type { EmbeddedCalendarResponse, EmbeddedEventResponse } from '@scalenderplus/api-client'
+import type { EmbeddedCalendarResponse, EmbeddedEventResponse } from '@scalendarplus/api-client'
 import type { RouteLocationNormalized } from 'vue-router'
 import type { IssuedShareLink } from '@/composables/feeds'
 import { contrastText } from './calendarView'

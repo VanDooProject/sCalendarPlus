@@ -1,4 +1,4 @@
-import type { EventResponse } from '@scalenderplus/api-client'
+import type { EventResponse } from '@scalendarplus/api-client'
 
 /** "Mon, 2 Nov · 18:00 – 20:00" in `timeZone`; all-day events as dates (their end is exclusive). `clock`: see `useClock`. */
 export function formatWhen(

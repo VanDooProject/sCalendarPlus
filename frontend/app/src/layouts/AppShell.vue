@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Menu, CloudOff, EyeOff } from '@lucide/vue'
-import { UiButton, UiSheet, UiSpinner } from '@scalenderplus/ui'
+import { UiButton, UiSheet, UiSpinner } from '@scalendarplus/ui'
 import AppSidebar from '@/components/AppSidebar.vue'
 import BrandMark from '@/components/BrandMark.vue'
 import AccountDeletionBanner from '@/components/AccountDeletionBanner.vue'

@@ -16,7 +16,7 @@ import {
   resetMockImports,
   resetMockSubscriptions,
   resetMockWebhooks,
-} from '@scalenderplus/api-client/mocks'
+} from '@scalendarplus/api-client/mocks'
 /**
  * `/config.json` is served by `web` (not part of the API); in mock mode the badge shows "mock".
  * `localStorage['scal.mock.brand']` (JSON) is served as its `brand`, so the mocked e2e suite can
