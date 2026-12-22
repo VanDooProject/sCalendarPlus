@@ -277,6 +277,22 @@
       "grantHint": "Removes event permissions given personally to people who lose access through {name}. Uncheck to keep them.",
       "roleDefaultsHint": "Removes event permissions given personally to members who lose access. Uncheck to keep them."
     },
+    "transfer": {
+      "title": "Transfer",
+      "description": "Give the calendar to a group you manage, or take it over from its group. Events and sharing stay.",
+      "open": "Transfer calendar",
+      "noTargets": "You can transfer calendars to groups where you are an admin or owner.",
+      "dialogTitle": "Transfer {name}",
+      "dialogDescription": "The new owner decides about the calendar, and it counts against their plan.",
+      "to": "New owner",
+      "me": "Me (personal calendar)",
+      "keepAccess": "Members of {group} keep their access",
+      "keepAccessHint": "Untick to remove their access, including events shared with them personally.",
+      "wouldFreeze": "The new owner's plan has no room for another calendar. The calendar would be frozen: everyone can still see it, but nobody can add or change events until the plan is upgraded or another calendar is removed.",
+      "submit": "Transfer",
+      "submitFreeze": "Transfer and freeze",
+      "done": "Calendar {name} transferred."
+    },
     "danger": {
       "title": "Danger zone",
       "description": "Deleting the calendar removes all its events and sharing for everyone. This cannot be undone.",
@@ -677,6 +693,7 @@
       "feature_not_in_plan": "This feature is not included in your plan.",
       "group_frozen": "This group is read-only because the plan limit was exceeded.",
       "group_has_calendars": "Delete or move the group's calendars first.",
+      "transfer_would_freeze": "The new owner's plan has no room for this calendar; it would be frozen.",
       "ics_invalid": "The file is not a valid calendar (.ics) file.",
       "ics_too_complex": "The file takes too long to process. Split it into smaller files (for example by year).",
       "ics_too_many_events": "The file has more than 5,000 events. Split it into smaller files.",

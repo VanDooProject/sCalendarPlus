@@ -24,6 +24,7 @@ import CalendarColorPicker from '@/components/calendar/CalendarColorPicker.vue'
 import GrantsCard from '@/components/calendar/GrantsCard.vue'
 import IcsImportCard from '@/components/calendar/IcsImportCard.vue'
 import LevelHelp from '@/components/calendar/LevelHelp.vue'
+import TransferCard from '@/components/calendar/TransferCard.vue'
 import CalendarAppsCard from '@/components/feeds/CalendarAppsCard.vue'
 import ShareLinksCard from '@/components/feeds/ShareLinksCard.vue'
 import { calendarsQueryKey } from '@/composables/calendars'
@@ -460,6 +461,13 @@ async function deleteCalendar() {
       <CalendarAppsCard :calendar-id="calendar.id" :calendar-name="calendar.name" />
 
       <IcsImportCard v-if="levelAtLeast(myLevel, 'contribute')" :calendar="calendar" />
+
+      <TransferCard
+        v-if="canDeleteCalendar(myLevel)"
+        :calendar="calendar"
+        :run="run"
+        :if-match="ifMatch"
+      />
 
       <SettingsCard
         v-if="canDeleteCalendar(myLevel)"

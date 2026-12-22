@@ -535,6 +535,26 @@ export interface paths {
     patch: operations['UpdateCalendar']
     trace?: never
   }
+  '/api/v1/calendars/{id}/transfer': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Hand the calendar to a group I administer, or take a group's calendar over (owners only, requires If-Match)
+     * @description groupId: a group where the caller is admin or owner (below: 403, not a member: 404); null or absent: the caller becomes the owner. Events, their permission overrides and the grants stay. keepGroupAccess (default true) turns the former group's role defaults into grants; false takes its members' access and their individual event shares away. The new owner's plan applies at once: without a free calendar slot 409 transfer_would_freeze (limit, plan) unless acceptFreeze is true, then the calendar is frozen; a frozen calendar thaws when there is room. The current owner again: 400.
+     */
+    post: operations['TransferCalendar']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/calendars/{id}/grants': {
     parameters: {
       query?: never
@@ -1287,6 +1307,7 @@ export interface components {
       | 'time_zone_invalid'
       | 'token_expired'
       | 'token_invalid'
+      | 'transfer_would_freeze'
       | 'two_factor_required'
       | 'uid_conflict'
       | 'unauthenticated'
@@ -1794,6 +1815,13 @@ export interface components {
     TransferBillingRequest: {
       /** Format: uuid */
       userId: string
+    }
+    TransferCalendarRequest: {
+      /** Format: uuid */
+      groupId?: null | string
+      groupRoleDefaults?: null | components['schemas']['RoleDefaultsRequest']
+      keepGroupAccess?: null | boolean
+      acceptFreeze?: null | boolean
     }
     TwoFactorSetupResponse: {
       sharedKey: string
@@ -3050,6 +3078,43 @@ export interface operations {
       content: {
         'application/merge-patch+json': components['schemas']['UpdateCalendarRequest']
         'application/json': components['schemas']['UpdateCalendarRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CalendarResponse']
+        }
+      }
+      /** @description Error (RFC 9457 problem details with a stable `code`). */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  TransferCalendar: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-Match'?: string
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TransferCalendarRequest']
       }
     }
     responses: {

@@ -277,6 +277,22 @@
       "grantHint": "Entfernt Terminberechtigungen, die Personen persönlich bekommen haben, die über {name} Zugriff verlieren. Abwählen, um sie zu behalten.",
       "roleDefaultsHint": "Entfernt Terminberechtigungen, die Mitglieder persönlich bekommen haben, die Zugriff verlieren. Abwählen, um sie zu behalten."
     },
+    "transfer": {
+      "title": "Übertragen",
+      "description": "Gib den Kalender an eine Gruppe, die du verwaltest, oder übernimm ihn von seiner Gruppe. Termine und Freigaben bleiben erhalten.",
+      "open": "Kalender übertragen",
+      "noTargets": "Du kannst Kalender an Gruppen übertragen, in denen du Admin oder Inhaber bist.",
+      "dialogTitle": "{name} übertragen",
+      "dialogDescription": "Der neue Eigentümer entscheidet über den Kalender, und er zählt zu dessen Tarif.",
+      "to": "Neuer Eigentümer",
+      "me": "Ich (persönlicher Kalender)",
+      "keepAccess": "Mitglieder von {group} behalten ihren Zugriff",
+      "keepAccessHint": "Abwählen, um ihnen den Zugriff zu entziehen, auch auf persönlich freigegebene Termine.",
+      "wouldFreeze": "Im Tarif des neuen Eigentümers ist kein Platz für einen weiteren Kalender. Der Kalender würde eingefroren: Alle können ihn weiter sehen, aber niemand kann Termine hinzufügen oder ändern, bis der Tarif erweitert oder ein anderer Kalender entfernt wird.",
+      "submit": "Übertragen",
+      "submitFreeze": "Übertragen und einfrieren",
+      "done": "Kalender {name} übertragen."
+    },
     "danger": {
       "title": "Gefahrenbereich",
       "description": "Das Löschen entfernt alle Termine und Freigaben des Kalenders für alle. Das lässt sich nicht rückgängig machen.",
@@ -677,6 +693,7 @@
       "feature_not_in_plan": "Diese Funktion ist in deinem Tarif nicht enthalten.",
       "group_frozen": "Diese Gruppe ist schreibgeschützt, weil das Tariflimit überschritten ist.",
       "group_has_calendars": "Lösche oder verschiebe zuerst die Kalender der Gruppe.",
+      "transfer_would_freeze": "Im Tarif des neuen Eigentümers ist kein Platz für diesen Kalender; er würde eingefroren.",
       "ics_invalid": "Die Datei ist keine gültige Kalenderdatei (.ics).",
       "ics_too_complex": "Die Datei ist zu aufwendig zu verarbeiten. Teile sie in kleinere Dateien auf (zum Beispiel nach Jahren).",
       "ics_too_many_events": "Die Datei enthält mehr als 5.000 Termine. Teile sie in kleinere Dateien auf.",

@@ -76,6 +76,7 @@ public static class DependencyInjection
         services.AddScoped<AccessFence>();
         services.AddScoped<CalendarService>();
         services.AddScoped<CalendarGrantService>();
+        services.AddScoped<CalendarTransferService>();
         services.AddScoped<CalendarPrefsService>();
         services.AddScoped<CalendarGroupLifecycle>();
         services.AddScoped<ShareLinkService>();
