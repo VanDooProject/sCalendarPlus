@@ -13,11 +13,13 @@ import SkipLink from '@/components/SkipLink.vue'
 import ThemeMenu from '@/components/ThemeMenu.vue'
 import TrialNotice from '@/components/TrialNotice.vue'
 import UserMenu from '@/components/UserMenu.vue'
+import { useLoadState } from '@/composables/loadState'
 import { useEmailVerified, useSession } from '@/composables/session'
 import { useBrand } from '@/config'
 
 const { t } = useI18n()
 const { query, user } = useSession()
+const sessionState = useLoadState(query)
 const verified = useEmailVerified()
 const brand = useBrand()
 const drawerOpen = ref(false)
@@ -76,11 +78,11 @@ const drawerOpen = ref(false)
       <EmailVerificationBanner v-if="user && !verified" :email="user.email" />
 
       <main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <div v-if="query.isPending.value" class="flex justify-center py-24">
+        <div v-if="sessionState.loading.value" class="flex justify-center py-24">
           <UiSpinner class="size-8 text-primary" :label="t('common.loading')" />
         </div>
         <EmptyState
-          v-else-if="query.isError.value"
+          v-else-if="sessionState.failed.value"
           :title="t('errors.apiUnavailableTitle')"
           :description="t('errors.apiUnavailable', { app: brand.name })"
           data-testid="api-unavailable"
