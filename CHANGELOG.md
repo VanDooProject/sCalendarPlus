@@ -1,5 +1,90 @@
 # Changelog
 
+## [0.1.1](https://github.com/VanDooProject/sCalendarPlus/compare/v0.1.0...v0.1.1) (2026-12-22)
+
+
+### Features
+
+* 12 or 24 hour time format in the profile ([#173](https://github.com/VanDooProject/sCalendarPlus/issues/173)) ([cf054be](https://github.com/VanDooProject/sCalendarPlus/commit/cf054be4e5fae07357c420277d23f51f7029bbb8))
+* add appointment booking with custom forms ([#108](https://github.com/VanDooProject/sCalendarPlus/issues/108)) ([6bd7aed](https://github.com/VanDooProject/sCalendarPlus/commit/6bd7aed7320f0f9d0be1a9533efe0bbd03883b35))
+* **api:** add daily and weekly digests ([#150](https://github.com/VanDooProject/sCalendarPlus/issues/150)) ([8f7929d](https://github.com/VanDooProject/sCalendarPlus/commit/8f7929db65efb5c8edf0e3c7b6a64193d4ec100b))
+* **api:** add in-app notifications and email settings per type ([#143](https://github.com/VanDooProject/sCalendarPlus/issues/143)) ([bfe53cb](https://github.com/VanDooProject/sCalendarPlus/commit/bfe53cbf79da738352e9b8174cfc4df83e694a0e))
+* **api:** add personal event reminders ([#134](https://github.com/VanDooProject/sCalendarPlus/issues/134)) ([a5d01fd](https://github.com/VanDooProject/sCalendarPlus/commit/a5d01fd378442880c37964a3ab19f01a8600561d))
+* **api:** admin console, abuse reports and feature switches ([#169](https://github.com/VanDooProject/sCalendarPlus/issues/169)) ([7d23f13](https://github.com/VanDooProject/sCalendarPlus/commit/7d23f13dcc0d03e327a9d66ba0c2da3a5cee42bc))
+* **api:** cover titles for busy-only viewers ([#114](https://github.com/VanDooProject/sCalendarPlus/issues/114)) ([0d2fc75](https://github.com/VanDooProject/sCalendarPlus/commit/0d2fc75c0a38ef28ab9547ef6e0c088c7478e4f2))
+* **api:** delete booking guests' data by age and on request ([#154](https://github.com/VanDooProject/sCalendarPlus/issues/154)) ([69656b1](https://github.com/VanDooProject/sCalendarPlus/commit/69656b14b42b17ff0e7a364528a7cdf082d1e492))
+* **api:** event revisions and restore ([#139](https://github.com/VanDooProject/sCalendarPlus/issues/139)) ([b2dbcf5](https://github.com/VanDooProject/sCalendarPlus/commit/b2dbcf5cf393ee9a0f03b001888dcb2784fdb379))
+* **api:** history of events, calendars and groups with plan retention ([#149](https://github.com/VanDooProject/sCalendarPlus/issues/149)) ([6d094e5](https://github.com/VanDooProject/sCalendarPlus/commit/6d094e5fe692f543f76b71388308f1bbe93df617))
+* **api:** incremental changes endpoint ([#132](https://github.com/VanDooProject/sCalendarPlus/issues/132)) ([21437e8](https://github.com/VanDooProject/sCalendarPlus/commit/21437e886434350ae699154c374be2285d5f3f53))
+* **api:** notify attendees about invitations and changes ([#157](https://github.com/VanDooProject/sCalendarPlus/issues/157)) ([6b7c8e3](https://github.com/VanDooProject/sCalendarPlus/commit/6b7c8e3a4531ce06091bd94007b238429fd15eef))
+* **api:** personal API tokens ([#131](https://github.com/VanDooProject/sCalendarPlus/issues/131)) ([1b8f223](https://github.com/VanDooProject/sCalendarPlus/commit/1b8f223a2eee943b5e079d7321e24ed5e9475075))
+* **api:** personal data export ([#145](https://github.com/VanDooProject/sCalendarPlus/issues/145)) ([76729c2](https://github.com/VanDooProject/sCalendarPlus/commit/76729c2eab7793c190d2b1aa1cfde1122853d5c5))
+* **api:** webhooks ([#158](https://github.com/VanDooProject/sCalendarPlus/issues/158)) ([4d277e9](https://github.com/VanDooProject/sCalendarPlus/commit/4d277e996b9412dfddd6b41cd350c4fab9a3025a))
+* **auth:** account deletion with a 14-day grace period ([#117](https://github.com/VanDooProject/sCalendarPlus/issues/117)) ([7b69975](https://github.com/VanDooProject/sCalendarPlus/commit/7b699753a8b00b9d3c33f66f51dc08419b22a3e2))
+* **auth:** explicit consent at sign-up (poly edition) ([#138](https://github.com/VanDooProject/sCalendarPlus/issues/138)) ([54105fa](https://github.com/VanDooProject/sCalendarPlus/commit/54105facb22919730ce06c59635dcff4858f814d))
+* **auth:** list and revoke sessions ([#120](https://github.com/VanDooProject/sCalendarPlus/issues/120)) ([d8e6197](https://github.com/VanDooProject/sCalendarPlus/commit/d8e61977d7dc08360a31bb281b067141fa26f82a))
+* **auth:** sign in with Google and Microsoft ([#142](https://github.com/VanDooProject/sCalendarPlus/issues/142)) ([3c454bc](https://github.com/VanDooProject/sCalendarPlus/commit/3c454bc931ab2a41d55356e2f15dd95aec412e28))
+* **auth:** sign in with passkeys ([#129](https://github.com/VanDooProject/sCalendarPlus/issues/129)) ([f795672](https://github.com/VanDooProject/sCalendarPlus/commit/f795672d4dcf3a15d0b5eed7372763055c7ba00a))
+* **billing:** 90-day reverse trial, entitlements endpoint and paywall ([#111](https://github.com/VanDooProject/sCalendarPlus/issues/111)) ([847a9d0](https://github.com/VanDooProject/sCalendarPlus/commit/847a9d0182df4df15803e2e162a4caf513f17500))
+* **billing:** graceful downgrade ([#135](https://github.com/VanDooProject/sCalendarPlus/issues/135)) ([98bab18](https://github.com/VanDooProject/sCalendarPlus/commit/98bab183ad4c6a37805c442447fa73a9da7da763))
+* **billing:** limit complex booking forms and remote-only pages to paid plans ([#191](https://github.com/VanDooProject/sCalendarPlus/issues/191)) ([717863a](https://github.com/VanDooProject/sCalendarPlus/commit/717863a910ab9e54387856a56cf76986be222db3))
+* **billing:** organizations that pay for groups ([#159](https://github.com/VanDooProject/sCalendarPlus/issues/159)) ([cc8653f](https://github.com/VanDooProject/sCalendarPlus/commit/cc8653f7d9582a7e98fd06136b5e97fad8fdc433))
+* **billing:** own branding for booking pages as a monthly add-on ([#187](https://github.com/VanDooProject/sCalendarPlus/issues/187)) ([3d63f6a](https://github.com/VanDooProject/sCalendarPlus/commit/3d63f6aa6deb518f3c4c0fc09edb6017dd7187d5))
+* **billing:** stripe subscriptions and usage in the api ([#128](https://github.com/VanDooProject/sCalendarPlus/issues/128)) ([3222bd9](https://github.com/VanDooProject/sCalendarPlus/commit/3222bd9c731db9e4630cc53c1979b26cb6cef4c6))
+* **billing:** trial-end reminder ([#133](https://github.com/VanDooProject/sCalendarPlus/issues/133)) ([109fbf9](https://github.com/VanDooProject/sCalendarPlus/commit/109fbf93eaf905af32c899c18bbf0116b0485151))
+* **caldav:** caldav server with app passwords ([#127](https://github.com/VanDooProject/sCalendarPlus/issues/127)) ([30c0be3](https://github.com/VanDooProject/sCalendarPlus/commit/30c0be3db3985bb744425c7ecd09801786b21ea3))
+* **caldav:** store appointments only in a remote calendar ([#146](https://github.com/VanDooProject/sCalendarPlus/issues/146)) ([6932921](https://github.com/VanDooProject/sCalendarPlus/commit/6932921fe7be7b61a3c2b31fdfcbe0cc26ae7796))
+* **caldav:** two-way sync with external calendars ([#152](https://github.com/VanDooProject/sCalendarPlus/issues/152)) ([21988d4](https://github.com/VanDooProject/sCalendarPlus/commit/21988d4fc98242897e0af8e6dfa97e5cc222915c))
+* **core:** charge Team per editor and limit editors in Free and Pro ([#182](https://github.com/VanDooProject/sCalendarPlus/issues/182)) ([10b1c22](https://github.com/VanDooProject/sCalendarPlus/commit/10b1c22c4a937bb07ab2dbd3eb7000a9a95aea28))
+* **core:** file uploads, patterns and VAT id field in booking forms ([#192](https://github.com/VanDooProject/sCalendarPlus/issues/192)) ([fca2545](https://github.com/VanDooProject/sCalendarPlus/commit/fca2545057c4dc4b824e1575e94049ed211a0ccd))
+* **core:** let admins give a paid plan by hand ([#183](https://github.com/VanDooProject/sCalendarPlus/issues/183)) ([b0793b6](https://github.com/VanDooProject/sCalendarPlus/commit/b0793b682e33fd3b97a99154a870031c6d11f0ed))
+* **core:** record deletions and repeat them after a restore ([#155](https://github.com/VanDooProject/sCalendarPlus/issues/155)) ([39f0363](https://github.com/VanDooProject/sCalendarPlus/commit/39f0363e1d7a85f9f39195c097964ffe8dda913d))
+* **core:** registration for events on booking pages ([#193](https://github.com/VanDooProject/sCalendarPlus/issues/193)) ([5e769bc](https://github.com/VanDooProject/sCalendarPlus/commit/5e769bcfdfdae9c86b1cd1702b8dd555001c1084))
+* **deploy:** encrypt the key ring with a certificate ([#153](https://github.com/VanDooProject/sCalendarPlus/issues/153)) ([026e003](https://github.com/VanDooProject/sCalendarPlus/commit/026e003fdfa4dd3a1f7a6c26f757e3e91c080ae8))
+* **deploy:** publish images as scalendarplus-* too ([#199](https://github.com/VanDooProject/sCalendarPlus/issues/199)) ([9d32d8d](https://github.com/VanDooProject/sCalendarPlus/commit/9d32d8d8baaf725756e482661b26c1231630ba46))
+* **import:** import events from web pages with approval ([#141](https://github.com/VanDooProject/sCalendarPlus/issues/141)) ([1bfcf03](https://github.com/VanDooProject/sCalendarPlus/commit/1bfcf0344a0024574ee314d1371a2c93cf936092))
+* **landing:** marketing site with pricing, legal and bot pages ([#119](https://github.com/VanDooProject/sCalendarPlus/issues/119)) ([e654a5e](https://github.com/VanDooProject/sCalendarPlus/commit/e654a5e252f4853487f5c2e4ce4dd918096f011b))
+* **web:** availability view and conflict warnings ([#151](https://github.com/VanDooProject/sCalendarPlus/issues/151)) ([7fde6d0](https://github.com/VanDooProject/sCalendarPlus/commit/7fde6d0543a37e58da21825a4671b0ba8224d34f))
+* **web:** billing page with usage meters ([#130](https://github.com/VanDooProject/sCalendarPlus/issues/130)) ([488005a](https://github.com/VanDooProject/sCalendarPlus/commit/488005a1cb2b8aeaccd7931c595e1ab36bb44340))
+* **web:** booking widget for Squarespace and Wix ([#181](https://github.com/VanDooProject/sCalendarPlus/issues/181)) ([4e07798](https://github.com/VanDooProject/sCalendarPlus/commit/4e07798676a9faf4af0621816f438374b1b01c1e))
+* **web:** calendars on Squarespace and Wix ([#184](https://github.com/VanDooProject/sCalendarPlus/issues/184)) ([72a8d88](https://github.com/VanDooProject/sCalendarPlus/commit/72a8d8847c606705117405f44e768295c8e4abf5))
+* **web:** discretion features for the poly edition ([#147](https://github.com/VanDooProject/sCalendarPlus/issues/147)) ([2c1dae0](https://github.com/VanDooProject/sCalendarPlus/commit/2c1dae06210361f081b6efcd870d4b06f4708c4c))
+* **web:** embed a calendar in other websites ([#180](https://github.com/VanDooProject/sCalendarPlus/issues/180)) ([2bf4176](https://github.com/VanDooProject/sCalendarPlus/commit/2bf417685e8542272fe4fdcc8d67e22d218fe47b))
+* **web:** full-text search and category filters ([#125](https://github.com/VanDooProject/sCalendarPlus/issues/125)) ([7e977f8](https://github.com/VanDooProject/sCalendarPlus/commit/7e977f8e9bd7f9df80dc862c63a34a6560748f7f))
+* **web:** installable app and offline shell ([#115](https://github.com/VanDooProject/sCalendarPlus/issues/115)) ([d76161c](https://github.com/VanDooProject/sCalendarPlus/commit/d76161cfe5e938813c5665399431672b675fe01f))
+* **web:** legal pages ([#116](https://github.com/VanDooProject/sCalendarPlus/issues/116)) ([e46e0d6](https://github.com/VanDooProject/sCalendarPlus/commit/e46e0d6893ace49fa95c5d46f888a7420d226515))
+* **web:** offline agenda for the next 14 days ([#156](https://github.com/VanDooProject/sCalendarPlus/issues/156)) ([8cd267d](https://github.com/VanDooProject/sCalendarPlus/commit/8cd267d6bdee97255cfc5169a0d4f8b15fca669a))
+* **web:** onboarding checklist, cover titles and branding in calendar feeds ([#174](https://github.com/VanDooProject/sCalendarPlus/issues/174)) ([da565a9](https://github.com/VanDooProject/sCalendarPlus/commit/da565a95ede1bea1f335a736d954bbd13a37a07e))
+* **web:** register for events in the embedded calendar ([#194](https://github.com/VanDooProject/sCalendarPlus/issues/194)) ([3eee6ad](https://github.com/VanDooProject/sCalendarPlus/commit/3eee6ad12da4f363b6bc3765ce236b3e39137f96))
+* **web:** repeat the password at sign-up ([#170](https://github.com/VanDooProject/sCalendarPlus/issues/170)) ([5581e21](https://github.com/VanDooProject/sCalendarPlus/commit/5581e21a27712ebf914e10ce8fe050724859d551))
+* **web:** report booking pages and take them down ([#197](https://github.com/VanDooProject/sCalendarPlus/issues/197)) ([af4bfb8](https://github.com/VanDooProject/sCalendarPlus/commit/af4bfb8ff3176bd79a32ba8142c6ba8d94b83631))
+* **web:** web push for reminders and other notifications ([#172](https://github.com/VanDooProject/sCalendarPlus/issues/172)) ([2d02229](https://github.com/VanDooProject/sCalendarPlus/commit/2d0222957cff340342e897b9ceb7d0398f48412c))
+
+
+### Bug Fixes
+
+* **core:** write dates in emails without .NET cultures ([#185](https://github.com/VanDooProject/sCalendarPlus/issues/185)) ([da37eaa](https://github.com/VanDooProject/sCalendarPlus/commit/da37eaa4de8f434bca9d57589bf6ac2b276d0bbe))
+* correct the product name to sCalendarPlus ([#167](https://github.com/VanDooProject/sCalendarPlus/issues/167)) ([3038b71](https://github.com/VanDooProject/sCalendarPlus/commit/3038b714677d661e6e98ca131729dc0eb0cf58f9))
+* **deploy:** build on Coolify with blank variables and default settings ([#168](https://github.com/VanDooProject/sCalendarPlus/issues/168)) ([a2641c0](https://github.com/VanDooProject/sCalendarPlus/commit/a2641c0f6c0d37e29a25cb8bf7421cc611e892ad))
+* **deploy:** reach the api on Coolify and stop load errors flickering ([#166](https://github.com/VanDooProject/sCalendarPlus/issues/166)) ([c787d21](https://github.com/VanDooProject/sCalendarPlus/commit/c787d21cfafc2be1f781937a077a5f2d90513b6e))
+
+
+### Performance Improvements
+
+* load tests for feeds and window queries ([#171](https://github.com/VanDooProject/sCalendarPlus/issues/171)) ([68b8bc3](https://github.com/VanDooProject/sCalendarPlus/commit/68b8bc3ef010b46c6d52f5f7b23d4b4b7e95879c))
+
+
+### Code Refactoring
+
+* rename namespaces and projects to SCalendarPlus ([#198](https://github.com/VanDooProject/sCalendarPlus/issues/198)) ([9dbd9fb](https://github.com/VanDooProject/sCalendarPlus/commit/9dbd9fbca92784bc77c80c949fe64021cfaddab8))
+
+
+### Documentation
+
+* define opt-in privacy levels 0 to 3 ([#144](https://github.com/VanDooProject/sCalendarPlus/issues/144)) ([46652c0](https://github.com/VanDooProject/sCalendarPlus/commit/46652c014d5aeadd69beb55511de330dafa01479))
+* **deploy:** make the Coolify network setting its own required step ([#164](https://github.com/VanDooProject/sCalendarPlus/issues/164)) ([fe00921](https://github.com/VanDooProject/sCalendarPlus/commit/fe00921b192c8762ed7d9516ee8fba8ff5af5cd6))
+* **docs:** draft DPIA and sub-processor list for the poly edition ([#140](https://github.com/VanDooProject/sCalendarPlus/issues/140)) ([a5cb772](https://github.com/VanDooProject/sCalendarPlus/commit/a5cb77265c756d5466d4d4e59123819a041fe4b4))
+
 ## 0.1.0 (2026-12-22)
 
 
