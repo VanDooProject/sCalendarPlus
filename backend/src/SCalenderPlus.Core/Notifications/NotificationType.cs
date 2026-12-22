@@ -8,6 +8,9 @@ public enum NotificationType
 {
     /// <summary>Someone invited the user to a group by email.</summary>
     GroupInvite,
+
+    /// <summary>A reminder the user set on an event.</summary>
+    EventReminder,
 }
 
 /// <summary>Wire and storage names (snake case) of <see cref="NotificationType"/>; never rename one.</summary>
@@ -18,6 +21,7 @@ public static class NotificationTypes
     public static string Format(NotificationType type) => type switch
     {
         NotificationType.GroupInvite => "group_invite",
+        NotificationType.EventReminder => "event_reminder",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown notification type."),
     };
 

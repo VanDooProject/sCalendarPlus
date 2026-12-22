@@ -138,7 +138,7 @@ Caching: NuGet (`~/.nuget/packages` keyed by the `packages.lock.json` files), pn
 | **E2E mocked** ("without backend") | Playwright project `mocked` against the Vite dev server in mock mode (`pnpm --filter app dev:mock` = `vite --mode mock`, MSW in the browser with the shared handlers from `@scalenderplus/api-client/mocks`) | UI flows, error/edge states that are hard to produce for real (402 paywall, 412 conflict, 500), a11y (`@axe-core/playwright`); visual regression snapshots only once the UI stabilises (post-beta) | every PR chromium, nightly 3 browsers |
 | **E2E full-stack** ("with backend") | Playwright project `fullstack` against the docker compose stack (`deploy/docker-compose.yml --profile with-db --profile with-mailpit`: Postgres, api, worker, web, Mailpit; fake LLM server from M6) at `E2E_FULLSTACK_BASE_URL`, emails read from the Mailpit API at `E2E_MAILPIT_URL` (default `http://localhost:8025`) | Critical journeys: sign-up + email verify (Mailpit API), create group + invite, calendar + per-event override seen differently by two users, iCal feed download & assertions, import dry-run with fake LLM, paywall on limit | every PR (chromium), nightly (all browsers) |
 | **Contract** | OpenAPI diff + oasdiff, typed MSW handlers | API compatibility | every PR |
-| **Load** (later) | k6 | feed polling and event window queries | pre-release |
+| **Load** | k6 ([load-tests.md](load-tests.md)) | feed polling and event window queries | by hand, pre-release |
 
 Rules:
 

@@ -10,7 +10,7 @@ public sealed record NotificationSubject(Guid? CalendarId = null, Guid? EventId 
 /// <summary>
 /// Notifies accounts on every <see cref="INotificationChannel"/>. Stages the messages in the current unit of work, so
 /// nothing is sent unless the caller's <c>SaveChangesAsync</c> succeeds. The caller decides who may know: check
-/// access before calling.
+/// access before calling. Suspended accounts get nothing.
 /// </summary>
 public interface IUserNotifier
 {
@@ -50,7 +50,7 @@ internal sealed class UserNotifier(IUserDirectory users, IEnumerable<INotificati
     {
         ArgumentNullException.ThrowIfNull(render);
 
-        var recipients = (await users.GetAsync(userIds, cancellationToken).ConfigureAwait(false)).Values.ToList();
+        var recipients = (await users.GetAsync(userIds, cancellationToken).ConfigureAwait(false)).Values.Where(u => !u.Inactive).ToList();
         if (recipients.Count == 0)
         {
             return;

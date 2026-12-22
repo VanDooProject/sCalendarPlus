@@ -132,20 +132,26 @@ public sealed class DataExportTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Invitations_are_exported_with_the_answer_and_only_to_the_invited_user()
+    public async Task Invitations_and_reminders_are_exported_only_to_the_invited_user()
     {
         var calendar = await _olga.CreateCalendarAsync("Club");
         var party = await _olga.CreateEventIdAsync(EventApi.Timed(calendar, "Party"));
         await _host.QueryAsync(async db =>
         {
             var now = SystemClock.Instance.GetCurrentInstant();
+            db.EventReminders.Add(new EventReminder { EventId = party, UserId = _miaId, MinutesBefore = 30 });
             db.EventAttendees.Add(new EventAttendee { EventId = party, UserId = _miaId, Status = AttendeeStatus.Accepted, InvitedBy = _miaId, InvitedAt = now, RespondedAt = now });
             return await db.SaveChangesAsync(Ct);
         });
 
-        var invitation = Assert.Single(JsonNode.Parse((await ExportAsync(_mia))["data.json"])!["eventInvitations"]!.AsArray())!;
+        var data = JsonNode.Parse((await ExportAsync(_mia))["data.json"])!;
+        var invitation = Assert.Single(data["eventInvitations"]!.AsArray())!;
         Assert.Equal((party, "accepted"), ((Guid)invitation["eventId"]!, (string)invitation["answer"]!));
-        Assert.Empty(JsonNode.Parse((await ExportAsync(_olga))["data.json"])!["eventInvitations"]!.AsArray());
+        var reminder = Assert.Single(data["reminders"]!.AsArray())!;
+        Assert.Equal((party, 30), ((Guid)reminder["eventId"]!, (int)reminder["minutesBefore"]!));
+        var other = JsonNode.Parse((await ExportAsync(_olga))["data.json"])!;
+        Assert.Empty(other["eventInvitations"]!.AsArray());
+        Assert.Empty(other["reminders"]!.AsArray());
     }
 
     [Fact]

@@ -15,6 +15,7 @@ import { groupHandlers } from './groups'
 import { importHandlers } from './imports'
 import { subscriptionHandlers } from './subscriptions'
 import { notificationHandlers } from './notifications'
+import { reminderHandlers } from './reminders'
 import { overrideHandlers } from './overrides'
 
 export { mockApiTokens, resetMockApiTokens } from './apiTokens'
@@ -63,6 +64,7 @@ export {
   resetMockNotifications,
   type MockNotificationsState,
 } from './notifications'
+export { mockReminders, resetMockReminders } from './reminders'
 export { mockAppPassword, mockAppPasswords, resetMockAppPasswords } from './appPasswords'
 export {
   mockCalDavAccount,
@@ -140,4 +142,6 @@ export const handlers = [
   ...attendeeHandlers(http),
 
   ...notificationHandlers(http),
+
+  ...reminderHandlers(http),
 ]

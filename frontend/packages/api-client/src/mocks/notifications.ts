@@ -14,7 +14,10 @@ export interface MockNotificationsState extends Settings {
 function initialState(): MockNotificationsState {
   return {
     telegram: { available: true, linked: false, chatName: null, linkedAt: null },
-    types: [{ type: 'group_invite', telegram: 'on' }],
+    types: [
+      { type: 'group_invite', telegram: 'on' },
+      { type: 'event_reminder', telegram: 'on' },
+    ],
     version: 1,
     linksAfterReads: null,
   }

@@ -292,3 +292,14 @@ internal sealed class EventFilterExportSection(IAppDbContext db) : IDataExportSe
         await db.EventFilters.AsNoTracking().Where(f => f.UserId == user.UserId).Select(f => f.Categories)
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? [];
 }
+
+/// <summary><c>reminders</c>: the user's reminders, by event id.</summary>
+internal sealed class RemindersExportSection(IAppDbContext db) : IDataExportSection
+{
+    public string Name => "reminders";
+
+    public async Task<object?> BuildAsync(PrincipalContext user, CancellationToken cancellationToken) =>
+        await db.EventReminders.AsNoTracking().Where(r => r.UserId == user.UserId)
+            .OrderBy(r => r.EventId).ThenBy(r => r.MinutesBefore).Select(r => new { r.EventId, r.MinutesBefore })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+}

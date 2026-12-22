@@ -54,6 +54,9 @@ public interface IAppDbContext
     /// <summary>Event permission overrides (<c>event_overrides</c>), changed only by the override use cases and the membership lifecycle.</summary>
     DbSet<EventOverrideEntry> EventOverrides { get; }
 
+    /// <summary>Personal reminders (<c>event_reminders</c>).</summary>
+    DbSet<EventReminder> EventReminders { get; }
+
     /// <summary>Anonymous share links of calendars (<c>share_links</c>): only the hash of the secret is stored.</summary>
     DbSet<ShareLink> ShareLinks { get; }
 
