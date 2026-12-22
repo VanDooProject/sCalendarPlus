@@ -139,6 +139,8 @@ Health responses contain no secrets: only the overall status and each check's na
 
 ## 10. Self-hosting outside Coolify
 
+Self-hosting by others needs a paid license, which is planned but not offered yet (see [plans.md](../product/plans.md#self-host-stance)).
+
 `deploy/docker-compose.yml` + a bundled `postgres` service profile (`--profile with-db`) and `deploy/.env.example` (copy to `deploy/.env`) let anyone run `docker compose -f deploy/docker-compose.yml --profile with-db up -d` behind any reverse proxy (forward to `127.0.0.1:8080`). Billing defaults to `none`, LLM to `none`.
 
 ## 11. Staging on Coolify (step by step)
