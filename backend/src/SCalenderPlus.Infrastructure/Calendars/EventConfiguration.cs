@@ -74,6 +74,7 @@ internal sealed class EventConfiguration :
             .HasFilter("deleted_at IS NULL");
 
         // UIDs are unique among a calendar's live events (a deleted event's UID may be used again, e.g. by CalDAV).
+        builder.HasIndex(e => new { e.CalendarId, e.UpdatedAt }); // digests
         builder.HasIndex(e => new { e.CalendarId, e.Uid }).IsUnique().HasFilter("deleted_at IS NULL");
 
         // Events go with their calendar (calendars are hard-deleted, permissions.md §4.6).

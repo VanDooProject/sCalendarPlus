@@ -136,13 +136,21 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 
 Notifications go through `IUserNotifier` (`Application/Notifications`) to every registered `INotificationChannel`: the list in the app (always), email (confirmed addresses, type not turned off) and Telegram (linked chat, type not turned off). Each works without the others. Group invites have their own email, which also goes to addresses without an account, so the email channel skips that type. Account emails (confirm address, reset password) are not notifications and never go to Telegram.
 
-- `GET /me/notifications` → `{ telegram: { available, linked, chatName, linkedAt }, types: [{ type, telegram, email }] }` with an `ETag` of the types only. `available`: the instance has a bot token and an `https` public URL. `type`: `group_invite`, `event_reminder`; `telegram`: `on`, `silent` (no sound), `off`; `email`: `true`, `false`, or `null` when its email cannot be turned off (`group_invite`).
-- `PATCH /me/notifications { types: [{ type, telegram?, email? }] }` changes the listed types and members (`If-Match` as usual; unknown values → `400`).
+- `GET /me/notifications` → `{ telegram: { available, linked, chatName, linkedAt }, types: [{ type, telegram, email }], digest }` with an `ETag` that does not cover the chat. `available`: the instance has a bot token and an `https` public URL. `type`: `group_invite`, `event_reminder`, `digest`; `telegram`: `on`, `silent` (no sound), `off`; `email`: `true`, `false`, or `null` when its email cannot be turned off (`group_invite`).
+- `PATCH /me/notifications { types?: [{ type, telegram?, email? }], digest? }` changes the listed types and members (`If-Match` as usual; unknown values → `400`).
 - `POST /me/telegram/link` → `{ url, groupUrl, command, botUsername, expiresAt }`: one-time deep links (15 minutes, a new one replaces the old) for the private chat or a group. Opening one sends `/start <code>` to the bot, which links the chat. No bot → `409 conflict`, Telegram unreachable → `503`. `DELETE` unlinks; so does `/stop` in the chat (in a group: for everyone who linked it), and blocking or removing the bot when the next message fails.
 - `POST /me/telegram/test` → `202`, queues a test message (`409` without a chat).
 - `POST /telegram/webhook` (anonymous, not in the OpenAPI document): called by Telegram, authenticated by the header `X-Telegram-Bot-Api-Secret-Token`, which is derived from the bot token. Wrong secret → `401`, no bot → `404`.
 
 Links in messages are plain links: the reader has to be signed in. Linking and unlinking are audited (`user.telegram_linked`, `user.telegram_unlinked`).
+
+### Digests
+
+`digest` is `off` (default), `daily` or `weekly` (Mondays), sent at 06:00 in the user's time zone. Free has weekly only: `daily` → `402 feature_not_in_plan` (`feature: daily_digest`), and after a downgrade daily ones are sent weekly.
+
+- Contents: events added, changed, cancelled or deleted since the last digest, in calendars the user sees and has not hidden, plus events shared with them. Past events and events they added themselves are left out. At most 40 are listed, the rest is counted.
+- Whether the user may read an event (`read`) is decided when the digest is built. No changes → nothing is sent.
+- Sent through `IUserNotifier` as type `digest`, by email and Telegram. The list in the app leaves it out, because access to the events it names could not be checked again when it is read.
 
 ### Notifications in the app
 

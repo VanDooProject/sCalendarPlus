@@ -469,7 +469,7 @@
       "title": "Benachrichtigungen",
       "saved": "Benachrichtigungen gespeichert.",
       "typesTitle": "Wo Benachrichtigungen ankommen",
-      "typesDescription": "Die Glocke oben zeigt immer alle.",
+      "typesDescription": "Die Glocke oben zeigt alle, außer der Zusammenfassung.",
       "modeLabel": "Telegram: {type}",
       "modes": {
         "on": "An",
@@ -478,7 +478,8 @@
       },
       "types": {
         "group_invite": "Einladungen in Gruppen",
-        "event_reminder": "Erinnerungen an Termine"
+        "event_reminder": "Erinnerungen an Termine",
+        "digest": "Zusammenfassung der Änderungen"
       },
       "telegram": {
         "title": "Telegram",
@@ -501,7 +502,16 @@
         "unavailable": "Telegram ist auf dieser Instanz nicht eingerichtet. Der Betreiber kann einen Bot hinterlegen."
       },
       "email": "E-Mail",
-      "emailAlways": "Immer per E-Mail"
+      "emailAlways": "Immer per E-Mail",
+      "digest": {
+        "title": "Zusammenfassung der Änderungen",
+        "description": "Neue, geänderte und abgesagte Termine in deinen Kalendern, um 6:00 Uhr in deiner Zeitzone. Sie kommt per E-Mail oder Telegram, nicht in der Glocke. Ausgeblendete Kalender sind nicht dabei.",
+        "label": "Wie oft",
+        "off": "Nie",
+        "daily": "Jeden Tag",
+        "weekly": "Jeden Montag",
+        "notInPlan": "Dein Tarif enthält nur die wöchentliche Zusammenfassung."
+      }
     }
   },
   "auth": {

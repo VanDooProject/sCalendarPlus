@@ -29,3 +29,11 @@ test('marks everything as read and turns off emails of a type', async ({ page })
   await expect(page.getByTestId('toast').getByText('Notifications saved.')).toBeVisible()
   await expect(email).not.toBeChecked()
 })
+
+test('turns on the weekly summary', async ({ page }) => {
+  await page.goto('/settings/notifications')
+  await page.getByTestId('digest').click()
+  await page.getByRole('option', { name: 'Every Monday' }).click()
+  await expect(page.getByTestId('toast').getByText('Notifications saved.')).toBeVisible()
+  await expect(page.getByTestId('digest')).toHaveText('Every Monday')
+})

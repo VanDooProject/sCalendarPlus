@@ -159,7 +159,7 @@ Queue mechanics (`Application/Jobs`, `Infrastructure/Jobs`, data-model.md §8): 
 | `email.send` | enqueued (`IEmailOutbox`) | Retries with backoff (8 attempts); invalid/rejected recipient → dead letter. |
 | `telegram.send` | enqueued (`IUserNotifier`) | Retries with backoff (8 attempts); chat gone → unlinked; rejected message → dead letter. |
 | `webhook.deliver` | enqueued on change | HMAC-signed, exponential backoff up to 24 h, auto-disable after 50 consecutive failures. |
-| `digest.build` | daily 06:00 per user TZ bucket | |
+| `digest.build` | every 5 min per user whose digest is due (06:00 in their time zone) | Sends through `IUserNotifier` (api.md "Digests"). |
 | `retention.trim` | daily | Audit/history per plan retention; expired tokens/invites. |
 | `tzdb.recompute` | on deploy when tzdb version changes | Recompute UTC instants of future events. |
 | `billing.reconcile` | daily | Compare with Stripe; repair missed webhooks. |

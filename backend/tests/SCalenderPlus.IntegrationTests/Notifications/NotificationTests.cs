@@ -141,6 +141,36 @@ public sealed class NotificationTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(["New"], Titles(await GetAsync(_vic)));
     }
 
+    [Fact]
+    public async Task Digest_is_off_by_default_and_daily_needs_a_paid_plan()
+    {
+        Assert.Equal("off", await DigestAsync(null));
+        Assert.Equal("daily", await DigestAsync("daily")); // self-host has everything
+        Assert.Equal("off", await DigestAsync("off"));
+        using var unknown = await _vic.SendJsonAsync(HttpMethod.Patch, "/api/v1/me/notifications", new { digest = "hourly" }, "*");
+        await ProblemResponse.AssertProblemAsync(unknown, HttpStatusCode.BadRequest, ErrorCodes.ValidationFailed);
+
+        await using var saas = await ApiTestHost.StartAsync(postgres, s =>
+        {
+            s["Billing:Provider"] = "stripe";
+            s["Plans:TrialDays"] = "0";
+        });
+        var email = ApiTestHost.UniqueEmail();
+        await saas.CreateUserAsync(email);
+        using var free = await saas.SignedInClientAsync(email);
+        using var refused = await free.SendJsonAsync(HttpMethod.Patch, "/api/v1/me/notifications", new { digest = "daily" }, "*");
+        await ProblemResponse.AssertProblemAsync(refused, HttpStatusCode.PaymentRequired, ErrorCodes.FeatureNotInPlan);
+        using var weekly = await free.SendJsonAsync(HttpMethod.Patch, "/api/v1/me/notifications", new { digest = "weekly" }, "*");
+        Assert.Equal(HttpStatusCode.OK, weekly.StatusCode);
+    }
+
+    private async Task<string?> DigestAsync(string? digest)
+    {
+        using var response = await _vic.SendJsonAsync(HttpMethod.Patch, "/api/v1/me/notifications", new { digest }, "*");
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        return (string?)(await response.JsonAsync())["digest"];
+    }
+
     private async Task NotifyAsync(Guid userId, string title, Guid? eventId = null)
     {
         await using var scope = _host.Api.Services.CreateAsyncScope();

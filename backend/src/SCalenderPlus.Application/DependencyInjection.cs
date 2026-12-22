@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using SCalenderPlus.Application.Accounts;
 using SCalenderPlus.Application.Calendars;
 using SCalenderPlus.Application.Configuration;
+using SCalenderPlus.Application.Digests;
 using SCalenderPlus.Application.Email;
 using SCalenderPlus.Application.Entitlements;
 using SCalenderPlus.Application.Events;
@@ -80,6 +81,8 @@ public static class DependencyInjection
         services.AddScoped<EventOverrideService>();
         services.AddScoped<EventAccessExplainer>();
         services.AddScoped<ReminderService>();
+        services.AddScoped<DigestService>();
+        services.AddSingleton<DigestNotice>();
         services.AddSingleton<ReminderNotice>();
         services.AddScoped<EventMoveService>();
         services.AddScoped<EventOccurrenceService>();
@@ -99,6 +102,7 @@ public static class DependencyInjection
         services.AddScoped<IJobHandler, SendEmailJobHandler>();
         services.AddScoped<IJobHandler, SendTelegramJobHandler>();
         services.AddScoped<IJobHandler, ProcessRemindersJobHandler>();
+        services.AddScoped<IJobHandler, BuildDigestJobHandler>();
 
         return services;
     }

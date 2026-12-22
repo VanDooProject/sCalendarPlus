@@ -26,10 +26,10 @@ internal static class NotificationEndpoints
         var me = v1.MapGroup("/me").WithTags(Tag);
         me.MapGet("/notifications", GetAsync).WithName("GetNotificationSettings")
             .WithSummary("My notification settings and linked Telegram chat (with ETag)")
-            .WithDescription("telegram.available: the instance has a Telegram bot. The ETag covers the types only, not the chat.");
+            .WithDescription("telegram.available: the instance has a Telegram bot. The ETag does not cover the chat.");
         me.MapPatch("/notifications", UpdateAsync).WithName("UpdateNotificationSettings")
             .WithSummary("Change which notification types arrive by email and in Telegram (requires If-Match)")
-            .WithDescription("Only the listed types change. telegram: on, silent (no sound) or off. email: true or false.");
+            .WithDescription("Only the listed types change. telegram: on, silent (no sound) or off. email: true or false. digest: off, daily (not on Free: 402 feature_not_in_plan) or weekly.");
         me.MapPost("/telegram/link", CreateLinkAsync).WithName("CreateTelegramLink")
             .WithSummary("One-time links that connect a Telegram chat")
             .WithDescription("Valid for 15 minutes; a new one replaces the previous one. Opening a link in Telegram links the chat (GET /me/notifications then says linked) and replaces the chat linked before. No bot on the instance: 409 conflict; Telegram unreachable: 503 service_unavailable.");
@@ -58,7 +58,10 @@ internal static class NotificationEndpoints
         HttpResponse response,
         CancellationToken cancellationToken)
     {
-        var changes = request.Types!.Select(t => new NotificationTypeChange(
+        var digest = request.Digest is null ? (DigestFrequency?)null
+            : DigestFrequencies.TryParse(request.Digest, out var frequency) ? frequency
+            : throw Validation.Failed("digest", "Use off, daily or weekly.");
+        var changes = (request.Types ?? []).Select(t => new NotificationTypeChange(
             NotificationTypes.TryParse(t.Type, out var type)
                 ? type
                 : throw Validation.Failed("types", $"Use one of: {string.Join(", ", NotificationTypes.All.Select(NotificationTypes.Format))}."),
@@ -67,6 +70,7 @@ internal static class NotificationEndpoints
         var view = NotificationSettingsResponse.From(await settings.UpdateAsync(
             principal.UserId(),
             changes,
+            digest,
             current => ETags.Require(ifMatch, NotificationSettingsResponse.From(current).ETag(), ETagSource),
             cancellationToken).ConfigureAwait(false));
         response.Headers.ETag = view.ETag();
@@ -92,7 +96,8 @@ internal static class NotificationEndpoints
     }
 }
 
-public sealed record NotificationSettingsResponse(TelegramStatusResponse Telegram, IReadOnlyList<NotificationTypeResponse> Types)
+/// <param name="Digest"><c>off</c>, <c>daily</c> or <c>weekly</c> (Mondays), at 06:00 in my time zone.</param>
+public sealed record NotificationSettingsResponse(TelegramStatusResponse Telegram, IReadOnlyList<NotificationTypeResponse> Types, string Digest)
 {
     public static NotificationSettingsResponse From(NotificationSettings settings)
     {
@@ -100,11 +105,12 @@ public sealed record NotificationSettingsResponse(TelegramStatusResponse Telegra
         var telegram = settings.Telegram;
         return new NotificationSettingsResponse(
             new TelegramStatusResponse(telegram.Available, telegram.Linked, telegram.ChatName, telegram.LinkedAt?.ToDateTimeOffset()),
-            [.. settings.Types.Select(t => new NotificationTypeResponse(NotificationTypes.Format(t.Type), TelegramModes.Format(t.Telegram), t.Email))]);
+            [.. settings.Types.Select(t => new NotificationTypeResponse(NotificationTypes.Format(t.Type), TelegramModes.Format(t.Telegram), t.Email))],
+            DigestFrequencies.Format(settings.Digest));
     }
 
-    /// <summary>Of the types only: linking a chat meanwhile must not make a change of the types stale.</summary>
-    internal string ETag() => ETags.Of(Types);
+    /// <summary>Not of the chat: linking one meanwhile must not make a change of the settings stale.</summary>
+    internal string ETag() => ETags.Of(new { Types, Digest });
 }
 
 /// <param name="Available">The instance has a Telegram bot, so a chat can be linked.</param>
@@ -128,7 +134,9 @@ public sealed record TelegramLinkResponse(string Url, string GroupUrl, string Co
 
 public sealed class UpdateNotificationSettingsRequest
 {
-    [Required]
     [MaxLength(50)]
     public IReadOnlyList<NotificationTypeUpdate>? Types { get; init; }
+
+    /// <summary><c>off</c>, <c>daily</c> or <c>weekly</c>; null: unchanged.</summary>
+    public string? Digest { get; init; }
 }
