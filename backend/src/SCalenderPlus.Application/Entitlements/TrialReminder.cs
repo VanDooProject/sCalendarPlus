@@ -81,7 +81,7 @@ public sealed class TrialReminderJobHandler(
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
                 return true;
             }, cancellationToken).ConfigureAwait(false);
-            db.ClearTracked();
+            db.StopTracking();
         }
     }
 }
