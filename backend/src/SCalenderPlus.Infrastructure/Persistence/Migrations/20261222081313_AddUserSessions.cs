@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Net;
 using Microsoft.EntityFrameworkCore.Migrations;
 using NodaTime;
 
@@ -21,7 +20,6 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                     user_id = table.Column<Guid>(type: "uuid", nullable: false),
                     created_at = table.Column<Instant>(type: "timestamp with time zone", nullable: false),
                     last_seen_at = table.Column<Instant>(type: "timestamp with time zone", nullable: false),
-                    ip = table.Column<IPAddress>(type: "inet", nullable: true),
                     user_agent = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: true)
                 },
                 constraints: table =>

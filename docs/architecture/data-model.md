@@ -44,7 +44,7 @@ Identity tables `user_claims`, `user_logins`, `user_tokens` (TOTP authenticator 
 
 ### `user_sessions`
 
-`id, user_id, created_at, last_seen_at, ip (inet), user_agent`, index `(user_id, last_seen_at)`. One row per signed-in browser; deleting it signs that browser out (api.md §3.3). Deleted with the user, on logout, and once expired (14 days without a request).
+`id, user_id, created_at, last_seen_at, user_agent`, index `(user_id, last_seen_at)`. One row per signed-in browser; deleting it signs that browser out (api.md §3.3). Deleted with the user, on logout, and once expired (14 days without a request).
 
 ### `organizations` (v1, Team plan)
 

@@ -247,7 +247,7 @@ public sealed class MatrixScenario(PostgresFixture postgres) : IAsyncLifetime
     private async Task SeedSessionAsync(string actor)
     {
         await using var scope = Api.Services.CreateAsyncScope();
-        var id = await scope.ServiceProvider.GetRequiredService<UserSessions>().StartAsync(Guid.Parse(Get("user:" + actor)), ip: null, userAgent: null);
+        var id = await scope.ServiceProvider.GetRequiredService<UserSessions>().StartAsync(Guid.Parse(Get("user:" + actor)), userAgent: null);
         Set("session:" + actor, id.ToString());
     }
 

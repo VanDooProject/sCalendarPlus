@@ -1069,10 +1069,6 @@ namespace SCalenderPlus.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<IPAddress>("Ip")
-                        .HasColumnType("inet")
-                        .HasColumnName("ip");
-
                     b.Property<Instant>("LastSeenAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_seen_at");

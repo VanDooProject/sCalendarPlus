@@ -102,7 +102,7 @@ Auth endpoints (`/api/v1/auth/…`): `register`, `login` (password → may answe
 ### 3.3 Sessions (implemented, M7)
 
 - Every sign-in is a row of `user_sessions` (data-model.md §2). Its id travels in the encrypted cookie ticket (as a ticket property, not a claim, so it survives re-issued cookies), and each cookie request looks the row up: no row → `401 unauthenticated`. Ending a session therefore works immediately and a copied cookie is useless after logout. Cookies from before this feature have no session and need a new login.
-- `GET /auth/sessions` → `{ items: [{ id, current, createdAt, lastSeenAt, ipAddress, userAgent }] }`, most recently used first. `lastSeenAt`, address and browser are written at most every five minutes. A session ends after 14 days without a request; the user's next sign-in deletes expired rows.
+- `GET /auth/sessions` → `{ items: [{ id, current, createdAt, lastSeenAt, userAgent }] }`, most recently used first. `lastSeenAt` and browser are written at most every five minutes; the IP address is not stored. A session ends after 14 days without a request; the user's next sign-in deletes expired rows.
 - `DELETE /auth/sessions/{id}` ends one (`404` for unknown ids and other users' sessions; the current one: like logout), `POST /auth/sessions/revoke-others` ends all but the current one. A password reset ends all sessions, a 2FA change all others.
 - Audit: `user.sessions_revoked` (`after.count`).
 - Not yet: rotating feed tokens together with "sign out everywhere" (needs the iCal feeds, M4).
