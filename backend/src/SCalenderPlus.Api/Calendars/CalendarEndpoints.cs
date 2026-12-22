@@ -43,6 +43,8 @@ internal static class CalendarEndpoints
             .WithDescription("groupId: a group where the caller is admin or owner (below: 403, not a member: 404); null or absent: the caller becomes the owner. Events, their permission overrides and the grants stay. keepGroupAccess (default true) turns the former group's role defaults into grants; false takes its members' access and their individual event shares away. The new owner's plan applies at once: without a free calendar slot 409 transfer_would_freeze (limit, plan) unless acceptFreeze is true, then the calendar is frozen; a frozen calendar thaws when there is room. The current owner again: 400.");
         calendars.MapGrantEndpoints();
         calendars.MapPrefsEndpoints(v1);
+        calendars.MapShareLinkEndpoints(v1);
+        calendars.MapIcsUploadEndpoints();
 
         return calendars;
     }

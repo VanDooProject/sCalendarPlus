@@ -18,6 +18,8 @@
 
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <!-- Tests find their fixtures by source path ([CallerFilePath]): keep the real one on CI builds too. -->
+    <DeterministicSourcePaths Condition="$(MSBuildProjectName.EndsWith('Tests'))">false</DeterministicSourcePaths>
   </PropertyGroup>
 
   <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">

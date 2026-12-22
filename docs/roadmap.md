@@ -69,14 +69,14 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 
 ## M4 — iCal feeds, ICS upload and beta readiness
 
-- [ ] **feat(ical): feed tokens API and UI** — Create/rotate/revoke tokens (calendar, aggregate, shared-with-me), webcal link + QR, rotate-all on password reset. *AC:* token shown once, stored hashed; revoked → 404 even when a cached render exists.
-- [ ] **feat(ical): personalised feed rendering** — Projection per permissions.md §7 / ical-caldav.md §1.3 with VTIMEZONE, RRULE + exceptions, UID rules. *AC:* Verify golden files for busy (incl. stripped exceptions, opaque UID), read, edit, all label modes, en/de.
-- [ ] **feat(ical): ETag/304 and in-memory feed cache** — Token check first, ETag per ical-caldav.md §1.4, `If-None-Match`, cache, compression. *AC:* unchanged feed returns 304 without event query (EF interceptor count); override change on a shared-with-me event changes the ETag.
-- [ ] **feat(ical): feed rate limiting and token redaction in logs** — 60/h per token; `/ical/` paths redacted in app and proxy logs. *AC:* log capture test (app + Caddy) shows no token.
-- [ ] **feat(ical): anonymous share-link feeds** — `/ical/v1/s/{token}.ics`, link level as ceiling. *AC:* event with `anonymous → none` absent; `everyone → read` on a free_busy link still busy.
-- [ ] **test(ical): cross-parser validation** — Parse output with ical.js in Vitest and Ical.Net. *AC:* CI fails on unparsable output.
-- [ ] **feat(import): one-time ICS upload** — Preview + commit, limits per ical-caldav.md §2. *AC:* Google Calendar export imports with recurrence and exceptions intact; re-upload of the same file creates 0 duplicates (UID match).
-- [ ] **docs: native app subscription guide** — Apple, Google, Outlook, Thunderbird with refresh caveats. *AC:* linked from feed UI.
+- [x] **feat(ical): feed tokens API and UI** — Create/rotate/revoke tokens (calendar, aggregate, shared-with-me), webcal link + QR, rotate-all on password reset. *AC:* token shown once, stored hashed; revoked → 404 even when a cached render exists. *Status:* API (`/api/v1/feed-tokens`, `rotateFeedTokens` on password reset) and web UI ([ical-caldav.md §1.6](architecture/ical-caldav.md#16-web-ui): Settings → Calendar feeds, per-calendar subscribe, share links in calendar settings, `/e/{id}` routes, reset-page opt-in) built.
+- [x] **feat(ical): personalised feed rendering** — Projection per permissions.md §7 / ical-caldav.md §1.3 with VTIMEZONE, RRULE + exceptions, UID rules. *AC:* golden files (committed `.ics` fixtures, no Verify in the repo) for busy (incl. stripped exceptions, opaque UID), read, edit, all label modes, en/de.
+- [x] **feat(ical): ETag/304 and in-memory feed cache** — Token check first, ETag per ical-caldav.md §1.4, `If-None-Match`, cache, compression. *AC:* unchanged feed returns 304 without event query (EF interceptor count); override change on a shared-with-me event changes the ETag.
+- [x] **feat(ical): feed rate limiting and token redaction in logs** — 60/h per token; `/ical/` paths redacted in app and proxy logs. *AC:* log capture test (app + Caddy) shows no token.
+- [x] **feat(ical): anonymous share-link feeds** — `/ical/v1/s/{token}.ics`, link level as ceiling; with the share-links API (`/calendars/{id}/share-links`). *AC:* event with `anonymous → none` absent; `everyone → read` on a free_busy link still busy.
+- [x] **test(ical): cross-parser validation** — Parse output with ical.js in Vitest and Ical.Net. *AC:* CI fails on unparsable output.
+- [x] **feat(import): one-time ICS upload** — Preview + commit, limits per ical-caldav.md §2. *AC:* Google Calendar export imports with recurrence and exceptions intact; re-upload of the same file creates 0 duplicates (UID match). *Status:* API (`POST /calendars/{id}/ics-upload`, Windows zone names, UID dedupe, MSW mocks) and the import dialog in the calendar settings (contribute and up; preview with counts, warnings and every event, then import).
+- [x] **docs: native app subscription guide** — Apple, Google, Outlook, Thunderbird with refresh caveats ([guides/calendar-apps.md](guides/calendar-apps.md); in the app at `/help/calendar-apps`, en/de). *AC:* linked from the app footer (and from the feed UI once it exists).
 - [ ] **feat(api): account deletion** — `DELETE /me` with 14-day grace, lifecycle rules of permissions §4.6, blocks while sole owner of groups/calendars with members. *AC:* deleted user's feeds → 410; their user overrides gone; shared calendars survive.
 - [ ] **feat(web): legal pages (minimal)** — Imprint, privacy policy, terms; linked from app footer and sign-up. *AC:* links present on all app pages.
 - [ ] **build(deploy): production environment and backups** — Prod Coolify project, `release.yml` deploy, backups to off-site S3, restore drill, uptime monitor. *AC:* documented restore into staging succeeds and smoke e2e passes on it.
@@ -119,7 +119,8 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 - [ ] **feat(api): reminders** — Per-user reminders (email), `reminder.dispatch` job, only `Le ≥ read`. *AC:* reminder fires within 1 min of due time in fullstack test.
 - [ ] **feat(web): web push for reminders** — VAPID, push subscriptions. *AC:* push delivered in Chromium e2e with mocked push service.
 - [ ] **feat(api): in-app notifications and email digests** — Permission evaluated at send time. *AC:* user who lost access gets no digest entry for that event.
-- [ ] **feat(api): attendees and RSVP (internal)** — Invite users, RSVP, implicit read override under override rights. *AC:* `edit` user inviting an outsider → 403; manager invite → outsider sees event in Shared with me.
+- [x] **feat(api): attendees and RSVP (internal)** — Invite users, RSVP, implicit read override under override rights. *AC:* `edit` user inviting an outsider → 403; manager invite → outsider sees event in Shared with me.
+- [x] **feat(api): Telegram notifications** — Linked chat per user (private or group), per-type setting, shared `IUserNotifier` for all channels. *AC:* invitation arrives in the linked chat; without a bot token nothing changes.
 - [ ] **feat(web): full-text search** — Within permissions, `Le ≥ read` only. *AC:* search never matches `none` or `free_busy` events (authz test).
 - [ ] **feat(web): categories and filters** — *AC:* category filter persists per user and appears in feeds as CATEGORIES.
 - [ ] **feat(api): personal API tokens** — Scoped PATs, plan limits. *AC:* scope without `events:write` → 403 on POST /events.
@@ -157,7 +158,7 @@ MVP (public beta) = M0–M4 (M4 includes beta readiness: prod, backups, legal, a
 ## Open questions for the owner
 
 1. **Name**: keep "sCalenderPlus" (note: "Calender" spelling) or rename before the landing page/domains (M7)? Namespaces use `SCalenderPlus` until decided.
-2. **License / self-host**: AGPL-3.0 open source (proposed), source-available, or closed with self-host only for paying customers? Needed for the `LICENSE` file in M0.
+2. **License / self-host**: decided 2026-12-22: proprietary, all rights reserved (`LICENSE`); self-hosting later with a paid license. Still open: its price and terms.
 3. **Pricing**: confirm Pro €12/month and Team €8/seat with free read-only people; non-profit discount yes/no.
 4. **Free override limit**: 10 active events with overrides — generous enough to hook, strict enough to convert? A family using "private" entries may hit it within weeks (Fiona persona). Validate in beta.
 5. **Primary market/language**: DACH + EN at launch as assumed?

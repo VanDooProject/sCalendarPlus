@@ -1,5 +1,6 @@
 # Production-like sCalenderPlus stack (docs/deployment/coolify.md §3) for self-hosters, local runs and CI.
-# Coolify uses deploy/coolify/docker-compose.yml (published images only, Coolify-managed PostgreSQL).
+# Coolify uses deploy/coolify/docker-compose.yml (builds on the server) or docker-compose.images.yml (published
+# images), both with a Coolify-managed PostgreSQL.
 #
 #   # bundled PostgreSQL (self-hosting, local, CI):
 #   docker compose -f deploy/docker-compose.yml --profile with-db up -d --build
@@ -8,7 +9,7 @@
 #   # external/Coolify-managed PostgreSQL: set DATABASE_URL, no profile.
 #
 # Variables (see deploy/.env.example): APP_URL, DATABASE_URL, POSTGRES_PASSWORD, IMAGE_TAG,
-# IMAGE_PREFIX, APP_ENVIRONMENT, WEB_PORT, EMAIL_ENABLED, SMTP_*, TRUSTED_PROXY_NETWORKS, MAILPIT_PORT. `build:` lets the stack run from a checkout; with IMAGE_TAG
+# IMAGE_PREFIX, APP_ENVIRONMENT, WEB_PORT, EMAIL_ENABLED, SMTP_*, TELEGRAM_BOT_TOKEN, TRUSTED_PROXY_NETWORKS, MAILPIT_PORT. `build:` lets the stack run from a checkout; with IMAGE_TAG
 # set to a published tag the images are pulled from GHCR instead (`--pull always`, no `--build`).
 name: scalenderplus
 
@@ -17,6 +18,8 @@ x-backend-env: &backend-env
   App__PublicBaseUrl: ${APP_URL:-http://localhost:8080}
   # Mail is off unless EMAIL_ENABLED=true (then the worker requires working SMTP_* or Mailpit).
   Email__Enabled: ${EMAIL_ENABLED:-false}
+  # Telegram notifications are off without a token; independent of email.
+  Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
   Logging__Console__FormatterName: json
 
 x-hardening: &hardening
