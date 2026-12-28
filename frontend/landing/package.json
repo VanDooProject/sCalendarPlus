@@ -18,7 +18,7 @@
     "@lucide/vue": "^1.94.0",
     "@scalendarplus/plans": "workspace:*",
     "@scalendarplus/ui": "workspace:*",
-    "@unhead/vue": "^2.1.2",
+    "@unhead/vue": "^3.5.5",
     "vue": "^3.5.48",
     "vue-router": "^5.7.6"
   },
